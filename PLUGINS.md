@@ -680,14 +680,21 @@ registerComponent({
   id: 'my-genres',
   tagName: 'my-genre-filter',
   load: () => import('./genreFilter'), // defines the element, when a dashboard first places it
-  input: strictInput({ options: { type: 'array' }, value: { type: 'string' } }),
+  input: strictInput(
+    {
+      options: { type: 'array', description: 'The genres to choose from' },
+      value: { type: 'string', description: 'The chosen genre' },
+    },
+    { description: 'A choice of genres for a page of posts' }
+  ),
   output: { type: 'object', properties: { value: { type: 'string' } } },
   events: { value: 'my-genre-change' }, // the event's detail has `value`
 });
 ```
 
 - `input`: JSON Schema of an object, strict (`additionalProperties: false`): a prop the schema doesn't name is an error in a spec.
-  `strictInput(properties, { required?, bindable? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them).
+  `strictInput(properties, { required?, bindable?, description? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them); `description` says what the component is.
+  Give every prop a `description` too: the manifest JSON Schema, editors, AI agents and the docs' component pages show them, and a test of `@stufftr/cdn` fails for a prop without one.
   The pieces several components share are in `@stufftr/plugins/contractSchemas` (`text`, `texts`, `tags`, `people`, `postType`, `lockFilters`, `schemaObject`; a list's source as `listSourceInput`, its relay filters from `listElementFilters` of `@stufftr/manifest/listFilters`).
   Each input is set as the element's property of that name, or as what `properties(input, { id })` returns (`id`: its element's id in the spec, e.g. a tab's id in its tabs).
   Name only what is safe to take from anyone (no HTML, no handlers).

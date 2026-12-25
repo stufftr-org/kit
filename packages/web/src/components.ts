@@ -22,8 +22,19 @@ import './render/renderLoaders';
 /** An entry of tabs or a drawer */
 const entries = {
   type: 'array',
-  items: object({ id: text, label: text, icon: text, disabled: flag }, ['id', 'label']),
+  items: object(
+    {
+      id: { ...text, description: "The entry's id: what `selected` names" },
+      label: { ...text, description: 'Its text' },
+      icon: { ...text, description: "An icon's name or an emoji" },
+      disabled: { ...flag, description: "true: it can't be chosen" },
+    },
+    ['id', 'label']
+  ),
 };
+
+/** A CSS length or percentage of a pane */
+const size = (what: string) => ({ ...text, description: `${what}: a CSS length or percentage` });
 
 // ── Layout ───────────────────────────────────────────────────────────
 
@@ -32,18 +43,30 @@ registerComponent({
   tagName: 'str-split',
   load: () => import('@stufftr/ui/web/split'),
   slots: ['start', 'end'],
-  input: strictInput({
-    orientation: { enum: ['horizontal', 'vertical'] },
-    startSize: text,
-    endSize: text,
-    startMin: text,
-    endMin: text,
-    startMax: text,
-    endMax: text,
-    fixed: flag,
-    collapsible: flag,
-    collapsed: { enum: ['start', 'end', ''] },
-  }),
+  input: strictInput(
+    {
+      orientation: {
+        enum: ['horizontal', 'vertical'],
+        description: '`horizontal` (default): the panes side by side; `vertical`: above each other',
+      },
+      startSize: size("The first pane's size"),
+      endSize: size("The second pane's size"),
+      startMin: size('The smallest the first pane gets'),
+      endMin: size('The smallest the second pane gets'),
+      startMax: size('The largest the first pane gets'),
+      endMax: size('The largest the second pane gets'),
+      fixed: { ...flag, description: "true: the reader can't resize the panes" },
+      collapsible: { ...flag, description: 'true: buttons on the bar collapse a pane' },
+      collapsed: {
+        enum: ['start', 'end', ''],
+        description: 'The collapsed pane: `start` or `end`; `""`: both open',
+      },
+    },
+    {
+      description:
+        'Two panes (slots `start` and `end`) with a bar between them that the reader drags to resize them',
+    }
+  ),
   output: object({ collapsed: text }),
   events: { collapsed: 'str-collapse' },
 });
@@ -54,11 +77,21 @@ registerComponent({
   load: () => import('@stufftr/ui/web/tabs'),
   // Its tabs: `StrSection` children, one shown at a time; or `tabs` with a slot per tab id
   slots: ['default'],
-  input: strictInput({
-    tabs: entries,
-    selected: text,
-    align: { enum: ['start', 'center', 'end', 'justify'] },
-  }),
+  input: strictInput(
+    {
+      tabs: {
+        ...entries,
+        description:
+          'The tabs, each with a slot of its id; without them, its `StrSection` children',
+      },
+      selected: { ...text, description: "The shown tab's id" },
+      align: {
+        enum: ['start', 'center', 'end', 'justify'],
+        description: 'Where the tab bar puts its tabs; `justify`: spread over the whole width',
+      },
+    },
+    { description: 'Tabs: its `StrSection` children, one shown at a time' }
+  ),
   output: object({ selected: text }),
   events: { selected: 'str-select' },
 });
@@ -69,7 +102,13 @@ registerComponent({
   load: () => import('@stufftr/ui/web/section-menu'),
   // Its `StrSection` children as a menu beside them, one shown at a time; sub-sections as sub-entries
   slots: ['default'],
-  input: strictInput({ selected: text }),
+  input: strictInput(
+    { selected: { ...text, description: "The shown section's id" } },
+    {
+      description:
+        'A menu beside its `StrSection` children, one shown at a time; sub-sections are sub-entries',
+    }
+  ),
   output: object({ selected: text }),
   events: { selected: 'str-select' },
 });
@@ -81,7 +120,17 @@ registerComponent({
   // A part of the page, its element's id its anchor (`#<id>`): a tab of `StrTabs`, an entry of
   // `StrMenu`, else a heading on a long page; sections nest (#696, Q35)
   slots: ['default'],
-  input: strictInput({ label: text, icon: text, disabled: flag }),
+  input: strictInput(
+    {
+      label: { ...text, description: 'Its heading, or its tab or menu entry' },
+      icon: { ...text, description: "An icon's name or an emoji beside the label" },
+      disabled: { ...flag, description: "true: its tab or menu entry can't be chosen" },
+    },
+    {
+      description:
+        'A part of the page: a tab of `StrTabs`, an entry of `StrMenu`, else a heading; its id is its anchor (`#<id>`)',
+    }
+  ),
   properties: (input, { id }) => ({ ...input, id }),
 });
 
@@ -91,7 +140,10 @@ registerComponent({
   load: () => import('@stufftr/ui/web/grid'),
   // Its children side by side in responsive columns, each a card (Q10 on #698)
   slots: ['default'],
-  input: strictInput({}),
+  input: strictInput(
+    {},
+    { description: 'Its children side by side in responsive columns, each a card' }
+  ),
 });
 
 registerComponent({
@@ -101,7 +153,17 @@ registerComponent({
   // Its children behind a header that opens them, e.g. a post's optional fields (#698); in view
   // mode its children show as they are
   slots: ['default'],
-  input: strictInput({ label: text, open: flag }, { required: ['label'] }),
+  input: strictInput(
+    {
+      label: { ...text, description: 'The header that opens it' },
+      open: { ...flag, description: 'true: its children show' },
+    },
+    {
+      required: ['label'],
+      description:
+        "Its children behind a header that opens them, e.g. a post's optional fields; in a view they show as they are",
+    }
+  ),
   takesMode: true,
   output: object({ open: flag }),
   events: { open: 'str-toggle' },
@@ -111,32 +173,54 @@ registerComponent({
   id: 'str-drawer',
   tagName: 'str-drawer',
   load: () => import('@stufftr/ui/web/drawer'),
-  input: strictInput({
-    items: entries,
-    selected: text,
-    open: flag,
-    position: { enum: ['start', 'end', 'top', 'bottom', 'inline'] },
-    label: text,
-    keepOpen: flag,
-  }),
+  input: strictInput(
+    {
+      items: { ...entries, description: 'Its entries; without them, its children' },
+      selected: { ...text, description: "The chosen entry's id" },
+      open: { ...flag, description: 'true: it is open' },
+      position: {
+        enum: ['start', 'end', 'top', 'bottom', 'inline'],
+        description:
+          'The edge it slides in from over the page (default `start`); `inline`: it stands in the page',
+      },
+      label: { ...text, description: 'Its accessible name' },
+      keepOpen: {
+        ...flag,
+        description:
+          'true: choosing an entry leaves it open (one that slides in closes by default)',
+      },
+    },
+    { description: 'A navigation drawer that slides in from an edge, or stands in the page' }
+  ),
   output: object({ selected: text, open: flag }),
   events: { selected: 'str-select', open: 'str-toggle' },
 });
 
 // ── Controls ─────────────────────────────────────────────────────────
 
-const control = { label: text, placeholder: text, hint: text, disabled: flag };
+const control = {
+  label: { ...text, description: 'Shown above the input' },
+  placeholder: { ...text, description: 'Shown in the empty input' },
+  hint: { ...text, description: 'Help text under the input' },
+  disabled: { ...flag, description: "true: it can't be changed" },
+};
 
 registerComponent({
   id: 'str-button',
   tagName: 'str-button',
   load: () => import('@stufftr/ui/web/button'),
-  input: strictInput({
-    label: text,
-    icon: text,
-    variant: { enum: ['filled', 'outlined', 'text'] },
-    disabled: flag,
-  }),
+  input: strictInput(
+    {
+      label: { ...text, description: 'Its text' },
+      icon: { ...text, description: "An icon's name or an emoji before the text" },
+      variant: {
+        enum: ['filled', 'outlined', 'text'],
+        description: '`filled` (default), `outlined` or `text`: how much it stands out',
+      },
+      disabled: { ...flag, description: "true: it can't be pressed" },
+    },
+    { description: 'A button; its `press` event runs actions' }
+  ),
   events: { press: 'click' },
 });
 
@@ -150,11 +234,15 @@ registerComponent({
       options: {
         type: 'array',
         items: { anyOf: [text, object({ value: text, label: text, group: text }, ['value'])] },
+        description: 'The options: texts, or `{ value, label?, group? }`',
       },
-      value: { anyOf: [text, texts] },
-      single: flag,
+      value: {
+        anyOf: [text, texts],
+        description: 'The chosen options\' values; with `single` the one chosen (`""`: none)',
+      },
+      single: { ...flag, description: 'true: one option, not several' },
     },
-    { required: ['options'] }
+    { required: ['options'], description: 'One or more options of a list, found by typing' }
   ),
   output: object({ value: { anyOf: [text, texts] } }),
   events: { value: 'str-change' },
@@ -164,7 +252,16 @@ registerComponent({
   id: 'str-date-picker',
   tagName: 'str-date-picker',
   load: () => import('@stufftr/ui/web/date-picker'),
-  input: strictInput({ ...control, value: text, min: text, max: text, dialog: flag }),
+  input: strictInput(
+    {
+      ...control,
+      value: { ...text, description: 'The day, a calendar date (`2026-12-15`, no time zone)' },
+      min: { ...text, description: 'The first day that can be chosen' },
+      max: { ...text, description: 'The last day that can be chosen' },
+      dialog: { ...flag, description: 'true: the calendar opens in a dialog, not a dropdown' },
+    },
+    { description: 'A day, typed or chosen in a calendar' }
+  ),
   output: object({ value: text }),
   events: { value: 'str-change' },
 });
@@ -212,22 +309,29 @@ registerComponent({
   load: () =>
     Promise.all([import('@stufftr/ui/web/theme-editor'), import('@stufftr/local/web/keep')]),
   // E.g. on a settings page: the theme it edits goes to the page's state, the page keeps it
-  input: strictInput({
-    theme,
-    presets: { type: 'array', items: object({ label: text, theme }, ['label', 'theme']) },
-    fonts: texts,
-    mode: {
-      enum: ['compact', 'full'],
-      description:
-        '`full` (default): everything; `compact`: a switch of auto, light, dark and the presets, and Customize opening the full editor',
+  input: strictInput(
+    {
+      theme: { ...theme, description: 'The theme it edits' },
+      presets: {
+        type: 'array',
+        items: object({ label: text, theme }, ['label', 'theme']),
+        description: 'Themes offered to start from, each with its label',
+      },
+      fonts: { ...texts, description: 'The fonts offered (CSS font families)' },
+      mode: {
+        enum: ['compact', 'full'],
+        description:
+          '`full` (default): everything; `compact`: a switch of auto, light, dark and the presets, and Customize opening the full editor',
+      },
+      apply: {
+        anyOf: [{ enum: ['preview', 'page'] }, { type: 'boolean' }],
+        description:
+          '`preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the editor leaves',
+      },
+      hideCode: { ...flag, description: 'Leaves out the theme as JSON and CSS' },
     },
-    apply: {
-      anyOf: [{ enum: ['preview', 'page'] }, { type: 'boolean' }],
-      description:
-        '`preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the editor leaves',
-    },
-    hideCode: { ...flag, description: 'Leaves out the theme as JSON and CSS' },
-  }),
+    { description: "An editor of the page's theme: light or dark, colors, font, roundness, …" }
+  ),
   output: object({ theme }),
   events: { theme: 'str-theme-change' },
 });
@@ -258,28 +362,45 @@ const feedProperties = ({
 /** A feed's and a gallery's inputs: a list's source, and posts by id, text and time */
 const listInput = {
   ...listSourceInput,
-  ids: texts,
-  search: text,
-  since: { type: 'integer' },
-  until: { type: 'integer' },
-  limit: { type: 'integer', minimum: 1, maximum: 500 },
-  manifest,
+  ids: { ...texts, description: 'Event ids: only these posts' },
+  search: { ...text, description: 'Posts with this text (NIP-50 search, on relays that offer it)' },
+  since: { type: 'integer', description: 'Posts from this time on (Unix seconds)' },
+  until: { type: 'integer', description: 'Posts up to this time (Unix seconds)' },
+  limit: {
+    type: 'integer',
+    minimum: 1,
+    maximum: 500,
+    description: 'How many posts it asks the relays for',
+  },
+  manifest: {
+    ...manifest,
+    description: "The manifest its posts are drawn with: a published manifest's address (30078:…)",
+  },
 };
 
 registerComponent({
   id: 'str-feed',
   tagName: 'str-post-feed',
   load: () => import('./feed'),
-  input: strictInput({
-    ...listInput,
-    commentsEnabled: flag,
-    reactionsEnabled: flag,
-    manifestRelays,
-    itemHide: {
-      ...texts,
-      description: "Field ids its posts don't draw, e.g. what the page around it already shows",
+  input: strictInput(
+    {
+      ...listInput,
+      commentsEnabled: {
+        ...flag,
+        description: "false: its posts don't show comments or a reply form (default true)",
+      },
+      reactionsEnabled: {
+        ...flag,
+        description: "false: its posts don't show reactions (default true)",
+      },
+      manifestRelays,
+      itemHide: {
+        ...texts,
+        description: "Field ids its posts don't draw, e.g. what the page around it already shows",
+      },
     },
-  }),
+    { description: 'A feed of posts from the relays, filtered by type, authors, tags or links' }
+  ),
   viewOnly: true,
   properties: feedProperties,
 });
@@ -289,15 +410,18 @@ registerComponent({
   id: 'str-gallery',
   tagName: 'str-post-gallery',
   load: () => import('./gallery'),
-  input: strictInput({
-    ...listInput,
-    manifestRelays,
-    self: {
-      type: 'string',
-      description:
-        'An address or event id whose own media come first, e.g. the viewed post on an entity page (/host/event)',
+  input: strictInput(
+    {
+      ...listInput,
+      manifestRelays,
+      self: {
+        type: 'string',
+        description:
+          'An address or event id whose own media come first, e.g. the viewed post on an entity page (/host/event)',
+      },
     },
-  }),
+    { description: "The same list as `StrFeed`, shown as its posts' photos and videos" }
+  ),
   viewOnly: true,
   properties: feedProperties,
 });
