@@ -4,8 +4,9 @@ name: nsite (main)
 # (#503). A named site's address is `<pubkey in base36><d tag>.<gateway>`: the same on every
 # deploy, as long as the key and the d tag stay.
 # - `kit` (#227; `nostr-post` before the rename, #648, whose last deploy stays as it was): the same tree as GitHub Pages (packages, CDN bundle, every example and the
-#   manifest creator);
-# - `gigs` (#102): gigs on its own.
+#   manifest creator), built into fewer, larger files (NSITE_PACKED), as relays refuse a site with
+#   too many (#853);
+# - `gigs` (#102): gigs on its own, in its normal files: it has few enough, and starts faster.
 #
 # Setup (repository settings → Secrets and variables → Actions):
 # - secret NSITE_SEC: an nbunksec for the key the sites are published under, not the previews'
@@ -66,6 +67,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Served from the site root (no base path, unlike GitHub Pages' /kit)
       - run: pnpm build:pages
+        env:
+          NSITE_PACKED: '1'
       # A site's event lists every file, and relays refuse large events: source maps are left out
       # SQLite's wasm (sync) too: Blossom servers refuse the type; its loader takes the main CDN's copy
       # when it's the same build (#504)
@@ -78,7 +81,9 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-      # Gigs on its own: a static app with relative paths, so it works from any site's root
+      # Gigs on its own: a static app with relative paths, so it works from any site's root. Built
+      # again, not packed
+      - run: pnpm --filter gigs build && node scripts/escapeNulls.mjs examples/gigs/dist
       - uses: actions/upload-artifact@v7
         with:
           name: gigs

@@ -9,8 +9,8 @@ name: PR Preview (nsite)
 #   PR's run has it; the sites on `main` use another key, through a bunker: nsite.yml)
 # - variable NSITE_PREVIEW_PUBKEY: that key's public key, npub or hex (for the preview URL)
 # - optional variables: NSITE_GATEWAY (default nsite.lol), NSITE_RELAYS and NSITE_SERVERS
-#   (comma separated). An unreachable server slows the deploy a lot: nsyte retries every file.
-# Built into fewer, larger files than `main` (PREVIEW_BUNDLED): relays refuse a site with too
+#   (comma separated)
+# Built into fewer, larger files than GitHub Pages (NSITE_PACKED), like the main nsite: relays refuse a site with too
 # many (#845).
 # Without the secret the jobs are skipped. PRs from forks get no preview: secrets aren't passed
 # to their workflows.
@@ -83,7 +83,7 @@ jobs:
       - run: pnpm install
       - run: pnpm build:pages
         env:
-          PREVIEW_BUNDLED: '1'
+          NSITE_PACKED: '1'
       # A site's event lists every file, and relays refuse large events: source maps are left out
       # SQLite's wasm (sync) too: Blossom servers refuse the type; its loader takes the main CDN's copy
       # when it's the same build (#504)
@@ -149,7 +149,7 @@ jobs:
               '',
               `Built from ${sha}. Removed when the PR is closed.`,
               '',
-              'Built into fewer files than `main`: a bug in loading parts on demand may not show here.',
+              'Built into fewer files than GitHub Pages: a bug in loading parts on demand may not show here.',
             ].join('\n');
             const { owner, repo } = context.repo;
             const issue_number = context.payload.pull_request.number;

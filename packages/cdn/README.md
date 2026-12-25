@@ -587,8 +587,8 @@ Then open:
 
 `.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`) and comments its URL on the PR.
 Pushes that change only Markdown files keep the current preview.
-Previews are built with `PREVIEW_BUNDLED=1`, as relays refuse a site with too many files: the examples, the manifest creator, `split/` and `stufftr-chat.js` become about 670 files instead of 1,740.
-So a bug in loading parts on demand may not show in a preview; GitHub Pages and the nsite of `main` keep the parts.
+Previews and the nsite of `main` are built with `NSITE_PACKED=1`, as relays refuse a site with too many files: the examples, the manifest creator, `split/` and `stufftr-chat.js` become about 670 files instead of 1,740.
+So a bug in loading parts on demand may not show there, and most pages load more at the start (gigs 1.3 MB instead of 0.6, compressed); GitHub Pages keeps the parts.
 When no relay takes the preview, the comment says so and the check stays green: it says nothing about the code.
 Closing the PR replaces the preview with a "preview removed" page (relay.nsite.lol, which the nsite.lol gateway reads, ignores deletion requests) and deletes it on relays that accept deletions; the gateway may cache pages for up to an hour.
 It needs a key used only for previews: its signing secret (nsec or nbunksec) as the `NSITE_PREVIEW_SEC` secret, and its public key (npub or hex) as the `NSITE_PREVIEW_PUBKEY` variable; the workflow file lists the optional settings.
@@ -596,7 +596,7 @@ PRs from forks get no preview.
 
 ## nsite (main)
 
-`.github/workflows/nsite.yml` publishes `main` on each push (not for Markdown-only changes) under its own key, as named sites whose addresses stay the same on every deploy: `kit` (`nostr-post` before the rename), the same `.pages-local/` tree (examples at `examples/`, the manifest creator at `manifest-creator/`), and `gigs`, gigs on its own.
+`.github/workflows/nsite.yml` publishes `main` on each push (not for Markdown-only changes) under its own key, as named sites whose addresses stay the same on every deploy: `kit` (`nostr-post` before the rename), the same `.pages-local/` tree, packed (examples at `examples/`, the manifest creator at `manifest-creator/`), and `gigs`, gigs on its own, not packed.
 The run's summary lists the URLs; without its secret it's skipped.
 
 Keys: previews use a throwaway key whose nsec is the `NSITE_PREVIEW_SEC` secret (every PR's run has it).

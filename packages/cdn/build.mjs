@@ -116,14 +116,14 @@ if (isWatch) {
   });
   await checkEvoluChunk(split.metafile, 'dist/split/chunks');
 
-  // The chat alone: ESM (Marmot and posts' forms load on demand; all in one file in PR previews,
+  // The chat alone: ESM (Marmot and posts' forms load on demand; all in one file on nsites,
   // as relays refuse a site with too many, #845) and IIFE (all in one file)
   const chat = { ...shared, banner: { js: DEFINE_ONCE }, minify: true };
   await build({
     ...chat,
     entryPoints: { 'stufftr-chat': 'src/chat.ts' },
     format: 'esm',
-    splitting: !process.env.PREVIEW_BUNDLED,
+    splitting: !process.env.NSITE_PACKED,
     outdir: 'dist',
     chunkNames: 'chat-chunks/[name]-[hash]',
   });
@@ -146,7 +146,7 @@ if (isWatch) {
     minify: true,
   });
   await buildEvoluWorkers('dist/split/chunks', shared);
-  if (process.env.PREVIEW_BUNDLED) await packSplit('dist/split');
+  if (process.env.NSITE_PACKED) await packSplit('dist/split');
   await buildManifestSchema(shared);
 
   console.log(

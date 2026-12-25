@@ -6,9 +6,9 @@ import { defineConfig } from 'vite';
 // Relative paths: the build is a static site served from any folder (an nsite, PR previews)
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? './' : '/',
-  // PR previews: fewer files, as relays refuse a site with too many (#845). Not a single one: it
+  // nsites: fewer files, as relays refuse a site with too many (#845). Not a single one: it
   // would be 6 MB, which takes nsyte longer to upload than it waits
-  build: process.env.PREVIEW_BUNDLED
+  build: process.env.NSITE_PACKED
     ? {
         rolldownOptions: {
           output: {

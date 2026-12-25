@@ -6,8 +6,8 @@ const nextConfig = {
   output: 'export',
   basePath,
   assetPrefix: basePath || undefined,
-  // PR previews: fewer, larger files, as relays refuse a site with too many (#845)
-  ...(process.env.PREVIEW_BUNDLED && {
+  // nsites (previews, main): fewer, larger files, as relays refuse a site with too many (#845)
+  ...(process.env.NSITE_PACKED && {
     experimental: {
       turbopackChunking: {
         maxChunkCountPerGroup: 4,
