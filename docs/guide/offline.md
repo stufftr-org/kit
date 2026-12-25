@@ -13,16 +13,11 @@ A form offers them with attributes, or every form of the page with `setComposerD
 <str-post-outbox></str-post-outbox>
 ```
 
-- **`drafts`** adds "Save draft": the values are kept on the device, unsigned, with their photos, and removed once published.
-  `<str-post-outbox>` lists them; its `outbox-edit` event and `openDraft(item)` open one in the form again.
+- **`drafts`** adds "Save draft": the values are kept on the device, unsigned, with their photos, and removed once published; `<str-post-outbox>` lists them.
 - **`schedule`** adds "Publish at…": the post is signed now and sent at that time while the app is open, or when it opens next (call `ensureOutboxRunner()` at app start).
 - **`upload-later`** offers "On Wi-Fi only" at photo fields: the photos wait with the post and upload on wifi or when the user asks, and the post is published after.
 
-```js
-outboxElement.addEventListener("outbox-edit", async (e) => {
-  Object.assign(composer, await openDraft(e.detail));
-});
-```
+<!--@include: ../../packages/local/README.md#open-draft-->
 
 In React: `<StrPost drafts />` and `<NostrPostOutbox onEdit={…} />`.
 

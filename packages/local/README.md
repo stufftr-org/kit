@@ -497,6 +497,7 @@ The reader's choice is one setting on the device, wherever it is offered (a post
 ## Drafts
 
 The composer's `drafts` attribute adds "Save draft": `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, draftId? })` (`@stufftr/posts`; `@stufftr/web`'s `saveDraft` with the browser outbox) stores a `draft` item with the form data, unsigned, and the manifest (or a published manifest's address), with its photos to upload later (their files kept with it).
+<!-- #region open-draft -->
 `<str-post-outbox>` fires `outbox-edit` for a draft; `openDraft(item)` (`@stufftr/web`; `draftForComposer(outbox, item)` in posts) gives what a composer needs (`manifest` or `manifestRef`, `prefill`, `dTag`, `space`, `draftId`) and defers its photos again, so publishing it queues them.
 A draft keeps the private space it goes to (`draft.space`): reopened, it goes there again, and where that space isn't open (another device) publishing refuses it instead of sending it to everyone:
 
@@ -505,6 +506,7 @@ outboxElement.addEventListener('outbox-edit', async (e) => {
   Object.assign(composer, await openDraft(e.detail));
 });
 ```
+<!-- #endregion open-draft -->
 
 Publishing the draft from the composer removes it.
 A draft and the post queued from it share their photos: removing an item keeps the files another item uses.

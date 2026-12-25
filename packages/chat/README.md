@@ -1,5 +1,6 @@
 # @stufftr/chat
 
+<!-- #region intro -->
 Private chats, groups and public channels on Nostr, for any app.
 The main entry has no UI and no browser code; `/web` has the elements, `/react` their components.
 
@@ -9,7 +10,7 @@ npm install @stufftr/chat
 
 | Transport | Protocol | Protection |
 | --- | --- | --- |
-| `marmot` | Marmot (MLS groups), **experimental**; from [`@stufftr/chat-marmot`](../chat-marmot/README.md) | High: end-to-end encrypted, and old messages stay safe if a key leaks |
+| `marmot` | Marmot (MLS groups), **experimental**; from [`@stufftr/chat-marmot`](https://github.com/stufftr-org/kit/blob/main/packages/chat-marmot/README.md) | High: end-to-end encrypted, and old messages stay safe if a key leaks |
 | `nip17` | NIP-17 private messages | Basic: end-to-end encrypted |
 | `nip28` | NIP-28 public channels | Public: anyone can read |
 | `nip29` | NIP-29 relay groups, on a public `wss://` relay | Public: the relay decides who reads |
@@ -25,6 +26,7 @@ if (opened.type === 'open') {
 ```
 
 `signer` signs and encrypts as one account (`ChatSigner`: `getPublicKey`, `signEvent`, `nip44`).
+<!-- #endregion intro -->
 
 ## The chat
 
@@ -46,6 +48,7 @@ Elsewhere (`'message'`: NIP-17, channels, relay groups) it's the user's own choi
 The chat removes what's due from the store and its history.
 `expiresAt(message, conversation)` says when.
 
+<!-- #region security -->
 **Security.** A private chat uses the most secure transport everyone has.
 When someone lacks it, the user decides (`choose` returns `needsChoice`): it never gets weaker silently.
 `minSecurity` and `allowDowngrade` limit the choice, `setDefaultTransport` is the user's own default.
@@ -55,7 +58,8 @@ A channel of a community (`conversation.community`) is never "the chat with thes
 
 An invite link never joins by itself. `openConversation` returns `{ type: 'notJoined', transport, target }` for it, and the app calls `chat.open(transport, target)` once the user clicked. Where `minSecurity` asks for more than its transport gives, it's an error. `target` holds the link's secret: don't show, log or keep it.
 `chat.preview(transport, target)` says what it leads to, without joining.
-[examples/communities](../../examples/communities) has a transport with all of this in one file.
+[examples/communities](https://github.com/stufftr-org/kit/tree/main/examples/communities) has a transport with all of this in one file.
+<!-- #endregion security -->
 
 A transport may change a message on the way (its time, so its id). `send` then returns it as it went out; the chat shows that one, and a reaction, edit or reply the user made meanwhile waits for the final id.
 **The chats as entries of a menu.** `chatEntries(list, { messages, self, … })` turns the chat's list into plain data for a menu of your own (`MenuEntry` of `@stufftr/plugins/menu`): a row per chat, a community with its channels and threads as `children`, each with what its "⋯" menu offers (`chatActions`).
@@ -239,11 +243,13 @@ Without sync they stay on the device, for the next sign-in.
 
 ## `/web`
 
+<!-- #region elements -->
 ```html
 <str-chat-panel layout="auto"></str-chat-panel>
 <str-chat members="npub1…" heading="Ask us"></str-chat>
 <str-chat transport="nip28" target="<channel id>" mode="read"></str-chat>
 ```
+<!-- #endregion elements -->
 
 - `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
 - `<str-chat-list>`: the list: an app's menu (`<str-app-nav>` of `@stufftr/web`) in its flat form, with the chats as its only page.
@@ -354,7 +360,7 @@ registerAction<PanelRow>({
 
 `isShown` only hides a row: a role can go while the panel is open, so `run` checks the rights again and returns an error, which the panel shows.
 A transport calls `onChange` when the user's rights change.
-[examples/communities](../../examples/communities) shows both kinds.
+[examples/communities](https://github.com/stufftr-org/kit/tree/main/examples/communities) shows both kinds.
 
 ## `/react`
 

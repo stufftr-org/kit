@@ -123,24 +123,14 @@ Editors check a manifest against the components' contracts before publishing (`c
 
 ## Writing one in a form
 
-A manifest is written as a post of the manifest form: `editManifest(postForm, manifest?)` of `@stufftr/web/manifest-editor` makes a `<str-post>` its editor, its keys as fields and its body as the spec field (`@stufftr/plugin-spec/web`: the elements as a tree, each one's props as a form from its contract).
-The post's ⋯ menu switches between the form and the manifest as JSON, and shows the event Publish would send.
-Components changed since the manifest was opened are warned about at the body, with "Migrate" where a migration is registered, and Publish asks first while their elements are unchanged (Q32, Q33 on #698).
-A `<str-post mode="edit">` given a manifest's own event opens it by itself.
-Preview a page beside it with `<str-dashboard .manifest>`.
-See the [web README](https://github.com/stufftr-org/kit/blob/main/packages/web/README.md#writing-a-manifest-stufftrwebmanifest-editor).
+<!--@include: ../../packages/web/README.md#manifest-editor-->
 
 ## Pages
 
 A page is a manifest too: its spec's root is a layout (tabs, a grid, sections) and its elements are any components: feeds, an agenda, a map, a post form.
 `<str-dashboard>` draws it.
 
-A page of components ([Manifest reference](/reference/manifest.md#dashboards)), from `@stufftr/web/render`.
-Import the components it may place (`@stufftr/web/components`, `@stufftr/calendar/components`, …: [Plugins](/guide/plugins.md#components)); `@stufftr/web/components` also registers `StrPost`, `StrDashboard` and `StrAggregate`.
-
-- `src` (a published page, `30078:…` or `naddr1…`) or `.manifest` (the object; JSON in the attribute), `relays`, `.host` (adds to the host's context: the user, `signedIn` and the screen are kept current), `.messages` (`DashboardMessages`)
-- `.state`: the page's state now; `str-state-change` (detail `{ changes, state, scope }`) comes from it when it changed
-- Parts: `container`, `message`, `error`
+<!--@include: ../../packages/web/README.md#dashboard-->
 
 ```html
 <str-dashboard src="30078:<pubkey>:stufftr:my-page"></str-dashboard>

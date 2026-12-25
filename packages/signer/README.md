@@ -9,6 +9,7 @@ npm install @stufftr/signer
 
 ## Main entry (no UI)
 
+<!-- #region example -->
 ```ts
 import {
   fetchEvents,
@@ -37,7 +38,9 @@ if (hasNostrSigner()) {
 ```
 
 Events from relays are checked: one with a wrong id or signature is left out.
+<!-- #endregion example -->
 
+<!-- #region api -->
 **Signing**
 
 | Export | Does |
@@ -67,10 +70,12 @@ Events from relays are checked: one with a wrong id or signature is left out.
 | `fetchProfile(pubkey)`, `fetchProfiles(pubkeys)` | Profiles (kind 0), cached |
 | `fetchUserRelays(pubkeys, relays?)` | People's relays (NIP-65), from the newest list the relays have; looked up once per session |
 | `resolvePeople(…)` | The people of lists and follow lists |
-| `addReadSource(source)` | Reads also from a store of yours, such as the offline cache of [`@stufftr/local`](../local/README.md) |
+| `addReadSource(source)` | Reads also from a store of yours, such as the offline cache of [`@stufftr/local`](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md) |
+<!-- #endregion api -->
 
 ## `/bunker`
 
+<!-- #region bunker -->
 Accounts of NIP-46 bunkers (Amber, nsec.app, …), each with a connection of its own.
 
 ```ts
@@ -87,3 +92,4 @@ document.querySelector('form')?.addEventListener('submit', async (event) => {
   accounts.switchTo(account.pubkey);
 });
 ```
+<!-- #endregion bunker -->

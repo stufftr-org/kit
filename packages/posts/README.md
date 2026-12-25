@@ -26,6 +26,19 @@ const { events } = await publishWithHooks({
 
 ## Publishing
 
+<!-- #region publish-post -->
+```ts
+import { publishPost } from "@stufftr/posts";
+
+const outcome = await publishPost({ post, values: { text: "Great place!", rating: 4 } });
+if ("refused" in outcome) {
+  console.warn(outcome.refused.errors); // by field id
+} else {
+  console.log(outcome.events);
+}
+```
+<!-- #endregion publish-post -->
+
 | Export | Does |
 | --- | --- |
 | `validateAndCoordinate(manifest, formData, opts)` | Checks the manifest and the fields (also with their plugins: `validateWithPlugins`), builds the post's events (`{ bundle }`) or says what's wrong (`{ validationError }`); `opts` takes the reply target and extra tags |

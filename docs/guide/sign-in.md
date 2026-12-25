@@ -29,48 +29,20 @@ onSignInNeeded((reason) => {
 });
 ```
 
-`knownPublicKey()` is who is signed in as far as the page knows, without asking the signer; `onKnownPublicKeyChange(listener)` tells when it changes.
-
 ## In code
 
-```ts
-import { getPublicKey, hasNostrSigner, signAndPublish } from "@stufftr/signer";
+`@stufftr/signer` signs with the page's signer and publishes, without UI:
 
-if (hasNostrSigner()) {
-  const { signedEvent, publishResults } = await signAndPublish({
-    pubkey: await getPublicKey(),
-    kind: 1,
-    created_at: Math.floor(Date.now() / 1000),
-    tags: [],
-    content: "Hello Nostr",
-  });
-}
-```
-
-Without `relays`, `signAndPublish` sends to the user's own write relays (their NIP-65 list) and the defaults.
-While the signer is asked, `window` gets the event `stufftr:signing` (`{ pending, kind? }`), e.g. to show "waiting for approval".
+<!--@include: ../../packages/signer/README.md#example-->
 
 In React, `useNostrAuth()` gives `pubkey`, `login()` and `logout()` ([React and Next.js](/guide/react.md)).
 
-## Several accounts and bunkers
+<!--@include: ../../packages/signer/README.md#api-->
 
-`createAccounts` keeps several accounts on one device, each with its own signer: the page's (`pageBackend`) and NIP-46 bunkers (`bunkerBackend` of `@stufftr/signer/bunker`):
+## Bunkers and several accounts
 
-```ts
-import { createAccounts } from "@stufftr/signer";
-import { bunkerBackend, connectBunker } from "@stufftr/signer/bunker";
+<!--@include: ../../packages/signer/README.md#bunker-->
 
-const accounts = createAccounts({ backends: [bunkerBackend()], storage: localStorage });
-const account = await connectBunker("bunker://…");
-accounts.add(account);
-accounts.switchTo(account.pubkey);
-```
+`<str-account-switcher>` (`@stufftr/ui/web/account-switcher`) shows the accounts.
 
-`<str-account-switcher>` (`@stufftr/ui/web/account-switcher`) shows them.
-
-## Test mode
-
-`setDryRun(true)` keeps events on the device instead of sending them; `getDryRunEntries()` lists them.
-The component pages of these docs use it, with a switch to turn it off.
-
-Everything else (reading events, profiles and relay lists) is in the [signer README](https://github.com/stufftr-org/kit/blob/main/packages/signer/README.md).
+The component pages of these docs use test mode (`setDryRun`), with a switch to turn it off.

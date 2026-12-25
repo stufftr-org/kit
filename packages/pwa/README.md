@@ -1,5 +1,6 @@
 # @stufftr/pwa
 
+<!-- #region intro -->
 Making a stufftr app installable: its web app manifest (colors from the `@stufftr/ui`
 tokens), a service worker that keeps the app for offline and receives shares from other apps
 (links, text, photos), and the elements that offer installing, a new version and say when the
@@ -19,7 +20,8 @@ npm install @stufftr/pwa
 | `@stufftr/pwa/vite` | The Vite plugin: writes the manifest and the worker into the build. |
 
 The CDN has the page side in `split/pwa.js` (and `stufftr.js`), and the service worker's parts
-as a classic script, `pwa-sw.js`, for plain-HTML apps (see below).
+as a classic script, `pwa-sw.js`, for plain-HTML apps.
+<!-- #endregion intro -->
 
 ## Main entry
 

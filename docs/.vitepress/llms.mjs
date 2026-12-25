@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { strPart } from '@stufftr/ui';
+import { examples } from '../guide/examples.data.mjs';
 import { CDN, componentGroups, contractOf, loadSchema } from './componentData.mjs';
 import { componentPage } from './componentPage.mjs';
 import { SECTIONS } from './docPages.mjs';
@@ -71,6 +72,22 @@ export function llmsIndex(schema = loadSchema()) {
   return `${lines.join('\n')}\n`;
 }
 
+/** A region of a file (`<!-- #region name -->` … `<!-- #endregion name -->`), as VitePress includes it */
+const region = (path, name) => {
+  const text = read(path);
+  const start = text.indexOf(`<!-- #region ${name} -->`);
+  const end = text.indexOf(`<!-- #endregion ${name} -->`);
+  if (start < 0 || end < start) throw new Error(`No region ${name} in ${path}`);
+  return text.slice(text.indexOf('\n', start) + 1, end).trim();
+};
+
+/** A page's `<!--@include: path#region-->` lines with the text they include; `dir` is the page's folder in the repo */
+const withIncludes = (markdown, dir) =>
+  markdown.replace(/^<!--@include: (\S+?)(?:#(\S+))?-->$/gm, (_, path, name) => {
+    const file = new URL(path, new URL(`${dir}/`, ROOT)).pathname.slice(ROOT.pathname.length);
+    return name ? region(file, name) : read(file).trim();
+  });
+
 /** A page's Markdown as plain Markdown: includes inlined, the site's own tags left out */
 const plain = (markdown) =>
   markdown
@@ -130,8 +147,23 @@ const generatedPage = (page) => {
     .replace(/\]\((\d{4}-[^)]+)\.md\)/g, `](${DOCS_URL}reference/decisions/$1)`);
 };
 
-const pageText = (page) =>
-  nested(plain(page.generated ? generatedPage(page) : read(`docs/${page.path}.md`)));
+const pageText = (page) => {
+  if (page.generated) return nested(plain(generatedPage(page)));
+  if (page.path === 'guide/examples') {
+    const text = read('docs/guide/examples.md').replace(
+      /<script setup>[\s\S]*<\/table>/,
+      examples()
+        .map(
+          (example) =>
+            `- [${example.title}](${example.url}) ([code](${example.code})): ${example.text}`
+        )
+        .join('\n')
+    );
+    return nested(plain(text));
+  }
+  const path = `docs/${page.path}.md`;
+  return nested(plain(withIncludes(read(path), path.slice(0, path.lastIndexOf('/')))));
+};
 
 /** llms-full.txt: every page of the guide, for users and the reference, every component's page, and the CDN's README */
 export function llmsFull(schema = loadSchema()) {

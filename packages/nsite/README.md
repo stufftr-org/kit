@@ -1,5 +1,6 @@
 # @stufftr/nsite
 
+<!-- #region main -->
 Static sites on Nostr (NIP-5A) from the browser: files go to Blossom servers, a signed event lists
 them, and gateways such as nsite.lol serve them. No UI, and it knows nothing of what the files are.
 
@@ -32,3 +33,4 @@ if (result.success) console.log(result.data.url);
   - In test mode (`setDryRun`) nothing is uploaded or published.
 - `findDeployment(x, { relays?, gateway?, servers? })`: a snapshot's URL by its files' hash; only known servers (`servers`, default `DEFAULT_SITE_SERVERS`; `deploySite` passes the user's own and the defaults) that the snapshot names, and public `https://` ones, are asked for its files: anyone can publish a snapshot naming any server.
 - `siteTemplate`, `snapshotTemplate`, `sitePaths`, `aggregateHash`, `siteUrl`, `snapshotUrl`.
+<!-- #endregion main -->

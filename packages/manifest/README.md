@@ -9,6 +9,26 @@ The format itself is described in [Manifest reference](https://stufftr.org/kit/d
 npm install @stufftr/manifest
 ```
 
+A post's events from its values:
+
+<!-- #region coordinate -->
+```ts
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { loadEnvelope } from "@stufftr/manifest/envelopeLoader";
+
+const { post, issues } = loadEnvelope(envelope); // a manifest (an envelope)
+if (!post) throw new Error(issues.map((i) => `${i.code} ${i.path}`).join("; "));
+
+const result = coordinateEvents(post, { text: "Great place!", rating: 4 }, { pubkey });
+if (result.success) {
+  console.log(result.data.events); // unsigned; sign them with any library
+}
+```
+
+`coordinateEvents` checks the values and maps them (`mapTo`) into the events of the chosen format.
+It doesn't sign, run plugins' publish hooks or ask relays.
+<!-- #endregion coordinate -->
+
 Every module is its own subpath (there is no root entry):
 
 | Module | What |
