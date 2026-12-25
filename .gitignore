@@ -36,3 +36,6 @@ pnpm-debug.log*
 
 # Browser tests (tests/browser): screenshots page and traces
 tests/browser/results/
+
+# Git hooks lefthook writes on install (postinstall), with paths of this machine
+.husky/
