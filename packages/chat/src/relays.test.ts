@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe('messages in test mode', () => {
-  it('are sent: test mode is for posts', async () => {
+  it('go to no relay, and none took them', async () => {
     vi.stubGlobal('WebSocket', Relay);
     setDryRun(true);
     expect(isDryRun()).toBe(true);
@@ -39,7 +39,10 @@ describe('messages in test mode', () => {
       content: '',
       sig: '',
     };
+    expect(await sendTo(event, ['wss://relay.example'])).toBe(false);
+    expect(sockets).toEqual([]);
+    setDryRun(false);
     expect(await sendTo(event, ['wss://relay.example'])).toBe(true);
-    expect(sockets).toContain('wss://relay.example');
+    expect(sockets).toEqual(['wss://relay.example']);
   });
 });

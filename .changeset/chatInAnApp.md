@@ -2,4 +2,4 @@
 "@stufftr/chat": minor
 ---
 
-`<str-chat>` has `showMessage(id)`. Test mode doesn't hold chat messages back: they showed as sent, but never were.
+`<str-chat>` has `showMessage(id)`. In test mode a message shows "Not sent, test mode is on"; it showed as sent before.
