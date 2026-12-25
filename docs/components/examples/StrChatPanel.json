@@ -1,0 +1,12 @@
+{
+  "root": "it",
+  "elements": {
+    "it": {
+      "type": "StrChatPanel",
+      "props": {
+        "layout": "auto"
+      },
+      "children": []
+    }
+  }
+}

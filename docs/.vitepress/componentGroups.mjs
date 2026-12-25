@@ -52,7 +52,9 @@ export const GROUPS = [
     ],
   ],
   ['Calendar', ['StrAgenda', 'StrEvent']],
-  ['Map', ['StrMap']],
+  ['Chat', ['StrChatPanel', 'StrChat']],
+  ['Map', ['StrMap', 'StrMapSettings']],
+  ["The reader's device", ['StrPostLocal']],
   ['Lists and articles', ['StrListView', 'StrArticle']],
 ];
 
@@ -66,6 +68,7 @@ const MADE_UP = "Its example points at an event of a made-up author, which relay
 const NEEDS_HOST = 'It shows the post it sits in, so it needs a published post around it';
 export const CODE_ONLY = new Map([
   ['StrDashboard', MADE_UP],
+  ['StrChat', MADE_UP],
   ['StrAggregate', MADE_UP],
   ['StrWikiHeader', MADE_UP],
   ['StrWikiLinks', MADE_UP],

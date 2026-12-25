@@ -18,6 +18,10 @@
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
     },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
     "./menu": {
       "types": "./dist/menu.d.ts",
       "import": "./dist/menu.js"
@@ -33,6 +37,7 @@
     "!dist/**/*.testHelpers.*"
   ],
   "sideEffects": [
+    "./dist/components.js",
     "./dist/menu.js",
     "./dist/react/*.js",
     "./dist/web.js",

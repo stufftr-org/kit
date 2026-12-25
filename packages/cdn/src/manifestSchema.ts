@@ -7,6 +7,7 @@
 import './fieldStubs';
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
+import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
 import '@stufftr/web/components';

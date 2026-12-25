@@ -15,6 +15,7 @@ import '@stufftr/wiki/components';
 import '@stufftr/web/components';
 import '@stufftr/web/render';
 import '@stufftr/web/app-nav';
+import './chatComponents';
 
 // Publishing and reading pages (kind 30078, labelled `dashboard`)
 export { envelopeToEvent, eventToEnvelope, isPostType } from '@stufftr/manifest/envelopeNostr';

@@ -425,3 +425,19 @@ registerComponent({
   viewOnly: true,
   properties: feedProperties,
 });
+
+registerComponent({
+  id: 'str-post-local',
+  tagName: 'str-post-local',
+  load: () => import('@stufftr/local/web/local'),
+  input: strictInput(
+    {},
+    {
+      description:
+        'What is kept on this device: posts that wait, sync, storage, the relay check, kept settings and the relays manifests name',
+    }
+  ),
+  viewOnly: true,
+  // Nothing on a page made from a manifest opens a draft
+  properties: () => ({ noEdit: true }),
+});
