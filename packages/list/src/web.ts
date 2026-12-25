@@ -7,6 +7,8 @@
  * (`StrPost`'s card, a wiki page's header, the venue view: `registerAction` at `event-header`).
  */
 
+// First: the field without its input, as the later registration wins
+import './registerList';
 import { listFieldPlugin } from './listField';
 import { manifestListPresets } from './core';
 import { BOOKMARK_SET_KIND, BOOKMARKS_KIND } from './types';
