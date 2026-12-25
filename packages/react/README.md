@@ -35,7 +35,12 @@ In Next.js, put them in a file with `'use client'`.
 | `StrDashboard`, `StrAggregate`, `StrRender` | Pages and summaries made of post types |
 | `StrButton`, `StrTabs`, `StrGrid`, `StrMenu`, `StrDatePicker`, … | Pieces of [`@stufftr/ui`](../ui/README.md) |
 
-They take the elements' properties as props and their events as `on…` props; `ref` is the element.
+Each component's code loads when it is first shown, so a page downloads only what it uses.
+With Vite, webpack and Next.js the main entry is enough for that.
+esbuild keeps more of it; there, use the entry each component has of its own: `@stufftr/react/post`, `/feed`, `/outbox`, `/button`, `/date-picker` and so on (the element's name without `str-`).
+Importing the package doesn't register `<str-…>` elements for your own markup; import those from [`@stufftr/web`](../web/README.md).
+
+They take the elements' properties as props and their events as `on…` props; `ref` is the element (its methods, such as a feed's `refresh`, are there once it has loaded).
 `strComponent()` makes such a component from any registered stufftr element.
 
 A field of another package (a map, stars, a date) loads when a post type uses it, once its stub is imported, e.g. `import '@stufftr/plugin-stars/stub'`.

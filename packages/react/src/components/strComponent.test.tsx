@@ -2,7 +2,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
-import { StrDashboard, StrPost, StrTabs } from './strComponents';
+import { StrDashboard } from './StrDashboard';
+import { StrPost } from './StrPost';
+import { StrTabs } from './StrTabs';
 // Loaded up front: the wrappers load it by id, and a load still running when the file ends
 // would land after teardown.
 import '@stufftr/web/render';

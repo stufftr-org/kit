@@ -126,6 +126,8 @@ Without `localStorage` it is off.
 A switch for it warns before turning it on: a manifest could then replace the profile, follow or relay list, or delete posts.
 `DEFAULT_ADVANCED_MODE_MESSAGES` (main entry, `AdvancedModeMessages`) has the switch's label, that warning, its buttons and the line shown while it is on.
 
+`openDraft(item)`, also in `/browser`, gives what a composer needs to edit a draft of the browser's outbox.
+
 ## Post presets
 
 A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published: a post type as written, an envelope with its body; a flat manifest has nothing to draw and isn't a valid preset) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…

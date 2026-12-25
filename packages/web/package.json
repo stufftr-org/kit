@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./feed": {
+      "types": "./dist/feed.d.ts",
+      "import": "./dist/feed.js"
+    },
     "./gallery": {
       "types": "./dist/gallery.d.ts",
       "import": "./dist/gallery.js"
@@ -40,6 +44,10 @@
       "types": "./dist/builtInFields.d.ts",
       "import": "./dist/builtInFields.js"
     },
+    "./standard-fields": {
+      "types": "./dist/standardFields.d.ts",
+      "import": "./dist/standardFields.js"
+    },
     "./components": {
       "types": "./dist/components.d.ts",
       "import": "./dist/components.js"
@@ -55,6 +63,10 @@
     "./composer-enum": {
       "types": "./dist/composerEnum.d.ts",
       "import": "./dist/composerEnum.js"
+    },
+    "./composer-defaults": {
+      "types": "./dist/composerDefaults.d.ts",
+      "import": "./dist/composerDefaults.js"
     },
     "./render": {
       "types": "./dist/renderElements.d.ts",

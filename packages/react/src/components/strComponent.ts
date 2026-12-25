@@ -1,12 +1,10 @@
 /**
  * @stufftr/react - A React wrapper of a registered component (#698, Q14): its element, loaded by
- * its id from the component registry (`loadComponent`, so a page loads only the elements it
- * uses), its props set as the element's properties (objects and arrays too, not attributes), and
+ * its id from the component registry or by a loader when it's first used, so a page loads only the
+ * elements it has, its props set as the element's properties (objects and arrays too, not attributes), and
  * its DOM events as `on…` props. `className`, `slot`, `id`, `style` and `children` stay React's.
  */
 
-import { loadComponent } from '@stufftr/plugins/components';
-import '@stufftr/web/components';
 import { setGivenProperties } from '@stufftr/web/element-props';
 import {
   type CSSProperties,
@@ -20,6 +18,7 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
+import { registered } from './registry';
 
 /** What every wrapper takes besides the element's own properties and events */
 export interface StrComponentBaseProps {
@@ -79,6 +78,7 @@ export function strComponent<
   load: string | (() => Promise<unknown>),
   events: E = {} as E
 ): StrComponent<P, E> {
+  const loadElement = typeof load === 'string' ? registered(load) : load;
   const component = forwardRef<ElementOf<P>, StrComponentProps<P, E>>((props, ref) => {
     const element = useRef<ElementOf<P>>(null);
     // The props given last, so a prop left out gets the element's own value back
@@ -86,7 +86,7 @@ export function strComponent<
     useImperativeHandle(ref, () => element.current as ElementOf<P>);
 
     useEffect(() => {
-      void (typeof load === 'string' ? loadComponent(load) : load());
+      void loadElement();
     }, []);
 
     // Properties before the element draws (it upgrades with them once loaded)
