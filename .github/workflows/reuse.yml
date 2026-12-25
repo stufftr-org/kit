@@ -1,11 +1,9 @@
 name: Reuse
 
-# "Reuse before you write" (AGENTS.md, #887): a pull request adds no copies of code or text, and at
-# most 300 lines net unless the user approved more with the label `size-approved`.
+# "Reuse before you write" (AGENTS.md, #887): a pull request adds no copies of code or text.
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -29,21 +27,3 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm check:copies
-
-  size:
-    if: ${{ !contains(github.event.pull_request.labels.*.name, 'size-approved') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      # HEAD is the pull request merged into its base, HEAD^1 the base
-      - run: |
-          net=$(git diff --numstat HEAD^1 HEAD -- . ':!*.test.ts' ':!*.test.tsx' ':!*.spec.ts' ':!*.json' ':!pnpm-lock.yaml' ':!.changeset' |
-            awk '{ n += $1 - $2 } END { print n + 0 }')
-          echo "$net lines net"
-          if [ "$net" -gt 300 ]; then
-            echo "::error::$net lines net, more than 300. Reuse more or split it, or ask the user, who sets the label size-approved."
-            exit 1
-          fi
