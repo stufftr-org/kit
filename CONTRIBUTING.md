@@ -16,7 +16,7 @@ You don't need to ask for a typo or a broken link: just open the PR.
 - **A bug fix comes with a test** that fails without it, where one is possible.
 - **Using AI is fine;** we do too. Read and run what it wrote before you send it, as you answer for it.
 
-A PR that nobody asked about, that wasn't tried, or that gets no reply to its review for a week may be closed. That's about our time, not about you: you can always reopen it.
+A PR that nobody asked about, that wasn't tried, or that gets no reply to its review for a week may be closed. That's about our time, not about you: write a comment and we reopen it.
 
 ## Set up
 
