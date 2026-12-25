@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ann, ben, me, town } from './fixtures/town';
 import { deletion, reaction, textMessage } from './messages';
-import { notifyMessages, notifyMessages } from './notifications';
+import { notifyMessages } from './notifications';
 import { now } from './rumor';
 import { inThread, joinedThreads } from './threads';
 import { timeline } from './timeline';
