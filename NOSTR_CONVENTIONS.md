@@ -159,6 +159,8 @@ Version 1:
 - **The event** is a normal signed one with the `-` tag (NIP-70), so relays refuse it if it gets out.
 - **Its wrapper** is a kind 30078 event signed with a key of the space, with one tag: `["d", "stufftr/private/<hex>"]`, the first 16 bytes of an HMAC-SHA256 (content key) of the event's id, or of `kind:pubkey:d` if it's replaceable.
   Content: `{"v":1,"g":<generation>,"c":<NIP-44 payload of the event's JSON>}`.
+  A reader refuses a wrapper whose `d` isn't the one of the event inside (#778), so a member can't put one event in another's row.
+  Every member holds the keys, though: any member can still empty another's row, or put back an older version of it they saw.
 - **Keys**, each generation from one 32-byte secret: HKDF-SHA256 without salt, info `stufftr/private/v1/<generation>/` and `content`, `wrapper`, `owner` or `kept`.
   Test vectors: `packages/local/src/private/private.test.ts`.
   Before the rename (#648) the d-tag prefix and the info started with `nostr-post/`; those keys and wrappers aren't read anymore.

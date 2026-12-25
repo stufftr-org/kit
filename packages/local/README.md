@@ -295,7 +295,8 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
   `size()` and `remove()` are for storage managers.
   Rows may have `synced()`: whether a relay has everything.
   `readonly` is a setting of this device: whoever has the keys could write.
-- `wrapEvent(event, keys)`, `unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)).
+- `wrapEvent(event, keys)`, `await unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)); `unwrapEvent` refuses a wrapper whose `d` isn't the event's own, so a row holds only its own event.
+- Limits: every member holds the space's keys, so a member (or an app they run) can store junk the others ignore, and can empty another member's row or put back an older version of it they saw: what others wrote can be removed or rolled back, not replaced by another event ([#778](https://github.com/stufftr-org/kit/issues/778)).
 - `communityKeeper({ store, sign, group?, now? })`: a [keeper](#keepers) in a group space, for a page's `community` values ([#713](https://github.com/stufftr-org/kit/issues/713), [ADR-0025](../../adr/0025-keeping-values.md)).
   Each key (`<page>#<pointer>`) is one row of the space: a kind 30078 event (`KEPT_VALUE_KIND`) with the `-` tag, `["d", "stufftr:kept:<key>"]` (`keptValueTag`) and the type label `["l", "kept", "stufftr.type"]` (`keptValueLabels`), the value as JSON, wrapped like everything in the space.
   Reading takes the newest; a write is dated after it, also within one second, so the newest write wins, whoever wrote it, as Evolu merges rows.
