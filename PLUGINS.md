@@ -474,6 +474,9 @@ interface FieldPlugin {
   // Reconstruct a rich view value from all event tags (e.g. venue reconstructs from geohash + "i" + "location").
   // undefined: the plugin leaves the field to the default reading of its tag (e.g. media reads
   // `imeta` tags itself and `r` tags the default way); null: the field has no value
+  // The tags come without those other fields wrote under this field's tag name (an event's place
+  // text isn't its venue's name). A hook that writes several tags of one value (`g` with its
+  // prefixes) gives that value back; by default a field for one value reads its first tag
   resolveFromTags?(tags: string[][], field: PostField): unknown;
 
   // A post's form data as JSON (see "A post's form data as JSON"): the JSON

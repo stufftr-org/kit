@@ -311,7 +311,7 @@ The short form `type` stands for a schema, so most fields need none:
 | `string`                         | `{ "type": "string" }`: one text                                                         |
 | `number`, `boolean`              | `{ "type": "number" }`, `{ "type": "boolean" }`                                          |
 | `enum`                           | `{ "enum": [...] }`, the values of `options`                                             |
-| `geo`, `ref`, `date`, `profile`  | `{ "$ref": "https://stufftr.org/format/2/defs#/$defs/<type>" }`: a geohash or place, an entity reference or address, a `{ start, end?, tzid? }`, a person `{ pubkey, relay?, role? }` (`FORMAT_DEFS`) |
+| `geo`, `ref`, `date`, `profile`  | `{ "$ref": "https://stufftr.org/format/2/defs#/$defs/<type>" }`: a geohash or place (or its wiki page, `{ wikiEntity: { pubkey, dTag } }`), an entity reference or address, a `{ start, end?, tzid? }`, a person `{ pubkey, relay?, role? }` (`FORMAT_DEFS`) |
 | `object`                         | one component's object (`links` entries), or a [group](#groups)'s fields                 |
 | `<type>[]`                       | a list of them: `{ "type": "array", "items": <the type's schema> }`, e.g. `string[]`, `geo[]`, `ref[]`, `profile[]` |
 

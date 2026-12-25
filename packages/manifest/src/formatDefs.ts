@@ -23,6 +23,11 @@ export const formatDef = (name: string): { $ref: string } => ({
 const nonBlank = { type: 'string', pattern: '\\S' };
 const hexKey = { type: 'string', pattern: '^[0-9a-f]{64}$' };
 const geohash = { type: 'string', pattern: '^[0-9b-hjkmnp-z]+$' };
+const page = {
+  type: 'object',
+  required: ['pubkey', 'dTag'],
+  properties: { pubkey: hexKey, dTag: nonBlank },
+};
 const person = { type: 'object', required: ['pubkey'], properties: { pubkey: hexKey } };
 
 export const FORMAT_DEFS = {
@@ -31,9 +36,13 @@ export const FORMAT_DEFS = {
   $defs: {
     /** A geohash (NIP-52 `g`) */
     geohash,
-    /** A place: a geohash, or an object with one (a venue) */
+    /** A place: a geohash, or an object with one (a venue) or with its page (a linked venue) */
     geo: {
-      anyOf: [geohash, { type: 'object', required: ['geohash'], properties: { geohash } }],
+      anyOf: [
+        geohash,
+        { type: 'object', required: ['geohash'], properties: { geohash } },
+        { type: 'object', required: ['wikiEntity'], properties: { wikiEntity: page } },
+      ],
     },
     /** An addressable event's address (`kind:pubkey:d-tag`) */
     address: { type: 'string', pattern: '^[0-9]+:[0-9a-f]{64}:' },
