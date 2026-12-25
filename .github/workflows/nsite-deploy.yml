@@ -17,8 +17,9 @@ name: nsite deploy (reusable)
 # - `mode: remove`: replaces the site with a page saying it was removed (`removed-html`), since
 #   relay.nsite.lol keeps no kind 5 deletions but a newer site event replaces the old, then
 #   deletes the site event where relays honour deletions. Blobs stay: content-addressed, shared.
-# - A file that reached no Blossom server (e.g. servers that refuse a file type) is listed as a
-#   warning, or fails the job with `fail-on-missing`: the gateway can't serve it (502).
+# - A file that reached no Blossom server (servers time out, or refuse a file type) is uploaded
+#   again, three times; then it's listed as a warning, or fails the job with `fail-on-missing`:
+#   the gateway can't serve it (502).
 # - An unreachable server slows the deploy a lot: nsyte retries every file.
 # - The site's event lists every file, and relays refuse a large one (#845): relay.nsite.lol takes
 #   100,000 bytes, about 800 files. When no relay takes it, it's published again, three times; the
@@ -146,25 +147,35 @@ jobs:
           set -o pipefail
           files=$(find site -type f | wc -l)
           echo "files=$files" >> "$GITHUB_OUTPUT"
-          published=true
+          missing() {
+            sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' deploy.log \
+              | grep -oE 'Failed to upload (/[^:]+): Failed to upload to any server' \
+              | sed -E 's/^Failed to upload ([^:]+):.*/\1/' | sort -u || true
+          }
+          published=false
+          sync=()
           for pause in 30 60 120 0; do
             if nsyte deploy site ${SITE_NAME:+--name "$SITE_NAME"} --sec "$NSITE_SEC" \
-              --relays "$RELAYS" --servers "$SERVERS" \
+              --relays "$RELAYS" --servers "$SERVERS" "${sync[@]}" \
               --no-config --non-interactive --skip-secrets-scan 2>&1 | tee deploy.log; then
-              break
-            fi
+              published=true
+              if [ -z "$(missing)" ]; then break; fi
+              why="$(missing | wc -l) of $files files reached no Blossom server"
+              # Asks the servers for every file, and uploads those they don't have
+              sync=(--sync)
             # nsyte fails when nothing changed since the last deploy (#656), also when a relay
             # took the event after nsyte stopped waiting for it
-            if grep -q 'No new files to upload' deploy.log; then
+            elif grep -q 'No new files to upload' deploy.log; then
               echo "The site is already published as it is."
+              published=true
               break
+            elif grep -q 'manifest was not accepted by any relay' deploy.log; then
+              why="No relay took the site's event ($files files)"
+            elif [ "$published" = false ]; then
+              exit 1
             fi
-            if ! grep -q 'manifest was not accepted by any relay' deploy.log; then exit 1; fi
-            if [ "$pause" = 0 ]; then
-              published=false
-              break
-            fi
-            echo "::notice::No relay took the site's event ($files files). Again in $pause s."
+            if [ "$pause" = 0 ]; then break; fi
+            echo "::notice::$why. Again in $pause s."
             sleep "$pause"
           done
           echo "published=$published" >> "$GITHUB_OUTPUT"
@@ -176,13 +187,10 @@ jobs:
             fi
             echo "::warning::$message"
           fi
-          missing=$(sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' deploy.log \
-            | grep -oE 'Failed to upload (/[^:]+): Failed to upload to any server' \
-            | sed -E 's/^Failed to upload ([^:]+):.*/\1/' | sort -u || true)
-          if [ -n "$missing" ]; then
+          if [ -n "$(missing)" ]; then
             while read -r file; do
               echo "::warning::$file reached no Blossom server: the gateway can't serve it"
-            done <<< "$missing"
+            done <<< "$(missing)"
             if [ "$FAIL_ON_MISSING" = "true" ]; then exit 1; fi
           fi
 

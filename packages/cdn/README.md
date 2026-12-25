@@ -619,7 +619,7 @@ Inputs: `artifact`, `name`, `pubkey`, `mode` (`deploy`, or `remove`: a "removed"
 Outputs: `url`, `published` (`false` when no relay took the site, with `refused-ok`), `files` (how many the site has).
 
 A site is one event that lists every file, about 120 bytes each, and relays refuse large ones: relay.nsite.lol takes 100,000 bytes, about 800 files (measured 2026-12-25); relay.primal.net takes more, but not always.
-The workflow publishes again three times before it gives up; a site with fewer files is what helps.
+The workflow publishes again up to three times, and uploads files again that reached no server; against a refused size only fewer files help.
 
 ## Development
 
