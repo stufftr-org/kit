@@ -3,6 +3,10 @@
 The plugin interface: fields, views, actions and components, registered by id, loaded on demand, with their contracts as JSON Schema.
 Framework-free; no DOM. How to write a plugin, the sorts and the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
 
+```bash
+npm install @stufftr/plugins
+```
+
 ## Entry points
 
 | Subpath | What it has |

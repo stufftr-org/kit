@@ -5,6 +5,10 @@ Framework-free: no Lit, React or DOM, so any app (or a server) builds its own UI
 It builds on [`@stufftr/core`](../core/README.md) and uses `@stufftr/signer` to fetch from relays.
 The format itself is described in [MANIFEST.md](../../MANIFEST.md).
 
+```bash
+npm install @stufftr/manifest
+```
+
 Every module is its own subpath (there is no root entry):
 
 | Module | What |

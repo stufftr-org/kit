@@ -6,6 +6,10 @@ Events that live on the device beside the relays ([#460](https://github.com/stuf
 - **Timed posts:** signed now, sent at a set time.
 - **Upload later:** photos uploaded on wifi or on request, and the post published after.
 
+```bash
+npm install @stufftr/local
+```
+
 It depends only on `@stufftr/signer` (and nostr-tools, loaded only to check signatures of events it caches).
 The main entry has no browser dependencies: it works against a storage interface; `/web` keeps it in the browser and shows the queue.
 

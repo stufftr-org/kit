@@ -25,6 +25,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ```
 
 The IIFE build exposes a global `Stufftr` object for programmatic access.
+The page needs `<meta charset="utf-8">` before it (or a server that says UTF-8): read in another encoding, the script fails.
 
 **Before the rename** (#648) the bundle was `nostr-post.js` (global `NostrPost`) at `saintego.github.io/nostr-post/`, with elements and classes named `nostr-*` and `np-*`.
 A frozen copy stays there for pages that still load it; new pages use the addresses above, with `str-*` elements, `str-*` classes and `--str-*` tokens.
@@ -525,7 +526,7 @@ Avoid loading both the ESM and IIFE bundles simultaneously.
     <str-post mode="compose"></str-post>
 
     <h2>Recent Posts</h2>
-    <str-post-feed></str-post-feed>
+    <str-post-feed kinds="[1]"></str-post-feed>
   </body>
 </html>
 ```

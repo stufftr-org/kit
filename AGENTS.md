@@ -61,6 +61,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   A main entry may use a browser API only if it checks for it and also works without it.
   Code from before this rule is listed in #524: move it when you touch it.
 - The same goes for docs: a package README documents its main entry first (what works without any UI), and `/web` and `/react` in their own sections.
+  Every package has a README, a new one from its first commit: one line what it is, how to install it, the main entry, then the others, with at least one example that runs.
 - pnpm workspaces: depend on sibling packages with `workspace:*`.
 - Signer independent: packages work with any signer (a NIP-07 extension, a bunker, any sign-in widget).
   nostr-shard-signer is one of them, never required: don't add code that needs it or checks for its `window.NostrBridge` outside `@stufftr/signer`'s sign-in providers (#616), and don't hard-code its URLs.
@@ -166,6 +167,8 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
 ## Keep docs in sync
 
 - When a change adds or changes public API (exports, component properties/events, plugin hooks), update the package README in the same commit; for the CDN bundle also packages/cdn/README.md's export list.
+  Keep what the README already explains: correct or extend it, and shorten it only when the text moves to another doc that it links.
+  Run an example you add or change.
   Plugin hooks are documented in PLUGINS.md.
 - Manifest keys (manifest, field, plugin `input`, `wikiConfig`) are documented in MANIFEST.md.
   What a specific manifest's fields mean belongs in the manifest itself: `metadata.description` of the manifest and of each field, not in a README.

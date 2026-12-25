@@ -6,6 +6,10 @@ Links in stufftr, each shown the way its **rule** says:
 - a **QR code** (`bitcoin:`, `lightning:`, `nostr:` links);
 - a plain **link**.
 
+```bash
+npm install @stufftr/plugin-links
+```
+
 Every link has a ⋯ menu: QR code (full screen), Copy link, Share, Open.
 The rules are JSON, so apps and manifests add their own.
 Fields use it as a `StrLinks` element (`uiPlugin: 'links'` in the post; it was `@stufftr/plugin-embed`, `uiPlugin: 'embed'`).

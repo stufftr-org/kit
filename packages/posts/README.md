@@ -3,6 +3,10 @@
 Publishing and reading stufftr posts without a UI: what `StrPost` (`<str-post>`), `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI.
 No Lit, no React, no DOM: a test checks every module.
 
+```bash
+npm install @stufftr/posts
+```
+
 It builds on `@stufftr/manifest` (manifests, update-comment rules), `@stufftr/core` (events, comment rules), `@stufftr/signer` (signing, relays) and `@stufftr/plugins` (the fields' plugins and their publish hooks).
 
 ```typescript
