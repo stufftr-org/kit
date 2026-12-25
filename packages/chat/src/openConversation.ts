@@ -2,8 +2,8 @@
 
 import { toPubkey } from '@stufftr/signer';
 import type { Chat } from './chat';
-import { isAtLeast, type SecurityPolicy, type TransportChoice } from './security';
-import type { Conversation, Result, TransportId } from './types';
+import { isAtLeast, isWithPeople, type SecurityPolicy, type TransportChoice } from './security';
+import type { ChatTransport, Conversation, Result, SecurityLevel, TransportId } from './types';
 
 export interface ConversationRequest extends SecurityPolicy {
   /** Default `auto`: the most secure one everyone can use */
@@ -22,6 +22,11 @@ export type OpenedConversation =
   /** Not everyone can use the most secure transport: the user decides (`create` with theirs) */
   | { type: 'choose'; choice: Extract<TransportChoice, { type: 'needsChoice' }>; members: string[] }
   | { type: 'error'; error: Error }
+  /**
+   * An invite link: joining needs the user's click, then `chat.open(transport, target)`. `target`
+   * holds the link's secret: don't show, log or keep it.
+   */
+  | { type: 'notJoined'; transport: TransportId; target: string }
   /** Nothing asked for */
   | { type: 'none' };
 
@@ -54,6 +59,7 @@ export async function existingChat(
   const found = (await chat.list()).filter(
     ({ conversation, level }) =>
       level !== 'public' &&
+      isWithPeople(conversation) &&
       isAtLeast(level, minSecurity) &&
       (transport === 'auto' || conversation.transport === transport) &&
       sameMembers(conversation.members, all)
@@ -109,22 +115,39 @@ async function openByIdOf(
   return opened(await chat.open(own.id, rest.join(':'), relays));
 }
 
+/** The most secure level the request can lead to */
+const levelOf = (asked: ChatTransport | undefined, people: string[] | undefined): SecurityLevel =>
+  asked?.level ?? (people ? 'high' : 'public');
+
+/** A public channel or group that isn't open yet */
+const openTarget = async (
+  chat: Chat,
+  asked: ChatTransport | undefined,
+  { target, members, relays }: ConversationRequest
+): Promise<OpenedConversation> => {
+  if (!target) return members?.length ? error('Not a person') : { type: 'none' };
+  const id = asked?.id ?? (target.includes("'") ? 'nip29' : 'nip28');
+  return opened(await chat.open(id, target, relays));
+};
+
 /** Opens the conversation, starting it if there is none yet */
 export async function openConversation(
   chat: Chat,
   request: ConversationRequest
 ): Promise<OpenedConversation> {
-  const { target, transport, relays, minSecurity = 'public' } = request;
+  const { target, transport, minSecurity = 'public' } = request;
+  const invites = target ? chat.transports.find((t) => t.opens?.(target)) : undefined;
+  if (target && invites)
+    return isAtLeast(invites.level, minSecurity)
+      ? { type: 'notJoined', transport: invites.id, target }
+      : error('This chat is not secure enough');
   const known = target ? chat.conversation(target) : undefined;
   const byId = known || !target ? undefined : await openByIdOf(chat, target, request);
   if (byId) return byId;
   const asked = chat.transports.find((t) => t.id === (known?.transport ?? transport));
   const people = asked?.level === 'public' ? undefined : peopleOf(request);
-  const level = asked?.level ?? (people ? 'high' : 'public');
-  if (!isAtLeast(level, minSecurity)) return error('This chat is not secure enough');
+  if (!isAtLeast(levelOf(asked, people), minSecurity))
+    return error('This chat is not secure enough');
   if (known) return { type: 'open', conversation: known };
-  if (people) return openWith(chat, people, request);
-  if (!target) return request.members?.length ? error('Not a person') : { type: 'none' };
-  const id = asked?.id ?? (target.includes("'") ? 'nip29' : 'nip28');
-  return opened(await chat.open(id, target, relays));
+  return people ? openWith(chat, people, request) : openTarget(chat, asked, request);
 }

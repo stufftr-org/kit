@@ -46,6 +46,14 @@ The chat removes what's due from the store and its history.
 When someone lacks it, the user decides (`choose` returns `needsChoice`): it never gets weaker silently.
 `minSecurity` and `allowDowngrade` limit the choice, `setDefaultTransport` is the user's own default.
 With the same people, a chat is continued on its transport; asking for another one (`openConversation` with `transport`, or picking it in New chat) starts that one beside it.
+
+A channel of a community (`conversation.community`) is never "the chat with these people", whoever its members are: writing to someone opens a private chat with them, and only transports that can start one are offered (`capabilities.create`).
+
+An invite link never joins by itself. `openConversation` returns `{ type: 'notJoined', transport, target }` for it, and the app calls `chat.open(transport, target)` once the user clicked. Where `minSecurity` asks for more than its transport gives, it's an error. `target` holds the link's secret: don't show, log or keep it.
+`chat.preview(transport, target)` says what it leads to, without joining.
+[examples/communities](../../examples/communities) has a transport with all of this in one file.
+
+A transport may change a message on the way (its time, so its id). `send` then returns it as it went out; the chat shows that one, and a reaction, edit or reply the user made meanwhile waits for the final id.
 `pubkeysFromText(text)` reads the people a typed text names (hex keys, `npub`s, `nprofile`s, separated by spaces, commas or `+`; each person once), or undefined when something in it isn't a person; one person's pubkey is `toPubkey` of `@stufftr/signer`.
 
 **Public channels.** The user can hide a message or a person for themselves (`hide`, `mute`; NIP-28), in the message's menu.
@@ -57,6 +65,30 @@ With `chatSyncPart()` they all sync between the user's devices; settings kept on
 
 **Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages (`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
 `toggleSelected` and `joinSelectedText` keep a selection of messages and their text, for copying.
+
+### What others decide
+
+A message a moderator removed, or whose author was banned (`hidden` on the message), stays on this device but is collapsed with the reason; its text, pictures and links show only after "Show".
+Until then it isn't in search, quotes, pins or media, and it's no unread one.
+One this device never had isn't fetched.
+The transport says which with `onHidden(conversation, reason, isHidden)`: `isHidden` is also asked about each message that comes later, until the transport calls it again for that reason, which also undoes it.
+What is hidden notifies nobody.
+
+A message its author deleted is really gone: the device keeps only that there was one, also when a copy of it comes again.
+
+A community the user was removed from, and a deleted channel (`closed`: `removed`, `deleted`), stay readable, and nothing can be written.
+"Delete from this device" in the menu (`chat.deleteClosed`) deletes the channel; when the user was removed, with the other channels of its community.
+When the user leaves, the transport's `onLeft` deletes each conversation at once.
+
+### Threads
+
+Where the transport has them (`capabilities.threads`), a message can have a thread: replies under it that don't show in the channel (NIP-22, kind 1111).
+A plain "Reply" quotes, as in every chat; "Reply in thread" opens the thread in the same view, and 💬 at a message shows how many replies its thread has.
+
+The user is in the threads they started, wrote in, or joined with the thread's menu (`joinedThreads`, and `threads` of `chat.list()`).
+Each keeps its own read marker and draft, and only these notify.
+After leaving one, only writing in it again joins again.
+Joining and leaving is kept with the chat's settings and tells nobody.
 
 ## Typed messages, actions and views
 
@@ -167,7 +199,8 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
 
 ## `/browser`
 
-- `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`), so a reload or a link opens it, and Back goes to the list.
+- `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`, with `&thread=<id>` in a thread), so a reload or a link opens it, and Back goes to the list.
+  Give an invite link as `target`, never as `conversation`: behind its `#` is a secret, and the address stays in the browser's history. A `conversation` with a `#` isn't kept there; `{ keeps: (conversation) => boolean }` says otherwise which are.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
   `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
@@ -204,12 +237,16 @@ Without sync they stay on the device, for the next sign-in.
 
 - `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
 - `<str-chat-list>`: the list.
-  Fires `chat-select`.
+  Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread.
+  Chats that belong together, today a community's channels, are a `<str-tree>`, each with the threads the user is in and what is unread; folding is kept with the user's settings (`chatListEntries` groups the rows).
   Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.
 - `<str-chat>`: one chat.
-  Fires `chat-open` and `chat-left`.
+  Fires `chat-open`, `chat-left` and `chat-thread` (the id of the thread's first message, or empty for the channel).
   Public ones can be read without signing in.
+- `<str-community-preview>`: what an invite link leads to: `.community` (`{ title, picture?, about? }`), `pending`, `error`.
+  Fires `str-join` and `str-cancel`.
+  `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
 - `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
   Fires `chat-open-id` with a chat's id.
   A message's author opens it.
@@ -217,6 +254,7 @@ Without sync they stay on the device, for the next sign-in.
 | Attribute | On | Values |
 | --- | --- | --- |
 | `conversation` | chat, panel | The open conversation's id |
+| `thread` | chat, panel | The open [thread](#threads): its first message's id |
 | `members` | chat | npubs or hex keys, separated by commas |
 | `transport`, `target`, `relays` | chat | A channel or group to open |
 | `mode` | chat, panel | `read-write` (default), `read`, `write` |
@@ -226,6 +264,7 @@ Without sync they stay on the device, for the next sign-in.
 | `plugins` | chat, panel | Shorthand for the input's form and the views, e.g. `markdown,media,geo` |
 | `input` | chat, panel | The input's form: JSON, a manifest's `30078:` address, or (`.input`) the object |
 | `view-plugins` | chat, panel | Which plugins' views show in messages, e.g. `markdown,media,stars`, or `*` |
+| `selected`, `selected-thread` | list | The open conversation, and thread in it |
 | `heading` | chat | Its title |
 | `config` | chat | The attributes above as JSON |
 | `layout` | panel | `auto` (default), `split`, `stacked` |

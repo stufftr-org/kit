@@ -9,12 +9,15 @@ import {
   prefersUploadLater,
 } from '@stufftr/local/browser';
 import type { Chat } from '../chat';
+import { inThread } from '../threads';
 import { sendFile } from './sendFile';
 
 interface WaitingFile {
   id?: number;
   pubkey: string;
   conversation: string;
+  /** The first message's id of the thread it goes into */
+  thread?: string;
   file: File;
 }
 
@@ -56,9 +59,31 @@ export async function removeWaitingFiles(pubkey: string): Promise<void> {
 export const waitingFiles = async (chat: Chat, conversation: string): Promise<number> =>
   (await waitingOf(chat.pubkey)).filter((w) => w.conversation === conversation).length;
 
-export async function sendFileLater(chat: Chat, conversation: string, file: File): Promise<void> {
-  const waiting: WaitingFile = { pubkey: chat.pubkey, conversation, file };
+export async function sendFileLater(
+  chat: Chat,
+  conversation: string,
+  file: File,
+  thread?: string
+): Promise<void> {
+  const waiting: WaitingFile = {
+    pubkey: chat.pubkey,
+    conversation,
+    file,
+    ...(thread ? { thread } : {}),
+  };
   await request((await store('readwrite')).add(waiting));
+  window.dispatchEvent(new Event(WAITING_FILES_EVENT));
+}
+
+/** Sends it, and forgets it once it is sent */
+async function sendWaiting(chat: Chat, waiting: WaitingFile): Promise<void> {
+  const { id, conversation, file, thread } = waiting;
+  const root = chat.messages(conversation).find((m) => m.id === thread);
+  // Not into the channel instead, where others would see it without what it answers
+  if (thread && !root) return;
+  const sent = await sendFile(root ? inThread(chat, root) : chat, conversation, file);
+  if (!sent.success || id === undefined) return;
+  await request((await store('readwrite')).delete(id));
   window.dispatchEvent(new Event(WAITING_FILES_EVENT));
 }
 
@@ -66,12 +91,9 @@ export async function sendFileLater(chat: Chat, conversation: string, file: File
 export async function sendWaitingFiles(chat: Chat, anyway = false): Promise<void> {
   // Two tabs would send the same file twice
   const run = async (): Promise<void> => {
-    for (const { id, conversation, file } of await waitingOf(chat.pubkey)) {
+    for (const waiting of await waitingOf(chat.pubkey)) {
       if (!anyway && shouldWait()) return;
-      const sent = await sendFile(chat, conversation, file);
-      if (!sent.success || id === undefined) continue;
-      await request((await store('readwrite')).delete(id));
-      window.dispatchEvent(new Event(WAITING_FILES_EVENT));
+      await sendWaiting(chat, waiting);
     }
   };
   if (navigator.locks) await navigator.locks.request(`stufftr-chat-files:${chat.pubkey}`, run);

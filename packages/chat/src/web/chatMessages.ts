@@ -15,6 +15,14 @@ export interface ChatMessages {
   olderElsewhere: string;
   nothingOpen: string;
   deleted: string;
+  removedByModerator: string;
+  authorBanned: string;
+  show: string;
+  noLongerIn: string;
+  channelDeleted: string;
+  deleteHere: string;
+  deleteHereConfirm: string;
+  deleteChannelConfirm: string;
   edited: string;
   sending: string;
   sent: string;
@@ -58,6 +66,13 @@ export interface ChatMessages {
   messageMenu: string;
   react: (emoji: string) => string;
   reply: string;
+  replyInThread: string;
+  thread: string;
+  threadMenu: string;
+  joinThread: string;
+  leaveThread: string;
+  backToChannel: string;
+  replies: (count: number) => string;
   edit: string;
   delete: string;
   deleteForMe: string;
@@ -176,6 +191,7 @@ export interface ChatMessages {
   offerLater: string;
   leave: string;
   leaveConfirm: string;
+  leaveCommunityConfirm: (title: string) => string;
   back: string;
   // Chat list
   chats: string;
@@ -197,6 +213,12 @@ export interface ChatMessages {
   groupTitle: string;
   about: string;
   create: string;
+  community: string;
+  join: string;
+  joining: string;
+  joinCommunity: (title: string) => string;
+  openInvite: string;
+  openInviteHint: string;
   openChannel: string;
   channelHint: string;
   locked: (count: number) => string;
@@ -226,6 +248,14 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
     "On a new device, older messages come from your own sync or the chat's shared history.",
   nothingOpen: 'Choose a chat',
   deleted: 'Message deleted',
+  removedByModerator: 'Removed by a moderator',
+  authorBanned: 'Its author was banned',
+  show: 'Show',
+  noLongerIn: "You're no longer in this community",
+  channelDeleted: 'This channel was deleted',
+  deleteHere: 'Delete from this device',
+  deleteHereConfirm: 'Delete the whole community with its messages from this device?',
+  deleteChannelConfirm: 'Delete this channel with its messages from this device?',
   edited: 'edited',
   sending: 'Sending',
   sent: 'Sent',
@@ -280,6 +310,13 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   messageMenu: 'Message options',
   react: (emoji) => `React with ${emoji}`,
   reply: 'Reply',
+  replyInThread: 'Reply in thread',
+  thread: 'Thread',
+  threadMenu: 'Thread options',
+  joinThread: 'Join thread',
+  leaveThread: 'Leave thread',
+  backToChannel: 'Back to the channel',
+  replies: (count) => `${count} ${count === 1 ? 'reply' : 'replies'} in the thread`,
   edit: 'Edit',
   delete: 'Delete',
   deleteForMe: 'Delete for me',
@@ -407,6 +444,8 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   offerLater: 'Not now',
   leave: 'Leave chat',
   leaveConfirm: 'Leave this chat? Its messages are removed from this device.',
+  leaveCommunityConfirm: (title) =>
+    `Leave ${title}? All its channels and their messages are removed from this device.`,
   back: 'Back to the chats',
   chats: 'Chats',
   noChats: 'No chats yet',
@@ -424,6 +463,12 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   groupTitle: 'Title (for groups)',
   about: 'About',
   create: 'Start',
+  community: 'Community',
+  join: 'Join',
+  joining: 'Joining…',
+  joinCommunity: (title) => `Join ${title}?`,
+  openInvite: 'Open an invite link',
+  openInviteHint: 'You see where it leads before you join',
   openChannel: 'Open a channel or group',
   channelHint: "A channel's id, or a group's address (relay'group)",
   locked: (count) =>

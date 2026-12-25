@@ -59,15 +59,37 @@ export interface Conversation {
   admins?: readonly string[];
   /** The chat's timer for everyone: messages disappear this long after they were sent (s) */
   disappearAfter?: number;
+  /**
+   * The community this is a channel of. People join and leave it by themselves, so whoever its
+   * members are, it isn't "the chat with these people" (`isWithPeople`).
+   */
+  community?: { id: string; title?: string; picture?: string };
+  /**
+   * The user was removed, or the channel was deleted: nothing can be written, what is on the
+   * device stays readable. `undefined` (set, not left out: what is known stays) once it's open again.
+   */
+  closed?: 'removed' | 'deleted' | undefined;
 }
+
+/** All a transport may still know of a conversation nobody can write in anymore */
+export type ClosedConversation = Pick<Conversation, 'id'> & {
+  closed: NonNullable<Conversation['closed']>;
+};
 
 export type MessageState = 'sending' | 'sent' | 'failed';
 
 /** An event in a conversation: a message, or a reaction, edit or deletion of one */
+export type HiddenReason = 'moderator' | 'banned';
+
 export interface ChatMessage extends Rumor {
   conversation: string;
   /** The user's own message until it's sent */
   state?: MessageState;
+  /**
+   * Someone else took it away (`onHidden`): it stays on this device, collapsed with the reason until
+   * the user wants to see it. `onHidden` again for that reason undoes it.
+   */
+  hidden?: HiddenReason;
 }
 
 /** What a message is made of; `messages.ts` makes them */
@@ -97,12 +119,29 @@ export interface TransportCapabilities {
    * each message's expiry (`message`, NIP-40); none: not at all
    */
   disappearing?: 'chat' | 'message';
+  /** Replies can be in a thread under their message (NIP-22, kind 1111) */
+  threads?: boolean;
 }
 
 /** What a connected transport tells the chat */
 export interface TransportEvents {
   onMessage: (message: ChatMessage) => void;
-  onConversation: (conversation: Conversation) => void;
+  /** A new or changed conversation. A closed one is only taken where the device has it */
+  onConversation: (conversation: Conversation | ClosedConversation) => void;
+  /**
+   * Someone else took messages away: those on the device it says yes to are marked `hidden`. A
+   * transport needn't have them anymore, e.g. all by a banned person.
+   */
+  onHidden: (
+    conversation: string,
+    reason: HiddenReason,
+    isHidden: (message: ChatMessage) => boolean
+  ) => void;
+  /**
+   * The user left it (here or on another device), e.g. each channel of a community: it is deleted
+   * from the device with its messages
+   */
+  onLeft: (conversation: string) => void;
   /** Something else did, e.g. a device asks to be added */
   onChange: () => void;
 }
@@ -195,12 +234,28 @@ export interface FileProtection {
   open: (conversation: Conversation, message: Rumor, data: Uint8Array) => Promise<Uint8Array>;
 }
 
+/** What an invite link leads to */
+export interface CommunityPreview {
+  title: string;
+  picture?: string;
+  about?: string;
+  /** The user is in it already: the conversation to open, its id */
+  joined?: string;
+}
+
 /** A transport working for one account */
 export interface TransportSession {
   create: (input: NewConversation) => Promise<Result<Conversation>>;
   /** The conversation at `target`: an existing group or channel, or the people of a DM */
   open: (target: string, relays?: readonly string[]) => Promise<Result<Conversation>>;
-  send: (conversation: Conversation, rumor: Rumor) => Promise<Result<void>>;
+  /** What an invite link (`opens`) leads to. It joins nothing, and tells nobody that it was read */
+  preview?: (target: string) => Promise<Result<CommunityPreview>>;
+  /**
+   * Returns the message as it went out when the transport changed it (Concord sets its time, so its
+   * id is another one); the chat puts it in place of its own. Until then the transport keeps back
+   * what comes from relays of it, or it would show twice.
+   */
+  send: (conversation: Conversation, rumor: Rumor) => Promise<Result<Rumor | undefined>>;
   /** Reads a conversation the transport doesn't follow by itself (public ones) */
   watch?: (conversation: Conversation) => () => void;
   invite?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;
@@ -238,5 +293,10 @@ export interface ChatTransport {
   textKind: number;
   /** The tags its events of a conversation carry (recipients, the channel or group) */
   tagsFor: (conversation: Conversation, pubkey: string, kind: number) => string[][];
+  /**
+   * Whether `target` is an invite link of this transport. Opening it joins, which needs the user's
+   * click: `openConversation` returns `notJoined` for it.
+   */
+  opens?: (target: string) => boolean;
   connect: (context: TransportContext) => Promise<TransportSession>;
 }

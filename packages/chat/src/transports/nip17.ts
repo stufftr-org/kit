@@ -89,7 +89,7 @@ export function nip17Transport(): ChatTransport {
       others.every((m) => PUBKEY.test(m))
         ? ok(conversationOf([pubkey, ...others], title))
         : fail('Not a pubkey');
-    const send = async (conversation: Conversation, rumor: Rumor): Promise<Result<void>> => {
+    const send = async (conversation: Conversation, rumor: Rumor): Promise<Result<undefined>> => {
       await inbox.announce();
       const others = conversation.members.filter((m) => m !== pubkey);
       const people = await Promise.all(

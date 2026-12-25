@@ -6,6 +6,7 @@ import type { Action } from '@stufftr/plugins/actions';
 import { html, nothing } from 'lit';
 import type { OpenedConversation } from '../openConversation';
 import { conversationName, conversationPicture, nameOf } from '../people';
+import { isWithPeople } from '../security';
 import { type ChatSettings, isMuted, MUTE_CHOICES } from '../settings';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
 import type { ChatMessages } from './chatMessages';
@@ -85,12 +86,36 @@ const headerAbout = (
   const disappear = conversation.disappearAfter ?? settings.disappearAfter;
   return [
     muteLabel,
+    conversation.community?.title ?? '',
     disappear ? `⏱ ${m.duration(disappear)}` : '',
     conversation.about ??
       (conversation.members.length > 2 ? m.members(conversation.members.length) : ''),
   ]
     .filter(Boolean)
     .join(' · ');
+};
+
+/** Its picture, name and what is known of it; a chat with one person leads to them */
+const headerTitle = (
+  { conversation, pubkey, messages: m, on }: HeaderContext,
+  name: string,
+  about: string,
+  peer: string | undefined
+) => {
+  const title = html`${avatar(name, conversationPicture(conversation, pubkey))}
+    <div class="names">
+      <div class="name" part="title">${name}</div>
+      ${about ? html`<div class="about">${about}</div>` : nothing}
+    </div>`;
+  if (!peer || !on.person) return title;
+  return html`<button
+    type="button"
+    class="person-trigger"
+    aria-label=${m.personDetails}
+    @click=${() => on.person?.(peer)}
+  >
+    ${title}
+  </button>`;
 };
 
 export const chatHeader = (context: HeaderContext) => {
@@ -103,29 +128,10 @@ export const chatHeader = (context: HeaderContext) => {
   const muted = isMuted(settings, nowSec);
   const about = headerAbout(conversation, settings, muted, nowSec, m);
   const others = conversation.members.filter((member) => member !== pubkey);
-  const peer = others.length === 1 ? others[0] : undefined;
+  const peer = isWithPeople(conversation) && others.length === 1 ? others[0] : undefined;
   return html`<div class="header" part="header">
     <slot name="back"></slot>
-    ${
-      peer && on.person
-        ? html`<button
-            type="button"
-            class="person-trigger"
-            aria-label=${m.personDetails}
-            @click=${() => on.person?.(peer)}
-          >
-            ${avatar(name, conversationPicture(conversation, pubkey))}
-            <div class="names">
-              <div class="name" part="title">${name}</div>
-              ${about ? html`<div class="about">${about}</div>` : nothing}
-            </div>
-          </button>`
-        : html`${avatar(name, conversationPicture(conversation, pubkey))}
-            <div class="names">
-              <div class="name" part="title">${name}</div>
-              ${about ? html`<div class="about">${about}</div>` : nothing}
-            </div>`
-    }
+    ${headerTitle(context, name, about, peer)}
     <span class="str-badge ${LEVEL_TONE[level]}" part="badge" title=${m.levelHints[level]}
       >${level === 'public' ? nothing : html`<span aria-hidden="true">🔒 </span>`}<span class="level-text"
         >${m.levels[level]}</span
@@ -138,10 +144,10 @@ export const chatHeader = (context: HeaderContext) => {
       ${menuItem(archived ? m.unarchive : m.archive, () => on.configure({ archived: !archived }))}
       ${menuItem(m.renameChat, on.rename)}
       ${peer && on.nickname ? menuItem(m.setNickname, () => on.nickname?.(peer)) : nothing}
-      ${context.canInvite ? menuItem(m.addPerson, on.invite) : nothing}
+      ${context.canInvite && !conversation.closed ? menuItem(m.addPerson, on.invite) : nothing}
       ${context.lower.length > 0 ? menuItem(m.switchDown, () => on.switchTo(context.lower[0] ?? '')) : nothing}
       ${context.items.map((i) => menuItem(i.label ?? i.id, () => on.show(i)))}
-      ${menuItem(m.leave, on.leave, true)}
+      ${menuItem(conversation.closed ? m.deleteHere : m.leave, on.leave, true)}
     </str-menu-button>
   </div>`;
 };

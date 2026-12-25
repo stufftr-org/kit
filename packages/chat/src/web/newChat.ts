@@ -6,6 +6,7 @@ import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
 import { nameOf, pictureOf } from '../people';
+import { startsWithPeople } from '../security';
 import type { ChatTransport, TransportId } from '../types';
 import { transportName } from './chatHeader';
 import type { ChatMessages } from './chatMessages';
@@ -105,14 +106,12 @@ const people = (context: NewChatContext) => {
         @change=${(e: Event) => on.prefer((e.target as HTMLSelectElement).value)}
       >
         <option value="auto" ?selected=${defaultTransport === 'auto'}>${m.automatic}</option>
-        ${transports
-          .filter((t) => t.level !== 'public')
-          .map(
-            (t) =>
-              html`<option value=${t.id} ?selected=${defaultTransport === t.id}>
+        ${transports.filter(startsWithPeople).map(
+          (t) =>
+            html`<option value=${t.id} ?selected=${defaultTransport === t.id}>
                 ${transportName(t.id, m)}
               </option>`
-          )}
+        )}
       </select>
     </label>
     ${button(m.create)}
@@ -128,13 +127,20 @@ const channels = ({ messages: m, on }: NewChatContext) =>
       ${field('title', m.newChannel, '', true)} ${field('about', m.about)} ${button(m.newChannel)}
     </form>`;
 
+const invites = ({ messages: m, on }: NewChatContext) =>
+  html`<form class="form" @submit=${submit((v) => on.open(v('target')))}>
+    ${field('target', m.openInvite, m.openInviteHint, true)} ${button(m.openInvite)}
+  </form>`;
+
 export const newChatDialog = (context: NewChatContext) => {
   const { messages: m, create, error, hidden, on } = context;
+  const hasInvites = context.transports.some((t) => t.opens);
   const isPrivate = create.includes('dm') || create.includes('group');
   return html`<str-dialog .open=${!hidden} heading=${m.newChat} @close=${on.close}>
     ${error ? html`<div class="str-message str-error" role="alert">${error}</div>` : nothing}
     ${isPrivate ? people(context) : nothing}
-    ${isPrivate && create.includes('channel') ? html`<hr class="str-divider" />` : nothing}
+    ${hasInvites ? html`${isPrivate ? html`<hr class="str-divider" />` : nothing}${invites(context)}` : nothing}
+    ${(isPrivate || hasInvites) && create.includes('channel') ? html`<hr class="str-divider" />` : nothing}
     ${create.includes('channel') ? channels(context) : nothing}
   </str-dialog>`;
 };

@@ -8,7 +8,7 @@ import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/prompt-dialog';
 import { html, type TemplateResult } from 'lit';
 import type { OpenedConversation } from '../openConversation';
-import type { TransportId } from '../types';
+import type { Conversation, TransportId } from '../types';
 import { securityChoice } from './chatHeader';
 import type { ChatMessages } from './chatMessages';
 
@@ -122,4 +122,10 @@ export const withoutConversation = (
   return html`<div class="str-empty">
     ${opened.type === 'error' ? m.failed(opened.error.message) : m.nothingOpen}
   </div>`;
+};
+
+/** Leaving a channel leaves its community: say so */
+export const leaveQuestion = ({ closed, community }: Conversation, m: ChatMessages): string => {
+  if (closed) return closed === 'deleted' ? m.deleteChannelConfirm : m.deleteHereConfirm;
+  return community ? m.leaveCommunityConfirm(community.title || m.community) : m.leaveConfirm;
 };

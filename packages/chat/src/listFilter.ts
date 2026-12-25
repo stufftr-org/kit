@@ -1,7 +1,8 @@
 /** Which chats a list shows */
 
-import type { ConversationSummary } from './chat';
 import { conversationName } from './people';
+import { isWithPeople } from './security';
+import type { ConversationSummary } from './summary';
 
 export interface ChatFilter {
   /** Only chats over these transports */
@@ -27,11 +28,11 @@ export function parseChatFilter(text: string): ChatFilter {
 }
 
 export const matchesFilter = (
-  { conversation, settings, unread }: ConversationSummary,
+  { conversation, settings, unread, threads }: ConversationSummary,
   filter: ChatFilter
 ): boolean =>
   (settings.archived ?? false) === (filter.archived ?? false) &&
-  (!filter.unread || unread > 0 || !!settings.unread) &&
+  (!filter.unread || unread > 0 || !!settings.unread || threads.some((t) => t.unread > 0)) &&
   (!filter.transports || filter.transports.includes(conversation.transport)) &&
   (filter.members ?? []).every((m) => conversation.members.includes(m)) &&
   (!filter.anyOf || filter.anyOf.some((m) => conversation.members.includes(m)));
@@ -53,7 +54,7 @@ export const matchesSearch = (
  */
 export function withSamePeople(list: readonly ConversationSummary[]): Set<string> {
   const key = ({ conversation: c, level }: ConversationSummary) =>
-    level === 'public' || c.title || c.members.length === 0
+    level === 'public' || !isWithPeople(c) || c.title || c.members.length === 0
       ? c.id
       : [...c.members].sort().join('+');
   const counts = new Map<string, number>();

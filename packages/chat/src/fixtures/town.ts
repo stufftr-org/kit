@@ -1,0 +1,89 @@
+/** Test helper: a pretend community with two channels, whose transport has threads */
+
+import { type ChatOptions, createChat } from '../chat';
+import { textMessage } from '../messages';
+import { makeRumor, now } from '../rumor';
+import { threadReply } from '../threads';
+import type { ChatTransport, Conversation, MessageDraft, Rumor, TransportEvents } from '../types';
+
+export const [me, ann, ben] = ['1', '2', '3'].map((c) => c.repeat(64)) as [string, string, string];
+
+const channel = (name: string): Conversation => ({
+  id: `town:${name}`,
+  transport: 'town',
+  target: name,
+  title: name,
+  members: [me, ann, ben],
+  community: { id: 'town', title: 'Town' },
+});
+
+export async function town(options: Pick<ChatOptions, 'store'> = {}) {
+  const village: Conversation = {
+    ...channel('square'),
+    community: { id: 'village', title: 'Village' },
+  };
+  let events: TransportEvents | undefined;
+  const channels = { general: channel('general'), music: channel('music') };
+  const sent: Rumor[] = [];
+  /** The links joined with */
+  const joined: string[] = [];
+  const transport: ChatTransport = {
+    id: 'town',
+    level: 'basic',
+    capabilities: { create: [], invite: false, files: false, reactions: true, threads: true },
+    textKind: 9,
+    tagsFor: () => [],
+    opens: (target) => target.includes('/invite/'),
+    connect: async (context) => {
+      events = context;
+      for (const c of Object.values(channels)) context.onConversation(c);
+      return {
+        create: async () => ({ success: false, error: new Error('No') }),
+        preview: async (target) => ({
+          success: true,
+          data: {
+            title: 'Village',
+            about: 'Nearby',
+            ...(target.includes('known') ? { joined: channels.general.id } : {}),
+          },
+        }),
+        open: async (target) => {
+          joined.push(target);
+          return { success: true, data: village };
+        },
+        send: async (_c, rumor) => {
+          sent.push(rumor);
+          return { success: true, data: undefined };
+        },
+        files: { attachments: () => [] } as never,
+        stop: () => {},
+      };
+    },
+  };
+  const chat = await createChat({
+    ...options,
+    signer: { getPublicKey: async () => me } as never,
+    transports: [transport],
+  });
+  let at = now() - 100;
+  /** A message of `pubkey` arrives; each one second after the one before */
+  const arrives = (pubkey: string, draft: MessageDraft, conversation = channels.general): Rumor => {
+    at += 1;
+    const rumor = makeRumor(
+      { kind: draft.kind ?? 9, content: draft.content, tags: draft.tags ?? [], created_at: at },
+      pubkey
+    );
+    events?.onMessage({ ...rumor, conversation: conversation.id });
+    return rumor;
+  };
+  /** What the transport tells the chat */
+  const tell = (): TransportEvents => {
+    if (!events) throw new Error('Not connected');
+    return events;
+  };
+  const says = (pubkey: string, text: string, conversation?: Conversation) =>
+    arrives(pubkey, textMessage(text), conversation);
+  const replies = (pubkey: string, root: Rumor, text: string, to?: Rumor) =>
+    arrives(pubkey, threadReply(root, { content: text }, to));
+  return { chat, channels, village, joined, sent, arrives, says, replies, tell };
+}
