@@ -98,6 +98,7 @@
     "./dist/activityPanel.js",
     "./dist/addressView.js",
     "./dist/appNav.js",
+    "./dist/appNavRows.js",
     "./dist/builtInFields.js",
     "./dist/components.js",
     "./dist/composerCompletion.js",
