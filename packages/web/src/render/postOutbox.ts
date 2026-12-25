@@ -10,11 +10,12 @@
 import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser';
 import '@stufftr/ui/web/split-button';
 import { spaces } from '@stufftr/local/private';
-import { unencryptedFilesIn } from '@stufftr/posts';
+import { unencryptedFilesIn, withoutFile } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
 import { renderSendAt } from '../composerSubmit';
+import './openFiles';
 import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
 import { lastingPostType } from './postManifest';
@@ -74,6 +75,17 @@ export function publishedFromDraft(post: OutboxPost): void {
   for (const p of around) {
     p.draftId = undefined;
     p.sendAt = undefined;
+  }
+}
+
+/** Takes a deleted file out of the post's values (#790) */
+function takeOutFile(post: OutboxPost, url: string): void {
+  const drawn = drawingRender(post);
+  const values = postValuesOf(drawn);
+  for (const [id, value] of Object.entries(withoutFile(values, url))) {
+    if (JSON.stringify(value) !== JSON.stringify(values[id])) {
+      drawn?.runtime?.set(`/post/${id}`, value);
+    }
   }
 }
 
@@ -251,11 +263,16 @@ export function renderSendButton(
       space: publishing?.space,
       replyToEventId: publishing?.replyTo?.replyToEventId,
     }) !== '';
-  const open = isPrivate ? unencryptedFilesIn(postValuesOf(drawingRender(post))).length : 0;
-  const warning =
-    open > 0
-      ? html`<p class="str-message str-warning" part="message" role="status">${m.unencryptedFiles(open)}</p>`
-      : nothing;
+  const open = isPrivate ? unencryptedFilesIn(postValuesOf(drawingRender(post))) : [];
+  // Kept while it is empty: it says what came of deleting the last file
+  const warning = isPrivate
+    ? html`<str-open-files
+        exportparts="message, button, media"
+        .files=${open}
+        .messages=${m.openFiles}
+        @str-file-deleted=${(e: CustomEvent<string>) => takeOutFile(post, e.detail)}
+      ></str-open-files>`
+    : nothing;
   const sendAt = timed ? renderSendAt({ value: post.sendAt, onChange: setSendAt }, m) : nothing;
   const button =
     options.length === 0
