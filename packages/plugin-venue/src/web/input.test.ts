@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { configureMap } from '@stufftr/map';
+import { configureMap, DEFAULT_MAP_CONFIG } from '@stufftr/map';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VenueData } from '../core';
 import './input';
@@ -29,12 +29,14 @@ const show = async () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Image tiles: vector ones load late and need WebGL, which isn't here (#727)
+  configureMap({ tiles: { url: 'https://tiles.example/{z}/{x}/{y}.png' } });
   vi.stubGlobal('fetch', asked);
   asked.mockClear();
 });
 afterEach(() => {
-  configureMap({ nominatimAsYouType: false });
   document.body.replaceChildren();
+  configureMap({ nominatimAsYouType: false, tiles: DEFAULT_MAP_CONFIG.tiles });
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });

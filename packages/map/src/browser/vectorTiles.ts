@@ -25,7 +25,25 @@ const labelled = (style: StyleSpecification, locale: string | undefined): StyleS
   }),
 });
 
-/** Adds the tiles; throws where the browser can't draw them (no WebGL) */
+/**
+ * Adds the layer; throws where the browser can't draw it (no WebGL). Leaflet has the layer on the
+ * map by then: taken off again, as moving or removing the map would throw on it (#727)
+ */
+function addLayer(map: L.Map, layer: L.MaplibreGL): GlMap {
+  try {
+    layer.addTo(map);
+    const gl = layer.getMaplibreMap();
+    if (gl) return gl;
+    throw new Error('The map has no view yet');
+  } catch (error) {
+    // The layer removes its MapLibre map, which it doesn't have
+    if (!layer.getMaplibreMap()) Object.assign(layer, { _glMap: { remove: () => {} } });
+    layer.remove();
+    throw error;
+  }
+}
+
+/** Adds the tiles; throws where the browser can't draw them (no WebGL), leaving nothing behind */
 export function addVectorTiles(
   map: L.Map,
   options: {
@@ -39,8 +57,8 @@ export function addVectorTiles(
   const layer = L.maplibreGL({
     style: { version: 8, sources: {}, layers: [] },
     attributionControl: { customAttribution: options.attribution ?? '' },
-  } as L.LeafletMaplibreGLOptions).addTo(map);
-  const gl: GlMap = layer.getMaplibreMap();
+  } as L.LeafletMaplibreGLOptions);
+  const gl = addLayer(map, layer);
   gl.on('error', ({ error }) => options.onError(error));
   const transformStyle = (_old: StyleSpecification | undefined, next: StyleSpecification) =>
     labelled(next, locale);
