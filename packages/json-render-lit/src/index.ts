@@ -4,7 +4,7 @@
  * drawing are in `/web`.
  */
 
-export { type Placed, type ResolvedElement, resolveElement } from './resolve';
+export { isShown, type Placed, type ResolvedElement, resolveElement } from './resolve';
 export {
   ACTION_REFUSED,
   type Confirmation,

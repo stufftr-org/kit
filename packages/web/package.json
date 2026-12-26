@@ -80,6 +80,10 @@
       "types": "./dist/render/postsAround.d.ts",
       "import": "./dist/render/postsAround.js"
     },
+    "./row-visibility": {
+      "types": "./dist/render/rowVisibility.d.ts",
+      "import": "./dist/render/rowVisibility.js"
+    },
     "./manifest-editor": {
       "types": "./dist/render/manifestEditor.d.ts",
       "import": "./dist/render/manifestEditor.js"

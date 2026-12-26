@@ -155,7 +155,11 @@ export interface FieldInput {
 }
 
 /** A field in a group (`FieldInput.fields`) */
-export type GroupedField = Omit<PostField, 'mapTo' | 'attachTo'> & { mapTo?: NostrTarget[] };
+export type GroupedField = Omit<PostField, 'mapTo' | 'attachTo'> & {
+  mapTo?: NostrTarget[];
+  /** Its element's `visible`, a json-render condition: `$item` reads the field's own row (#907) */
+  visible?: unknown;
+};
 
 /** A rule (#557 item 16): a JSON Logic check over the values by field id and `constants` */
 export interface ManifestRule {
