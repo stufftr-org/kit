@@ -5,9 +5,14 @@ import {
   aiProvider,
   aiProviders,
   excludedFields,
+  fieldsToFill,
   fillPrompt,
   fillSchema,
   fillWithAi,
+  givenFields,
+  givenImage,
+  givenValues,
+  readFill,
   registerAiProvider,
 } from './index';
 
@@ -42,6 +47,41 @@ describe('AI fill (#598)', () => {
     const schema = fillSchema(manifest) as { properties?: Record<string, unknown> };
     expect(Object.keys(schema.properties ?? {})).toContain('title');
     expect(Object.keys(schema.properties ?? {})).not.toContain('secret');
+  });
+
+  it('sends what the user filled in as facts, and asks only for the rest (#935)', async () => {
+    const values = { title: 'The Band', secret: 'cellar', notes: ' '.trim() };
+    const prompt = fillPrompt(manifest, '', { values });
+    expect(prompt).toContain('- title: "The Band"');
+    expect(prompt).toContain('- secret: "cellar"');
+    expect(prompt).toContain('Use what you know for certain about what the user filled in');
+    expect(fillPrompt(manifest, 'A text', { values })).toContain('Use only what the text says');
+    expect(fillPrompt(manifest, '', { values, hasImage: true })).toContain('(see the image)');
+    expect(fieldsToFill(manifest, { values }).map((f) => f.id)).toEqual(['notes']);
+    const read = await readFill(manifest, '{"title":"Another","notes":"Loud"}', { values });
+    expect(read.success && read.data.formData).toEqual({ notes: 'Loud' });
+  });
+
+  it('takes a default as not filled in, and the form’s picture as the image', () => {
+    const form: NostrPostManifest = {
+      ...manifest,
+      fields: [
+        {
+          id: 'format',
+          type: 'string',
+          uiPlugin: 'text',
+          mapTo: [],
+          input: { value: { schema: { type: 'string', default: 'album' } } },
+        },
+        { id: 'poster', type: 'string[]', uiPlugin: 'media', mapTo: [] },
+      ],
+    };
+    const poster = ['https://x.example/a.mp4', 'https://x.example/a.jpg'];
+    const given = givenValues(form, { format: 'album', poster });
+    expect(given).toEqual({ poster });
+    expect(givenFields(form, given)).toEqual([]);
+    expect(givenImage(form, given)).toBe(poster[1]);
+    expect(givenValues(form, { format: 'EP' })).toEqual({ format: 'EP' });
   });
 
   it('asks with the form schema and reads the answer as form data', async () => {
