@@ -582,8 +582,8 @@ importers:
   packages/chat-marmot:
     dependencies:
       '@internet-privacy/marmot-ts':
-        specifier: 0.9.0
-        version: 0.9.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+        specifier: 0.10.0
+        version: 0.10.0(nostr-wasm@0.1.0)(typescript@7.1.2)
       '@stufftr/chat':
         specifier: workspace:*
         version: link:../chat
@@ -2405,8 +2405,8 @@ packages:
     resolution: {integrity: sha512-PqaJR89RWJQmt/WOGuBLrcrtXtEMbWu91XIbxDjKDTDgKvqvhlxOzQ9BAf9a0Q+yqqbTtQ0pK6KUyVi2WMehbA==}
     engines: {node: '>=16.0.0'}
 
-  '@hpke/core@1.9.0':
-    resolution: {integrity: sha512-pFxWl1nNJeQCSUFs7+GAblHvXBCjn9EPN65vdKlYQil2aURaRxfGMO6vBKGqm1YHTKwiAxJQNEI70PbSowMP9Q==}
+  '@hpke/core@1.10.1':
+    resolution: {integrity: sha512-VZOk0rHC4vPsbW/fIRz7Q2IviSl0+9dRhP9yi/PmkKVKjj4vZDs1ufkN47twBFLZmiw37YFtTqBrxKAI7dlOrg==}
     engines: {node: '>=16.0.0'}
 
   '@iconify-json/simple-icons@1.2.107':
@@ -2561,15 +2561,15 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@internet-privacy/marmot-ts@0.9.0':
-    resolution: {integrity: sha512-lq55zN1t2yPbySLJfcZ/Mte5YeLi55UwXSaWZmYvh7Tkbi7omtQLBYe1IuzZp+o/c+AETA3TQS7cWFHASE3EgQ==}
+  '@internet-privacy/marmot-ts@0.10.0':
+    resolution: {integrity: sha512-zByOVzQaih7Cu4gWabCBVvcn16wFac/U2AwVoMUxfaQHeWzZmVaMJiRYjvEHdDab0qmbFwF9Bf557KagBYbcvg==}
     engines: {bun: '>=1.1.0', deno: '>=2.0.0', node: '>=20.0.0'}
     peerDependencies:
-      '@hpke/chacha20poly1305': 1.8.0
-      '@hpke/dhkem-x448': 1.8.0
-      '@hpke/hybridkem-x-wing': 0.7.0
-      '@hpke/ml-kem': 0.3.0
-      '@noble/post-quantum': 0.6.1
+      '@hpke/chacha20poly1305': 1.8.1
+      '@hpke/dhkem-x448': 1.8.1
+      '@hpke/hybridkem-x-wing': 0.7.1
+      '@hpke/ml-kem': 0.3.1
+      '@noble/post-quantum': 0.7.1
     peerDependenciesMeta:
       '@hpke/chacha20poly1305':
         optional: true
@@ -2792,8 +2792,8 @@ packages:
     resolution: {integrity: sha512-vs1Az2OOTBiP4q0pwjW5aF0xp9n4MxVrmkFBxc6EKZc6ddYx5gaZiAsZoq0uRRXWbi3AT/sBqn05eRPtn1JCPw==}
     engines: {node: '>= 20.19.0'}
 
-  '@noble/curves@2.4.0':
-    resolution: {integrity: sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew==}
+  '@noble/curves@2.5.2':
+    resolution: {integrity: sha512-3bU/EFdhd0MOqZOtnbY3LleUMT4ZFoGJxSWo8vZkmDnsxcQ3iUPHJ0F9PV6nQHo3RAaAG9VGy/OJYQUCk93meQ==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/hashes@2.0.1':
@@ -3644,9 +3644,6 @@ packages:
   applesauce-common@7.1.2:
     resolution: {integrity: sha512-N2MEFIu/NodFxfpdNGoCztF7hen60o6vG6qvetfQ3aff5uc/iZFO1+8Zb9HAVv2wEyhsGx8znjKq4+NnzYlIQg==}
 
-  applesauce-core@7.1.3:
-    resolution: {integrity: sha512-AiH74mwt9eN326x0v2tfopMzgMPJc9qSm5q5cHec1OlxdYjrdlFjgRgv19KDVqEi3wt3miFMKeA89VrjNxd/Rg==}
-
   applesauce-core@7.2.0:
     resolution: {integrity: sha512-s5KSYAHdOZPbgsup/3Bz6WDaZMSL2N924M5ct7Bg/q7MFB29xmWDK/6sE9d1bhMDGxByw7Ckc6/6Mg7WfOwOCw==}
 
@@ -3988,6 +3985,9 @@ packages:
   human-id@4.2.2:
     resolution: {integrity: sha512-Z+8unD6em/MJwyrkWQ2M3wygRGI1+MztbutiNwk1DCuEPXOZRWGjtcMPZYP1exY9iNZMhd7ZOSMQSo9WYtiQRw==}
     hasBin: true
+
+  idb@8.0.4:
+    resolution: {integrity: sha512-jd0ITCrN+Zah4J7R/Z2jnR3W7A4BXDAjmo62MwWuSjxCiueUAf7X5rbodEdidWzeknwXHmLpdZkoiiCppNi30Q==}
 
   igniteui-i18n-core@2.0.0:
     resolution: {integrity: sha512-Y490n/Z6a/4XE2PRds1fGe90zQUElaafkLGttAxPP+K6/BeU4b9OY6y0/0rP+yeRdtmsjHKwPCETFDW2vT2m4Q==}
@@ -5636,7 +5636,7 @@ snapshots:
 
   '@hpke/common@1.13.0': {}
 
-  '@hpke/core@1.9.0':
+  '@hpke/core@1.10.1':
     dependencies:
       '@hpke/common': 1.13.0
 
@@ -5753,17 +5753,19 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@internet-privacy/marmot-ts@0.9.0(nostr-wasm@0.1.0)(typescript@7.1.2)':
+  '@internet-privacy/marmot-ts@0.10.0(nostr-wasm@0.1.0)(typescript@7.1.2)':
     dependencies:
-      '@hpke/core': 1.9.0
+      '@hpke/core': 1.10.1
       '@noble/ciphers': 2.4.0
-      '@noble/curves': 2.4.0
-      '@noble/hashes': 2.4.0
+      '@noble/curves': 2.5.2
+      '@noble/hashes': 2.5.1
       '@scure/base': 2.4.0
       applesauce-common: 7.1.2(nostr-wasm@0.1.0)(typescript@7.1.2)
-      applesauce-core: 7.1.3(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-core: 7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2)
       debug: 4.4.3
       eventemitter3: 5.0.4
+      idb: 8.0.4
+      rxjs: 7.8.2
     transitivePeerDependencies:
       - nostr-wasm
       - supports-color
@@ -5939,9 +5941,9 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.0.1
 
-  '@noble/curves@2.4.0':
+  '@noble/curves@2.5.2':
     dependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.1
 
   '@noble/hashes@2.0.1': {}
 
@@ -6602,17 +6604,6 @@ snapshots:
       - nostr-wasm
       - typescript
 
-  applesauce-core@7.1.3(nostr-wasm@0.1.0)(typescript@7.1.2):
-    dependencies:
-      fast-deep-equal: 3.1.3
-      hash-sum: 2.0.0
-      nanoid: 6.0.2
-      nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
-      rxjs: 7.8.2
-    transitivePeerDependencies:
-      - nostr-wasm
-      - typescript
-
   applesauce-core@7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2):
     dependencies:
       fast-deep-equal: 3.1.3
@@ -6985,6 +6976,8 @@ snapshots:
       - supports-color
 
   human-id@4.2.2: {}
+
+  idb@8.0.4: {}
 
   igniteui-i18n-core@2.0.0: {}
 

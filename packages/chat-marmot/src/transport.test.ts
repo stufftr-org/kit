@@ -1,6 +1,7 @@
 import {
   type Chat,
   createChat,
+  deletion,
   groupKeys,
   nip17Transport,
   textMessage,
@@ -65,6 +66,28 @@ describe('Marmot chats', () => {
       () => expect(timeline(a.messages(chat.id)).map((e) => e.text)).toContain('Back again'),
       10_000
     );
+  }, 60_000);
+
+  it('delete a message for everyone also where marmot-ts keeps it', async () => {
+    const [alice, bob] = [testAccount(), testAccount()];
+    const [a, b] = [await start(alice), await start(bob)];
+    const devices = () =>
+      relay.filter((e) => e.kind === 30443 && [alice.pubkey, bob.pubkey].includes(e.pubkey));
+    await vi.waitFor(() => expect(devices()).toHaveLength(2), 10_000);
+    const chat = unwrap(await a.create('marmot', { members: [bob.pubkey] }));
+    await vi.waitFor(() => expect(b.conversation(chat.id)).toBeDefined(), 10_000);
+    const sent = unwrap(await a.send(chat.id, textMessage('Oops')));
+    const kept = async (who: TestAccount) => {
+      const group = await who.storage.database.groups.open(chat.target);
+      return (await group.messages.query({})).map((m) => m.content);
+    };
+    await vi.waitFor(async () => expect(await kept(bob)).toContain('Oops'), 10_000);
+    unwrap(await a.send(chat.id, deletion(sent)));
+    for (const who of [alice, bob]) {
+      await vi.waitFor(async () => expect(await kept(who)).not.toContain('Oops'), 10_000);
+    }
+    a.stop();
+    b.stop();
   }, 60_000);
 
   it("reach every device of the people in them, also the sender's own", async () => {
