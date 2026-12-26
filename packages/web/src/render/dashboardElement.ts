@@ -13,11 +13,12 @@
  * `container`, `message`, `error`.
  */
 
+import { COMMUNITY_KEEPER } from '@stufftr/local';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
-import { COMMUNITY_PERSIST_TARGET, keptPageKey, mergePersist } from '@stufftr/render/persist';
+import { keptPageKey, mergePersist } from '@stufftr/render/persist';
 import '@stufftr/local/web/kept-place';
 import type { KeptPlaceChange } from '@stufftr/local/web/kept-place';
 import { inlineParts } from '@stufftr/render/postTypePart';
@@ -28,6 +29,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { pageHost, watchPageHost } from './dashboardHost';
 import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
+import { showPublished } from './dashboardPublished';
 import { type PageSection, sectionList, watchSections } from './dashboardSections';
 import './renderElement';
 import type { StrRender } from './renderElement';
@@ -211,7 +213,7 @@ export class StrDashboard extends StrElement {
    * it default to the same group (Q37 on #713)
    */
   _keptPlaceTemplate() {
-    if (!Object.values(this._persist).includes(COMMUNITY_PERSIST_TARGET)) return nothing;
+    if (!Object.values(this._persist).includes(COMMUNITY_KEEPER)) return nothing;
     return html`<str-kept-place
       part="kept-place"
       .value=${this._pageHost().space?.id ?? ''}
@@ -220,14 +222,6 @@ export class StrDashboard extends StrElement {
       }}
     ></str-kept-place>`;
   }
-
-  /** A post was published on the page: its lists load again, but not the one it came from (#799) */
-  _showPublished = (event: Event): void => {
-    const path = new Set(event.composedPath());
-    for (const element of (event.currentTarget as StrRender)._elements.values()) {
-      if (!path.has(element)) (element as Element & { refresh?: () => unknown }).refresh?.();
-    }
-  };
 
   _problems() {
     const issues = (this._loaded?.issues ?? []).filter((issue) => issue.severity === 'fatal');
@@ -259,7 +253,8 @@ export class StrDashboard extends StrElement {
       .manifestRelays=${this.manifestRelays}
       .persist=${this._persist}
       .keepPage=${this._keepPage}
-      @str-post-published=${this._showPublished}
+      @str-post-published=${showPublished}
+      @str-post-queued=${showPublished}
     ></str-render>`;
   }
 }

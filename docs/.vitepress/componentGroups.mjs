@@ -11,6 +11,7 @@ export const GROUPS = [
       'StrSplit',
       'StrTabs',
       'StrMenu',
+      'StrAppNav',
       'StrSection',
       'StrGrid',
       'StrDisclosure',
@@ -18,7 +19,7 @@ export const GROUPS = [
       'StrNotice',
     ],
   ],
-  ['Controls', ['StrButton', 'StrCombo', 'StrDatePicker', 'StrThemeEditor']],
+  ['Controls', ['StrButton', 'StrDialogButton', 'StrCombo', 'StrDatePicker', 'StrThemeEditor']],
   ['Posts and lists', ['StrPost', 'StrDashboard', 'StrAggregate', 'StrFeed', 'StrGallery']],
   [
     'Fields',

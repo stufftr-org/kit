@@ -9,7 +9,8 @@
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { type LoadedRender, loadForRender, type RenderLoadOptions, specPointer } from './load';
-import { registeredCatalog } from './registry';
+import { privateReads } from './privateState';
+import { registeredCatalog, registryLookup } from './registry';
 
 /**
  * A manifest loaded and checked fully: `loadForRender`'s result with the spec's issues added. Its
@@ -35,5 +36,13 @@ export async function checkManifest(
     path: `${at}${issue.path}`,
     detail: issue.detail ? `${issue.detail}: ${issue.message}` : issue.message,
   }));
-  return { ...loaded, issues: [...loaded.issues, ...found] };
+  const reads: ManifestIssue[] = privateReads(loaded.spec, registryLookup).map(
+    ({ at: read, path, by }) => ({
+      severity: 'warning',
+      code: 'private-state',
+      path: `${at}${read}`,
+      detail: `${path} (${by})`,
+    })
+  );
+  return { ...loaded, issues: [...loaded.issues, ...found, ...reads] };
 }

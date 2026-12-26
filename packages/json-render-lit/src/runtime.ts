@@ -5,7 +5,8 @@
  * top of it; another renderer could be too.
  *
  * Two limits an app may set, for specs it didn't write: `hostPath`, a part of the state only the
- * app writes, and `gestures`, the events that may run the app's actions.
+ * app writes, and `gestures`, the events that may run the app's actions. And values a component
+ * gives out for a few others only (`keepPrivate`): the rest of the spec sees `true` for one.
  */
 
 import {
@@ -95,7 +96,7 @@ export interface StateChange {
 
 export interface SpecRuntime<Host extends StateModel = StateModel> {
   readonly store: StateStore;
-  /** The state now */
+  /** The state now, as the spec may see it: `true` for each value at a private path */
   state: () => StateModel;
   /**
    * Sets the value at a state path (a JSON Pointer) for the spec or a component, telling
@@ -107,8 +108,23 @@ export interface SpecRuntime<Host extends StateModel = StateModel> {
   isReadOnly: (path: string) => boolean;
   /** Sets the app's values at `hostPath` (the app only); nothing without a `hostPath` */
   setHost: (host: Host) => void;
-  /** The context for resolving props and conditions, in a repeat's scope or not */
-  context: (scope?: RepeatScope) => PropResolutionContext;
+  /**
+   * The context for resolving props and conditions, in a repeat's scope or not, from `state`;
+   * `whole`: with the private values, for a prop of a component that takes them
+   */
+  context: (scope?: RepeatScope, whole?: boolean) => PropResolutionContext;
+  /**
+   * What is at this state path from now on is only for components that take private values: all
+   * else a spec can do with it (props, conditions, templates, copying, actions, checks) sees `true`,
+   * so it can tell that something is there and not what. For good, whatever is written there
+   */
+  keepPrivate: (path: string) => void;
+  /** The private paths */
+  privatePaths: () => readonly string[];
+  /** Whether a state path is private, inside such a path or around one */
+  isPrivate: (path: string) => boolean;
+  /** Calls `listener` when a path became private; returns the stop */
+  onPrivate: (listener: (path: string) => void) => () => void;
   /**
    * Runs an element's action binding (its params resolved in `scope`), for its element's event
    * `trigger`. An action other than the built-in ones is refused unless `trigger` is one of
@@ -162,6 +178,37 @@ export const isAtHost = (path: string, hostPath: string): boolean => {
   return first.replace(/~1/g, '/').replace(/~0/g, '~') === hostPath.slice(1);
 };
 
+/** A path's segments, read as json-render reads it (the leading slash optional, `~1`, `~0`) */
+const segments = (path: string): string[] =>
+  (path.startsWith('/') ? path.slice(1) : path)
+    .split('/')
+    .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
+
+/** A list's position is read loosely there: `1x` is `1` */
+const sameSegment = (a: string | undefined, b: string): boolean =>
+  a === b || (a !== undefined && Number.parseInt(a, 10) === Number.parseInt(b, 10));
+
+/**
+ * Whether reading `path` reads anything at `prefix`: it is `prefix`, inside it, or around it
+ * (`/host` holds `/host/user`; the whole state, `''` or `/`, holds everything)
+ */
+export const overlaps = (path: string, prefix: string): boolean => {
+  if (path === '' || path === '/') return true;
+  const at = segments(path);
+  const of = segments(prefix);
+  return at.slice(0, of.length).every((segment, i) => sameSegment(of[i], segment));
+};
+
+const isEmpty = (value: unknown): boolean =>
+  value === undefined || value === null || value === false || value === '';
+
+/** `state` with `true` for each value at `paths` */
+function withoutValues(state: StateModel, paths: ReadonlySet<string>): StateModel {
+  const seen = createStateStore(state);
+  for (const path of paths) if (!isEmpty(seen.get(path))) seen.set(path, true);
+  return seen.getSnapshot();
+}
+
 /**
  * The state a spec starts with: its own `state`, with the app's merged over it at the top level;
  * what is at `hostPath` is always the app's `host`, never the spec's
@@ -191,6 +238,19 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
   /** The current run of changes without a pause, for the loop guard */
   let run: { count: number; at: number } | undefined;
 
+  const privates = new Set<string>();
+  const privateListeners = new Set<(path: string) => void>();
+  /** The state without private values, made once per state and number of private paths */
+  let seen: { of: StateModel; count: number; state: StateModel } | undefined;
+  const visible = (): StateModel => {
+    const of = store.getSnapshot();
+    if (privates.size === 0) return of;
+    if (seen?.of !== of || seen.count !== privates.size)
+      seen = { of, count: privates.size, state: withoutValues(of, privates) };
+    return seen.state;
+  };
+  const read = (path: string): unknown => getByPath(visible(), path);
+
   const write = (path: string, value: unknown): void => {
     const before = store.getSnapshot();
     store.set(path, value);
@@ -210,8 +270,8 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     return true;
   };
 
-  const context = (scope?: RepeatScope): PropResolutionContext => ({
-    stateModel: store.getSnapshot(),
+  const context = (scope?: RepeatScope, whole = false): PropResolutionContext => ({
+    stateModel: whole ? store.getSnapshot() : visible(),
     ...(options.functions ? { functions: options.functions } : {}),
     ...(scope
       ? { repeatItem: scope.item, repeatIndex: scope.index, repeatBasePath: scope.basePath }
@@ -222,8 +282,8 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     const config = fields.get(path);
     if (!config) return undefined;
     const result = runValidation(config, {
-      value: getByPath(store.getSnapshot(), path),
-      stateModel: store.getSnapshot(),
+      value: read(path),
+      stateModel: visible(),
       customFunctions: { ...options.checks },
     });
     results = { ...results, [path]: result };
@@ -240,7 +300,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
   };
 
   const listAt = (path: string): unknown[] => {
-    const value = store.get(path);
+    const value = read(path);
     return Array.isArray(value) ? value : [];
   };
 
@@ -251,7 +311,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     },
     pushState: (params, path) => {
       if (!path) return;
-      set(path, [...listAt(path), resolvePushed(params.value, store.get)]);
+      set(path, [...listAt(path), resolvePushed(params.value, read)]);
       if (typeof params.clearStatePath === 'string') set(params.clearStatePath, '');
     },
     removeState: (params, path) => {
@@ -286,7 +346,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     budget: Budget,
     own: boolean
   ): Promise<void> => {
-    const resolved = resolveAction(binding, store.getSnapshot());
+    const resolved = resolveAction(binding, visible());
     if (builtIn(resolved.action, resolved.params)) return;
     if (!gesture) {
       throw refused(
@@ -310,13 +370,24 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
 
   return {
     store,
-    state: () => store.getSnapshot(),
+    state: visible,
     set,
     isReadOnly,
     setHost: (host) => {
       if (hostPath !== undefined) write(hostPath, host);
     },
     context,
+    keepPrivate: (path) => {
+      if (privates.has(path)) return;
+      privates.add(path);
+      for (const listener of [...privateListeners]) listener(path);
+    },
+    privatePaths: () => [...privates],
+    isPrivate: (path) => [...privates].some((other) => overlaps(path, other)),
+    onPrivate: (listener) => {
+      privateListeners.add(listener);
+      return () => privateListeners.delete(listener);
+    },
     execute: async (binding, scope, trigger, own = trigger === undefined) => {
       const budget: Budget = { remaining: MAX_STEPS, limit: MAX_STEPS, reported: false };
       const ctx = context(scope);

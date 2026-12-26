@@ -124,7 +124,7 @@ function strProperties(
     manifestRelays: host._namedRelays,
     written: (resolved.element.props ?? {}) as Record<string, unknown>,
     ...(resolved.scope ? { scope: resolved.scope } : {}),
-    kept: groupKept(host.persist),
+    kept: [...groupKept(host.persist), ...runtime.privatePaths()],
   });
   // The page's context, with the mode it is drawn in itself
   if (form) return { ...properties, ...form, host: host.host };

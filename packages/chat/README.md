@@ -259,7 +259,7 @@ Without sync they stay on the device, for the next sign-in.
   Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread, or `chat-message` (its id) for a message found in "Details"; `chat-left` when the user left one there.
   Each entry has a "⋯" menu that acts on it without opening it. A chat's or channel's is the same as in its open chat (`chatActions`): pin, mute, mark as unread, archive, search and Details.
   A community is a tree of its channels, each with the threads the user is in and what is unread; folding is kept with the user's settings.
-  Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
+  Its New chat picks people in a `<str-search-box>` with `peopleSearch` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.
 - `<str-chat>`: one chat.
   Fires `chat-open`, `chat-left` and `chat-thread` (the id of the thread's first message, or empty for the channel).
@@ -273,7 +273,7 @@ Without sync they stay on the device, for the next sign-in.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
-  - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show()` opens it). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
+  - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show(person?)` opens it, with a person picked; `no-button`: only the dialogs, for a menu with its own "New"). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
   - `<str-chat-notices>`: messages to unlock, sync, another device to add; nothing when there is nothing to do. `starting` says that a chat is being started.
   - `<str-chat-list-details>`: "Details" of the chat or community whose entry's id is in `.action` (`{ id, action }`).
 - `@stufftr/chat/menu` (import it for its effect) shows the chats in an app's menu, `<str-app-nav>` of `@stufftr/web`, in the section that places the chat list.

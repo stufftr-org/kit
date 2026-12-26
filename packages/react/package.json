@@ -183,6 +183,10 @@
       "types": "./dist/components/StrReorder.d.ts",
       "import": "./dist/components/StrReorder.js"
     },
+    "./search-box": {
+      "types": "./dist/components/StrSearchBox.d.ts",
+      "import": "./dist/components/StrSearchBox.js"
+    },
     "./search-list": {
       "types": "./dist/components/StrSearchList.d.ts",
       "import": "./dist/components/StrSearchList.js"

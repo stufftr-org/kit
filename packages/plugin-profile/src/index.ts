@@ -19,7 +19,6 @@ export {
   withoutPerson,
   withPerson,
 } from './core';
-export { peopleMenuSearch } from './menuSearch';
 export {
   fetchFollows,
   findPeople,
@@ -30,6 +29,12 @@ export {
   type PeopleSources,
   rankPeople,
 } from './people';
+export {
+  PEOPLE_SEARCH,
+  type PeopleSearchOptions,
+  type PersonResult,
+  peopleSearch,
+} from './peopleSearch';
 export {
   DEFAULT_SEARCH_RELAYS,
   type FoundProfile,

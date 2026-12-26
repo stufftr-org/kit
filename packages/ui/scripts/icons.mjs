@@ -28,6 +28,7 @@ const ICONS = {
   format: 'text_format',
   location: 'location_on',
   locate: 'my_location',
+  layers: 'layers',
   date: 'calendar_today',
   star: 'star',
   place: 'storefront',

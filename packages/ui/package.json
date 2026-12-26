@@ -70,6 +70,10 @@
       "types": "./dist/web/searchList.d.ts",
       "import": "./dist/web/searchList.js"
     },
+    "./web/search-box": {
+      "types": "./dist/web/searchBox.d.ts",
+      "import": "./dist/web/searchBox.js"
+    },
     "./web/dialog-button": {
       "types": "./dist/web/dialogButton.d.ts",
       "import": "./dist/web/dialogButton.js"

@@ -15,7 +15,7 @@
 
 import { TEMPLATE_SCHEMA } from '@stufftr/manifest/template';
 import { registerAction } from '@stufftr/plugins/actions';
-import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import { PRIVATE, registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
   flag,
   manifestRelays,
@@ -141,7 +141,12 @@ registerComponent({
   scope: 'dashboard',
   input: strictInput(
     {
-      src: { type: 'string', description: "A page's address (30078:…, naddr1…)" },
+      src: { type: 'string', [PRIVATE]: true, description: "A page's address (30078:…, naddr1…)" },
+      section: {
+        type: 'string',
+        [PRIVATE]: true,
+        description: 'Only this section of it (its id); default all',
+      },
       relays: { ...texts, description: 'Relay URLs it reads the page from' },
       manifestRelays,
     },

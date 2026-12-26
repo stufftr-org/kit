@@ -14,7 +14,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { ChatFilter } from '../listFilter';
 import type { SecurityLevel } from '../types';
 import '../menu';
-import { chatEntryId, chatEntryTarget } from '../chatEntries';
+import { chatEntryId, chatEntryTarget } from '../chatEntryTarget';
 import { ChatElement } from './chatBase';
 import { listStyles } from './listStyles';
 import './listDetailsElement';

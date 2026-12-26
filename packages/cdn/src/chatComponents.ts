@@ -4,9 +4,26 @@
  */
 
 import '@stufftr/chat/components';
-import { getComponent, registerComponent } from '@stufftr/plugins/components';
+import {
+  type Component,
+  getComponent,
+  onComponentsChange,
+  registerComponent,
+} from '@stufftr/plugins/components';
 
-for (const id of ['str-chat', 'str-chat-panel']) {
-  const component = getComponent(id);
-  if (component) registerComponent({ ...component, load: () => import('./chatSplit') });
+const WITH_CHAT = ['str-chat', 'str-chat-panel', 'str-app-nav'];
+const done = new Set<Component>();
+
+/** Also for one registered later: a split bundle doesn't keep the order of its imports */
+function useBundledChat(): void {
+  for (const id of WITH_CHAT) {
+    const component = getComponent(id);
+    if (!component || done.has(component)) continue;
+    const load = () => Promise.all([component.load?.(), import('./chatSplit')]);
+    const bundled = { ...component, load };
+    done.add(component).add(bundled);
+    registerComponent(bundled);
+  }
 }
+useBundledChat();
+onComponentsChange(useBundledChat);

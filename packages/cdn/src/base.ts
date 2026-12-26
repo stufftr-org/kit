@@ -25,6 +25,7 @@ import '@stufftr/ui/web/reorder';
 import '@stufftr/ui/web/split-button';
 import '@stufftr/ui/web/popover-panel';
 import '@stufftr/ui/web/prompt-dialog';
+import '@stufftr/ui/web/search-box';
 import '@stufftr/ui/web/search-list';
 import '@stufftr/ui/web/segmented';
 import '@stufftr/ui/web/theme-editor';

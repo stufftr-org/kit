@@ -2,10 +2,12 @@
  * <str-chat-new>: the "New chat" button with its dialogs: with people, a channel, a community or an
  * invite link. Part of `<str-chat-list>`, also for an app's own menu. Fires `chat-select` with the
  * chat started or opened, and `chat-starting` (detail: whether one is being started, while the
- * dialog is out of the way of the signer's questions). `show()` opens it. See the README.
+ * dialog is out of the way of the signer's questions).
+ * `show(person?)` opens it.
+ * See the README.
  */
 
-import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
+import type { PersonResult } from '@stufftr/plugin-profile';
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -31,9 +33,12 @@ export class StrChatNew extends ChatElement {
   /** A link, channel or group less secure than this isn't opened */
   @property({ attribute: 'min-security' }) minSecurity: SecurityLevel = 'public';
 
+  /** Only its dialogs: the menu's "New" opens them (`show`) */
+  @property({ type: Boolean, attribute: 'no-button' }) noButton = false;
+
   @state() _new = false;
   /** Who a new chat is with, picked in its dialog */
-  @state() _picked: readonly PickedPerson[] = [];
+  @state() _picked: readonly PersonResult[] = [];
   /** The user's chats: their people are offered first */
   @state() _known: readonly Conversation[] = [];
   @state() _error = '';
@@ -50,11 +55,11 @@ export class StrChatNew extends ChatElement {
     this._close();
   }
 
-  /** Opens the dialog */
-  show(): void {
+  /** Opens the dialog, with `person` picked (e.g. in a menu's "New") */
+  show(person?: PersonResult): void {
     const chat = this._chat;
     if (!chat) return;
-    this._picked = [];
+    this._picked = person ? [person] : [];
     this._new = true;
     void chat.defaultTransport().then((transport) => {
       this._default = transport ?? 'auto';
@@ -136,7 +141,7 @@ export class StrChatNew extends ChatElement {
 
   async _start(title: string): Promise<void> {
     const chat = this._chat;
-    const members = this._picked.map((p) => p.pubkey);
+    const members = this._picked.map((p) => p.id);
     if (!chat) return;
     if (members.length === 0) {
       this._error = this._m.noPeople;
@@ -202,10 +207,10 @@ export class StrChatNew extends ChatElement {
           this._picked = [...this._picked, person];
           this._error = '';
           // A pasted key comes without its profile: its name once it's loaded
-          if (!person.profile) void fetchProfiles([person.pubkey]).then(() => this.requestUpdate());
+          if (!person.profile) void fetchProfiles([person.id]).then(() => this.requestUpdate());
         },
         unpick: (pubkey) => {
-          this._picked = this._picked.filter((p) => p.pubkey !== pubkey);
+          this._picked = this._picked.filter((p) => p.id !== pubkey);
         },
         channel: (title, about) =>
           void this._startWith(async () =>
@@ -224,6 +229,7 @@ export class StrChatNew extends ChatElement {
 
   override render() {
     if (!this._chat || this.create === 'none') return nothing;
+    if (this.noButton) return this._dialogs();
     return html`<button
         type="button"
         class="str-button str-tonal"
