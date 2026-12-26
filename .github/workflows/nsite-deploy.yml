@@ -24,7 +24,7 @@ name: nsite deploy (reusable)
 #   the gateway gets them from another, and uploaded again once if they are many. A server that doesn't answer is left
 #   out of the deploy: nsyte would retry every file.
 # - The site's event lists every file, and relays refuse a large one (#845): relay.nsite.lol takes
-#   100,000 bytes, about 800 files. When no relay takes it, it's published again, three times; the
+#   100,000 bytes, about 780 files. When no relay takes it, it's published again, three times; the
 #   files are there by then. After that the job fails, or only warns with `refused-ok`.
 # - Many Blossom servers take only media, or only keys they know (cdn.hzrd149.com: "Pubkey not
 #   authorized by any storage rule"): try one before you add it to `servers`.
