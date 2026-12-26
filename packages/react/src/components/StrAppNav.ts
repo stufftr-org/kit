@@ -4,6 +4,7 @@ import { withRegistry } from './registry';
 
 const EVENTS = {
   onOpen: 'str-menu-open',
+  onSelect: 'str-menu-select',
   onFold: 'str-menu-fold',
   onAction: 'str-menu-action',
   onPin: 'str-menu-pin',

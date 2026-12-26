@@ -48,6 +48,7 @@ export { StrPopoverPanel } from './StrPopoverPanel';
 export { StrPromptDialog } from './StrPromptDialog';
 export { StrRemovableChip } from './StrRemovableChip';
 export { StrReorder } from './StrReorder';
+export { StrSearchBox } from './StrSearchBox';
 export { StrSearchList } from './StrSearchList';
 export { StrSegmented } from './StrSegmented';
 export { StrSnackbar } from './StrSnackbar';

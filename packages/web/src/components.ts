@@ -15,6 +15,7 @@ import {
   text,
   texts,
 } from '@stufftr/plugins/contractSchemas';
+import './appNav/component';
 import './builtInFields';
 // The renderer's own components (StrPost, StrDashboard, StrAggregate) with their elements' loads
 import './render/renderLoaders';

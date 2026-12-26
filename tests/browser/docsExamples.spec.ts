@@ -20,11 +20,14 @@ interface Example {
 
 /**
  * An example's element ids and the labels its elements show: not those of a group's fields, which
- * show once a row is added
+ * show once a row is added, nor of an element that shows only at times (`visible`)
  */
 const exampleOf = (file: string): Example => {
   const spec = JSON.parse(readFileSync(new URL(file, EXAMPLES), 'utf8')) as {
-    elements: Record<string, { type: string; props?: { label?: unknown }; children?: string[] }>;
+    elements: Record<
+      string,
+      { type: string; props?: { label?: unknown }; children?: string[]; visible?: unknown }
+    >;
   };
   const inRows = new Set(
     Object.values(spec.elements)
@@ -32,7 +35,7 @@ const exampleOf = (file: string): Example => {
       .flatMap((element) => element.children ?? [])
   );
   const labels = Object.entries(spec.elements)
-    .filter(([id]) => !inRows.has(id))
+    .filter(([id, { visible }]) => !inRows.has(id) && visible === undefined)
     .map(([, element]) => element.props?.label)
     .filter((label): label is string => typeof label === 'string' && label !== '');
   return { type: file.replace(/\.json$/, ''), ids: Object.keys(spec.elements), labels };

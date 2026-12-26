@@ -3,14 +3,17 @@
  * follows the chat the app gives, else the one of whoever is signed in on the page
  */
 
+import { peopleSearch } from '@stufftr/plugin-profile';
 import type { MenuEntry, MenuSource } from '@stufftr/plugins/menu';
 import { fetchProfiles, onKnownPublicKeyChange } from '@stufftr/signer';
 import type { Chat } from '../chat';
 import { isQuickAction, quickChange } from '../chatDetails';
-import { chatEntries, chatEntryTarget } from '../chatEntries';
+import { chatEntries } from '../chatEntries';
+import { chatEntryTarget } from '../chatEntryTarget';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { communityKey } from '../communities';
 import { type ChatFilter, matchesFilter, parseChatFilter } from '../listFilter';
+import { chatPeople } from '../people';
 import { now } from '../rumor';
 import type { ChatSettings } from '../settings';
 import type { ConversationSummary } from '../summary';
@@ -157,6 +160,21 @@ export function chatMenuSource(): MenuSource {
       return true;
     },
     fold: (id, folded) => void chat?.configure(id, { folded }),
+    starts: () => messages().newOther,
+    search: () => {
+      if (!chat || props.create === 'none') return undefined;
+      const m = messages();
+      const self = chat.pubkey;
+      return peopleSearch({
+        known: chatPeople(
+          loaded.summaries.map((s) => s.conversation),
+          self
+        ),
+        label: m.people,
+        knownLabel: m.inYourChats,
+        self,
+      });
+    },
     // A thread the user isn't in has no entry: its chat is marked
     markedFor: (item) => (holds(entries, item) ? item : chatEntryTarget(item).conversation),
     stop: () => {

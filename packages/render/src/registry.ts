@@ -8,7 +8,12 @@ import { postField } from '@stufftr/manifest/envelopeFields';
 import { fieldWithRelays } from '@stufftr/manifest/fieldRelays';
 import type { FieldType, PostField } from '@stufftr/manifest/types';
 import { listActions, onActionsChange } from '@stufftr/plugins/actions';
-import { type Component, listComponents, onComponentsChange } from '@stufftr/plugins/components';
+import {
+  type Component,
+  listComponents,
+  onComponentsChange,
+  PRIVATE,
+} from '@stufftr/plugins/components';
 import { listFields, onFieldsChange } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 import { type BuiltCatalog, buildCatalog, type CatalogEntry, type CatalogSource } from './catalog';
@@ -112,12 +117,21 @@ function hostLock(component: Component, ctx: PropertyContext): Record<string, un
   return lock !== undefined && schema?.properties?.lockFilters ? { hostLockFilters: lock } : {};
 }
 
+/** The props a contract marks `x-private` */
+const privateProps = (component: Component): string[] => {
+  const { properties = {} } = (component.input ?? {}) as { properties?: Record<string, unknown> };
+  return Object.entries(properties).flatMap(([name, schema]) =>
+    (schema as { [PRIVATE]?: unknown } | null)?.[PRIVATE] === true ? [name] : []
+  );
+};
+
 const viewComponent = (component: Component, entry: CatalogEntry): RenderComponent => ({
   type: entry.type,
   tagName: () => component.tagName,
   ...(component.load ? { load: component.load } : {}),
   props: Object.keys(entry.props.properties),
   slots: entry.slots,
+  private: privateProps(component),
   events: component.events ?? {},
   ...(component.scope ? { scope: component.scope } : {}),
   ...(component.viewOnly ? { viewOnly: true } : {}),

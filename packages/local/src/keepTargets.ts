@@ -17,9 +17,13 @@ export const COMMUNITY_KEEPER = 'community';
  */
 export const communityTarget = (spaceId: string): string => `${COMMUNITY_KEEPER}:${spaceId}`;
 
+/** Whether values kept there are a group's: `community` or `community:<id>` */
+export const isCommunityTarget = (target: string): boolean =>
+  target.split(':')[0] === COMMUNITY_KEEPER;
+
 /** `community` for any community's target (`community:<id>`), else the target */
 const familyOf = (target: string): string =>
-  target.startsWith(`${COMMUNITY_KEEPER}:`) ? COMMUNITY_KEEPER : target;
+  isCommunityTarget(target) ? COMMUNITY_KEEPER : target;
 
 /**
  * Where a target nothing keeps in here falls back to, tried in turn until one has a keeper; any

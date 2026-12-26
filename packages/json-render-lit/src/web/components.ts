@@ -16,6 +16,11 @@ export interface DrawnComponent {
   attributes?: readonly string[];
   /** The DOM event of each of its events and bound props, by name (`press` → `click`) */
   events: Readonly<Record<string, string>>;
+  /**
+   * Props that take private values, and make the state path they are bound to private: nothing
+   * else in the spec gets what is there (`SpecRuntime.keepPrivate`)
+   */
+  private?: readonly string[];
   /** Loads the element's code; called before the first one is drawn */
   load?: () => Promise<unknown>;
 }

@@ -26,6 +26,8 @@ export interface RenderComponent {
   load?: () => Promise<unknown>;
   /** The props it takes (its contract's property names); others never reach the element */
   props: readonly string[];
+  /** Props that take private values, and make the path they are bound to private (`x-private`) */
+  private?: readonly string[];
   /** Props set as attributes (from the contract); the others are set as properties */
   attributes?: readonly string[];
   /**
@@ -70,7 +72,7 @@ export interface PropertyContext {
   written?: Readonly<Record<string, unknown>>;
   /** The repeat the element is in: where its `$item` comes from */
   scope?: RepeatScope;
-  /** Kept state pointers (`persist`) whose values never go to a spec's relays either */
+  /** Other state paths whose values never go to a spec's relays: private and a group's kept ones */
   kept?: readonly string[];
 }
 

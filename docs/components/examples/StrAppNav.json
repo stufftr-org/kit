@@ -1,0 +1,122 @@
+{
+  "root": "app",
+  "state": {
+    "chat": "",
+    "manifest": "",
+    "section": ""
+  },
+  "elements": {
+    "app": {
+      "type": "StrSplit",
+      "props": {
+        "startSize": "20rem",
+        "collapsed": {
+          "$cond": {
+            "$state": "/host/screen/width",
+            "lt": 640
+          },
+          "$then": {
+            "$cond": {
+              "$or": [
+                {
+                  "$state": "/chat"
+                },
+                {
+                  "$state": "/manifest"
+                }
+              ]
+            },
+            "$then": "start",
+            "$else": "end"
+          },
+          "$else": ""
+        },
+        "fixed": {
+          "$cond": {
+            "$state": "/host/screen/width",
+            "lt": 640
+          },
+          "$then": true,
+          "$else": false
+        }
+      },
+      "children": [],
+      "slots": {
+        "start": ["menu"],
+        "end": ["back", "chat", "page"]
+      }
+    },
+    "menu": {
+      "type": "StrAppNav",
+      "props": {
+        "chat": {
+          "$bindState": "/chat"
+        },
+        "manifest": {
+          "$bindState": "/manifest"
+        },
+        "section": {
+          "$bindState": "/section"
+        }
+      },
+      "children": []
+    },
+    "chat": {
+      "type": "StrChat",
+      "props": {
+        "conversation": {
+          "$state": "/chat"
+        }
+      },
+      "visible": {
+        "$state": "/chat"
+      },
+      "children": []
+    },
+    "page": {
+      "type": "StrDashboard",
+      "props": {
+        "src": {
+          "$state": "/manifest"
+        },
+        "section": {
+          "$state": "/section"
+        }
+      },
+      "visible": {
+        "$state": "/manifest"
+      },
+      "children": []
+    },
+    "back": {
+      "type": "StrButton",
+      "props": {
+        "label": "Back",
+        "variant": "text"
+      },
+      "visible": {
+        "$state": "/host/screen/width",
+        "lt": 640
+      },
+      "on": {
+        "press": [
+          {
+            "action": "setState",
+            "params": {
+              "statePath": "/chat",
+              "value": ""
+            }
+          },
+          {
+            "action": "setState",
+            "params": {
+              "statePath": "/manifest",
+              "value": ""
+            }
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

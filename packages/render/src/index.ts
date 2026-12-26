@@ -153,14 +153,4 @@ export {
   type PropsForm,
   propsForm,
 } from './propsForm';
-export {
-  COMMUNITY_PERSIST_TARGET,
-  type KeepStateOptions,
-  keepState,
-  mergePersist,
-  PERSIST_DELAY_MS,
-  type KeptEntry,
-  type PersistKeeping,
-  pageKeepTarget,
-  persistKey,
-} from './persist';
+export { mergePersist } from './persist';
