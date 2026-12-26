@@ -336,3 +336,19 @@ describe('<str-field-frame> a text being typed', () => {
     }
   );
 });
+
+it('<str-field-frame> shows the placeholder in its text and number inputs (#910)', async () => {
+  const shown = async (type: 'string' | 'number', uiPlugin: string) => {
+    const metadata = { placeholder: 'E.g. this' };
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = { id: 'it', type, uiPlugin, mapTo: [], metadata };
+    document.body.append(frame);
+    await frame.updateComplete;
+    return frame.shadowRoot?.querySelector('input, textarea')?.getAttribute('placeholder');
+  };
+  expect([
+    await shown('string', ''),
+    await shown('string', 'textarea'),
+    await shown('number', ''),
+  ]).toEqual(['E.g. this', 'E.g. this', 'E.g. this']);
+});
