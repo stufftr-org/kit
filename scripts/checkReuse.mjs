@@ -31,6 +31,9 @@ const NEW = [
   { kind: 'export', file: /\/package\.json$/, line: /^\s+"(\.\/[\w/-]+)": \{/ },
 ];
 
+/** What each component has by rule: its texts, and its React entry (`everyElement.test.ts`) */
+const isExpected = (name, at) => name === 'messages' || at.startsWith('packages/react/');
+
 const found = { '+': new Map(), '-': new Map() };
 let file = '';
 for (const text of diff.split('\n')) {
@@ -42,7 +45,7 @@ for (const text of diff.split('\n')) {
   if (!side || /\.test\.ts$|\/fixtures\//.test(file)) continue;
   for (const { kind, file: files, line } of NEW) {
     const name = files.test(file) && line.exec(text.slice(1))?.[1];
-    if (name) side.set(`${kind} ${name}`, { kind, name, file });
+    if (name && !isExpected(name, file)) side.set(`${kind} ${name}`, { kind, name, file });
   }
 }
 // Moved or changed, not new
