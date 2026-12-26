@@ -135,3 +135,10 @@ worker: `serviceWorker: { entry: 'src/sw.ts' }` (bundled; `builtPrecachePlan()` 
 - No push or background work while the app is closed: the outbox and relay checks run when it
   opens.
 - iOS may clear a site's storage after weeks unused unless the app is installed.
+
+## `/react`
+
+- `StrPostInstall` (`<str-post-install>`, `onInstalled`): Offers to install the app
+- `StrPostOffline` (`<str-post-offline>`): Says when the device is offline
+- `StrPostUpdate` (`<str-post-update>`): Offers a new version of the app
+- `StrShareChooser` (`<str-share-chooser>`): What to do with something shared to the app

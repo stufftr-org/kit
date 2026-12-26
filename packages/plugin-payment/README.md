@@ -101,3 +101,10 @@ The composer and view load it for manifests with a `StrPayment` field (`uiPlugin
 - Messages: `PaymentMessages` (defaults `DEFAULT_PAYMENT_MESSAGES`) includes Lightning's `LightningMessages`, and `methods` renames a method's name and line by id.
 
 Paying from a wallet connected with NWC (Nostr Wallet Connect) is #445.
+
+## `/react`
+
+- `StrPaymentInput` (`<str-payment-input>`, `onChange`): The input of a `StrPayment` field
+- `StrPaymentView` (`<str-payment-view>`): A `StrPayment` field’s value
+- `StrLightning` (`<str-lightning>`): Pays a Lightning address
+- `StrPaymentQr` (`<str-payment-qr>`): A payment’s QR code

@@ -43,3 +43,9 @@ The composer and view load it for manifests with a `StrQr` field (`uiPlugin: 'qr
 - `<str-qr-view>`, `<str-qr-input>`: the `qr` field (`.value`, `.field`; `string[]`, several codes unless `maxItems` is 1).
   The input shows each code under its text box.
 - Messages (`QrMessages`, defaults `DEFAULT_QR_MESSAGES`): `qrCode`, `fullScreen`, `openInApp`, `openLink`, `tooLong`, `placeholder`, `add`, `remove`.
+
+## `/react`
+
+- `StrQrInput` (`<str-qr-input>`, `onChange`): The input of a `StrQr` field
+- `StrQrView` (`<str-qr-view>`): A `StrQr` field’s value
+- `StrQr` (`<str-qr>`): A QR code of any text

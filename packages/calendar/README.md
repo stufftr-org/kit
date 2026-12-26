@@ -193,3 +193,11 @@ On events made with manifests that publish calendar events (`publishesCalendarEv
   `Partial<RsvpMessages>` (`DEFAULT_RSVP_MESSAGES`).
 - `<str-calendar-save>`: Add to calendar: `@stufftr/list`'s `<str-list-save>` with the user's calendars and calendar wording (`DEFAULT_CALENDAR_SAVE_MESSAGES` over `DEFAULT_LIST_MESSAGES`).
 - `<str-ics-download>`: `.ics`: loads the event and downloads it for calendar apps (`DEFAULT_ICS_MESSAGES`).
+
+## `/react`
+
+- `StrAgenda` (`<str-calendar-agenda>`, `onWindowChange`): Calendar events by day, as a list or a month, filtered like a feed
+- `StrEvent` (`<str-calendar-event>`): One calendar event, with who goes
+- `StrRsvp` (`<str-rsvp>`): Going, maybe or not: answers an event
+- `StrCalendarSave` (`<str-calendar-save>`): Saves an event to the reader’s calendars
+- `StrIcsDownload` (`<str-ics-download>`): An event as an `.ics` file

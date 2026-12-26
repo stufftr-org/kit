@@ -1,8 +1,8 @@
 /**
- * @stufftr/react - A React wrapper of a registered component (#698, Q14): its element, loaded by
- * its id from the component registry or by a loader when it's first used, so a page loads only the
- * elements it has, its props set as the element's properties (objects and arrays too, not attributes), and
- * its DOM events as `on…` props. `className`, `slot`, `id`, `style` and `children` stay React's.
+ * @stufftr/ui/react - A React component of a custom element (#698, #824): its element loaded when
+ * it's first shown, so a page loads only the elements it has, its props set as the element's
+ * properties (objects and arrays too, not attributes), and its DOM events as `on…` props.
+ * `className`, `slot`, `id`, `style` and `children` stay React's.
  */
 
 import { setGivenProperties } from '@stufftr/json-render-lit/web/element-props';
@@ -18,7 +18,6 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
-import { registered } from './registry';
 
 /** What every wrapper takes besides the element's own properties and events */
 export interface StrComponentBaseProps {
@@ -66,19 +65,13 @@ const elementProps = (props: object, events: Record<string, string>): Record<str
   );
 
 /**
- * A wrapper of the element `tagName`, loaded by its component id in the registry (or by a loader,
- * for an element that isn't a component): `events` maps its `on…` props to the element's DOM
- * events, e.g. `{ onPublished: 'str-post-published' }`
+ * A component of the element `tagName`; `loadElement` imports the module that defines it. `events`
+ * maps its `on…` props to the element's DOM events, e.g. `{ onPublished: 'str-post-published' }`
  */
 export function strComponent<
   P extends object,
   E extends Record<string, string> = Record<never, string>,
->(
-  tagName: string,
-  load: string | (() => Promise<unknown>),
-  events: E = {} as E
-): StrComponent<P, E> {
-  const loadElement = typeof load === 'string' ? registered(load) : load;
+>(tagName: string, loadElement: () => Promise<unknown>, events: E = {} as E): StrComponent<P, E> {
   const component = forwardRef<ElementOf<P>, StrComponentProps<P, E>>((props, ref) => {
     const element = useRef<ElementOf<P>>(null);
     // The props given last, so a prop left out gets the element's own value back

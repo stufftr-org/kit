@@ -12,6 +12,10 @@
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
     "./components": {
       "types": "./dist/components.d.ts",
       "import": "./dist/components.js"

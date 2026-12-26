@@ -16,7 +16,7 @@ NIP-54 collaborative wiki entities (`kind:30818`) for the stufftr toolkit.
 - [Review manifest](#review-manifest)
 - [Two-hop review queries](#two-hop-review-queries)
 - [Web components](#web-components)
-- [React](#react)
+- [`/react`](#react)
 - [API reference](#api-reference)
 - [Architecture](#architecture)
 - [Resolver customisation](#resolver-customisation)
@@ -391,7 +391,16 @@ Parts: `header`, `title`, `badge`, `infobox`, `links`, `sources`, `data`, `versi
 Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter` (`manifestRelays` is passed on to the feed); the role prop is `roleField` there (an element's `role` is ARIA's).
 The rule is in the main entry: `entityListMatches(event, rule)`, `entityListFilters(source)`, `linkedPageTags(links)`.
 
-## React
+## `/react`
+
+- `StrWikiPage` (`<str-wiki-page>`): A wiki page: its article, infobox, versions and what links to it
+- `StrWikiArticle` (`<str-wiki-article>`): A page’s text
+- `StrWikiHeader` (`<str-wiki-header>`): A page’s title and actions
+- `StrWikiInfobox` (`<str-wiki-infobox>`): A page’s facts
+- `StrWikiLinks` (`<str-wiki-links>`): The pages and posts that link to a page
+- `StrWikiSlug` (`<str-wiki-slug>`): A new page’s address, and whether it is taken
+- `StrWikiVersions` (`<str-wiki-versions>`): A page’s versions by different authors
+- `StrEntities` (`<str-entity-list>`): The wiki pages of a type, e.g. all venues
 
 Use `StrPost` of `@stufftr/react` with the entity's post type, e.g. `<StrPost mode="compose" postType="beer-entity-v1" />`.
 

@@ -47,3 +47,7 @@ component, or on anything around it, leaves it out.
 - `messages` overrides `DEFAULT_EMBED_MESSAGES`. Parts: `container`, `content`, `input`, `label`,
   `button`, `primary`, `hint`, `error`.
 <!-- #endregion web -->
+
+## `/react`
+
+- `StrPostEmbed` (`<str-post-embed>`): The snippet, link and preview to put a component on another page

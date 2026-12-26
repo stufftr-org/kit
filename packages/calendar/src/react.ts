@@ -1,0 +1,41 @@
+/** @stufftr/calendar/react - Calendars (NIP-52) as React components */
+
+import { strComponent } from '@stufftr/ui/react';
+import type { NostrCalendarAgenda } from './web/agenda';
+import type { NostrCalendarEvent } from './web/calendarEvent';
+import type { StrCalendarSave as StrCalendarSaveElement } from './web/calendarSave';
+import type { StrIcsDownload as StrIcsDownloadElement } from './web/icsDownload';
+import type { StrRsvp as StrRsvpElement } from './web/rsvpButtons';
+
+const AGENDA_EVENTS = { onWindowChange: 'str-calendar-agenda-change' } as const;
+
+/** Calendar events by day, as a list or a month, filtered like a feed */
+export const StrAgenda = /* @__PURE__ */ strComponent<NostrCalendarAgenda, typeof AGENDA_EVENTS>(
+  'str-calendar-agenda',
+  () => import('./web/agenda'),
+  AGENDA_EVENTS
+);
+
+/** One calendar event, with who goes */
+export const StrEvent = /* @__PURE__ */ strComponent<NostrCalendarEvent>(
+  'str-calendar-event',
+  () => import('./web/calendarEvent')
+);
+
+/** Going, maybe or not: answers an event */
+export const StrRsvp = /* @__PURE__ */ strComponent<StrRsvpElement>(
+  'str-rsvp',
+  () => import('./web/rsvpButtons')
+);
+
+/** Saves an event to the reader’s calendars */
+export const StrCalendarSave = /* @__PURE__ */ strComponent<StrCalendarSaveElement>(
+  'str-calendar-save',
+  () => import('./web/calendarSave')
+);
+
+/** An event as an `.ics` file */
+export const StrIcsDownload = /* @__PURE__ */ strComponent<StrIcsDownloadElement>(
+  'str-ics-download',
+  () => import('./web/icsDownload')
+);

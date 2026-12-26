@@ -236,6 +236,12 @@ It lists the user's lists with the [field's presets](#the-list-field) first, tak
 All components take `messages` (`Partial<ListMessages>`; English defaults in `DEFAULT_LIST_MESSAGES`), e.g. for translations.
 They include the words of the logic's helpers (`ListTitleNames`, `MyListsMessages`), so one object serves both.
 
+## `/react`
+
+- `StrListView` (`<str-list-view>`, `onChange`, `onSelect`): A list with its items
+- `StrListSave` (`<str-list-save>`, `onChange`): Saves a post or page to the reader’s lists
+- `StrListInput` (`<str-list-input>`, `onChange`): The input of a `StrList` field
+
 ## License
 
 MIT

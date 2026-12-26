@@ -25,6 +25,11 @@ urlToAdd('https://example.com/a', ['https://example.com/a']); // undefined: it's
 | `referenceList(raw)` | A field's value as a list, also from the older JSON values |
 | `referencePlugin`, `referenceActions`, `referencesFromText` | The field, and its action that adds the text's links |
 
+## `/react`
+
+- `StrReferenceInput` (`<str-reference-input>`, `onChange`): The input of a `StrReference` field
+- `StrReferenceView` (`<str-reference-view>`): A `StrReference` field’s value
+
 ## `/web`
 
 ```ts
