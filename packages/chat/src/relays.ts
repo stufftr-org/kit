@@ -11,6 +11,7 @@ import {
   isDryRun,
   publishToRelay,
   type RelayLogin,
+  readSources,
   type SignedEvent,
   subscribeToRelay,
 } from '@stufftr/signer';
@@ -43,7 +44,9 @@ const RETRY_MS = [1_000, 5_000, 15_000, 60_000];
 /**
  * Calls `onEvent` with every valid event of the relays, each once, until the returned function
  * is called. A relay that drops the connection is asked again, less and less often. `login` logs
- * in to relays that ask for it.
+ * in to relays that ask for it. The read sources (`addReadSource`: an offline cache, a page's
+ * sample events) are asked once at the start, as `fetchEvents` asks them; `relay` is then the
+ * source's name.
  */
 export function followRelays(
   relays: readonly string[],
@@ -54,6 +57,19 @@ export function followRelays(
   const seen = new Set<string>();
   const stops = new Map<string, () => void>();
   let stopped = false;
+  const deliver = (event: SignedEvent, from: string): void => {
+    if (stopped || seen.has(event.id)) return;
+    seen.add(event.id);
+    onEvent(event, from);
+  };
+  for (const source of readSources()) {
+    source.query(filters()).then(
+      (events) => {
+        for (const event of events) deliver(event, source.name);
+      },
+      () => {} // a failing source doesn't stop the relays
+    );
+  }
   const follow = (relay: string, attempt: number): void => {
     if (stopped) return;
     const again = () => {
@@ -63,11 +79,7 @@ export function followRelays(
     };
     try {
       const handlers = {
-        onEvent: (event: SignedEvent) => {
-          if (seen.has(event.id)) return;
-          seen.add(event.id);
-          onEvent(event, relay);
-        },
+        onEvent: (event: SignedEvent) => deliver(event, relay),
         onEose: () => {},
         onClosed: again,
         onError: again,

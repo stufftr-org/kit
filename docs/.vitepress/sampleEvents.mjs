@@ -1,6 +1,6 @@
 /**
  * Sample events for the live examples of components that read events by address (#872): a
- * calendar event, an article, wiki pages, a list, a page and a post type with its posts. They're
+ * calendar event, an article, wiki pages, a list, a page, a post type with its posts and a chat channel. They're
  * signed here, when the site is built, with keys made for the docs (nobody publishes with them),
  * and the examples read them through a read source (`addReadSource`) instead of relays: nothing
  * is sent, nothing goes into test mode's log, and they can't disappear from relays.
@@ -144,6 +144,20 @@ function build() {
       'On tap at The Old Hall.'
     )
   );
+  // A public channel (NIP-28) and its messages, for a chat (StrChat)
+  const channel = sign(
+    AUTHOR,
+    40,
+    [],
+    JSON.stringify({ name: 'Docs lounge', about: 'A sample channel of the docs', picture: '' })
+  );
+  const said = [
+    [AUTHOR, 'Welcome to the lounge!'],
+    [EDITOR, 'Hi! Is the gig on Saturday?'],
+    [AUTHOR, 'Yes, doors at eight.'],
+  ].map(([secret, text], i) =>
+    sign(secret, 42, [['e', channel.id, '', 'root']], text, T + (i + 1) * 3600)
+  );
   const list = sign(
     AUTHOR,
     30003,
@@ -202,12 +216,17 @@ function build() {
     linking,
     venue,
     ...beers,
+    channel,
+    ...said,
     list,
     page,
     reviewType,
     ...reviews,
   ];
 }
+
+/** The sample channel's id: its event's, the same on every build (its content and time are) */
+export const sampleChannelId = () => sampleEvents().find((event) => event.kind === 40)?.id;
 
 let built;
 /** The sample events, signed once per build */

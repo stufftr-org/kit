@@ -73,6 +73,7 @@ export const READS_SAMPLES = new Set([
   'StrArticle',
   'StrWikiSlug',
   'StrEntities',
+  'StrChat',
 ]);
 
 /** What a sample-reading example does differently from a real page, shown under it */
@@ -83,13 +84,8 @@ export const SAMPLE_NOTES = new Map([
   ],
 ]);
 
-/**
- * Components whose example can't be live, with the reason shown on their page. Those that read
- * public data by a filter (a feed, a gallery, an agenda, a map, a wiki page by its name) are live
- * and show what relays have.
- */
-const MADE_UP = "Its example points at an event of a made-up author, which relays don't have";
-export const CODE_ONLY = new Map([['StrChat', MADE_UP]]);
+/** Components whose example can't be live, with the reason shown on their page (none now) */
+export const CODE_ONLY = new Map();
 
 /** The group of a component */
 export const groupOf = (type) => GROUPS.find(([, types]) => types.includes(type))?.[0] ?? 'Other';
