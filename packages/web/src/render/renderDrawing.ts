@@ -85,6 +85,14 @@ const addsToPage = (element: { on?: object } | undefined): boolean =>
     .flat()
     .some((binding) => binding?.action === 'composeLinked');
 
+/** Whether it would change the whole page (`wholePage`), which belongs to an app or another manifest */
+const changesOthersPage = (
+  host: DrawingHost,
+  { wholePage }: RenderComponent,
+  element: { props?: Record<string, unknown> } | undefined
+): boolean =>
+  host.host?.embedded === true && wholePage !== undefined && !!element?.props?.[wholePage];
+
 const isPostField = (component: RenderComponent, at: DrawnAt): boolean =>
   at.scope === POST && component.field === true;
 
@@ -144,7 +152,8 @@ export const renderDrawing = (host: DrawingHost): Drawing<RenderRuntime> =>
     component: (type) => host._lookup(type),
     // A feed or an agenda has no part in composing a post, nor has the "Add" beside it
     tagName: (component, { spec, id }) =>
-      host._mode === 'compose' && (component.viewOnly || addsToPage(spec.elements[id]))
+      (host._mode === 'compose' && (component.viewOnly || addsToPage(spec.elements[id]))) ||
+      changesOthersPage(host, component, spec.elements[id])
         ? undefined
         : component.tagName(host._mode),
     properties: (component, resolved, given) => strProperties(host, component, resolved, given),

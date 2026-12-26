@@ -55,6 +55,11 @@ export interface Component {
   scope?: 'post' | 'dashboard';
   /** It shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode */
   viewOnly?: boolean;
+  /**
+   * The prop with which it changes the whole page (a theme editor's `apply`): with it, it is drawn
+   * only where the manifest is the page, not inside an app or another manifest (`/host/embedded`)
+   */
+  wholePage?: string;
   /** It takes the mode it's drawn in (`mode`: compose, edit, view), as a post does (a disclosure shows its content open in view mode) */
   takesMode?: boolean;
   load?: () => Promise<unknown>;

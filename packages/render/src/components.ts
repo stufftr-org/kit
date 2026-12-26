@@ -39,6 +39,8 @@ export interface RenderComponent {
   scope?: 'post' | 'dashboard';
   /** Drawn as nothing in compose mode (a feed, an agenda: no part in composing a post) */
   viewOnly?: boolean;
+  /** The prop with which it changes the whole page: not drawn with it where the page is embedded */
+  wholePage?: string;
   /** Its slots: `default` for `children`, others named */
   slots: readonly string[];
   /** The DOM event of each of its events and outputs, by name (`press` → `click`) */

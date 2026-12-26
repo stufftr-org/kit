@@ -35,6 +35,8 @@ export interface HostState {
   user?: { pubkey: string };
   signedIn?: boolean;
   screen?: { width: number; height: number };
+  /** It is drawn inside an app or another page, whose look and title are its own */
+  embedded?: boolean;
   /**
    * The post being viewed: entity pages filter their lists by it. `links`: its addresses (every
    * version), ids and `i` values, what posts linking it link (`hostEventOf` of `@stufftr/posts`);
