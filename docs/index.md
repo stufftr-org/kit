@@ -32,9 +32,9 @@ features:
   - title: The format as one JSON Schema
     details: Every component, field and option of a manifest, made from the code on each build. Check a manifest against it, in an editor or with an AI.
     link: https://stufftr.org/kit/manifest.schema.json
-  - title: For AI agents
-    details: llms.txt indexes these docs; llms-full.txt is all of them as one text.
-    link: ./llms.txt
+  - title: Describe it to an AI
+    details: Tell Claude what page or form you want, see a working draft in the chat, and take it to the manifest creator.
+    link: /guide/with-ai
 ---
 
 ```html

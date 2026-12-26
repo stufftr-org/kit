@@ -195,6 +195,49 @@ export function llmsFull(schema = loadSchema()) {
 const SKILL_DIR = 'skills/build-with-stufftr/';
 const SKILL = `${SKILL_DIR}SKILL.md`;
 
+/** One line per prop: `- name* (type): what it is`, `*` when a value can't be left out */
+const propLine = (prop) => {
+  const preset = prop.default === undefined ? '' : `, default ${JSON.stringify(prop.default)}`;
+  return `- ${prop.name}${prop.required ? '*' : ''} (${prop.type}${preset}): ${prop.description}`;
+};
+
+/** A component in a few lines, for `agentReference` */
+const componentSummary = (schema, type) => {
+  const { description, props, slots, events } = contractOf(schema, type);
+  return [
+    `### ${type}`,
+    '',
+    description,
+    '',
+    ...props.map(propLine),
+    ...(slots.length > 0 ? [`- Slots: ${slots.join(', ')}`] : []),
+    ...(events.length > 0 ? [`- Events (\`on\`): ${events.join(', ')}`] : []),
+  ].join('\n');
+};
+
+/**
+ * What an agent needs to work with the kit without reaching the docs, as one file to put beside a
+ * page (#919): the skill, the guides to manifests, fields and styling, the skill's example
+ * manifests, and every component's props, slots and events
+ */
+function agentReference(schema = loadSchema()) {
+  const guides = ['guide/post-types', 'guide/fields', 'guide/styling'];
+  const parts = [
+    '# stufftr in one file\n\nFor an AI agent that works on a page using `stufftr.js` and may not reach https://stufftr.org/kit/docs/. Made from the docs and the code by the docs build.',
+    nested(read(SKILL).replace(/^---\n[\s\S]*?\n---\n/, '')),
+    ...guides.map((path) => nested(pageText({ path }))),
+    '## Example manifests',
+    ...['page', 'review'].map(
+      (name) => `### ${name}.json\n\n\`\`\`json\n${read(`${SKILL_DIR}examples/${name}.json`)}\`\`\``
+    ),
+    '## Every component\n\nThe `type` of an element, its `props` (`*`: required), slots and events. Most props can be bound to state.',
+  ];
+  for (const [, types] of componentGroups(schema)) {
+    parts.push(...types.map((type) => componentSummary(schema, type)));
+  }
+  return `${parts.map((part) => part.trim()).join('\n\n')}\n`;
+}
+
 /**
  * Every page as plain Markdown at its own address with `.md`, and the skill that links to them:
  * [path, text] pairs. Fails when the skill links to a docs page that isn't there.
@@ -213,8 +256,9 @@ export function markdownFiles(schema = loadSchema()) {
     (name) => `${SKILL_DIR}examples/${name}`
   );
   for (const path of examples) files.set(path, read(path));
+  files.set(`${SKILL_DIR}reference.md`, agentReference(schema));
   const linked = [
-    ...skill.matchAll(/https:\/\/stufftr\.org\/kit\/docs\/([^)\s#`<]+\.(?:md|json))/g),
+    ...skill.matchAll(/https:\/\/stufftr\.org\/kit\/docs\/([^)\s#`<]+\.(?:md|json|html))/g),
   ];
   const missing = linked.map(([, path]) => path).filter((path) => !files.has(path));
   if (missing.length > 0) throw new Error(`${SKILL} links to no page: ${missing.join(', ')}`);

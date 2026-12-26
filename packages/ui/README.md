@@ -245,6 +245,7 @@ The "go crazy" level: add CSS to a component, or replace all its styles, by tag 
 It also applies to components already on the page.
 
 ```ts
+// Also exported by the CDN bundle
 import { clearStyles, registerStyles, unstyled } from '@stufftr/ui';
 
 // Added after the component's own styles
