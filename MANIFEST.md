@@ -1067,6 +1067,8 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
 - **`StrDashboard`** places another page by its address (`src`).
 - **`StrPost`** shows one post by its `address` ([the page](#lists-on-an-entity-page)); without one it is a form (#799), of the post type `postType` names or of its own children, written inline ([a post type in a dashboard](#which-manifest-an-event-was-made-with)).
   Once it published, the page's lists load again.
+  Behind a button it goes into a `StrDialogButton` (`label`, `heading`, `variant`), which opens its children in a dialog: `"add": { "type": "StrDialogButton", "props": { "label": "Add a gig" }, "children": ["form"] }`.
+  Closing the dialog keeps what was typed; publishing closes it, says so beside the button and empties the form.
   Posts of an inline form have the manifest label `<page id>#<element id>`: a list on the page finds them with `"manifests": ["<page id>#<element id>"]`.
   Signed out, the form shows too, and publishing asks to sign in; `"visible": { "$state": "/host/signedIn" }` hides it until then.
   On an entity page (`/host/event`) a `StrPost` without an `address` isn't a form: lists there have their "Add" button.

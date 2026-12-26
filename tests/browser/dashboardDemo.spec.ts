@@ -1,6 +1,7 @@
 /**
  * #729 "Never seen in a real browser": the dashboard demo's header links; a form on a page (#799)
  */
+import type { Locator, Page } from '@playwright/test';
 import { DEMO, openDemo, pasteManifest } from './support/demo';
 import { expect, test } from './support/fixtures';
 
@@ -71,6 +72,23 @@ const PAGE_WITH_LIST_AND_FORM = {
   ],
 };
 
+/** The same page with its form behind a button */
+const PAGE_WITH_BUTTON = structuredClone(PAGE_WITH_LIST_AND_FORM);
+Object.assign(PAGE_WITH_BUTTON.body[0]?.spec.elements ?? {}, {
+  page: { type: 'StrSection', props: { label: 'Test notes' }, children: ['add', 'list'] },
+  add: { type: 'StrDialogButton', props: { label: 'Add a note' }, children: ['note'] },
+});
+
+/** Opens the demo with a manifest, publishing for real: to the local relay only */
+async function openPublishing(page: Page, manifest: unknown): Promise<Locator> {
+  await openDemo(page, { keeper: false });
+  await page.evaluate(async () => {
+    const kit = await import(`${location.origin}/stufftr.js`);
+    kit.setDryRun(false);
+  });
+  return pasteManifest(page, manifest);
+}
+
 test('A form on a page publishes, and the list on the page shows the post (#799)', async ({
   page,
   signIn,
@@ -79,13 +97,7 @@ test('A form on a page publishes, and the list on the page shows the post (#799)
   shot,
 }) => {
   await signIn(keys.a);
-  await openDemo(page, { keeper: false });
-  // Published for real, to the local relay only
-  await page.evaluate(async () => {
-    const kit = await import(`${location.origin}/stufftr.js`);
-    kit.setDryRun(false);
-  });
-  const preview = await pasteManifest(page, PAGE_WITH_LIST_AND_FORM);
+  const preview = await openPublishing(page, PAGE_WITH_LIST_AND_FORM);
   const list = preview.locator('str-post-feed').first();
   await expect(preview.getByLabel('Your note')).toBeVisible();
   await preview.getByLabel('Your note').fill('A note from the page');
@@ -98,4 +110,33 @@ test('A form on a page publishes, and the list on the page shows the post (#799)
   await expect(list.getByText('couldn’t be found')).toHaveCount(0);
   await list.scrollIntoViewIfNeeded();
   await shot('the post in the list');
+});
+
+test('A form behind a button: the dialog keeps what was typed, and closes once published (#930)', async ({
+  page,
+  signIn,
+  keys,
+  shot,
+}) => {
+  await signIn(keys.a);
+  const preview = await openPublishing(page, PAGE_WITH_BUTTON);
+  const open = preview.getByRole('button', { name: 'Add a note' });
+  const note = preview.getByLabel('Your note');
+  await expect(note).toBeHidden();
+  await open.click();
+  await note.fill('A note from the dialog');
+  await shot('the dialog');
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+  await open.click();
+  await expect(note).toHaveValue('A note from the dialog');
+  await preview.getByRole('button', { name: 'Publish', exact: true }).first().click();
+  await expect(note).toBeHidden();
+  await expect(preview.getByText('Published.')).toBeVisible();
+  const list = preview.locator('str-post-feed').first();
+  await expect(list.getByText('A note from the dialog')).toBeVisible();
+  await shot('after publishing');
+  // Ready for the next one
+  await open.click();
+  await expect(note).toHaveValue('');
 });
