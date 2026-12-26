@@ -14,11 +14,14 @@ import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import type { Result } from '@stufftr/core/helpers/result';
 import { declaredUses } from '@stufftr/manifest/manifestActions';
+import { findJsonObject } from '@stufftr/manifest/formJson';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { checkSuggestedLinks, keepKnownLinks, type SuggestedLink } from '@stufftr/plugin-links';
 import { formJsonSchema, type ParsedFormJson, parseFormJson } from '@stufftr/plugins/formJson';
 
 /** The dialog's text, for apps with their own UI too (its "How do I get a key?") */
 export { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from './aiFillMessages';
+export type { SuggestedLink };
 
 /** An image sent with the text (a poster), as base64 without its data-URL prefix */
 export interface AiImage {
@@ -128,29 +131,92 @@ Text:
 ${text || '(see the image)'}`;
 }
 
-/** The form data from an answer (JSON, possibly in prose), each field's `resolve` action applied */
-export const readFill = (
+/** How an answer is read: what it was asked with, and the links the user confirmed */
+export interface ReadFillOptions {
+  exclude?: readonly string[];
+  /** The text the AI was given: a link it doesn't have isn't filled in unless `confirmed` */
+  text?: string;
+  /** An image was sent too: links that can't be checked may come from it, and are kept */
+  hasImage?: boolean;
+  /** Links the user confirmed (of `suggestedFillLinks`) */
+  confirmed?: string[];
+}
+
+/**
+ * The form data from an answer (JSON, possibly in prose), each field's `resolve` action applied.
+ * An AI makes links up: with the `text` it was given, only links that has, or the user confirmed
+ */
+export async function readFill(
   manifest: NostrPostManifest,
   answer: string,
-  exclude?: readonly string[]
-): Promise<Result<ParsedFormJson>> => parseFormJson(fillManifest(manifest, exclude), answer);
+  { exclude, text, hasImage, confirmed }: ReadFillOptions = {}
+): Promise<Result<ParsedFormJson>> {
+  const json = findJsonObject(answer);
+  if (!json.success) return json;
+  const value =
+    text === undefined ? json.data : keepKnownLinks(json.data, text, { hasImage, confirmed }).value;
+  return parseFormJson(fillManifest(manifest, exclude), value);
+}
 
-/** Asks `provider` to fill the manifest's form from `text` and reads the answer */
-export async function fillWithAi(
+const LINK = /^https?:\/\//i;
+
+/** The links in a value, each once */
+const linksIn = (value: unknown): string[] => {
+  if (typeof value === 'string') return LINK.test(value.trim()) ? [value.trim()] : [];
+  if (!value || typeof value !== 'object') return [];
+  return [...new Set(Object.values(value).flatMap(linksIn))];
+};
+
+/**
+ * The links in an answer that `text` doesn't have, for the user to confirm: checked with their
+ * site where it can be asked (`checkSuggestedLinks`) by the name the form's first required text
+ * field got, e.g. an artist's. Contacts those sites
+ */
+export async function suggestedFillLinks(
+  manifest: NostrPostManifest,
+  answer: string,
+  { exclude, text = '', hasImage = false }: Omit<ReadFillOptions, 'confirmed'> = {}
+): Promise<SuggestedLink[]> {
+  const json = findJsonObject(answer);
+  if (!json.success) return [];
+  const { fields } = fillManifest(manifest, exclude);
+  const given = (json.data ?? {}) as Record<string, unknown>;
+  const named = fields.find((f) => f.required && typeof given[f.id] === 'string');
+  const name = named ? String(given[named.id]) : '';
+  const links = linksIn(fields.map((field) => given[field.id]));
+  return checkSuggestedLinks(
+    links.map((link) => ({ name, link })),
+    text,
+    { hasImage }
+  );
+}
+
+/** Asks `provider` to fill the manifest's form from `text`: its answer, for `readFill` */
+export function askFill(
   manifest: NostrPostManifest,
   request: { provider: AiProvider; apiKey: string; text: string; image?: AiImage } & Pick<
     AiRequest,
     'onStatus'
   > &
     FillPromptOptions
-): Promise<Result<ParsedFormJson>> {
+): Promise<string> {
   const { provider, apiKey, text, image, onStatus, ...options } = request;
-  const answer = await provider.ask({
+  return provider.ask({
     apiKey,
     prompt: fillPrompt(manifest, text, options),
     schema: fillSchema(manifest, options.exclude),
     ...(image ? { image } : {}),
     ...(onStatus ? { onStatus } : {}),
   });
-  return readFill(manifest, answer, options.exclude);
 }
+
+/** Asks (`askFill`) and reads the answer (`readFill`), without the links the text doesn't have */
+export const fillWithAi = async (
+  manifest: NostrPostManifest,
+  request: Parameters<typeof askFill>[1]
+): Promise<Result<ParsedFormJson>> =>
+  readFill(manifest, await askFill(manifest, request), {
+    exclude: request.exclude,
+    text: request.text,
+    hasImage: Boolean(request.image),
+  });
