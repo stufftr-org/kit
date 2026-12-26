@@ -38,7 +38,7 @@ export interface GroupSpace {
  * NIP-17 group's members all hand out keys) and replace it. One no store holds yet isn't free
  * either: `movedFrom` says whether it moved here.
  */
-export function carriesKeysOf(id: string, store: GroupStore, ring: KeyRing): boolean {
+function carriesKeysOf(id: string, store: GroupStore, ring: KeyRing): boolean {
   const held = spaces().find((space) => space.id === id);
   if (!held || held.store === store) return true;
   const theirs = held.keys?.ring() ?? [];

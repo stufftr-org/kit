@@ -48,14 +48,11 @@ export const normalizeExternalUrl = (rawUrl: string): string => {
   const match = rawUrl.match(/^(https?):(\/\/[^/?#]+)([^?#]*)(\?[^#]*)?(#.*)?$/i);
   if (!match) return rawUrl;
 
-  const scheme = match[1].toLowerCase();
-  let authority = match[2].toLowerCase();
-  const path = match[3] || '';
-  const query = match[4] || '';
+  const [, scheme = '', host = '', path = '', query = ''] = match;
+  const protocol = scheme.toLowerCase();
 
   // Strip default ports
-  authority = authority.replace(/:443$/, scheme === 'https' ? '' : ':443');
-  authority = authority.replace(/:80$/, scheme === 'http' ? '' : ':80');
+  const authority = host.toLowerCase().replace(protocol === 'https' ? /:443$/ : /:80$/, '');
 
   // Strip tracking query params
   const cleanQuery = query
@@ -67,7 +64,7 @@ export const normalizeExternalUrl = (rawUrl: string): string => {
         .join('&')
     : '';
 
-  return `${scheme}:${authority}${path || '/'}${cleanQuery ? `?${cleanQuery}` : ''}`;
+  return `${protocol}:${authority}${path || '/'}${cleanQuery ? `?${cleanQuery}` : ''}`;
 };
 
 const urlDedupeKey = (
@@ -76,7 +73,7 @@ const urlDedupeKey = (
 ): string => {
   if (mode === 'origin-path') {
     const m = normalized.match(/^(https?:\/\/[^/?#]+\/[^?#]*)/);
-    return m ? m[1] : normalized;
+    return m?.[1] ?? normalized;
   }
   return normalized; // 'normalized' and 'exact' both use normalized here; exact deduped separately
 };

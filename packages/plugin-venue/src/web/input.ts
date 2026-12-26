@@ -394,7 +394,7 @@ export class StrVenueInput extends StrElement {
 
   // ── Render ─────────────────────────────────────────────────────
 
-  render() {
+  override render() {
     // Several venues (`geo[]` without `maxItems: 1`): the list adds them through this input's search
     if (this._several) {
       return html`<str-venue-list .value=${listValue(this.value)} .field=${this.field}></str-venue-list>`;

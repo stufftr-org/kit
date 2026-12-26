@@ -16,8 +16,7 @@ const key = (name) => createHash('sha256').update(`stufftr docs: ${name}`).diges
 const AUTHOR = key('sample author');
 const EDITOR = key('sample editor');
 /** The examples' addresses name this author (`docs/components/examples/*.json`) */
-export const SAMPLE_PUBKEY = getPublicKey(AUTHOR);
-export const SAMPLE_EDITOR_PUBKEY = getPublicKey(EDITOR);
+const SAMPLE_PUBKEY = getPublicKey(AUTHOR);
 
 /** 2026-01-01, so the samples don't change between builds but for their signatures */
 const T = 1767225600;
@@ -224,9 +223,6 @@ function build() {
     ...reviews,
   ];
 }
-
-/** The sample channel's id: its event's, the same on every build (its content and time are) */
-export const sampleChannelId = () => sampleEvents().find((event) => event.kind === 40)?.id;
 
 let built;
 /** The sample events, signed once per build */

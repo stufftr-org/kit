@@ -103,7 +103,7 @@ export class StrHashtagInput extends StrElement {
     this.shadowRoot?.querySelector<HTMLInputElement>('.inline-input')?.focus();
   }
 
-  render() {
+  override render() {
     const tags = this.tags;
 
     return html`

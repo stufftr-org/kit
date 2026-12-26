@@ -31,7 +31,7 @@ const OSM_SOURCE = 'OpenStreetMap';
 type Tag = [string, ...string[]];
 
 /** `["source", "OpenStreetMap", <copyright URL>, "node/123/v42"]`: attribution + imported version */
-export const osmSourceTag = (osm: OsmElement): Tag => [
+const osmSourceTag = (osm: OsmElement): Tag => [
   'source',
   OSM_SOURCE,
   OSM_COPYRIGHT_URL,
@@ -49,7 +49,7 @@ export const osmSourceKey = (field: NostrPostManifest['fields'][number]): string
   (field.input?.sources as { osm?: unknown } | undefined)?.osm as string | undefined;
 
 /** Ids of the manifest fields that are filled from OSM */
-export const osmSourcedFieldIds = (manifest: NostrPostManifest): string[] =>
+const osmSourcedFieldIds = (manifest: NostrPostManifest): string[] =>
   manifest.fields.filter((f) => osmSourceKey(f)).map((f) => f.id);
 
 const street = (venue: VenueData, osm: OsmElement | null): string | undefined => {
@@ -116,7 +116,7 @@ export const venuePageRequired = (field: PostField, input: Record<string, unknow
  * `configureVenuePlugin({ createPages })` (e.g. `false` for imports), else the declaration's
  * `input.default`, else yes
  */
-export const createsVenuePages = (input: Record<string, unknown> = {}): boolean =>
+const createsVenuePages = (input: Record<string, unknown> = {}): boolean =>
   venueSettings().createPages ?? input.default !== false;
 
 /**
@@ -191,7 +191,7 @@ export function entitySyncAction(
 }
 
 /** How close (m) a venue page must be to count as the same place by its name */
-export const SAME_VENUE_METERS = 300;
+const SAME_VENUE_METERS = 300;
 
 /**
  * Whether a venue page is this venue's though its IDs differ (picked from another source, e.g.

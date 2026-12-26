@@ -10,16 +10,15 @@
  * { detail: { list, deleted? } } after a list was published or deleted.
  */
 
-import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
-import { getPublicKey, hasNostrSigner, knownPublicKey } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { fetchItemTitles } from '../itemTitles';
-import { deleteList, fetchLists, fetchMyLists, removeFromList } from '../lists';
+import { deleteList, removeFromList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
 import { BOOKMARK_SET_KIND, type BookmarkList, type ListItem } from '../types';
+import { loadViewedLists } from '../viewLists';
 import { DEFAULT_LIST_MESSAGES, type ListMessages } from './listMessages';
 import { listStyles } from './styles';
 
@@ -57,29 +56,17 @@ export class StrListView extends StrElement {
     const current = () => load === this._loads;
     this._lists = null;
     this._error = '';
-    const options = { relays: this.relays };
-    // `kind:pubkey:d` or an `naddr1…`
-    const parts = this.address ? parseAddress(this.address) : undefined;
-    const address = parts ? formatAddress(parts) : this.address;
     try {
-      // Someone's list by its address: the reader's key only if already known, so viewing a
-      // list never asks the signer (#705 review); their own lists ask
-      const me = address
-        ? (knownPublicKey() ?? '')
-        : hasNostrSigner()
-          ? await getPublicKey().catch(() => '')
-          : '';
+      const { me, lists } = await loadViewedLists(this.address, { relays: this.relays });
       if (!current()) return;
       this._me = me;
-      if (!address && !me) {
+      if (!lists) {
         this._error = this._m.noSigner;
         return;
       }
-      const lists = parts ? await fetchLists(parts.pubkey, options) : await fetchMyLists(options);
-      if (!current()) return;
-      this._lists = address ? lists.filter((l) => l.address === address) : lists;
+      this._lists = lists;
       const titles = await fetchItemTitles(
-        this._lists.flatMap((l) => l.items),
+        lists.flatMap((l) => l.items),
         this.relays
       );
       if (current()) this._titles = titles;

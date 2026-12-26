@@ -74,7 +74,7 @@ export class StrMediaView extends StrElement {
     if (next) this._shown = new Map(this._shown).set(url, next);
   }
 
-  render() {
+  override render() {
     // Anyone's post: only files' addresses are drawn, never a `javascript:` link (#759)
     const urls = toArray(this.value).filter(mediaShownAs);
 

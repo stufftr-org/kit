@@ -22,7 +22,7 @@ import { fetchManifestByATag } from './signer';
 
 @customElement('str-post-fields')
 export class NostrPostFields extends NostrPostElement {
-  static styles = [
+  static override styles = [
     baseStyles,
     css`
       .fields {

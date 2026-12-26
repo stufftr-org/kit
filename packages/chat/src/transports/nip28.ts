@@ -11,7 +11,7 @@ import { now } from '../rumor';
 import type { ChatTransport, Conversation, TransportContext, TransportSession } from '../types';
 import { readMetadata, signAndSend, watchMessages } from './publicEvents';
 
-export const NIP28_TEXT_KIND = 42;
+const NIP28_TEXT_KIND = 42;
 const CREATE = 40;
 const METADATA = 41;
 

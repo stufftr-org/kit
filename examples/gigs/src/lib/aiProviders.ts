@@ -12,7 +12,7 @@ import { geminiProvider } from '@stufftr/ai/gemini';
 import { gigPrompt, gigSchema, loadGigPlugins } from './ai';
 
 /** What every provider is asked */
-export interface AskOptions {
+interface AskOptions {
   apiKey: string;
   text: string;
   poster?: File;

@@ -16,7 +16,7 @@ import { packagesMarkdown } from './packages.mjs';
 import { withRepoLinks } from './repoLinks.mjs';
 
 /** Where the published docs are; the files link pages there */
-export const DOCS_URL = `${CDN}/docs/`;
+const DOCS_URL = `${CDN}/docs/`;
 const GITHUB = 'https://github.com/stufftr-org/kit/blob/main/';
 const ROOT = new URL('../../', import.meta.url);
 

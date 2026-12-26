@@ -64,7 +64,7 @@ Post:
 ${text || '(see the poster image)'}`;
 
 /** A performer as the AI read them: name and links */
-export interface ReadPerformer {
+interface ReadPerformer {
   name: string;
   links: string[];
 }
@@ -140,7 +140,7 @@ export const readAnswer = async (
 };
 
 /** The performers picked in form data */
-export const pickedPerformers = (formData: Record<string, unknown>): WikiEntityData[] =>
+const pickedPerformers = (formData: Record<string, unknown>): WikiEntityData[] =>
   Array.isArray(formData.performers) ? (formData.performers as WikiEntityData[]) : [];
 
 /** Performers without a page (yet), by name */

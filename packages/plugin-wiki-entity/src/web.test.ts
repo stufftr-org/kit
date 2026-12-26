@@ -80,13 +80,23 @@ const breweryManifest = entityEnvelope(
   ]
 );
 
+/** The picker's internal state, which the tests drive and read */
+interface PickerState {
+  _query: string;
+  _previewDTag?: string;
+  _creating?: { prefill?: Record<string, unknown> };
+  _onEntityCreated: (created: { dTag: string; pubkey: string }) => void;
+  _onCreateRequest: () => void;
+  _search: () => Promise<void>;
+  _results: { event: { tags: string[][] }; versions: number }[];
+}
+
 async function pickerWithQuery(query: string, metadata: Record<string, unknown>) {
   const picker = document.createElement('str-entity') as StrEntity;
   picker.field = { id: 'brewery', input: metadata };
   document.body.appendChild(picker);
   await picker.updateComplete;
-  // biome-ignore lint/suspicious/noExplicitAny: driving private state in a test
-  const p = picker as any;
+  const p = picker as unknown as PickerState;
   p._query = query;
   return { picker, p };
 }
@@ -198,9 +208,7 @@ describe('<str-entity> search', () => {
     );
     const { p } = await pickerWithQuery('bitcoin', { entityManifest: 'beer-entity-test' });
     await p._search();
-    expect(p._results.map((r: { event: { tags: string[][] } }) => r.event.tags[0]?.[1])).toEqual([
-      'bitcoin-beer',
-    ]);
+    expect(p._results.map((r) => r.event.tags[0]?.[1])).toEqual(['bitcoin-beer']);
   });
 
   it('is unscoped when the entity manifest is unknown', async () => {
@@ -214,7 +222,7 @@ describe('<str-entity> result details and preview', () => {
   it('counts versions per entity and previews without selecting', async () => {
     const { picker, p } = await pickerWithQuery('bitcoin', { entityManifest: 'beer-entity-test' });
     await p._search();
-    expect(p._results[0].versions).toBe(2);
+    expect(p._results[0]?.versions).toBe(2);
     await picker.updateComplete;
 
     const row = picker.shadowRoot?.querySelector('.result-item');
@@ -249,8 +257,7 @@ describe('<str-entity> result details and preview', () => {
     expect(selectedPreview).toBeTruthy();
     selectedPreview?.click();
     // happy-dom mis-renders this re-render (verified in Chrome), so check the state it drives
-    // biome-ignore lint/suspicious/noExplicitAny: reading private state in a test
-    expect((picker as any)._previewDTag).toBe('bitcoin-beer');
+    expect((picker as unknown as PickerState)._previewDTag).toBe('bitcoin-beer');
   });
 });
 
@@ -281,9 +288,8 @@ describe('<str-entity> unlinked entities', () => {
     expect(chips[0]?.textContent).toContain('no page yet');
 
     picker.shadowRoot?.querySelector<HTMLButtonElement>('.chip-create')?.click();
-    // biome-ignore lint/suspicious/noExplicitAny: driving private state in a test
-    const p = picker as any;
-    expect(p._creating.prefill).toEqual({ name: 'Moonshine' });
+    const p = picker as unknown as PickerState;
+    expect(p._creating?.prefill).toEqual({ name: 'Moonshine' });
     p._onEntityCreated({ dTag: 'moonshine-brewery', pubkey: 'pk' });
     expect(picker.value).toEqual([
       links,

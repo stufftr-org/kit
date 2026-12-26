@@ -4,7 +4,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { TestKey } from './testSigner';
 
-export const CHAT = '/examples/chat-pwa/';
+const CHAT = '/examples/chat-pwa/';
 
 /**
  * Opens the chat signed in with the context's test signer: the app learns who from

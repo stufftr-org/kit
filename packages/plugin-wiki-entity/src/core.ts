@@ -123,7 +123,7 @@ export const entityDataOf = (event: WikiEvent): WikiEntityData => {
  * The end of the d-tags the field's entity type gets from its `dTagTemplate` (`{title}-(musician)`
  * → `-musician`); undefined when the template ends in a placeholder or the type isn't known
  */
-export const entityTypeSuffix = (field: PostField): string | undefined => {
+const entityTypeSuffix = (field: PostField): string | undefined => {
   const manifest = getManifest((field.input as WikiEntityConfig | undefined)?.entityManifest);
   const template = (manifest as NostrPostManifest | undefined)?.dTagTemplate?.pattern;
   const tail = template?.slice(template.lastIndexOf('}') + 1) ?? '';
@@ -334,7 +334,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     const [entity] = entities as [WikiEntityData];
     const config = field.input as WikiEntityConfig | undefined;
     if (config?.emitExtraTags !== false) {
-      entity.externalIds = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1]);
+      entity.externalIds = ids;
     }
     return pickerValue(field, entity);
   },

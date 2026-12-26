@@ -14,7 +14,7 @@ import { now } from '../rumor';
 import type { ChatTransport, Conversation, TransportContext, TransportSession } from '../types';
 import { signAndSend, watchMessages } from './publicEvents';
 
-export const NIP29_TEXT_KIND = 9;
+const NIP29_TEXT_KIND = 9;
 const JOIN = 9021;
 const LEAVE = 9022;
 const PUT_USER = 9000;

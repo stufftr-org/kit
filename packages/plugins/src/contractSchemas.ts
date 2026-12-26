@@ -59,7 +59,7 @@ export const lockFilters: SchemaObject = {
 };
 
 /** The inputs of a list's source and heading, as a feed, a gallery and an agenda take them */
-export const listSourceInput: Record<string, JsonSchema> = {
+export const listSourceInput = {
   label: { type: 'string', description: "The list's heading" },
   postType,
   authors: people,
@@ -80,4 +80,4 @@ export const listSourceInput: Record<string, JsonSchema> = {
     description: "Relay URLs it reads from; default: the authors' relays (NIP-65) and the app's",
   },
   lockFilters,
-};
+} satisfies Record<string, JsonSchema>;

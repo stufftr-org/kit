@@ -96,7 +96,7 @@ export class StrDateInput extends StrElement {
     this._emit(rest);
   }
 
-  render() {
+  override render() {
     const timed = this.field ? datePrecision(this.field, this.activeKinds) === 'time' : false;
     const precision = timed ? 'time' : 'day';
     const type = timed ? 'datetime-local' : 'date';

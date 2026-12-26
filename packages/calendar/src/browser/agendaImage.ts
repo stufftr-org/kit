@@ -1,5 +1,5 @@
 /**
- * @stufftr/calendar/web - An agenda as an image
+ * @stufftr/calendar/browser - An agenda as an image
  *
  * Draws an `agendaSummary` on a canvas, e.g. "this week's gigs" for a story or a chat: a title,
  * the dates, the events day by day, and a footer (where to see it all). Portrait 1080×1350 by

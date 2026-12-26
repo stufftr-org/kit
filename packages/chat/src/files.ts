@@ -51,7 +51,7 @@ export const encryptedFiles: FileProtection = {
 };
 
 /** The `imeta` tags' files (NIP-92) */
-export const imetaAttachments = (message: Pick<Rumor, 'tags'>): Attachment[] =>
+const imetaAttachments = (message: Pick<Rumor, 'tags'>): Attachment[] =>
   message.tags.flatMap((tag) => {
     if (tag[0] !== 'imeta') return [];
     const fields = new Map(
