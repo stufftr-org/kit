@@ -1055,6 +1055,7 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
 - **Removable filters** (#700): the change stays in the list, not in the page's state.
   The host app's lock (`/host/lockFilters`) wins over the manifest's `lockFilters`.
 - **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
+- **Something the reader should know** is a `StrNotice` (`text`, `label`, `kind`), with `hideable` one they can hide: bind `hidden` to the state and keep it with [`persist`](#keeping-state-persist) (`"/hidden": "device"`).
 - **Optional fields behind a header** are a `StrDisclosure` (`label`, `open`) around them: while composing, its header opens and closes them; in view mode they show as they are.
   A field attached to a text (`attachTo`) inside one shows its own input there; outside one it is the text's toolbar.
 - **Sections** (#696, Q35) are `StrSection`s (`label`, `icon`, `disabled`), the parts of a page: a section's element id is its anchor (`…#month` opens it and scrolls to it), and sections nest.

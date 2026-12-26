@@ -89,6 +89,7 @@ Where an element's event has data, it is in `event.detail`.
 | `StrListFilters` | `<str-list-filters>` | A feed’s filters | `onChange` |
 | `StrMenu` | `<str-section-menu>` | Its `StrSection` children as a menu beside them, one shown at a time | `onSelect` |
 | `StrMenuButton` | `<str-menu-button>` | A ⋯ button that opens a menu of `items` or its children | `onOpen`, `onSelect` |
+| `StrNotice` | `<str-notice>` | Something the reader should know, which they can hide | `onHide` |
 | `StrPopoverPanel` | `<str-popover-panel>` | A panel beside its button | `onClose` |
 | `StrPost` | `<str-post>` | A post: composed, edited or shown, with its card in view mode. `onStateChange` gets its values as they're typed | `onPublished`, `onQueued`, `onStatus`, `onEditRequest`, `onSuggestions`, `onStateChange` |
 | `StrPostAddress` | `<str-post-address>` | One event by its address or id, shown by its kind |  |

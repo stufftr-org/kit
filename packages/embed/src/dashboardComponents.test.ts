@@ -39,6 +39,7 @@ describe('components for dashboards', () => {
         "str-map",
         "str-map-settings",
         "str-menu",
+        "str-notice",
         "str-post",
         "str-post-local",
         "str-section",

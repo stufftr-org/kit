@@ -1,5 +1,5 @@
 // The app's service worker: stufftr's parts (@stufftr/pwa). It keeps the app for offline;
-// conversations are on the device already. A new version of the page: change 'v7'.
+// conversations are on the device already. A new version of the page: change 'v8'.
 importScripts('../../pwa-sw.js');
 
 StufftrPwa.startServiceWorker({
@@ -16,7 +16,7 @@ StufftrPwa.startServiceWorker({
       '../../split/pwa.js',
       '../../split/sync.js',
     ],
-    'v7',
+    'v8',
     'chat-pwa'
   ),
   // The sign-in widget, kept for offline too

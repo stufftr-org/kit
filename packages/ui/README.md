@@ -32,6 +32,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/search-list` | `<str-search-list>`: the results of a search as you type under a text field (`for`), with one keyboard behaviour (↑/↓, Enter, Escape); fires `str-search-list-pick` and `str-search-list-close`. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
+| `@stufftr/ui/web/notice` | `<str-notice>`: something the reader should know, which they can hide. |
 | `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
 | `@stufftr/ui/web/drawer` | `<str-drawer>`: a navigation drawer, over the page or in it. |
 | `@stufftr/ui/web/segmented` | `<str-segmented>`: one of a few options as a row of buttons (`aria-pressed`), a select above `SEGMENTED_MAX` (4) options or while the labels don't fit: `.options` (`{ value, label }`), `value`, `label` (the group's name); fires `str-segmented-change` (`{ value }`). |
@@ -693,6 +694,19 @@ html`<str-tick-list .items=${[{ id: 'servers', label: 'Upload to their servers',
   Fires `change` (detail: `{ id, checked }`).
   Composers use it for consent next to Publish and at a field (`@stufftr/plugins/consent`).
 - Parts: `card`, `input`.
+
+### `<str-notice>` (`@stufftr/ui/web/notice`)
+
+```html
+<str-notice kind="beta" hideable remember>
+  <a href="https://example.com/issues">Report a problem</a>
+</str-notice>
+```
+
+- `text`, or children (both show), `label` (a heading) and `kind`: `info` (default), `success`, `warning`, `error`, or `beta`: a warning that the app isn't finished, with a text of its own (`messages.beta`).
+- `hideable`: a Hide button; it sets `hidden` and fires `str-hide` (`{ hidden: true }`).
+  With `remember` it stays hidden on this device (`stufftr-hidden-notices`) until its text changes; in a manifest bind `hidden` and [`persist`](https://stufftr.org/kit/docs/reference/manifest) it.
+- `messages` (`NoticeMessages`). Parts: `message`, `button`.
 
 ### `<str-snackbar>` (`@stufftr/ui/web/snackbar`)
 

@@ -107,6 +107,10 @@
       "types": "./dist/components/StrGrid.d.ts",
       "import": "./dist/components/StrGrid.js"
     },
+    "./notice": {
+      "types": "./dist/components/StrNotice.d.ts",
+      "import": "./dist/components/StrNotice.js"
+    },
     "./keep-prompt": {
       "types": "./dist/components/StrKeepPrompt.d.ts",
       "import": "./dist/components/StrKeepPrompt.js"

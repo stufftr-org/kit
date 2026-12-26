@@ -225,6 +225,33 @@ registerComponent({
 });
 
 registerComponent({
+  id: 'str-notice',
+  tagName: 'str-notice',
+  load: () => import('@stufftr/ui/web/notice'),
+  slots: ['default'],
+  input: strictInput(
+    {
+      text: { ...text, description: 'What it says' },
+      label: { ...text, description: 'A heading over it' },
+      kind: {
+        enum: ['info', 'success', 'warning', 'error', 'beta'],
+        description:
+          '`info` (default), `success`, `warning` or `error`; `beta`: a warning that the app is not finished, with a text of its own',
+      },
+      hideable: { ...flag, description: 'true: the reader can hide it' },
+      hidden: {
+        ...flag,
+        description:
+          "true: it doesn't show; bind it, and keep it with `persist`, so it stays hidden",
+      },
+    },
+    { description: 'Something the reader should know, which they can hide' }
+  ),
+  output: object({ hidden: flag }),
+  events: { hidden: 'str-hide' },
+});
+
+registerComponent({
   id: 'str-combo',
   tagName: 'str-combo',
   load: () => import('@stufftr/ui/web/combo'),
