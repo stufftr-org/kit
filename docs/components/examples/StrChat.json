@@ -4,7 +4,7 @@
     "it": {
       "type": "StrChat",
       "props": {
-        "conversation": "nip28:0000000000000000000000000000000000000000000000000000000000000001",
+        "conversation": "nip28:488cbf1dd671c8e08c0a3ab704585e99309ca90c993c7eb618ebdf0f3ed7ccf3",
         "mode": "read"
       },
       "children": []

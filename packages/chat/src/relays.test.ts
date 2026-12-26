@@ -1,6 +1,6 @@
-import { isDryRun, setDryRun } from '@stufftr/signer';
+import { addReadSource, isDryRun, type SignedEvent, setDryRun } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sendTo } from './relays';
+import { followRelays, sendTo } from './relays';
 
 const sockets: string[] = [];
 
@@ -44,5 +44,41 @@ describe('messages in test mode', () => {
     setDryRun(false);
     expect(await sendTo(event, ['wss://relay.example'])).toBe(true);
     expect(sockets).toEqual(['wss://relay.example']);
+  });
+});
+
+describe('following relays', () => {
+  it('starts with what the read sources have (an offline cache, sample events), each once', async () => {
+    const message = (id: string): SignedEvent => ({
+      id,
+      pubkey: 'b',
+      kind: 42,
+      created_at: 1,
+      tags: [['e', 'channel']],
+      content: id,
+      sig: '',
+    });
+    const asked: unknown[] = [];
+    const remove = addReadSource({
+      name: 'samples',
+      query: async (filters) => {
+        asked.push(filters);
+        return [message('m1'), message('m2'), message('m1')];
+      },
+    });
+    const got: [string, string][] = [];
+    const stop = followRelays(
+      [],
+      () => [{ kinds: [42], '#e': ['channel'] }],
+      (event, from) => got.push([event.id, from])
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    stop();
+    remove();
+    expect(asked).toEqual([[{ kinds: [42], '#e': ['channel'] }]]);
+    expect(got).toEqual([
+      ['m1', 'samples'],
+      ['m2', 'samples'],
+    ]);
   });
 });
