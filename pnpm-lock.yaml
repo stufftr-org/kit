@@ -135,6 +135,9 @@ importers:
       '@stufftr/plugin-date':
         specifier: workspace:*
         version: link:../../packages/plugin-date
+      '@stufftr/plugin-group':
+        specifier: workspace:*
+        version: link:../../packages/plugin-group
       '@stufftr/plugin-links':
         specifier: workspace:*
         version: link:../../packages/plugin-links

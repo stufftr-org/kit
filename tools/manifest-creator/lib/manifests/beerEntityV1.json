@@ -1,7 +1,7 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "beer-entity-v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "metadata": {
     "name": "Beer Entity (NIP-54 wiki)",
     "description": "Collaborative wiki entity for a beer — kind:30818. Multiple pubkeys can contribute."
@@ -16,6 +16,16 @@
           "post": {
             "type": "StrPost",
             "props": {
+              "actions": [
+                {
+                  "id": "ai-fill",
+                  "action": "ai-fill",
+                  "place": "composer-menu",
+                  "input": {
+                    "exclude": ["breweries", "brewed_at", "external_ids"]
+                  }
+                }
+              ],
               "lists": [
                 {
                   "id": "want-to-try",
@@ -58,10 +68,13 @@
               "wiki-header",
               "wiki-slug",
               "title",
+              "summary",
               "breweries",
               "brewed_at",
               "abv",
               "ibu",
+              "tasting_notes",
+              "ingredients",
               "external_ids",
               "description",
               "wiki-links",
@@ -165,6 +178,54 @@
             },
             "children": []
           },
+          "summary": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "In short",
+              "description": "One or two neutral sentences: its style, who brews it and what sets it apart. No marketing text. Shown in lists and previews",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "summary"
+                }
+              ]
+            },
+            "children": []
+          },
+          "tasting_notes": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Tasting notes",
+              "placeholder": "e.g. Clear gold; bread and herbal hops; crisp, bitter finish",
+              "description": "Look, aroma, taste and mouthfeel in one or two sentences. For a well-known beer the AI may give what reviews agree on",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
+          "ingredients": {
+            "type": "StrText",
+            "props": {
+              "label": "Ingredients",
+              "placeholder": "e.g. Pilsner malt, Saaz hops",
+              "description": "Its malts, hops, yeast and anything special, as the brewery names them, separated by commas",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
           "external_ids": {
             "type": "StrText",
             "props": {
@@ -187,6 +248,7 @@
             "props": {
               "label": "Description",
               "placeholder": "Collaborative description of this beer…",
+              "description": "The beer in a few neutral paragraphs: its story, how it is made, how it is served. For a well-known beer the AI may add what it knows for certain; no marketing text",
               "type": "string",
               "mapTo": [
                 {

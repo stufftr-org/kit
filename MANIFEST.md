@@ -931,6 +931,22 @@ A `ref` field mapped to an `a` tag and to the content:
 - Venues in a role use a `StrVenue` field with `linkOnly: true` and `wikiEntity` instead of a picker: the author searches OpenStreetMap, the [venue hub](#venue-hub) creates or links the venue's page when publishing, and the post gets only the page's `a` tag and the role, no `i`/`g`/`location` tags, so several venues (tasted at, purchased at) don't mix.
   The composer builds the post again after the hooks ran, with the linked page in its role (`runPublishHooks`).
 
+### Descriptions that instruct the AI
+
+"Fill with AI" ([`@stufftr/ai`](./packages/ai/README.md)) gives the AI the form as a JSON Schema: each field's label, `description` and options.
+So a field's `description` is the help text and the AI's instruction in one; there is no other key for it. Write what a person would need to know too:
+
+- What to write and how long: "One or two neutral sentences: what kind of place it is, where, and what it is known for. No marketing text."
+- The form of the value, with an example: "The years they have been playing, e.g. 1981–1997, 2001–2019".
+- The AI uses only what the pasted text says. Where it may add what it knows, say so: "For a well-known brewery the AI may name what it knows for certain."
+- Fields it must never fill are left out in the action's input: places and links to other pages (their pickers find those), ids, and what comes from OpenStreetMap:
+
+```json
+"actions": [{ "id": "ai-fill", "action": "ai-fill", "place": "composer-menu", "input": { "exclude": ["location", "external_ids"] } }]
+```
+
+A page's short text goes to its `summary` tag: pickers and lists show it.
+
 ### Referencing entity manifests
 
 `entityManifest` (`StrEntity`) and `wikiEntity` (`StrVenue`) take an entity type reference:
@@ -970,7 +986,7 @@ Search offers results of those levels (Nominatim's `addresstype`), and each gets
 | all     | `i` `iso3166:CZ` (NIP-73), `i` `wikidata:Q…` when OSM has one, `location` (the name)    |
 
 So "everything in Czechia" is one `#i: ["iso3166:CZ"]` query, whatever level was picked.
-A page's lists (`/host/event/links`) don't link a place or a city by its country: a gig's gallery shows what links the gig or its place, not everything in its country; only a country (no `g`) is linked by `iso3166:` (`hostLinks` of `@stufftr/posts`).
+A page's lists (`/host/event/links`) don't link a place or a city by its country: a gig's gallery shows what links the gig or its place, not everything in its country; only an event about a country is linked by `iso3166:` (`hostLinks` of `@stufftr/posts`): it has no `g`, and no title other than the country's name, so a musician's page doesn't list everything in their country.
 Cities and countries get no wiki pages: their identity is ISO 3166, OSM and Wikidata, and disputed areas follow OpenStreetMap.
 
 ### Venue hub

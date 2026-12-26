@@ -1,7 +1,7 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "venue-entity-v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "metadata": {
     "name": "Venue Entity (NIP-54 wiki)",
     "description": "Venue hub — kind:30818, filled from OpenStreetMap when a venue review is published; reviews link to it."
@@ -15,6 +15,42 @@
           "post": {
             "type": "StrPost",
             "props": {
+              "actions": [
+                {
+                  "id": "ai-fill",
+                  "action": "ai-fill",
+                  "place": "composer-menu",
+                  "input": {
+                    "exclude": [
+                      "category",
+                      "street",
+                      "city",
+                      "opening_hours",
+                      "website",
+                      "phone",
+                      "cuisine",
+                      "email",
+                      "instagram",
+                      "facebook",
+                      "bitcoin",
+                      "lightning",
+                      "lightning_contactless",
+                      "onchain",
+                      "bitcoin_checked",
+                      "wheelchair",
+                      "outdoor_seating",
+                      "internet_access",
+                      "reservation",
+                      "takeaway",
+                      "dog",
+                      "smoking",
+                      "live_music",
+                      "cash",
+                      "cards"
+                    ]
+                  }
+                }
+              ],
               "lists": [
                 {
                   "id": "want-to-go",
@@ -59,7 +95,10 @@
             "children": [
               "wiki-header",
               "wiki-slug",
+              "summary",
               "facts",
+              "top_picks",
+              "good_to_know",
               "description",
               "wiki-links",
               "wiki-versions",
@@ -78,16 +117,21 @@
             "children": [
               "name",
               "category",
+              "cuisine",
               "street",
               "city",
               "opening_hours",
               "website",
               "phone",
+              "email",
+              "instagram",
+              "facebook",
               "bitcoin",
               "lightning",
               "lightning_contactless",
               "onchain",
-              "bitcoin_checked"
+              "bitcoin_checked",
+              "details"
             ]
           },
           "name": {
@@ -218,6 +262,78 @@
             },
             "children": []
           },
+          "cuisine": {
+            "type": "StrText",
+            "props": {
+              "label": "Cuisine",
+              "description": "What it cooks or serves, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "cuisine"
+              }
+            },
+            "children": []
+          },
+          "email": {
+            "type": "StrText",
+            "props": {
+              "label": "E-mail",
+              "description": "From OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "email|contact:email"
+              }
+            },
+            "children": []
+          },
+          "instagram": {
+            "type": "StrText",
+            "props": {
+              "label": "Instagram",
+              "description": "Its profile, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "contact:instagram"
+              }
+            },
+            "children": []
+          },
+          "facebook": {
+            "type": "StrText",
+            "props": {
+              "label": "Facebook",
+              "description": "Its page, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "contact:facebook|facebook"
+              }
+            },
+            "children": []
+          },
           "bitcoin": {
             "type": "StrText",
             "props": {
@@ -308,12 +424,258 @@
             },
             "children": []
           },
+          "wheelchair": {
+            "type": "StrText",
+            "props": {
+              "label": "Wheelchair access",
+              "description": "yes, limited or no, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "wheelchair"
+              }
+            },
+            "children": []
+          },
+          "outdoor_seating": {
+            "type": "StrText",
+            "props": {
+              "label": "Outdoor seating",
+              "description": "yes/no, or what kind, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "outdoor_seating"
+              }
+            },
+            "children": []
+          },
+          "internet_access": {
+            "type": "StrText",
+            "props": {
+              "label": "Internet",
+              "description": "wlan, yes or no, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "internet_access"
+              }
+            },
+            "children": []
+          },
+          "reservation": {
+            "type": "StrText",
+            "props": {
+              "label": "Reservation",
+              "description": "yes, no, required or recommended, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "reservation"
+              }
+            },
+            "children": []
+          },
+          "takeaway": {
+            "type": "StrText",
+            "props": {
+              "label": "Takeaway",
+              "description": "yes, no or only, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "takeaway"
+              }
+            },
+            "children": []
+          },
+          "dog": {
+            "type": "StrText",
+            "props": {
+              "label": "Dogs",
+              "description": "yes, no or leashed, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "dog"
+              }
+            },
+            "children": []
+          },
+          "smoking": {
+            "type": "StrText",
+            "props": {
+              "label": "Smoking",
+              "description": "no, outside, separated or yes, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "smoking"
+              }
+            },
+            "children": []
+          },
+          "live_music": {
+            "type": "StrText",
+            "props": {
+              "label": "Live music",
+              "description": "yes/no, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "live_music"
+              }
+            },
+            "children": []
+          },
+          "cash": {
+            "type": "StrText",
+            "props": {
+              "label": "Cash",
+              "description": "yes/no: cash payments, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "payment:cash"
+              }
+            },
+            "children": []
+          },
+          "cards": {
+            "type": "StrText",
+            "props": {
+              "label": "Cards",
+              "description": "yes/no: card payments, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "payment:cards|payment:credit_cards|payment:debit_cards"
+              }
+            },
+            "children": []
+          },
+          "details": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "More details"
+            },
+            "children": [
+              "wheelchair",
+              "outdoor_seating",
+              "internet_access",
+              "reservation",
+              "takeaway",
+              "dog",
+              "smoking",
+              "live_music",
+              "cash",
+              "cards"
+            ]
+          },
+          "summary": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "In short",
+              "description": "One or two neutral sentences: what kind of place it is, where, and what it is known for. No marketing text. Shown in lists and previews",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "summary"
+                }
+              ]
+            },
+            "children": []
+          },
+          "top_picks": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Top picks",
+              "placeholder": "e.g. dark lager, goulash, the beer garden",
+              "description": "What people come for: up to five dishes, drinks or things to do here, separated by commas. The AI may name what reviews of a well-known place agree on, never a guess",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
+          "good_to_know": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Good to know",
+              "placeholder": "e.g. Cash only; book a table on weekends",
+              "description": "What helps before a visit, e.g. how to book, when it is full, how to get in or pay, noise. Only what the text or well-known reviews say",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
           "description": {
             "type": "StrWikiArticle",
             "props": {
               "label": "About",
               "placeholder": "What the community knows about this place…",
-              "description": "Written by the community; never overwritten from OpenStreetMap",
+              "description": "The place in a few neutral paragraphs: its history, what it offers, the atmosphere. For a well-known place the AI may add what it knows for certain. Written by the community; never overwritten from OpenStreetMap",
               "type": "string",
               "mapTo": [
                 {

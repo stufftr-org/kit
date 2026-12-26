@@ -1,7 +1,7 @@
 import { parse, renderDjot } from '@djot/djot';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
-import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import { subjectIds, withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { withAlt } from '@stufftr/manifest/alt';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
@@ -24,6 +24,7 @@ import {
   serializeForTable,
 } from './infoboxTable';
 import { normalizeDTag } from './normalizeDTag';
+import { ownTags } from './ownTags';
 import type { WikiEvent } from './resolver';
 import {
   claimedDTags,
@@ -310,12 +311,17 @@ function castValues(
   return values.map((v) => castValue(v, field)).filter(isPresent);
 }
 
-function readTagTarget(event: WikiEvent, field: PostField, tagName: string): unknown {
+function readTagTarget(
+  event: WikiEvent,
+  field: PostField,
+  tagName: string,
+  ownTagsOf: (field: PostField) => string[][] = () => event.tags
+): unknown {
   const plugin = getField(field.uiPlugin);
   const resolved = plugin?.resolveFromTags?.(event.tags, field); // All tags; undefined: the default
   if (resolved !== undefined) return resolved;
 
-  const tagValues = getAllTagValues(event.tags, tagName);
+  const tagValues = getAllTagValues(ownTagsOf(field), tagName);
   const [first] = tagValues;
   if (first === undefined) return undefined;
   // Use deserializeValue for single-value fields when available
@@ -377,6 +383,8 @@ interface WikiReadContext {
   prose: string;
   /** Only the first content-mapped field receives the prose. */
   proseFieldId?: string;
+  /** The tags a field without tags of its plugin's own reads; default: all (`ownTags`) */
+  ownTagsOf?: (field: PostField) => string[][];
 }
 
 function readTarget(ctx: WikiReadContext, field: PostField, target: NostrTarget): unknown {
@@ -384,7 +392,7 @@ function readTarget(ctx: WikiReadContext, field: PostField, target: NostrTarget)
     return field.id === ctx.proseFieldId ? ctx.prose : undefined;
   }
   if (target.target === 'tag' && target.tagName) {
-    return readTagTarget(ctx.event, field, target.tagName);
+    return readTagTarget(ctx.event, field, target.tagName, ctx.ownTagsOf);
   }
   if (target.target === 'table') return readTableTarget(ctx.tableByKey, field);
   return undefined;
@@ -451,7 +459,12 @@ export function wikiEventToManifestData(
   const roleLinks = (f: PostField) => linksByKey.get(f.id) ?? [];
   const roleFields = manifest.fields.filter(isRoleField);
   const claimed = claimedDTags(roleFields.map(roleLinks));
-  const refCtx = { ...ctx, event: { ...event, tags: withoutClaimed(groups.tags, claimed) } };
+  const tags = withoutClaimed(groups.tags, claimed);
+  const allTags = { ...ctx, event: { ...event, tags } };
+  const refCtx: WikiReadContext = {
+    ...allTags,
+    ownTagsOf: (f) => ownTags(tags, f, manifest.fields, (other) => readField(allTags, other)),
+  };
 
   const result: Record<string, unknown> = { ...groups.values };
   for (const field of manifest.fields) {
@@ -480,6 +493,7 @@ export function buildWikiATag(pubkey: string, dTag: string): string {
   return `${WIKI_KIND}:${pubkey}:${dTag}`;
 }
 
+/** The ids an entity is known by elsewhere (`i` tags), without those of the country it only names */
 export function extractExternalIds(event: WikiEvent): string[] {
-  return getAllTagValues(event.tags, 'i');
+  return subjectIds(event.tags);
 }

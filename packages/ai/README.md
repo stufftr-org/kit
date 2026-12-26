@@ -26,6 +26,7 @@ if (filled.success) composer.restart(filled.data.formData);
 - `fillPrompt(manifest, text, { exclude?, today?, instructions? })`, `fillSchema(manifest, exclude?)` (the form as JSON Schema, from the field plugins' `jsonSchema`), `readFill(manifest, answer, exclude?)` (the answer as form data, each field's `resolve` action applied), `fillWithAi`.
 - `DEFAULT_AI_FILL_MESSAGES`, `AiFillMessages`: the dialog's text (its "How do I get a key?" included), also for apps with their own UI.
 - `AI_FILL_ACTION` (`ai-fill`), `AI_FILL_INPUT`: a manifest declares `{ id, action: "ai-fill", place: "composer-menu", input: { exclude: ["field-id"] } }` to keep fields out of it (`excludedFields`, `fillManifest`).
+  How to write a field's `description` so it instructs the AI: [MANIFEST.md](../../MANIFEST.md#descriptions-that-instruct-the-ai).
 
 ## Providers
 
