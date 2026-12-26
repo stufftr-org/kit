@@ -6,7 +6,6 @@
  */
 
 export { avatar } from './web/avatar';
-export { followColorScheme, setSignerColorScheme } from './web/colorScheme';
 export { icon, iconOrText } from './web/icon';
 export { isWithin } from './web/isWithin';
 export { StrElement } from './web/strElement';

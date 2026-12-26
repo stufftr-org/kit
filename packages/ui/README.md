@@ -14,7 +14,8 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | Entry | Contents |
 |---|---|
 | `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice, where a panel opens beside its button (`placePanel`). No Lit, React or DOM. Keeping values and the user's say over where are `@stufftr/local`'s ([keepers](../local/README.md#keepers)). |
-| `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`, `followColorScheme`, `setSignerColorScheme`. |
+| `@stufftr/ui/browser` | `followColorScheme`, `setSignerColorScheme`: a color scheme put on the page, without Lit. |
+| `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`. |
 | `@stufftr/ui/web/dialog` | `<str-dialog>`: a modal dialog with a title, Close and its content. |
 | `@stufftr/ui/web/confirm-dialog` | `<str-confirm-dialog>`: asks before an action: a message, Cancel and the primary action (`variant="danger"`); fires `str-confirm` and `str-cancel`. |
 | `@stufftr/ui/web/prompt-dialog` | `<str-prompt-dialog>`: asks for one value: a heading, one text input, Cancel and the primary action; fires `str-submit` (`{ value }`) and `str-cancel`. |
@@ -262,7 +263,7 @@ clearStyles(); // undo all
 <!-- #region color-scheme -->
 ```ts
 import { type ColorScheme, parseColorScheme } from '@stufftr/ui';
-import { followColorScheme } from '@stufftr/ui/web';
+import { followColorScheme } from '@stufftr/ui/browser';
 
 const stop = followColorScheme(parseColorScheme(localStorage.getItem('theme'))); // 'system' follows the OS
 ```

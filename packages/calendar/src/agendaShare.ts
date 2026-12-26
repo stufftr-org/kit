@@ -3,7 +3,7 @@
  *
  * The events of a window as a short summary, day by day, e.g. "this week's gigs in Bangkok":
  * as text for a message (`agendaText`), or as lines an image is drawn from (`agendaSummary`,
- * see `agendaImage` in '@stufftr/calendar/web'). No DOM dependencies.
+ * see `agendaImage` in '@stufftr/calendar/browser'). No DOM dependencies.
  */
 
 import { defaultTimeZone } from '@stufftr/plugin-date';

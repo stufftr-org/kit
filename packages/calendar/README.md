@@ -11,6 +11,7 @@ npm install @stufftr/calendar
 | ----------------------------- | ------------------------------------------------------------------- |
 | `@stufftr/calendar`        | Logic without UI: manifest, agenda/month windows, RSVP, calendars, duplicates |
 | `@stufftr/calendar/ics`    | iCalendar: `eventsToIcs`, `icsToDrafts`, `icsDTag` (pure, no relays) |
+| `@stufftr/calendar/browser` | Needs the browser, no UI library: `agendaImage`, `drawAgendaImage`, `downloadEventIcs(address, relays?)` (saves an event as `<d-tag>.ics`; false when no relay has it) |
 | `@stufftr/calendar/web`    | Elements: `<str-calendar-agenda>`, `<str-calendar-event>`, RSVP, Add to calendar, `.ics` |
 
 ## Main entry (no UI)
@@ -45,7 +46,7 @@ How to build your own is in [Manifest reference](https://stufftr.org/kit/docs/re
 | `agendaSummary(events, window, { locale?, maxItems? })` | The window's events by day for sharing: `{ range, days: [{ date, label, items: [{ time?, title, place? }] }], more }` (an event spanning days once, on its first) |
 | `agendaText(events, window, { title?, link?, locale?, maxItems?, moreText?, emptyText? })` | The same as a message: title and dates, a line per event by day, the link |
 
-`agendaImage(summary, options)` in `/web` draws it as a PNG.
+`agendaImage(summary, options)` in `/browser` draws it as a PNG.
 
 A window is `{ from?, days?, tzid? }`: `days` days from `from` (`YYYY-MM-DD`, default today), in `tzid` (default the viewer's).
 `<str-calendar-agenda>` (`/web`) is built on these; a month grid can use the same functions with a month as the window.
@@ -119,6 +120,18 @@ Loading events by address finds all-day events of clients that write no `D` tags
 | `eventTimeZone(event, window)` | The zone an event is shown in: with the window's `eventZones`, its own `start_tzid` (a city's gigs at the city's times, wherever the viewer is), or for a timed event without one the zone guessed from its place (`guessTimeZoneOfTags`, plugin-date); else the window's `tzid` |
 | `AGENDA_LIMIT`                | 500: events asked for at most                                            |
 
+## `/browser`
+
+### `agendaImage(summary, options)`
+
+An `agendaSummary` as a PNG (`Promise<Blob>`), e.g. for a story or a chat: `title`, the dates, the events by day (as many as fit; "+N more"), `footer` (e.g. the site's address), `dark`, `width` and `height` (default 1080×1350), `moreText`, `emptyText`.
+`drawAgendaImage` gives the canvas.
+
+### `downloadEventIcs(address, relays?)`
+
+Loads a calendar event and saves it as `<d-tag>.ics` (`Promise<boolean>`: false when no relay has it, and nothing is saved).
+`<str-ics-download>` is a button for it.
+
 ## `/web`
 
 ```ts
@@ -154,11 +167,6 @@ Previous / Today / Next move the window (by months in month view) and fire `str-
 It is a `<str-post-feed>` with the agenda as its layout (`<str-calendar-days>`).
 Events show as compact rows (time, title, place, topics: `agendaItem`), so a month of hundreds of events stays light; one at a time opens in full under its row ("Details", or its title without `eventHref`) with its comments, actions and venue map.
 While the next window loads, the shown days stay, dimmed.
-
-### `agendaImage(summary, options)`
-
-An `agendaSummary` as a PNG (`Promise<Blob>`), e.g. for a story or a chat: `title`, the dates, the events by day (as many as fit; "+N more"), `footer` (e.g. the site's address), `dark`, `width` and `height` (default 1080×1350), `moreText`, `emptyText`.
-`drawAgendaImage` gives the canvas.
 
 ### `<str-calendar-event>`
 
