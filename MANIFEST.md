@@ -447,6 +447,8 @@ An `a` tag is marked with the group and field (`stufftr:lineup.band`; not on wik
 A group's field can't have a place in the content of its own.
 
 Rules, `required` and value schemas work in every row (messages name the row: `Band (2)`).
+A field shown only in some rows has a `visible` that reads its own row with `$item`: `{ "$item": "guest", "eq": true }` shows it where the row's `guest` is ticked, whatever the other rows say.
+`$state` reads the post as everywhere, for all rows at once: `{ "$state": "/post/paid", "eq": true }`.
 The publish actions of plugins don't run for a group's fields: a page created with "+ Create" in a row isn't published with the post.
 Update comments leave groups out.
 
@@ -463,7 +465,7 @@ An element's `visible` is json-render's condition, over the state (`$state` with
 }
 ```
 
-A post's own values are at `/post/<id>`; the host's context at `/host`, e.g. `{ "$state": "/host/mode", "neq": "view" }` for a field shown only while composing, `false` for one never shown (a field filled by [Add](#lists-on-an-entity-page)).
+A post's own values are at `/post/<id>`, a [group's](#groups) row at `$item`; the host's context at `/host`, e.g. `{ "$state": "/host/mode", "neq": "view" }` for a field shown only while composing, `false` for one never shown (a field filled by [Add](#lists-on-an-entity-page)).
 `visible` only shows and hides: it doesn't make a field optional and doesn't protect anything, since anyone can read a published manifest and event.
 A field needed only in some cases is written as a [rule](#rules) instead of `required`, e.g. `{ "or": [{ "!": { "var": "paid" } }, { "!!": { "var": "price" } }] }` for "a paid gig needs its price".
 The headless post has no visibility: headless code sees every field.

@@ -58,6 +58,7 @@ No UI framework and no DOM; another renderer could be built on it.
     `guard(action, own)` is asked before every action of the app's.
   - `prepareChecks(config)` changes a field's checks before they are registered, e.g. to refuse a regular expression.
   - `now` is the clock of the loop guard.
+- `isShown(visible, context)`: whether a `visible` condition is met; none: shown.
 - `resolveElement(spec, id, context, scope?, bind?)`: one element now: its resolved `props`, its `bindings` (prop → state path), and the elements in its `children` and `slots`; `undefined` when it is hidden.
   `bind` binds props to a state path without the spec saying so.
 - `startState`, `isAtHost`, `resolvePushed`, `MAX_PROPAGATION`, `ACTION_REFUSED`: parts of the above.

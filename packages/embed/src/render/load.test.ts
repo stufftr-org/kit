@@ -58,6 +58,34 @@ describe('loading for rendering', () => {
     ]);
   });
 
+  it('has a group’s field read its row with `$item`, not the post (#907)', async () => {
+    const withVisible = (visible: unknown) => {
+      const manifest = copy(gigManifest);
+      const elements = elementsOf(manifest) as Record<
+        string,
+        { type?: string; children?: string[] }
+      >;
+      const [group] = Object.values(elements).filter((element) => element.type === 'StrGroup');
+      const [first, second] = group?.children ?? [];
+      Object.assign(elements[second as string] ?? {}, { visible });
+      return { manifest, first, second };
+    };
+    const { first, second } = withVisible(true);
+    const right = await load(withVisible({ $item: first, eq: 'x' }).manifest);
+    expect(right.issues.filter((issue) => issue.severity !== 'warning')).toEqual([]);
+    const group = right.post?.fields.find((field) => field.uiPlugin === 'group');
+    expect(group?.input?.fields?.find((field) => field.id === second)).toMatchObject({
+      visible: { $item: first, eq: 'x' },
+    });
+    const wrong = await load(withVisible({ $state: `/post/${first}`, eq: 'x' }).manifest);
+    expect(wrong.issues).toContainEqual(
+      expect.objectContaining({
+        code: 'visible-path',
+        path: `/body/0/spec/elements/${second}/visible`,
+      })
+    );
+  });
+
   it('checks the spec with the envelope’s contracts spread in', async () => {
     const manifest = copy(gigManifest);
     manifest.fields[0] = { ...manifest.fields[0], schema: 'many' } as never;
