@@ -104,15 +104,7 @@ Paying from a wallet connected with NWC (Nostr Wallet Connect) is #445.
 
 ## `/react`
 
-```tsx
-import { StrPaymentInput } from '@stufftr/plugin-payment/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrPaymentInput` | `<str-payment-input>` | The input of a `StrPayment` field | `onChange` |
-| `StrPaymentView` | `<str-payment-view>` | A `StrPayment` field’s value |  |
-| `StrLightning` | `<str-lightning>` | Pays a Lightning address |  |
-| `StrPaymentQr` | `<str-payment-qr>` | A payment’s QR code |  |
+- `StrPaymentInput` (`<str-payment-input>`, `onChange`): The input of a `StrPayment` field
+- `StrPaymentView` (`<str-payment-view>`): A `StrPayment` field’s value
+- `StrLightning` (`<str-lightning>`): Pays a Lightning address
+- `StrPaymentQr` (`<str-payment-qr>`): A payment’s QR code

@@ -494,25 +494,6 @@ Both build only on the main entry: an app can make its own UI from the same func
 Browsers may clear a site's data: Safari after 7 days without use unless the app is installed on the home screen.
 The queue warns when items have waited for days.
 
-## `/react`
-
-```tsx
-import { StrPostLocal } from '@stufftr/local/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrPostLocal` | `<str-post-local>` | Drafts, storage, relays and sync in one panel |  |
-| `StrPostSync` | `<str-post-sync>` | Turns on sync between the user’s devices |  |
-| `StrPostStorage` | `<str-post-storage>` | How much is kept on the device, and clearing it |  |
-| `StrPostRelayHealth` | `<str-post-relay-health>` | Which relays answer | `onOther` |
-| `StrPostDestination` | `<str-post-destination>` | Where a post goes: public, or a private space | `onChange` |
-| `StrPostPrivate` | `<str-post-private>` | Who sees a private post, and making it public | `onMadePublic` |
-| `StrKeptPlace` | `<str-kept-place>` | Where a page's community values go: "Shared with: <group> ▾" (`value`) | `onChange` |
-| `StrKeptSettings` | `<str-kept-settings>` | `StrKeptData` with the user's choices; a switch moves the value (`setKeepChoice`) |  |
-
 ## Upload later
 
 Off unless a page wants it: the composer's `upload-later` offers it in media fields (a field's `uploadLater: false` refuses it), like `drafts` and `schedule`; `setComposerDefaults` of `@stufftr/web` turns them on for every composer of the page, also the "Add" dialogs packages open.
@@ -556,3 +537,14 @@ Without a Blossom server (e.g. nostr.build, which chooses the file's URL), the p
 When it runs, the outbox uploads the files (the upload job returns each URL, kept as `uploadedUrl`), then the `sign` job (`signQueuedPost` of `@stufftr/posts`, registered by `@stufftr/web` with its plugin autoload) puts the URLs in the form (`withUploadedUrls`), builds the post as the composer would, plugins' publish hooks included, and signs it: the signer is asked then, and must be the item's author.
 Then the events are sent.
 If signing fails, the uploaded files stay uploaded and a retry signs again.
+
+## `/react`
+
+- `StrPostLocal` (`<str-post-local>`): Drafts, storage, relays and sync in one panel
+- `StrPostSync` (`<str-post-sync>`): Turns on sync between the user’s devices
+- `StrPostStorage` (`<str-post-storage>`): How much is kept on the device, and clearing it
+- `StrPostRelayHealth` (`<str-post-relay-health>`, `onOther`): Which relays answer
+- `StrPostDestination` (`<str-post-destination>`, `onChange`): Where a post goes: public, or a private space
+- `StrPostPrivate` (`<str-post-private>`, `onMadePublic`): Who sees a private post, and making it public
+- `StrKeptPlace` (`<str-kept-place>`, `onChange`): Where a page's community values go: "Shared with: <group> ▾" (`value`)
+- `StrKeptSettings` (`<str-kept-settings>`): `StrKeptData` with the user's choices; a switch moves the value (`setKeepChoice`)

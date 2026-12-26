@@ -10,7 +10,7 @@ const INDEX = fileURLToPath(new URL('../../packages/cdn/examples-index.html', im
 export function examples() {
   const html = readFileSync(INDEX, 'utf8');
   const cards = html.matchAll(
-    /<h2>(.*?)<\/h2>\s*<p>(.*?)<\/p>\s*<a class="button" href="\.\/([\w-]+)\/">/gs
+    /<h3>(.*?)<\/h3>\s*<p>(.*?)<\/p>\s*<a class="[^"]*" href="\.\/([\w-]+)\/">/gs
   );
   return [...cards].map(([, title, text, dir]) => ({
     title,

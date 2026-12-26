@@ -263,5 +263,6 @@ notify.addEventListener('click', async () => {
   notify.hidden = await allowNotifications();
 });
 $('open-settings').addEventListener('click', () => $('settings').showModal());
+$('open-about').addEventListener('click', () => $('about').showModal());
 
 registerServiceWorker('sw.js');

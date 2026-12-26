@@ -23,6 +23,11 @@ geoPlugin.formatValue?.(hash); // '📍 50.08942, 14.41956'
 | `decodeGeohash(hash)` | The middle of a geohash's area, `{ lat, lon }` |
 | `geoPlugin` | The field: checks a geohash, writes it, reads the most exact `g` tag of an event |
 
+## `/react`
+
+- `StrGeoInput` (`<str-geo-input>`, `onChange`): The input of a `StrGeo` field
+- `StrGeoView` (`<str-geo-view>`): A `StrGeo` field’s value
+
 ## `/web`
 
 ```ts
@@ -41,19 +46,6 @@ document.body.append(input);
 The map and its search ask OpenStreetMap services; the map is [`@stufftr/map`](../map/README.md)'s.
 
 The composer and view load it for post types with a `StrGeo` field once its stub is registered: `import '@stufftr/plugin-geo/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
-
-## `/react`
-
-```tsx
-import { StrGeoInput } from '@stufftr/plugin-geo/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrGeoInput` | `<str-geo-input>` | The input of a `StrGeo` field | `onChange` |
-| `StrGeoView` | `<str-geo-view>` | A `StrGeo` field’s value |  |
 
 ## `StrGeo` in a post type
 

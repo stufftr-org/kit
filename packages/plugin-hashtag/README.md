@@ -23,6 +23,11 @@ normalizeTag('#Coffee'); // 'coffee'
 | `hashtagPlugin` | The field: checks its value, a list of strings |
 | `hashtagActions` | The field action `hashtag-extract`: adds the hashtags of the text to the field while the user types |
 
+## `/react`
+
+- `StrHashtagInput` (`<str-hashtag-input>`, `onChange`): The input of a `StrHashtag` field
+- `StrHashtagView` (`<str-hashtag-view>`): A `StrHashtag` field’s value
+
 ## `/web`
 
 ```ts
@@ -39,19 +44,6 @@ document.body.append(input);
 - `<str-hashtag-view>`: `.value`, `.field`.
 
 The composer and view load it for post types with a `StrHashtag` field once its stub is registered: `import '@stufftr/plugin-hashtag/stub'` (small: it loads `/web` when needed); `@stufftr/web` and the CDN bundle register it already.
-
-## `/react`
-
-```tsx
-import { StrHashtagInput } from '@stufftr/plugin-hashtag/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrHashtagInput` | `<str-hashtag-input>` | The input of a `StrHashtag` field | `onChange` |
-| `StrHashtagView` | `<str-hashtag-view>` | A `StrHashtag` field’s value |  |
 
 ## Hashtags in a post type (`StrHashtag`)
 

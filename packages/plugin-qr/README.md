@@ -46,14 +46,6 @@ The composer and view load it for manifests with a `StrQr` field (`uiPlugin: 'qr
 
 ## `/react`
 
-```tsx
-import { StrQrInput } from '@stufftr/plugin-qr/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrQrInput` | `<str-qr-input>` | The input of a `StrQr` field | `onChange` |
-| `StrQrView` | `<str-qr-view>` | A `StrQr` field’s value |  |
-| `StrQr` | `<str-qr>` | A QR code of any text |  |
+- `StrQrInput` (`<str-qr-input>`, `onChange`): The input of a `StrQr` field
+- `StrQrView` (`<str-qr-view>`): A `StrQr` field’s value
+- `StrQr` (`<str-qr>`): A QR code of any text

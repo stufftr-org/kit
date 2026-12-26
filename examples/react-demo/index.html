@@ -3,30 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@stufftr/react Demo</title>
+    <title>React example</title>
     <!-- nostr-shard-signer sign-in. Without a client ID: Nostr-only sign-in (extension, NIP-46 bunker).
          Set VITE_WEB3AUTH_CLIENT_ID to add Google/Apple/X: https://saintego.github.io/nostr-shard-signer/portal/ -->
     <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="posting,uploads,chats,marmot" data-client-id="%VITE_WEB3AUTH_CLIENT_ID%"></script>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        margin: 0;
-        padding: 20px;
-        background: #f5f5f5;
-        color: #333;
-      }
-      @media (prefers-color-scheme: dark) {
-        body {
-          background: #1f2937;
-          color: #eee;
-        }
-      }
-    </style>
   </head>
-  <body>
+  <body class="str-app example">
+    <header id="example"></header>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -28,6 +28,11 @@ found.map(({ event, versions }) => [event.tags, versions]);
 | `setEntityPageHref(href)` | Where your app shows a page, so posts link there |
 | `wikiEntityPickerPlugin`, `wikiEntityActions` | The field (its id is `entity`) and its actions |
 
+## `/react`
+
+- `StrEntity` (`<str-entity>`, `onChange`, `onCreate`): Picks a wiki page, or makes one
+- `StrWikiEntityView` (`<str-wiki-entity-view>`): A picked wiki page
+
 ## `/web`
 
 ```ts
@@ -45,16 +50,3 @@ document.body.append(picker);
 
 The composer and view load it for post types with a `StrEntity` field once its stub is registered: `import '@stufftr/plugin-wiki-entity/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 The props of `StrEntity` (`entityManifest`, `relays`, …) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).
-
-## `/react`
-
-```tsx
-import { StrEntity } from '@stufftr/plugin-wiki-entity/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrEntity` | `<str-entity>` | Picks a wiki page, or makes one | `onChange`, `onCreate` |
-| `StrWikiEntityView` | `<str-wiki-entity-view>` | A picked wiki page |  |

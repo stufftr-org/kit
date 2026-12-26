@@ -38,13 +38,5 @@ import "@stufftr/plugin-group/web"; // or "/stub": loads when a manifest uses a 
 
 ## `/react`
 
-```tsx
-import { StrGroupInput } from '@stufftr/plugin-group/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrGroupInput` | `<str-group-input>` | The input of a `StrGroup` field | `onChange` |
-| `StrGroupView` | `<str-group-view>` | A `StrGroup` field’s value |  |
+- `StrGroupInput` (`<str-group-input>`, `onChange`): The input of a `StrGroup` field
+- `StrGroupView` (`<str-group-view>`): A `StrGroup` field’s value

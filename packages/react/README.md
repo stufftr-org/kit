@@ -43,7 +43,7 @@ Importing the package doesn't register `<str-…>` elements for your own markup;
 
 They take the elements' properties as props and their events as `on…` props; `ref` is the element (its methods, such as a feed's `refresh`, are there once it has loaded).
 
-Other packages have theirs in a `/react` entry of their own, listed in their READMEs: `StrAgenda` in `@stufftr/calendar/react`, `StrChatPanel` in `@stufftr/chat/react`, `StrMap` in `@stufftr/map/react`, `StrWikiPage` in `@stufftr/wiki/react`, and each field's input and view, e.g. `StrStarsInput` and `StrStarsView` in `@stufftr/plugin-stars/react`.
+Other packages have theirs in a `/react` entry of their own, listed in their READMEs and made the same way ([Wrappers](#wrappers)): `StrAgenda` in `@stufftr/calendar/react`, `StrChatPanel` in `@stufftr/chat/react`, `StrMap` in `@stufftr/map/react`, `StrWikiPage` in `@stufftr/wiki/react`, and each field's input and view, e.g. `StrStarsInput` and `StrStarsView` in `@stufftr/plugin-stars/react`.
 In a post you don't place fields yourself: a field loads when a post type uses it, once its stub is imported, e.g. `import '@stufftr/plugin-stars/stub'`.
 
 ### Wrappers

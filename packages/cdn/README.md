@@ -50,7 +50,7 @@ The parts share their code (loaded once), and a field plugin's code loads only w
 | `split/calendar.js` | calendars (NIP-52): agenda, event, RSVP, iCalendar | +57 KB |
 | `split/article.js` | long-form articles (NIP-23) | +3 KB |
 | `split/list.js` | bookmark lists (NIP-51) | +7 KB |
-| `split/map.js` | maps: `<str-map>` with places from Nostr, OpenStreetMap and lists; Leaflet and the vector tiles load with the first map | +25 KB (+about 60 KB with the first map, +280 KB for vector tiles) |
+| `split/map.js` | maps: `<str-map>` with places from Nostr, OpenStreetMap and lists; Leaflet and the vector tiles load with the first map | +25 KB (+about 60 KB with the first map, +410 KB for vector tiles) |
 | `split/dashboard.js` | pages as data: `<str-dashboard>`, `<str-render>`, and an app's menu made from them, `<str-app-nav>`; each component they place loads on demand. Load `split/base.js` too when posts made with manifests show | +9 KB |
 | `split/dashboard-editor.js` | writing pages and post types: `editManifest` (a `<str-post>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
 | `split/pwa.js` | an installable app: install, update and offline elements, the service worker's registration, shares from other apps | +4 KB |
@@ -291,6 +291,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 - `encodeNaddr(address, relays?)`, `decodeNaddr(naddr)`: an address (`kind:pubkey:d-tag`) as `naddr1…` and back
 - `encodeNevent(id, { relays, author, kind })`: an event id as `nevent1…`
+- `followColorScheme(scheme)`: the page `light`, `dark` or as the `system`; returns a function that stops following
 - `encodeNpub(pubkey)`, `decodeProfile(npubOrNprofile)`: a hex pubkey as `npub1…` and back (`{ pubkey, relays }`)
 - `decodeLnurl(lnurl)`, `encodeLnurl(url)`: an LNURL (LUD-01, e.g. a profile's `lud06`) as its `https:` URL and back
 

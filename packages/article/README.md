@@ -43,12 +43,4 @@ Defines `<str-article>` and makes it the kind view of 30023: a post linking an a
 
 ## `/react`
 
-```tsx
-import { StrArticle } from '@stufftr/article/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrArticle` | `<str-article>` | An article, by its `address` or `event` |  |
+- `StrArticle` (`<str-article>`): An article, by its `address` or `event`

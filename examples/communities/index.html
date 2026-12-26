@@ -5,34 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>An app with a menu: chats and pages</title>
   <link rel="stylesheet" href="../../ui.css" />
+  <link rel="stylesheet" href="../shared/examplePage.css" />
   <style>
-    html, body { height: 100%; margin: 0; }
-    body { display: flex; flex-direction: column; height: 100dvh; }
-    header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--str-space-3); padding: var(--str-space-2) var(--str-space-3); }
-    header p { flex: 1 1 16rem; margin: 0; }
+    .example { height: 100dvh; }
+    details { padding: var(--str-space-2) var(--str-space-4); border-bottom: 1px solid var(--str-color-outline-variant); }
     main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; }
     main > * { min-width: 0; min-height: 0; }
     str-app-nav { border-inline-end: 1px solid var(--str-color-outline-variant); }
     #page { overflow-y: auto; padding: var(--str-space-3); }
-    [hidden] { display: none; }
     .back { display: none; }
     /* On a phone the menu or what is open, one at a time */
     @media (max-width: 44rem) {
-      header p { display: none; }
       main { grid-template-columns: 1fr; }
       main.open > str-app-nav, main:not(.open) > :not(str-app-nav) { display: none; }
       .back { display: inline-grid; }
     }
   </style>
 </head>
-<body class="str-app">
-  <header>
-    <p class="str-hint">One menu for chats and pages. The town is pretend, its messages stay here; the paper's sections come from its manifest and show public events from relays.</p>
-    <button id="invite" type="button" class="str-button str-tonal str-small">Open an invite link</button>
-    <button id="removed" type="button" class="str-button str-text str-small">Remove me from the town</button>
-    <button id="admin" type="button" class="str-button str-text str-small">Make me an admin</button>
-    <button id="dark" type="button" class="str-button str-text str-small">Light / dark</button>
-  </header>
+<body class="str-app example">
+  <header id="example"></header>
+  <details>
+    <summary>About this example</summary>
+    <p class="example-intro">One menu for a community's chats and for the sections of a page, read from its manifest. The town is pretend and its messages stay here; the paper shows public events from relays.</p>
+    <div class="str-toolbar">
+      <button id="invite" type="button" class="str-button str-tonal str-small">Open an invite link</button>
+      <button id="removed" type="button" class="str-button str-text str-small">Remove me from the town</button>
+      <button id="admin" type="button" class="str-button str-text str-small">Make me an admin</button>
+    </div>
+  </details>
   <main>
     <str-app-nav></str-app-nav>
     <str-chat id="chat"><button slot="back" type="button" class="str-icon-button back" aria-label="Back">←</button></str-chat>
@@ -45,8 +45,10 @@
     <str-chat style="height: 24rem"></str-chat>
   </str-dialog>
   <script type="module">
+    import { followColorScheme } from '../../split/base.js';
     import { chatEntryId, chatEntryTarget } from '../../split/chat.js';
     import '../../split/dashboard.js';
+    import { exampleHeader } from '../shared/examplePage.js';
     import { TOWN_PAGE } from './pages.js';
     import { INVITE, registerAdminSections, setAdmin, townChat } from './town.js';
 
@@ -115,7 +117,9 @@
       setAdmin(isAdmin);
       admin.textContent = isAdmin ? 'Take my admin role' : 'Make me an admin';
     };
-    document.getElementById('dark').onclick = () => document.documentElement.classList.toggle('dark');
+    exampleHeader(document.getElementById('example'), { folder: 'communities', ui: { followColorScheme } });
+    // On a phone the chats need the room
+    document.querySelector('details').open = matchMedia('(min-width: 44rem)').matches;
   </script>
 </body>
 </html>

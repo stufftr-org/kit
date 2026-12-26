@@ -196,16 +196,8 @@ On events made with manifests that publish calendar events (`publishesCalendarEv
 
 ## `/react`
 
-```tsx
-import { StrAgenda } from '@stufftr/calendar/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrAgenda` | `<str-calendar-agenda>` | Calendar events by day, as a list or a month, filtered like a feed | `onWindowChange` |
-| `StrEvent` | `<str-calendar-event>` | One calendar event, with who goes |  |
-| `StrRsvp` | `<str-rsvp>` | Going, maybe or not: answers an event |  |
-| `StrCalendarSave` | `<str-calendar-save>` | Saves an event to the reader’s calendars |  |
-| `StrIcsDownload` | `<str-ics-download>` | An event as an `.ics` file |  |
+- `StrAgenda` (`<str-calendar-agenda>`, `onWindowChange`): Calendar events by day, as a list or a month, filtered like a feed
+- `StrEvent` (`<str-calendar-event>`): One calendar event, with who goes
+- `StrRsvp` (`<str-rsvp>`): Going, maybe or not: answers an event
+- `StrCalendarSave` (`<str-calendar-save>`): Saves an event to the reader’s calendars
+- `StrIcsDownload` (`<str-ics-download>`): An event as an `.ics` file

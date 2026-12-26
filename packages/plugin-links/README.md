@@ -149,15 +149,7 @@ They take `messages` (`Partial<LinksMessages>`, defaults in `DEFAULT_LINKS_MESSA
 
 ## `/react`
 
-```tsx
-import { StrLinksInput } from '@stufftr/plugin-links/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrLinksInput` | `<str-links-input>` | The input of a `StrLinks` field | `onChange` |
-| `StrLinksView` | `<str-links-view>` | A `StrLinks` field’s value |  |
-| `StrLink` | `<str-link>` | A link as a card with its preview |  |
-| `StrEmbed` | `<str-embed>` | A link as its player |  |
+- `StrLinksInput` (`<str-links-input>`, `onChange`): The input of a `StrLinks` field
+- `StrLinksView` (`<str-links-view>`): A `StrLinks` field’s value
+- `StrLink` (`<str-link>`): A link as a card with its preview
+- `StrEmbed` (`<str-embed>`): A link as its player

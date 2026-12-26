@@ -57,14 +57,6 @@ Parts: `container`, `tree`, `button`, `input`, `error`, `actions`.
 
 ## `/react`
 
-```tsx
-import { StrSpecInput } from '@stufftr/plugin-spec/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrSpecInput` | `<str-spec-input>` | The input of a `StrSpec` field | `onChange`, `onIssues` |
-| `StrSpecView` | `<str-spec-view>` | The spec, read only |  |
-| `StrSpecEditor` | `<str-spec-editor>` | Edits a json-render spec | `onSpecChange` |
+- `StrSpecInput` (`<str-spec-input>`, `onChange`, `onIssues`): The input of a `StrSpec` field
+- `StrSpecView` (`<str-spec-view>`): The spec, read only
+- `StrSpecEditor` (`<str-spec-editor>`, `onSpecChange`): Edits a json-render spec

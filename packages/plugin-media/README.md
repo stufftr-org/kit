@@ -57,6 +57,12 @@ In test mode (`setDryRun` of `@stufftr/signer`) nothing is uploaded or signed: t
 Photos of a post for a private space can be encrypted ([#790](https://github.com/stufftr-org/kit/issues/790)): `prepareUploadLater(file, config, { atPublish: true })` keeps the file on the device until its post is published, and `uploadPrepared(upload, file, { encrypt: true })` (`uploadEncrypted`) uploads it encrypted, its URL carrying the key.
 `waitsFor(offers, config)` says what a new file waits for: Wi-Fi, its post, or nothing.
 
+## `/react`
+
+- `StrMediaInput` (`<str-media-input>`, `onChange`): The input of a `StrMedia` field
+- `StrMediaView` (`<str-media-view>`): A `StrMedia` field’s value
+- `StrMediaGallery` (`<str-media-gallery>`): Photos and videos as a grid, a row or a feed
+
 ## `/web`
 
 ```ts
@@ -72,20 +78,6 @@ document.body.append(view);
 - `<str-media-gallery>`: the photos and videos of posts: `.events`, or `.targets` (addresses or ids, loaded with the posts about them), `.relays`, `.config`, `.messages`.
 
 The composer and view load it for post types with a `StrMedia` field once its stub is registered: `import '@stufftr/plugin-media/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
-
-## `/react`
-
-```tsx
-import { StrMediaInput } from '@stufftr/plugin-media/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrMediaInput` | `<str-media-input>` | The input of a `StrMedia` field | `onChange` |
-| `StrMediaView` | `<str-media-view>` | A `StrMedia` field’s value |  |
-| `StrMediaGallery` | `<str-media-gallery>` | Photos and videos as a grid, a row or a feed |  |
 
 ## Photos and files in a post type (`StrMedia`)
 

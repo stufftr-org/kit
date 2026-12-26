@@ -69,13 +69,5 @@ Both take `messages` (`Partial<DateMessages>`, defaults in `DEFAULT_DATE_MESSAGE
 
 ## `/react`
 
-```tsx
-import { StrDateInput } from '@stufftr/plugin-date/react';
-```
-
-The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
-
-| Component | Element | Does | Events |
-| --- | --- | --- | --- |
-| `StrDateInput` | `<str-date-input>` | The input of a `StrDate` field | `onChange` |
-| `StrDateView` | `<str-date-view>` | A `StrDate` field’s value |  |
+- `StrDateInput` (`<str-date-input>`, `onChange`): The input of a `StrDate` field
+- `StrDateView` (`<str-date-view>`): A `StrDate` field’s value

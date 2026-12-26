@@ -4,14 +4,27 @@
  */
 
 import '@maplibre/maplibre-gl-leaflet';
+import { asError } from '@stufftr/core/helpers/result';
 import L from 'leaflet';
-import type { Map as GlMap, StyleSpecification } from 'maplibre-gl';
+import {
+  type Map as GlMap,
+  getWorkerUrl,
+  type StyleSpecification,
+  setWorkerUrl,
+} from 'maplibre-gl';
 import { labelExpression, showsName } from '../tileLabels';
+import { MAP_WORKER } from './mapWorker';
 
 export interface VectorTiles {
   setStyle: (style: string) => void;
   setLocale: (locale: string | undefined) => void;
   remove: () => void;
+}
+
+/** Gives MapLibre its worker, once per page; one the app has set stays */
+function giveWorker(): void {
+  if (!MAP_WORKER || getWorkerUrl()) return;
+  setWorkerUrl(URL.createObjectURL(new Blob([MAP_WORKER], { type: 'text/javascript' })));
 }
 
 /** Labels of a style's layers in the reader's language */
@@ -53,13 +66,14 @@ export function addVectorTiles(
     onError: (error: Error) => void;
   }
 ): VectorTiles {
+  giveWorker();
   let { locale } = options;
   const layer = L.maplibreGL({
     style: { version: 8, sources: {}, layers: [] },
     attributionControl: { customAttribution: options.attribution ?? '' },
   } as L.LeafletMaplibreGLOptions);
   const gl = addLayer(map, layer);
-  gl.on('error', ({ error }) => options.onError(error));
+  gl.on('error', ({ error }) => options.onError(asError(error)));
   const transformStyle = (_old: StyleSpecification | undefined, next: StyleSpecification) =>
     labelled(next, locale);
   const setStyle = (style: string) => gl.setStyle(style, { transformStyle, diff: false });
