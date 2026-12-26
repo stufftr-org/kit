@@ -1,9 +1,10 @@
 'use client';
 
 import '@stufftr/chat-marmot/register';
-import { NostrChatPanel } from '@stufftr/chat/react';
+import { StrChatPanel } from '@stufftr/chat/react';
 import { NostrPostFeed, type NostrPostFeedRef, StrPost, useNostrAuth } from '@stufftr/react';
 import { type ReactNode, useEffect, useRef } from 'react';
+import { OtherPackages } from './OtherPackages';
 
 interface PostPageProps {
   title: string;
@@ -70,12 +71,17 @@ export function PostPage({ title, intro, links }: PostPageProps) {
         }}
       />
 
+      <section>
+        <h2>From other packages</h2>
+        <OtherPackages />
+      </section>
+
       {/* Chat - private chats of the signed-in user; Marmot (MLS) groups load when it opens */}
       {pubkey && (
         <section>
           <h2>Your Chats</h2>
           <div style={{ height: '32rem' }}>
-            <NostrChatPanel layout="stacked" />
+            <StrChatPanel layout="stacked" />
           </div>
         </section>
       )}

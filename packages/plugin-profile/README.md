@@ -86,3 +86,9 @@ The composer and view load it for manifests with a `StrProfile` field (`uiPlugin
 - `<str-profile-view>`: avatars, names and roles.
 
 Both take `messages` (`Partial<ProfileMessages>`, defaults in `DEFAULT_PROFILE_MESSAGES`) for translations.
+
+## `/react`
+
+- `StrProfileInput` (`<str-profile-input>`, `onChange`): The input of a `StrProfile` field
+- `StrProfileView` (`<str-profile-view>`): A `StrProfile` field’s value
+- `StrPeopleSearch` (`<str-people-search>`, `onPick`): Finds people by name, npub or address

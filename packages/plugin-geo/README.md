@@ -23,6 +23,11 @@ geoPlugin.formatValue?.(hash); // '📍 50.08942, 14.41956'
 | `decodeGeohash(hash)` | The middle of a geohash's area, `{ lat, lon }` |
 | `geoPlugin` | The field: checks a geohash, writes it, reads the most exact `g` tag of an event |
 
+## `/react`
+
+- `StrGeoInput` (`<str-geo-input>`, `onChange`): The input of a `StrGeo` field
+- `StrGeoView` (`<str-geo-view>`): A `StrGeo` field’s value
+
 ## `/web`
 
 ```ts

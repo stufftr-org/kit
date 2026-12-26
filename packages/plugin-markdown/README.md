@@ -25,6 +25,13 @@ formatMarkdown({ text: 'Hello', start: 0, end: 5 }, 'bold').text; // '**Hello**'
 | `markdownFromHtml(root)` | Markdown from an editor's HTML nodes |
 | `markdownPlugin` | The field |
 
+## `/react`
+
+- `StrMarkdownInput` (`<str-markdown-input>`, `onChange`): The input of a `StrMarkdown` field
+- `StrMarkdownView` (`<str-markdown-view>`): A `StrMarkdown` field’s value
+- `StrMarkdownLive` (`<str-markdown-live>`): An editor that shows Markdown formatted while typing
+- `StrMarkdownWysiwyg` (`<str-markdown-wysiwyg>`): An editor without Markdown signs
+
 ## `/web`
 
 ```ts

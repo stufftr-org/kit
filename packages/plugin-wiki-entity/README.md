@@ -28,6 +28,11 @@ found.map(({ event, versions }) => [event.tags, versions]);
 | `setEntityPageHref(href)` | Where your app shows a page, so posts link there |
 | `wikiEntityPickerPlugin`, `wikiEntityActions` | The field (its id is `entity`) and its actions |
 
+## `/react`
+
+- `StrEntity` (`<str-entity>`, `onChange`, `onCreate`): Picks a wiki page, or makes one
+- `StrWikiEntityView` (`<str-wiki-entity-view>`): A picked wiki page
+
 ## `/web`
 
 ```ts

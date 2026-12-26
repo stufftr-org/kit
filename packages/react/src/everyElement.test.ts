@@ -1,0 +1,83 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Every element has a React component (#824), in `@stufftr/react` or in its package's `/react`
+ * entry, or is named here with the reason it needs none.
+ */
+const NONE: Record<string, readonly string[]> = {
+  'parts of a chat, which draws them': [
+    'str-chat-details',
+    'str-chat-disappearing',
+    'str-chat-file',
+    'str-chat-forward',
+    'str-chat-history',
+    'str-chat-info',
+    'str-chat-input',
+    'str-chat-lazy',
+    'str-chat-list-details',
+    'str-chat-media',
+    'str-chat-new',
+    'str-chat-notices',
+    'str-chat-offers',
+    'str-chat-person',
+    'str-chat-posts',
+    'str-chat-search',
+    'str-chat-sync',
+    'str-chat-waiting',
+    'str-community-preview',
+  ],
+  'parts of a post or its form, which draw them': [
+    'str-completing-textarea',
+    'str-field-action-panel',
+    'str-field-frame',
+    'str-note-text',
+    'str-post-card',
+    'str-relays-ask',
+    'str-unencrypted-files',
+  ],
+  'parts of a field’s input or of an agenda, which draw them': [
+    'str-calendar-days',
+    'str-markdown-toolbar',
+    'str-venue-entity-create',
+    'str-venue-list',
+    'str-venue-wiki-publish',
+    'str-wiki-entity-publish',
+  ],
+  'made as real React components in @stufftr/map/react': [
+    'str-map',
+    'str-map-place',
+    'str-map-search',
+    'str-map-settings',
+  ],
+};
+
+const PACKAGES = new URL('../../', import.meta.url);
+const code = readdirSync(PACKAGES)
+  .flatMap((name) => {
+    const src = new URL(`${name}/src/`, PACKAGES);
+    return (readdirSync(src, { recursive: true }) as string[])
+      .filter((file) => /(?<!\.test)\.tsx?$/.test(file))
+      .map((file) => readFileSync(new URL(file, src), 'utf8'));
+  })
+  .join('\n');
+const found = (pattern: RegExp): Set<string> =>
+  new Set([...code.matchAll(pattern)].map((match) => match[1] ?? ''));
+
+const elements = found(/@customElement\(\s*'(str-[a-z-]+)'/g);
+/** By `strComponent` and `fieldInput`, or written by hand as `@stufftr/react`'s feed and outbox */
+const components = new Set([
+  ...found(/(?:strComponent|fieldInput)<[^>]*>\(\s*'(str-[a-z-]+)'/g),
+  ...found(/interface IntrinsicElements \{\s*'(str-[a-z-]+)'/g),
+]);
+const none = new Set(Object.values(NONE).flat());
+
+describe('every element', () => {
+  it('has a React component, or a reason to have none', () => {
+    expect([...elements].filter((tag) => !components.has(tag) && !none.has(tag))).toEqual([]);
+  });
+
+  it('is not named here once it has one, or is gone', () => {
+    expect([...none].filter((tag) => components.has(tag) || !elements.has(tag))).toEqual([]);
+  });
+});

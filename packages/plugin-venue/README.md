@@ -84,3 +84,9 @@ composer.values = { venue: { osmType: 'way', osmId: '34633854' } };
 <!-- #endregion manifest -->
 
 The props of `StrVenue` are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props), and so are its [location levels](https://stufftr.org/kit/docs/reference/manifest#location-levels), [venue pages](https://stufftr.org/kit/docs/reference/manifest#venue-hub) and [Google Maps links](https://stufftr.org/kit/docs/reference/manifest#google-maps-links).
+
+## `/react`
+
+- `StrVenueInput` (`<str-venue-input>`, `onChange`): Picks a place, from Nostr and OpenStreetMap
+- `StrVenueView` (`<str-venue-view>`): A picked place
+- `StrPlaceDetail` (`<str-place-detail>`, `onReady`): Everything known of a place

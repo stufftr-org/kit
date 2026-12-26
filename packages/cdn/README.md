@@ -327,7 +327,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
   Events are still signed, but publishing only logs them (every relay reports success), and reads (`fetchEvents`, feeds, pickers) also return logged events that match.
   `getDryRunEntries()` lists `{ event, relays }` newest first, `clearDryRunEntries()` empties the log, `removeDryRunEntries(ids)` removes some; `window` fires `DRY_RUN_CHANGE_EVENT` (`'stufftr:dry-run'`, detail `{ enabled, entries }`) on every change.
   The log is kept in the browser (localStorage, the newest 300 entries), so a reload keeps it.
-  Blossom media uploads are not affected.
+  Uploaded files stay on the device too; clearing the log removes them.
 - Publishing logged events for real (they're signed, so they go as they are): `dryRunEvents()` (the log, each event once with all its relays), `dryRunBundle(id)` (a logged post and the logged events it links by `a`/`A`/`e`/`E` tags, transitively), `newerOnRelays(entries)` (ids that relays have in a newer version), `publishDryRunEntries(entries, fallbackRelays?)` (sends them, linked events first, also in test mode; removes the published ones from the log; `DryRunPublishResult[]`).
   `publishToRelay(s)` take `{ ignoreDryRun: true }` for the same.
   `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays (the outbox's capture)

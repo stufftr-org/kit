@@ -1,9 +1,10 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { GROUPS } from './componentGroups.mjs';
 import { GUIDE, REFERENCE_PAGES, USAGE, USERS } from './guidePages.mjs';
-import { llmsFull, llmsIndex } from './llms.mjs';
+import { llmsFull, llmsIndex, markdownFiles } from './llms.mjs';
 import { manifestExcerptsPlugin } from './manifestExcerpts.mjs';
 import { repoLinksPlugin } from './repoLinks.mjs';
 
@@ -64,6 +65,13 @@ export default defineConfig({
   buildEnd({ outDir }) {
     writeFileSync(`${outDir}/llms.txt`, llmsIndex(schema));
     writeFileSync(`${outDir}/llms-full.txt`, llmsFull(schema));
+    // Each page as Markdown and the skill (#773); not on nsites, as relays take a limited number
+    // of files per site (#845): the skill links to the main site
+    if (process.env.DOCS_CLEAN_URLS === '0') return;
+    for (const [path, text] of markdownFiles(schema)) {
+      mkdirSync(dirname(`${outDir}/${path}`), { recursive: true });
+      writeFileSync(`${outDir}/${path}`, text);
+    }
   },
   themeConfig: {
     nav: [

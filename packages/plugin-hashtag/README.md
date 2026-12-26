@@ -23,6 +23,11 @@ normalizeTag('#Coffee'); // 'coffee'
 | `hashtagPlugin` | The field: checks its value, a list of strings |
 | `hashtagActions` | The field action `hashtag-extract`: adds the hashtags of the text to the field while the user types |
 
+## `/react`
+
+- `StrHashtagInput` (`<str-hashtag-input>`, `onChange`): The input of a `StrHashtag` field
+- `StrHashtagView` (`<str-hashtag-view>`): A `StrHashtag` field’s value
+
 ## `/web`
 
 ```ts
