@@ -16,6 +16,7 @@ export const GROUPS = [
       'StrGrid',
       'StrDisclosure',
       'StrDrawer',
+      'StrNotice',
     ],
   ],
   ['Controls', ['StrButton', 'StrDialogButton', 'StrCombo', 'StrDatePicker', 'StrThemeEditor']],

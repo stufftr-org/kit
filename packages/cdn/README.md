@@ -55,7 +55,7 @@ The parts share their code (loaded once), and a field plugin's code loads only w
 | `split/dashboard-editor.js` | writing pages and post types: `editManifest` (a `<str-post>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
 | `split/pwa.js` | an installable app: install, update and offline elements, the service worker's registration, shares from other apps | +4 KB |
 | `split/sync.js` | drafts and settings synced between the user's devices (`startEvolustrSync`, `<str-post-sync>`); Evolu loads only when sync turns on | +85 KB (+about 1.5 MB at turn-on) |
-| `split/chat.js` | private chats, groups and public channels, several accounts ([Chat](#chat)) | +149 KB |
+| `split/chat.js` | private chats, groups and public channels, several accounts, `<str-notice>` ([Chat](#chat)) | +149 KB |
 
 The all-in-one `stufftr.js` is about 545 KB gzipped.
 Each part exports its own names (the lists below, by part); `stufftr.js` exports all of them.

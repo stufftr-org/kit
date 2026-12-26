@@ -1,0 +1,16 @@
+{
+  "root": "notice",
+  "state": { "hidden": false },
+  "elements": {
+    "notice": {
+      "type": "StrNotice",
+      "props": {
+        "label": "Doors open at 19:00",
+        "text": "The first band plays at 20:00 sharp.",
+        "hideable": true,
+        "hidden": { "$bindState": "/hidden" }
+      },
+      "children": []
+    }
+  }
+}
