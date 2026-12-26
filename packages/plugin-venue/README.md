@@ -49,4 +49,38 @@ document.body.append(input);
 
 The composer and view load it for post types with a `StrVenue` field once its stub is registered: `import '@stufftr/plugin-venue/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 `/components` registers `<str-place-detail>` for use in post types and pages.
-The props of `StrVenue` are in [MANIFEST.md](../../MANIFEST.md#component-props), and so are its [location levels](../../MANIFEST.md#location-levels), [venue pages](../../MANIFEST.md#venue-hub) and [Google Maps links](../../MANIFEST.md#google-maps-links).
+
+## `StrVenue` in a post type
+
+<!-- #region manifest -->
+A `StrVenue` element taking one place:
+
+```json
+"venue": {
+  "type": "StrVenue",
+  "props": {
+    "label": "Venue",
+    "type": "geo[]",
+    "schema": { "maxItems": 1 },
+    "mapTo": [{ "kind": 1, "target": "tag", "tagName": "g" }]
+  },
+  "children": []
+}
+```
+
+A place from OpenStreetMap is published as its geohash with the shorter ones (as [`@stufftr/plugin-geo`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-geo/README.md)), its id and the id's type (`["i", "osm:node:123"]`, `["k", "osm:node"]`; `osm:` is [our namespace](https://stufftr.org/kit/docs/reference/nostr-conventions#external-ids-i-tags)) and its name (`["location", "U Fleku"]`).
+Reading builds the place again from these tags.
+With `wikiEntity` it also creates or links the place's wiki page, and with `linkOnly` the post gets only that page's `a` tag ([venue pages](https://stufftr.org/kit/docs/reference/manifest#venue-hub)).
+
+**A place known only by its OpenStreetMap id.**
+Set the value to `{ osmType, osmId }` (`node`, `way` or `relation`) and `<str-venue-input>` fills in the rest from OpenStreetMap: its point, name and address.
+It does so for a field taking one place.
+When the id isn't found, the field shows the error; `await input.ensureComplete()` waits for the lookup and throws when the place couldn't be filled in, e.g. before your own Publish button.
+
+```js
+const composer = document.querySelector('str-post'); // post-type with a venue field
+composer.values = { venue: { osmType: 'way', osmId: '34633854' } };
+```
+<!-- #endregion manifest -->
+
+The props of `StrVenue` are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props), and so are its [location levels](https://stufftr.org/kit/docs/reference/manifest#location-levels), [venue pages](https://stufftr.org/kit/docs/reference/manifest#venue-hub) and [Google Maps links](https://stufftr.org/kit/docs/reference/manifest#google-maps-links).

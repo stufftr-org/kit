@@ -1,5 +1,7 @@
 # Manifest Reference
 
+<!-- #region body -->
+
 A manifest describes a kind of post, a wiki entity or a page of components: its fields, where each field is stored on Nostr, and which component edits and shows it.
 Manifests are plain JSON, so they can be published on Nostr (NIP-78, kind 30078) and loaded by any app by address (`30078:<pubkey>:stufftr:<id>`).
 
@@ -1126,3 +1128,5 @@ A format 2 manifest becomes an envelope so:
 | `extends` merging fields, rules, sections and links by `id` | one merge for the whole envelope ([merging](#merging-extends))          |
 | the wiki page view's infobox and sections, `<str-calendar-event thread>`'s sections | the page: a `StrPost` with the event's `address` ([lists on an entity page](#lists-on-an-entity-page)) |
 | `manifestToEvent`, `eventToManifest`, `loadManifest`  | `envelopeToEvent`, `eventToEnvelope`, `loadEnvelope`                          |
+
+<!-- #endregion body -->

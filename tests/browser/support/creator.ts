@@ -4,7 +4,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { menuItem, openMenu } from './demo';
 
-export const CREATOR = '/manifest-creator/';
+const CREATOR = '/manifest-creator/';
 
 export interface Creator {
   page: Page;

@@ -55,7 +55,6 @@
   },
   "dependencies": {
     "@stufftr/core": "workspace:*",
-    "@stufftr/plugin-media": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3",

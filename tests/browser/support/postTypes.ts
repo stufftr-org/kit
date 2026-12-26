@@ -24,7 +24,7 @@ export const EXAMPLE_KEYS: string[] = (() => {
   );
 })();
 
-export interface Mapping {
+interface Mapping {
   kind: number;
   target: string;
   tagName?: string;
@@ -107,7 +107,7 @@ export async function drawnType(post: Locator): Promise<DrawnType> {
 }
 
 /** Whether the preview's post has drawn its type's post (inside its <str-render>) */
-export const typeDrawn = (post: Locator): Promise<boolean> =>
+const typeDrawn = (post: Locator): Promise<boolean> =>
   post.evaluate(
     (el) => !!el.shadowRoot?.querySelector('str-render')?.shadowRoot?.querySelector('str-post')
   );
@@ -143,7 +143,7 @@ const REQUIRED_SAMPLES: Record<string, (format?: Format) => unknown> = {
 };
 
 /** A sample value for a field by its value type, or undefined where the test has none */
-export function sampleValue(field: Field, format?: Format): unknown {
+function sampleValue(field: Field, format?: Format): unknown {
   switch (field.type) {
     case 'string':
       return sampleText(field);
@@ -198,7 +198,7 @@ const KIND_TAGS: Record<number, string[]> = {
 /** Tags a field's plugin adds beside its mapping: a venue's name and ids */
 const COMPONENT_TAGS: Record<string, string[]> = { StrVenue: ['location', 'i'], StrEntity: ['i'] };
 /** Events a field publishes beside the post: a list field's list (NIP-51) */
-export const COMPONENT_EVENTS: Record<string, number[]> = { StrList: [30003] };
+const COMPONENT_EVENTS: Record<string, number[]> = { StrList: [30003] };
 
 /** The value at a dotted path of a JSON content (`ratings.overall`) */
 const atPath = (content: string, path: string): unknown => {

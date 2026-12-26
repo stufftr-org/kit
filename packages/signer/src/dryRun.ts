@@ -35,7 +35,7 @@ declare global {
 }
 
 /** Where the log is kept in the browser */
-export const DRY_RUN_STORAGE_KEY = 'stufftr:dry-run-log';
+const DRY_RUN_STORAGE_KEY = 'stufftr:dry-run-log';
 /** Entries kept in the browser, the newest */
 const MAX_LOGGED = 300;
 

@@ -26,16 +26,19 @@ import type {
 import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { DEFAULT_RELAYS, type SignedEvent } from '@stufftr/signer';
+import { clearDatabase } from './database';
 import { deviceLinks, isAdmin, leaveGroup } from './deviceLinks';
 import { allowSeveralDevices } from './devices';
 import { groupFiles } from './files';
 import { fetchKeyPackages } from './keyPackages';
 import { isUnreachable, marmotNetwork } from './network';
-import { packStores, unpackStores } from './pack';
+import { packDevice, unpackDevice } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
+import { moveV09Groups, V09_STORES } from './v09';
 
-export const MARMOT_TEXT_KIND = 9;
+const MARMOT_TEXT_KIND = 9;
 const WELCOME_KIND = 444;
+const DELETION_KIND = 5;
 
 /** Where encrypted files are looked for when a message's own link fails */
 const DEFAULT_MEDIA_SERVERS = ['https://blossom.primal.net'];
@@ -47,17 +50,8 @@ const NO_PUBLIC_RELAY =
 /** How often invitations another tab received are looked for (ms) */
 const PENDING_CHECK_MS = 30_000;
 
-/** Everything kept but the device's slot (`device`), which its next keys replace these in */
-const GROUP_STORES = [
-  'groups',
-  'key-packages',
-  'lifecycle',
-  'ingest',
-  'rewind',
-  'removed',
-  'invitations',
-  'files',
-];
+/** Everything beside the database but the device's slot (`device`), which its next keys replace these in */
+const GROUP_STORES = [...V09_STORES, 'invitations', 'files'];
 const STORES = [...GROUP_STORES, 'device-requests', 'device-link'];
 
 export interface MarmotOptions {
@@ -100,6 +94,16 @@ const conversationOf = (group: Group): Conversation => {
   };
 };
 
+/** marmot-ts keeps messages too: those their author deleted go there as well (NIP-09) */
+async function removeDeleted(group: Group, rumor: Rumor): Promise<void> {
+  if (rumor.kind !== DELETION_KIND) return;
+  for (const [name, id] of rumor.tags) {
+    if (name !== 'e' || !id) continue;
+    const message = await group.store.getEvent(id);
+    if (message?.pubkey === rumor.pubkey) await group.store.remove(id);
+  }
+}
+
 /** The slot this device's key packages replace each other in */
 async function deviceSlot(store: KeyValueStore<string>): Promise<string> {
   const kept = await store.getItem('slot');
@@ -111,18 +115,13 @@ async function createClient(
   storage: MarmotStorage,
   relays: readonly string[]
 ): Promise<Client> {
-  type Options = MarmotClientOptions;
+  await moveV09Groups(storage, relays);
   return new MarmotClient({
-    signer: context.signer as unknown as Options['signer'],
+    signer: context.signer as unknown as MarmotClientOptions['signer'],
     network: marmotNetwork(context.inbox, relays),
-    groupStateStore: storage('groups'),
-    keyPackageStore: storage('key-packages'),
-    lifecycleStore: storage('lifecycle'),
-    ingestStateStore: storage('ingest'),
-    rewindStore: storage('rewind'),
-    removedMarkerStore: storage('removed'),
+    database: storage.database,
     clientId: await deviceSlot(storage('device')),
-  } as Options);
+  });
 }
 
 export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
@@ -146,11 +145,9 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
       group.on('applicationMessage', (data) => {
         if (devices.take(group, data)) return;
         const conversation = conversationOf(group).id;
-        context.onMessage({
-          ...(deserializeApplicationData(data) as Rumor),
-          conversation,
-          state: 'sent',
-        });
+        const rumor = deserializeApplicationData(data) as Rumor;
+        void removeDeleted(group, rumor).catch(() => undefined);
+        context.onMessage({ ...rumor, conversation, state: 'sent' });
       });
       group.on('stateChanged', show);
       show();
@@ -189,10 +186,10 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
       const started = await createClient(context, storage, relays);
       client = started;
       for (const group of await started.groups.loadAll()) attach(group);
-      const connection = started.groups.connectAll({ fallbackRelays: [...relays] });
+      started.groups.connectAll({ fallbackRelays: [...relays] });
       const timer = setInterval(() => void joinInvitations(), PENDING_CHECK_MS);
       stops.push(
-        () => connection.unsubscribe(),
+        () => started.groups.disconnectAll(),
         () => clearInterval(timer)
       );
       await joinInvitations();
@@ -224,6 +221,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
       for (const group of [...(client?.groups.loaded ?? [])]) {
         await client?.groups.unload(group.id).catch(() => undefined);
       }
+      client?.dispose();
     };
 
     const withClient = async <T>(use: (c: Client) => Promise<Result<T>>): Promise<Result<T>> => {
@@ -299,6 +297,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
           );
           const results = await c.groups.send(conversation.target, intent);
           const taken = results.some((r) => Object.values(r.response).some((answer) => answer.ok));
+          if (taken) await removeDeleted(group, rumor);
           return taken ? ok(undefined) : fail('No relay took the message');
         }),
       invite: (conversation, pubkey) =>
@@ -335,15 +334,17 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         if (!stay) await devices.remove();
         await end();
         for (const name of STORES) await storage(name).clear();
+        await clearDatabase(storage.database);
       },
       pack: async () => {
         if (!client) return undefined; // another tab runs the groups
         await end();
-        return packStores(storage, GROUP_STORES);
+        return packDevice(storage, GROUP_STORES);
       },
       unpack: (device) =>
         withClient(async (c) => {
-          await unpackStores(storage, GROUP_STORES, device);
+          await unpackDevice(storage, GROUP_STORES, device);
+          await moveV09Groups(storage, relays); // from a device that still had 0.9
           for (const group of await c.groups.loadAll()) attach(group);
           await devices.links.dismiss();
           return ok(undefined);

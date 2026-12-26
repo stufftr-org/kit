@@ -20,7 +20,7 @@ import { siteRelays } from './siteRelays';
  * Whether the relays a page names are used: the element's `manifestRelays`, else the host's
  * (`/host/manifestRelays`), else its root element's own; default true
  */
-export function manifestRelaysOn(
+function manifestRelaysOn(
   own: boolean | undefined,
   host: HostState | undefined,
   spec: Spec | undefined

@@ -4,7 +4,7 @@
     "event": {
       "type": "StrEvent",
       "props": {
-        "address": "31923:0000000000000000000000000000000000000000000000000000000000000001:new-year-gig",
+        "address": "31923:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:new-year-gig",
         "thread": true
       },
       "children": []

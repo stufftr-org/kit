@@ -7,7 +7,7 @@
  * https://saintego.github.io/nostr-shard-signer/portal/
  */
 
-import { setSignerColorScheme } from '@stufftr/ui/web';
+import { setSignerColorScheme } from '@stufftr/ui/browser';
 import Script from 'next/script';
 import { keptColorScheme } from './ThemeSwitch';
 

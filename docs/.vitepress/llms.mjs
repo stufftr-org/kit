@@ -5,34 +5,29 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { posix } from 'node:path';
 import { strPart } from '@stufftr/ui';
+import { examples as appList } from '../guide/apps.data.mjs';
 import { CDN, componentGroups, contractOf, loadSchema } from './componentData.mjs';
 import { componentPage } from './componentPage.mjs';
-import { GUIDE } from './guidePages.mjs';
+import { GUIDE, REFERENCE_PAGES, USAGE, USERS } from './guidePages.mjs';
+import { expandManifestExcerpts } from './manifestExcerpts.mjs';
+import { packagesMarkdown } from './packages.mjs';
+import { withRepoLinks } from './repoLinks.mjs';
 
 /** Where the published docs are; the files link pages there */
-export const DOCS_URL = `${CDN}/docs/`;
+const DOCS_URL = `${CDN}/docs/`;
 const GITHUB = 'https://github.com/stufftr-org/kit/blob/main/';
 const ROOT = new URL('../../', import.meta.url);
 
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 
-/** Docs still in the repository's Markdown files (until they move into the site, #666) */
+/** Docs in the repository's Markdown files that the site has no page of */
 const REFERENCE = [
   {
     title: 'CDN bundle',
     path: 'packages/cdn/README.md',
     about: 'the script file and its parts, every export',
-  },
-  {
-    title: 'Manifest format',
-    path: 'MANIFEST.md',
-    about: 'post types and pages as JSON, every key',
-  },
-  {
-    title: 'Plugins',
-    path: 'PLUGINS.md',
-    about: 'fields, views, actions and components of your own',
   },
 ];
 
@@ -51,6 +46,10 @@ const intro = [
 export function llmsIndex(schema = loadSchema()) {
   const lines = [...intro, '', '## Guide', ''];
   for (const page of GUIDE) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
+  lines.push('', '### Usage guide', '');
+  for (const page of USAGE) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
+  lines.push('', '## For users', '');
+  for (const page of USERS) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
   lines.push('', '## Components', '');
   lines.push(
     'Each page has a live example, its code as HTML and as a manifest, and the props, slots and events.',
@@ -69,15 +68,36 @@ export function llmsIndex(schema = loadSchema()) {
   lines.push(
     `- [Manifest JSON Schema](${CDN}/manifest.schema.json): every component, field and option`
   );
+  for (const page of REFERENCE_PAGES) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
   for (const doc of REFERENCE) lines.push(`- [${doc.title}](${GITHUB}${doc.path}): ${doc.about}`);
   lines.push('', '## Optional', '');
   lines.push(`- [llms-full.txt](${DOCS_URL}llms-full.txt): all of the above as one text`);
   return `${lines.join('\n')}\n`;
 }
 
+/** A region of a file (`<!-- #region name -->` … `<!-- #endregion name -->`), as VitePress includes it */
+const region = (path, name) => {
+  const text = read(path);
+  if (!name) return text;
+  const start = text.indexOf(`<!-- #region ${name} -->`);
+  const end = text.indexOf(`<!-- #endregion ${name} -->`);
+  if (start < 0 || end < 0) throw new Error(`No region ${name} in ${path}`);
+  return text.slice(text.indexOf('\n', start) + 1, end);
+};
+
+/**
+ * A page's includes (`<!--@include: ../../X.md#name-->`), inlined: paths from the page's folder
+ * (`dir`, from the repository's root), a region or the whole file
+ */
+const included = (markdown, dir = 'docs/guide') =>
+  markdown.replace(/^<!--@include: ([^#\s]+)(?:#([\w-]+))?-->$/gm, (_, path, name) =>
+    withRepoLinks(region(posix.join(dir, path), name)).trim()
+  );
+
 /** A page's Markdown as plain Markdown: includes inlined, the site's own tags left out */
-const plain = (markdown) =>
-  markdown
+const plain = (markdown, dir) =>
+  included(expandManifestExcerpts(markdown), dir)
+    .replace(/^<div v-pre>\n\n|^\n?<\/div>\n?$/gm, '')
     .replace(/^<<< @\/\.\.\/(\S+)$/gm, (_, path) => {
       const lang = path.split('.').pop();
       return `\`\`\`${lang}\n${read(path).trimEnd()}\n\`\`\``;
@@ -119,14 +139,41 @@ const nested = (markdown) => {
     .join('\n');
 };
 
-/** llms-full.txt: the guide, every component's page and the reference docs as one text */
+/** The text of a page the build makes from the repository (packages, decisions), as Markdown */
+const generatedPage = (path) => {
+  if (path === 'reference/packages') {
+    const intro = read('docs/reference/packages.md').split('<script setup>')[0].trim();
+    return `${intro}\n\n${packagesMarkdown()}`;
+  }
+  return read('adr/README.md')
+    .replace(/^# Architecture decision records/, '# Decisions')
+    .replace(/\]\((\d{4}-[^)]+)\.md\)/g, `](${DOCS_URL}reference/decisions/$1)`);
+};
+
+/** A page's text as plain Markdown */
+const pageText = ({ path }) => {
+  if (path === 'reference/packages' || path === 'reference/decisions/') {
+    return nested(plain(generatedPage(path)));
+  }
+  let text = read(`docs/${path}.md`);
+  if (path === 'guide/apps') {
+    const list = appList().map(
+      (app) => `- [${app.title}](${app.url}) ([code](${app.code})): ${app.text}`
+    );
+    text = text.replace(/<script setup>[\s\S]*<\/table>/, list.join('\n'));
+  }
+  return nested(plain(text, posix.dirname(`docs/${path}`)));
+};
+
+/** llms-full.txt: the guide, for users, every component's page and the reference as one text */
 export function llmsFull(schema = loadSchema()) {
   const parts = [intro.join('\n')];
-  for (const page of GUIDE) parts.push(nested(plain(read(`docs/${page.path}.md`))));
+  for (const page of [...GUIDE, ...USAGE, ...USERS]) parts.push(pageText(page));
   parts.push('# Components');
   for (const [, types] of componentGroups(schema)) {
     for (const type of types) parts.push(nested(plain(componentPage(schema, type).content)));
   }
+  for (const page of REFERENCE_PAGES) parts.push(pageText(page));
   for (const doc of REFERENCE) {
     parts.push(`# ${doc.title} (${GITHUB}${doc.path})\n\n${nested(read(doc.path))}`);
   }

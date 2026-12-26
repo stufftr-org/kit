@@ -38,5 +38,28 @@ document.body.append(input);
 - `<str-hashtag-input>`: `.value`, `.field`; dispatches `str-value-changed`.
 - `<str-hashtag-view>`: `.value`, `.field`.
 
-The composer and view load it for post types with a `StrHashtag` field once its stub is registered: `import '@stufftr/plugin-hashtag/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
-The props of `StrHashtag` (`suggestions`, `autoExtract`) are in [MANIFEST.md](../../MANIFEST.md#component-props).
+The composer and view load it for post types with a `StrHashtag` field once its stub is registered: `import '@stufftr/plugin-hashtag/stub'` (small: it loads `/web` when needed); `@stufftr/web` and the CDN bundle register it already.
+
+## Hashtags in a post type (`StrHashtag`)
+
+<!-- #region manifest -->
+A `StrHashtag` element; its value is a list of hashtags:
+
+```json
+"tags": {
+  "type": "StrHashtag",
+  "props": {
+    "label": "Topics",
+    "type": "string[]",
+    "suggestions": ["beer", "cider"],
+    "mapTo": [{ "kind": 1, "target": "tag", "tagName": "t" }]
+  },
+  "children": []
+}
+```
+
+Each hashtag is a `["t", "beer"]` tag.
+The input adds a hashtag on Enter or a comma, in lower case and without `#`, and with `autoExtract` (default) the #hashtags typed in the post's text (the field's `attachTo`).
+<!-- #endregion manifest -->
+
+The props of `StrHashtag` (`suggestions`, `autoExtract`) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

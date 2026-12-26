@@ -14,7 +14,8 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | Entry | Contents |
 |---|---|
 | `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice, where a panel opens beside its button (`placePanel`). No Lit, React or DOM. Keeping values and the user's say over where are `@stufftr/local`'s ([keepers](../local/README.md#keepers)). |
-| `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`, `followColorScheme`, `setSignerColorScheme`. |
+| `@stufftr/ui/browser` | `followColorScheme`, `setSignerColorScheme`: a color scheme put on the page, without Lit. |
+| `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`. |
 | `@stufftr/ui/web/dialog` | `<str-dialog>`: a modal dialog with a title, Close and its content. |
 | `@stufftr/ui/web/confirm-dialog` | `<str-confirm-dialog>`: asks before an action: a message, Cancel and the primary action (`variant="danger"`); fires `str-confirm` and `str-cancel`. |
 | `@stufftr/ui/web/prompt-dialog` | `<str-prompt-dialog>`: asks for one value: a heading, one text input, Cancel and the primary action; fires `str-submit` (`{ value }`) and `str-cancel`. |
@@ -79,6 +80,7 @@ To release changed styles, run `pnpm ui:release` once the release has its versio
 
 ## Tokens
 
+<!-- #region tokens -->
 All tokens are CSS custom properties named `--str-*`.
 They sit in the cascade layer `str.tokens`, so a page's own (unlayered) CSS always wins, wherever it is loaded.
 The components install them into the document when they connect; apps may load `tokens.css` or `ui.css` themselves.
@@ -96,6 +98,7 @@ The components install them into the document when they connect; apps may load `
   --str-color-primary: #a8c7fa;
 }
 ```
+<!-- #endregion tokens -->
 
 ### Color roles
 
@@ -125,6 +128,7 @@ To theme only a part of the page, set the inputs on a container with `class="str
 
 ### Themes
 
+<!-- #region themes -->
 A theme is data: what a site or a community may set.
 It styles the primitives and the wrapped components alike.
 
@@ -151,6 +155,7 @@ Taken off, a theme that set light or dark leaves the `dark` class as it found it
 `applyPageTheme(theme)` puts on the page's theme: the one that stays (`<str-theme-editor apply="page">`); it replaces the page theme put on before.
 Error, warning, success and info colors stay fixed.
 A theme may come from anyone: `parseTheme(value)` keeps only valid values (hex colors, font names, numbers in range, part styles that can't load files, move over the page, or make a part see-through or lay it over another: no `opacity`, `transform`, `rotate`, `mix-blend-mode`, `opacity()` or `transparent` values, or negative margins; and none for the elements that ask the user to agree or confirm, `str-confirm-dialog`, `str-keep-prompt`, `str-relays-ask`, `str-tick-list`, #705; the first three have no parts at all, so no rule reaches them through the elements around them either), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server) check it themselves.
+<!-- #endregion themes -->
 
 Editing a theme, for an editor in any UI library (`<str-theme-editor>` is one), with pure functions that return checked themes:
 
@@ -215,6 +220,7 @@ A filled round button: `str-icon-button str-filled`.
 
 ## Parts
 
+<!-- #region parts -->
 Components expose their key elements as parts with the same names everywhere, so one `::part()` rule styles them all (`strPart`):
 
 `container`, `card`, `header`, `title`, `content`, `footer`, `actions`, `button`, `primary` (the main action, next to `button`), `input`, `label`, `hint`, `error`, `chip`, `badge`, `dialog`, `menu`, `avatar`, `media`.
@@ -229,9 +235,11 @@ str-post::part(primary) {
 ```
 
 A component inside another forwards the parts (`exportparts=${strExportParts}`), so a rule on `str-calendar-event` reaches the post inside it.
+<!-- #endregion parts -->
 
 ## Style overrides
 
+<!-- #region overrides -->
 The "go crazy" level: add CSS to a component, or replace all its styles, by tag name or `'*'` for every component.
 It also applies to components already on the page.
 
@@ -248,12 +256,14 @@ unstyled('str-post-feed'); // no styles at all
 remove(); // undo one entry
 clearStyles(); // undo all
 ```
+<!-- #endregion overrides -->
 
 ## Color scheme
 
+<!-- #region color-scheme -->
 ```ts
 import { type ColorScheme, parseColorScheme } from '@stufftr/ui';
-import { followColorScheme } from '@stufftr/ui/web';
+import { followColorScheme } from '@stufftr/ui/browser';
 
 const stop = followColorScheme(parseColorScheme(localStorage.getItem('theme'))); // 'system' follows the OS
 ```
@@ -263,6 +273,7 @@ const stop = followColorScheme(parseColorScheme(localStorage.getItem('theme')));
 
 With nostr-shard-signer on the page, its sign-in widget follows the scheme too.
 If its script loads after `followColorScheme` ran, call `setSignerColorScheme(scheme)` once it has loaded.
+<!-- #endregion color-scheme -->
 
 ## Clipboard
 

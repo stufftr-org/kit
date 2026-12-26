@@ -26,7 +26,7 @@ export function matchesFilter(event: SignedEvent, filter: FetchFilter): boolean 
 function matchesTagFilter(event: SignedEvent, key: string, values: unknown): boolean {
   if (!key.startsWith('#') || !Array.isArray(values)) return true;
   const wanted = values.map(String);
-  return event.tags.some((t) => t[0] === key.slice(1) && wanted.includes(t[1]));
+  return event.tags.some(([name, value = '']) => name === key.slice(1) && wanted.includes(value));
 }
 
 // Module state: where each fetched event was found, for relay hints and raw-data views

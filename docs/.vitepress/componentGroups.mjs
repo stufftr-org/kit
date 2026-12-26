@@ -68,26 +68,33 @@ export const GROUPS = [
 ];
 
 /**
- * Components whose example can't be live, with the reason shown on their page. Those that read
- * public data by a filter (a feed, a gallery, an agenda, a map, a wiki page by its name) are live
- * and show what relays have; these point at one event of a made-up author, or need a host post.
- * Made-up data for them is still to come (#666).
+ * Components whose example reads events by address: they read the sample events signed for the
+ * docs (`sampleEvents.mjs`, whose author the examples name) instead of relays
  */
-const MADE_UP = "Its example points at an event of a made-up author, which relays don't have";
-const NEEDS_HOST = 'It shows the post it sits in, so it needs a published post around it';
-export const CODE_ONLY = new Map([
-  ['StrDashboard', MADE_UP],
-  ['StrChat', MADE_UP],
-  ['StrAggregate', MADE_UP],
-  ['StrWikiHeader', MADE_UP],
-  ['StrWikiLinks', MADE_UP],
-  ['StrWikiVersions', MADE_UP],
-  ['StrEvent', MADE_UP],
-  ['StrListView', MADE_UP],
-  ['StrArticle', MADE_UP],
-  ['StrWikiSlug', NEEDS_HOST],
-  ['StrEntities', NEEDS_HOST],
+export const READS_SAMPLES = new Set([
+  'StrDashboard',
+  'StrAggregate',
+  'StrWikiHeader',
+  'StrWikiLinks',
+  'StrWikiVersions',
+  'StrEvent',
+  'StrListView',
+  'StrArticle',
+  'StrWikiSlug',
+  'StrEntities',
+  'StrChat',
 ]);
+
+/** What a sample-reading example does differently from a real page, shown under it */
+export const SAMPLE_NOTES = new Map([
+  [
+    'StrEntities',
+    'Here `links` names a sample venue page; on an entity page it is `{ "$state": "/host/event/links" }`, the links of the page viewed.',
+  ],
+]);
+
+/** Components whose example can't be live, with the reason shown on their page (none now) */
+export const CODE_ONLY = new Map();
 
 /** The group of a component */
 export const groupOf = (type) => GROUPS.find(([, types]) => types.includes(type))?.[0] ?? 'Other';

@@ -59,4 +59,4 @@ export {
   pageBackend,
 } from '@stufftr/signer';
 export { bunkerBackend, connectBunker } from '@stufftr/signer/bunker';
-export { followColorScheme } from '@stufftr/ui/web';
+export { followColorScheme } from '@stufftr/ui/browser';

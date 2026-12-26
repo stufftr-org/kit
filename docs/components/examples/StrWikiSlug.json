@@ -1,9 +1,38 @@
 {
-  "root": "part",
+  "root": "post",
   "elements": {
-    "part": {
+    "post": {
+      "type": "StrPost",
+      "props": {
+        "titleTemplate": { "pattern": "${name}", "mode": "text" },
+        "dTagTemplate": { "pattern": "${name}", "mode": "text" },
+        "wikiConfig": {}
+      },
+      "children": ["slug", "name", "country"]
+    },
+    "slug": {
       "type": "StrWikiSlug",
       "props": {},
+      "children": []
+    },
+    "name": {
+      "type": "StrText",
+      "props": {
+        "label": "Name",
+        "description": "Type Bitcoin: a page of the docs has that slug",
+        "type": "string",
+        "required": true,
+        "mapTo": [{ "kind": 30818, "target": "table" }]
+      },
+      "children": []
+    },
+    "country": {
+      "type": "StrText",
+      "props": {
+        "label": "Country",
+        "type": "string",
+        "mapTo": [{ "kind": 30818, "target": "table" }]
+      },
       "children": []
     }
   }

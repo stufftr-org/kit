@@ -11,7 +11,9 @@
   },
   "devDependencies": {
     "@stufftr/cdn": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/ui": "workspace:*",
+    "nostr-tools": "2.26.1",
     "vitepress": "1.6.4"
   }
 }

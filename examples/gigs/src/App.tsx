@@ -9,7 +9,7 @@ import { ensureOutboxRunner } from '@stufftr/local/browser';
 import { setEntityPageHref } from '@stufftr/plugin-wiki-entity';
 import { setDryRun } from '@stufftr/signer';
 import { type ColorScheme, colorSchemes, parseColorScheme } from '@stufftr/ui';
-import { followColorScheme } from '@stufftr/ui/web';
+import { followColorScheme } from '@stufftr/ui/browser';
 import { setComposerDefaults } from '@stufftr/web';
 import { useEffect, useState } from 'react';
 import { ARTIST_MANIFEST, registerGigManifests } from './lib/manifests';

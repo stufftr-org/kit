@@ -4,7 +4,7 @@
     "article": {
       "type": "StrArticle",
       "props": {
-        "address": "30023:0000000000000000000000000000000000000000000000000000000000000001:hello-world",
+        "address": "30023:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:hello-world",
         "thread": true
       },
       "children": []

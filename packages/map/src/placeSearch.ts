@@ -76,7 +76,7 @@ const boundsOf = (r: NominatimResult): GeoBounds | undefined => {
     : undefined;
 };
 
-export const osmHit = (result: NominatimResult): SearchHit => {
+const osmHit = (result: NominatimResult): SearchHit => {
   const found = nominatimToItem(result);
   const item = { ...found, website: webLink(found.website) };
   return isArea(result)
@@ -98,7 +98,7 @@ export const osmProvider = (limit = 8): SearchProvider => ({
 });
 
 /** A Google result's place on OpenStreetMap, with both ids; else only Google's, not to be drawn */
-export async function resolveGoogleItem(item: MapItem): Promise<MapItem> {
+async function resolveGoogleItem(item: MapItem): Promise<MapItem> {
   const near = await osmPlaceNear(item.name, item).catch(() => undefined);
   if (!near) return item;
   const place = osmHit(near).item;

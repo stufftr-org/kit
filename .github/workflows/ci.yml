@@ -34,6 +34,7 @@ jobs:
       - run: pnpm lint
       # Before typecheck and tests: packages import their siblings' built dist/
       - run: pnpm build
+      - run: pnpm check:unused
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:e2e
@@ -56,7 +57,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:pages
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser postTypes.spec.ts --project=chromium-desktop-light
+      - run: pnpm test:browser postTypes.spec.ts docsExamples.spec.ts --project=chromium-desktop-light
 
       # The screenshots page and the traces of failed tests
       - if: failure()

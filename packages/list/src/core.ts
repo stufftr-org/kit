@@ -137,7 +137,7 @@ export const listTypeOf = (list: { dTag: string }): string | undefined => {
  * The d-tag a preset list had before the rename (#648): `nostr-post:` instead of `stufftr:`, so
  * a user's list from then is still found; undefined for a d-tag in neither namespace
  */
-export const legacyListDTag = (dTag: string): string | undefined =>
+const legacyListDTag = (dTag: string): string | undefined =>
   dTag.startsWith(`${NAMESPACE}:`)
     ? `${LEGACY_NAMESPACE}:${dTag.slice(NAMESPACE.length + 1)}`
     : undefined;

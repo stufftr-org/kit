@@ -39,7 +39,7 @@ export class StrHashtagView extends StrElement {
   @property({ type: Object })
   field: PostField | null = null;
 
-  render() {
+  override render() {
     const tags = Array.isArray(this.value) ? this.value : [];
     if (tags.length === 0) return nothing;
 

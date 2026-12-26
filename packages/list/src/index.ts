@@ -56,6 +56,7 @@ export {
   onListPublished,
   removeFromList,
 } from './lists';
+export { loadViewedLists, type ViewedLists } from './viewLists';
 export {
   BOOKMARK_LISTS,
   BOOKMARK_SET_KIND,

@@ -42,5 +42,5 @@ export {
   titleSimilarity,
   windowDates,
 } from '@stufftr/calendar';
+export { agendaImage, drawAgendaImage } from '@stufftr/calendar/browser';
 export { eventsToIcs, type IcsDraft, icsDTag, icsToDrafts } from '@stufftr/calendar/ics';
-export { agendaImage, drawAgendaImage } from '@stufftr/calendar/web';

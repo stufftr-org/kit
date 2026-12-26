@@ -18,7 +18,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { siteRelays } from './siteRelays';
 
-export const RELAYS_ANSWERED_EVENT = 'str-relays-answered';
+const RELAYS_ANSWERED_EVENT = 'str-relays-answered';
 
 @customElement('str-relays-ask')
 export class StrRelaysAsk extends StrElement {

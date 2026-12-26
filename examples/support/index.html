@@ -3,90 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>stufftr Support Page</title>
-  <!-- The design system's primitives (str-button, str-input), at the Pages root next to the bundle -->
+  <title>Support page</title>
   <link rel="stylesheet" href="../../ui.css" />
+  <link rel="stylesheet" href="../shared/examplePage.css" />
   <style>
-    body {
-      margin: 0;
-      padding: var(--str-space-6, 24px) var(--str-space-4, 16px);
-      font-family: var(--str-font-family, system-ui, sans-serif);
-      background: var(--str-color-surface);
-      color: var(--str-color-on-surface);
-    }
-
-    main {
-      max-width: 52rem;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: var(--str-space-6, 24px);
-    }
-
-    h1 {
-      margin: 0;
-      font-size: var(--str-text-2xl);
-    }
-
-    h2 {
-      margin: 0 0 var(--str-space-2, 8px);
-      font-size: var(--str-text-lg);
-    }
-
-    p {
-      margin: 0 0 var(--str-space-3, 12px);
-      color: var(--str-color-on-surface-variant);
-    }
-
-    section {
-      padding: var(--str-space-4, 16px);
-      border-radius: var(--str-radius-lg);
-      background: var(--str-color-surface-container-low);
-    }
-
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--str-space-2, 8px);
-      align-items: center;
-      margin-bottom: var(--str-space-3, 12px);
-    }
-
-    .row input {
-      flex: 1;
-      min-width: 12rem;
-    }
-
-    code {
-      font-family: var(--str-font-family-mono);
-    }
-
-    [hidden] {
-      display: none;
-    }
-
     /* The inline page has no author: no author line */
     .inline::part(header) {
       display: none;
     }
   </style>
 </head>
-<body>
-  <main>
-    <header>
-      <h1>Support page</h1>
-      <p>
-        A support page is a post like any other: one event of its owner (kind 30078) made with a
-        manifest, here <code>support-v1</code> below. Its fields are plugins: a Markdown intro,
-        <code>StrPayment</code> (Lightning zaps and invoices, on-chain Bitcoin) and <code>StrLinks</code>
-        (tip pages as their own buttons). Every link and code has a ⋯ menu (QR, copy, share, open).
-      </p>
-      <div class="row">
-        <button type="button" class="str-button str-outlined" id="theme">Dark / light</button>
-      </div>
-    </header>
+<body class="str-app example">
+  <header id="example"></header>
+  <main class="example-page">
+    <h1>Support page</h1>
+    <p class="example-intro">
+      Ways to support a person or project, as one post of its owner: an intro, Lightning and Bitcoin
+      (<code>StrPayment</code>) and tip pages (<code>StrLinks</code>). The first page's options are
+      WorldTrip's real ones, written into this example; anyone's page by npub comes from Nostr.
+    </p>
 
-    <section>
+    <section class="str-card str-outlined">
       <h2>WorldTrip's support page</h2>
       <p>
         The options of <a href="https://www.worldtrip.guide/support">worldtrip.guide/support</a>,
@@ -96,7 +33,7 @@
       <str-post id="worldtrip" class="inline" mode="view" post-type="support-v1" hide-parts='["menu"]'></str-post>
     </section>
 
-    <section>
+    <section class="str-card str-outlined">
       <h2>Behind a button</h2>
       <p><code>&lt;str-dialog-button&gt;</code> opens anything in a dialog, here the same page.</p>
       <str-dialog-button label="♥ Support WorldTrip" heading="Support WorldTrip">
@@ -104,14 +41,14 @@
       </str-dialog-button>
     </section>
 
-    <section>
+    <section class="str-card str-outlined">
       <h2>Anyone's support page</h2>
       <p>
         Load a person's page by npub (<code>&lt;str-post-address&gt;</code>, d-tag
         <code>stufftr-support</code>, or <code>nostr-post-support</code> from before the rename). Signed in, set up or edit your own with
         <code>StrPost</code> and this manifest.
       </p>
-      <div class="row">
+      <div class="str-toolbar">
         <input class="str-input" id="npub" placeholder="npub1…" aria-label="npub" />
         <button type="button" class="str-button str-outlined" id="load">Load</button>
         <button type="button" class="str-button str-filled" id="mine">Sign in: set up or edit mine</button>
@@ -122,7 +59,7 @@
   </main>
 
   <!-- Sign-in: extension (NIP-07), bunker (NIP-46) or OAuth, through the shard signer bridge -->
-  <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="lists" data-layout="floating" data-theme="light"></script>
+  <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="lists" data-layout="floating"></script>
   <script type="module">
     // The CDN bundle at the Pages root; use https://stufftr.org/kit/stufftr.js elsewhere
     import {
@@ -130,9 +67,11 @@
       decodeProfile,
       encodeNpub,
       fetchEvents,
+      followColorScheme,
       getPublicKey,
       registerManifestAt,
     } from '../../stufftr.js';
+    import { exampleHeader } from '../shared/examplePage.js';
 
     // The support page's manifest: plain data, here inline (it can also be published and used
     // by its address). An envelope around a json-render spec, see MANIFEST.md
@@ -252,10 +191,7 @@
       }, 1500);
     });
 
-    document.getElementById('theme').addEventListener('click', () => {
-      const dark = document.documentElement.classList.toggle('dark');
-      window.NostrBridge?.setTheme(dark ? 'dark' : 'light');
-    });
+    exampleHeader(document.getElementById('example'), { folder: 'support', ui: { followColorScheme } });
   </script>
 </body>
 </html>

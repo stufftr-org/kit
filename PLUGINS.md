@@ -1,5 +1,7 @@
 # Plugins
 
+<!-- #region body -->
+
 A **plugin** is anything a package or an app registers with `@stufftr/plugins`, by id.
 There are four sorts:
 
@@ -807,3 +809,5 @@ If your plugin needs a custom type that doesn't fit these, you have two options:
 
 The coordinator calls `serializeTagValue()` which handles primitives and known objects (like `{lat, lon}`).
 For completely novel structures, your plugin's `serializeValue` ensures proper tag storage, and `deserializeValue` reconstructs the typed value when viewing.
+
+<!-- #endregion body -->

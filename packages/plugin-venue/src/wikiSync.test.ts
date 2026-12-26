@@ -159,7 +159,7 @@ describe('syncVenueEntity', () => {
     (fetchEntityVersions as Mock).mockResolvedValue([old]);
     (fetchOsmElement as Mock).mockResolvedValue(osm(5, { website: 'https://new.example' }));
     await sync(venue, field);
-    const event = (signEvent as Mock).mock.calls[0][0];
+    const event = (signEvent as Mock).mock.calls[0]?.[0];
     expect(event.content).toContain('Community text about the café.');
     expect(event.content).toContain('https://new.example');
     expect(event.tags).toContainEqual(['d', 'cafe-louvre-prague-venue']);

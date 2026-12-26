@@ -3,154 +3,100 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>stufftr Examples</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at top, #eef6ff, #dbe9ff 42%, #f6f9ff 100%);
-      color: #1a1f36;
-      min-height: 100vh;
-      padding: 2rem 1rem;
-    }
-    .wrap {
-      max-width: 900px;
-      margin: 0 auto;
-      background: #ffffffcc;
-      backdrop-filter: blur(4px);
-      border: 1px solid #d4dff8;
-      border-radius: 16px;
-      padding: 2rem;
-      box-shadow: 0 20px 60px rgba(29, 53, 87, 0.12);
-    }
-    h1 {
-      margin: 0;
-      font-size: 2rem;
-    }
-    p {
-      color: #314060;
-      line-height: 1.5;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1rem;
-      margin-top: 1.5rem;
-    }
-    .card {
-      border: 1px solid #dbe6ff;
-      border-radius: 12px;
-      padding: 1rem;
-      background: #fff;
-    }
-    .card h2 {
-      margin: 0 0 0.5rem;
-      font-size: 1.1rem;
-    }
-    .card p {
-      margin: 0 0 1rem;
-      font-size: 0.95rem;
-    }
-    a.button {
-      display: inline-block;
-      text-decoration: none;
-      font-weight: 600;
-      color: #fff;
-      background: #1f4eff;
-      border-radius: 8px;
-      padding: 0.5rem 0.8rem;
-    }
-    a.button:hover {
-      background: #1239d1;
-    }
-    .top-links {
-      margin-top: 1.5rem;
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-  </style>
+  <title>stufftr examples</title>
+  <link rel="stylesheet" href="../ui.css" />
+  <link rel="stylesheet" href="./shared/examplePage.css" />
 </head>
-<body>
-  <main class="wrap">
-    <h1>stufftr examples</h1>
-    <p>Use this page to quickly validate UI behavior across frameworks. Each example is built from the current main branch.</p>
+<body class="str-app example">
+  <header id="example"></header>
+  <main class="example-page wide">
+    <h1>Examples</h1>
+    <p class="example-intro">Small apps built on the kit, each with its code. To make post types and pages without code, open the <a href="../manifest-creator/">manifest creator</a>.</p>
 
-    <section class="grid">
-      <article class="card">
-        <h2>Basic (Web Components)</h2>
-        <p>Simple kind 1 flow with composer + feed using Web Components.</p>
-        <a class="button" href="./basic/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>React Demo</h2>
-        <p>React wrappers for composer/feed/auth with simple posting workflow.</p>
-        <a class="button" href="./react-demo/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>Next.js Demo</h2>
-        <p>Next App Router integration using the same React components.</p>
-        <a class="button" href="./nextjs-demo/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>Chat app</h2>
-        <p>Private chats, groups and public channels as an installable app: several accounts, notifications, private posts, and a playground for the chat's parameters.</p>
-        <a class="button" href="./chat-pwa/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>PWA Share Target</h2>
-        <p>Installable PWA demo showing the Web Share Target API integrated with the CDN bundle.</p>
-        <a class="button" href="./pwa-share/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>Wiki Demo (NIP-54)</h2>
-        <p>View and compose NIP-54 wiki entities (kind:30818) using the CDN bundle.</p>
-        <a class="button" href="./wiki-demo/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>Maps</h2>
-        <p>Places from Nostr, OpenStreetMap and a list on one map, a point picker, and the user's own map servers.</p>
-        <a class="button" href="./map-demo/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>Dashboards and themes</h2>
-        <p>A page of components as JSON with a live editor, the layout and control components, a theme editor with style overrides and the primitives, and a gig form with a line-up.</p>
-        <a class="button" href="./dashboard-demo/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>An app with a menu: chats and pages</h2>
-        <p>One menu for a community's channels and threads and for a page's sections, read from its manifest. The community is on a pretend transport written in one file.</p>
-        <a class="button" href="./communities/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>Support panel</h2>
-        <p>How to support a person or project: Lightning zaps and invoices, tip pages, on-chain Bitcoin. WorldTrip's options inline, and anyone's support page by npub.</p>
-        <a class="button" href="./support/">Open</a>
-      </article>
-
-      <article class="card">
-        <h2>Gigs (NIP-52)</h2>
-        <p>Concerts by city, genre and date; artist pages with players; add a gig from a post with AI; .ics import. Test mode on by default.</p>
-        <a class="button" href="./gigs/">Open</a>
-      </article>
+    <section aria-labelledby="post-and-read">
+      <h2 id="post-and-read">Post and read</h2>
+      <div class="example-cards">
+        <article class="str-card str-outlined">
+          <h3>Basic</h3>
+          <p>A post form and a feed in one plain HTML file.</p>
+          <a class="str-button str-tonal" href="./basic/">Open</a>
+        </article>
+        <article class="str-card str-outlined">
+          <h3>React</h3>
+          <p>The same with React components, and your private chats.</p>
+          <a class="str-button str-tonal" href="./react-demo/">Open</a>
+        </article>
+        <article class="str-card str-outlined">
+          <h3>Next.js</h3>
+          <p>The same in the Next.js App Router, with a map page.</p>
+          <a class="str-button str-tonal" href="./nextjs-demo/">Open</a>
+        </article>
+        <article class="str-card str-outlined">
+          <h3>Share into a post</h3>
+          <p>An installable app: share a link, text or a photo to it, and it opens as a new post.</p>
+          <a class="str-button str-tonal" href="./pwa-share/">Open</a>
+        </article>
+      </div>
     </section>
 
-    <div class="top-links">
-      <a class="button" href="../">Back to CDN home</a>
-      <a class="button" href="../manifest-creator/">Open manifest creator</a>
-    </div>
+    <section aria-labelledby="chat">
+      <h2 id="chat">Chat</h2>
+      <div class="example-cards">
+        <article class="str-card str-outlined">
+          <h3>Chat app</h3>
+          <p>Private chats, groups and public channels as an installable app, with several accounts and notifications.</p>
+          <a class="str-button str-tonal" href="./chat-pwa/">Open</a>
+        </article>
+        <article class="str-card str-outlined">
+          <h3>An app with a menu</h3>
+          <p>A community's channels and a page's sections in one menu, in a town that is pretend.</p>
+          <a class="str-button str-tonal" href="./communities/">Open</a>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="calendar-maps-and-wiki">
+      <h2 id="calendar-maps-and-wiki">Calendar, maps and wiki</h2>
+      <div class="example-cards">
+        <article class="str-card str-outlined">
+          <h3>Gigs</h3>
+          <p>Concerts by city, genre and date, with artist pages, and a form that reads a gig from a post with AI.</p>
+          <a class="str-button str-tonal" href="./gigs/">Open</a>
+        </article>
+        <article class="str-card str-outlined">
+          <h3>Maps</h3>
+          <p>Places from Nostr, OpenStreetMap and a list of your own on one map, and a point picker.</p>
+          <a class="str-button str-tonal" href="./map-demo/">Open</a>
+        </article>
+        <article class="str-card str-outlined">
+          <h3>Wiki</h3>
+          <p>Reading and writing pages about beers, breweries and other things.</p>
+          <a class="str-button str-tonal" href="./wiki-demo/">Open</a>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="whole-pages">
+      <h2 id="whole-pages">Whole pages</h2>
+      <div class="example-cards">
+        <article class="str-card str-outlined">
+          <h3>Dashboards and themes</h3>
+          <p>A page of components as JSON with a live editor, and a theme editor.</p>
+          <a class="str-button str-tonal" href="./dashboard-demo/">Open</a>
+        </article>
+        <article class="str-card str-outlined">
+          <h3>Support page</h3>
+          <p>Ways to support a person or project: Lightning, tip pages and on-chain Bitcoin.</p>
+          <a class="str-button str-tonal" href="./support/">Open</a>
+        </article>
+      </div>
+    </section>
   </main>
+  <script type="module">
+    import { followColorScheme } from '../split/base.js';
+    import { exampleHeader } from './shared/examplePage.js';
+
+    exampleHeader(document.getElementById('example'), { ui: { followColorScheme } });
+  </script>
 </body>
 </html>

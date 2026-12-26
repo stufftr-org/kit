@@ -58,7 +58,6 @@
     "@stufftr/nsite": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/pwa": "workspace:*",
-    "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",
     "@stufftr/wiki": "workspace:*",

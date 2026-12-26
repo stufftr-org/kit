@@ -358,6 +358,7 @@ export {
   isSignerTimeout,
   KNOWN_PUBKEY_EVENT,
   knownPublicKey,
+  matchesFilter,
   type NostrProfile,
   newerOnRelays,
   onKnownPublicKeyChange,
@@ -409,6 +410,8 @@ export {
   uiCss,
   unstyled,
 } from '@stufftr/ui';
+// Light, dark or as the system, for the whole page
+export { followColorScheme } from '@stufftr/ui/browser';
 export { installTokens } from '@stufftr/ui/web';
 export { applyPageTheme, applyTheme } from '@stufftr/ui/web/theme';
 // Publishing a submitted post yourself (composer without auto-publish): plugin hooks

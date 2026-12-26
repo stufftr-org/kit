@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-stars-input> and <str-stars-view> custom elements
- * 2. Registers the stars plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the stars plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  *
  * Usage:
  *   import '@stufftr/plugin-stars/web';

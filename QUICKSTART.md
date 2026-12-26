@@ -13,6 +13,8 @@ Choose your path based on your project setup.
 
 ---
 
+<!-- #region body -->
+
 ## 1. Web Components (HTML/Vanilla JS)
 
 Perfect for any HTML page, works with any framework or no framework at all.
@@ -536,3 +538,5 @@ To show a field but not let the author change it, give the composer `readonlyFie
 ---
 
 **Need help?** Check out the [examples](./examples) or open an issue on GitHub.
+
+<!-- #endregion body -->

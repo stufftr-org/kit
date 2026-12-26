@@ -41,7 +41,7 @@ const own = (prop) =>
   prop.anyOf?.length === 2 && prop.anyOf[1].$ref === '#/$defs/expression' ? prop.anyOf[0] : prop;
 
 /** A short type of a schema: `string`, `"a" | "b"`, `string[]`, `object` */
-export const typeOf = (schema) => {
+const typeOf = (schema) => {
   if (!schema || typeof schema !== 'object') return 'any';
   if (schema.const !== undefined) return JSON.stringify(schema.const);
   if (schema.enum) return schema.enum.map((value) => JSON.stringify(value)).join(' | ');

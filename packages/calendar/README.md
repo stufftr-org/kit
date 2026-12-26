@@ -11,6 +11,7 @@ npm install @stufftr/calendar
 | ----------------------------- | ------------------------------------------------------------------- |
 | `@stufftr/calendar`        | Logic without UI: manifest, agenda/month windows, RSVP, calendars, duplicates |
 | `@stufftr/calendar/ics`    | iCalendar: `eventsToIcs`, `icsToDrafts`, `icsDTag` (pure, no relays) |
+| `@stufftr/calendar/browser` | Needs the browser, no UI library: `agendaImage`, `drawAgendaImage`, `downloadEventIcs(address, relays?)` (saves an event as `<d-tag>.ics`; false when no relay has it) |
 | `@stufftr/calendar/web`    | Elements: `<str-calendar-agenda>`, `<str-calendar-event>`, RSVP, Add to calendar, `.ics` |
 
 ## Main entry (no UI)
@@ -23,7 +24,7 @@ import { CALENDAR_EVENT_MANIFEST, agendaFilters, groupEventsByDay } from '@stuff
 All-day or timed is its publish format.
 Its fields use the `date`, `venue`, `profile`, `media` and `hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them.
 Its **Source** field marks an event imported from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query); views show "Imported from <site>".
-How to build your own is in [MANIFEST.md](../../MANIFEST.md#dates).
+How to build your own is in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dates).
 
 ### Agenda
 
@@ -45,7 +46,7 @@ How to build your own is in [MANIFEST.md](../../MANIFEST.md#dates).
 | `agendaSummary(events, window, { locale?, maxItems? })` | The window's events by day for sharing: `{ range, days: [{ date, label, items: [{ time?, title, place? }] }], more }` (an event spanning days once, on its first) |
 | `agendaText(events, window, { title?, link?, locale?, maxItems?, moreText?, emptyText? })` | The same as a message: title and dates, a line per event by day, the link |
 
-`agendaImage(summary, options)` in `/web` draws it as a PNG.
+`agendaImage(summary, options)` in `/browser` draws it as a PNG.
 
 A window is `{ from?, days?, tzid? }`: `days` days from `from` (`YYYY-MM-DD`, default today), in `tzid` (default the viewer's).
 `<str-calendar-agenda>` (`/web`) is built on these; a month grid can use the same functions with a month as the window.
@@ -119,6 +120,18 @@ Loading events by address finds all-day events of clients that write no `D` tags
 | `eventTimeZone(event, window)` | The zone an event is shown in: with the window's `eventZones`, its own `start_tzid` (a city's gigs at the city's times, wherever the viewer is), or for a timed event without one the zone guessed from its place (`guessTimeZoneOfTags`, plugin-date); else the window's `tzid` |
 | `AGENDA_LIMIT`                | 500: events asked for at most                                            |
 
+## `/browser`
+
+### `agendaImage(summary, options)`
+
+An `agendaSummary` as a PNG (`Promise<Blob>`), e.g. for a story or a chat: `title`, the dates, the events by day (as many as fit; "+N more"), `footer` (e.g. the site's address), `dark`, `width` and `height` (default 1080×1350), `moreText`, `emptyText`.
+`drawAgendaImage` gives the canvas.
+
+### `downloadEventIcs(address, relays?)`
+
+Loads a calendar event and saves it as `<d-tag>.ics` (`Promise<boolean>`: false when no relay has it, and nothing is saved).
+`<str-ics-download>` is a button for it.
+
 ## `/web`
 
 ```ts
@@ -144,21 +157,16 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `calendar`           | One calendar (`31924:…`): its events by address, so also all-day events of clients that write no `D` tags; its maintainer's update comments apply |
 | `addresses`          | Given events by address (`31922:…`, `31923:…`), e.g. the ones the user is going to (`answersByAddress`); like `calendar`, also other clients' all-day events |
 | `kinds`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
-| `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](../../USAGE_GUIDE.md#authors-from-lists) |
+| `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](https://stufftr.org/kit/docs/guide/posts#authors-from-lists) |
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled`, `.manifestRelays` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |
-| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](../../USAGE_GUIDE.md#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
+| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](https://stufftr.org/kit/docs/guide/posts#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
 
 Previous / Today / Next move the window (by months in month view) and fire `str-calendar-agenda-change` (`{ from, days, view }`).
 It is a `<str-post-feed>` with the agenda as its layout (`<str-calendar-days>`).
 Events show as compact rows (time, title, place, topics: `agendaItem`), so a month of hundreds of events stays light; one at a time opens in full under its row ("Details", or its title without `eventHref`) with its comments, actions and venue map.
 While the next window loads, the shown days stay, dimmed.
-
-### `agendaImage(summary, options)`
-
-An `agendaSummary` as a PNG (`Promise<Blob>`), e.g. for a story or a chat: `title`, the dates, the events by day (as many as fit; "+N more"), `footer` (e.g. the site's address), `dark`, `width` and `height` (default 1080×1350), `moreText`, `emptyText`.
-`drawAgendaImage` gives the canvas.
 
 ### `<str-calendar-event>`
 
@@ -173,7 +181,7 @@ It is the kind view of 31922/31923, so a post linking an event (`nostr:naddr…`
 | `editable`           | An Edit button: the author republishes the event, anyone else suggests the changes as an update comment (applied for the event's editors) |
 | `.manifestRelays`    | `false`: the relays its post type names aren't used (passed to `<str-post-address>`) |
 
-An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post>` of `@stufftr/web/render`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
+An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post>` of `@stufftr/web/render`, see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
 
 ### Event actions
 
