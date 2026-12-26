@@ -27,7 +27,7 @@ import type { Spec } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { pageHost, watchPageHost } from './dashboardHost';
+import { isDrawnByManifest, pageHost, watchPageHost } from './dashboardHost';
 import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
 import { showPublished } from './dashboardPublished';
 import { type PageSection, sectionList, watchSections } from './dashboardSections';
@@ -116,10 +116,17 @@ export class StrDashboard extends StrElement {
     return this.shadowRoot?.querySelector<StrRender>('str-render')?.runtime?.state() ?? {};
   }
 
+  /** The context now; a page inside another one is `embedded` in it, whatever it was given */
+  _hostNow(): HostState {
+    const host = pageHost(this.host);
+    return isDrawnByManifest(this) ? { ...host, embedded: true } : host;
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this._host = this._hostNow();
     this._stop = watchPageHost(() => {
-      this._host = pageHost(this.host);
+      this._host = this._hostNow();
     });
     // Back on the page: follow its sections again
     if (this.hasUpdated) this.requestUpdate();
@@ -134,7 +141,7 @@ export class StrDashboard extends StrElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
-    if (changed.has('host')) this._host = pageHost(this.host);
+    if (changed.has('host')) this._host = this._hostNow();
     // Relays given after `src`, or others: loaded again from them (review 6471440531); the
     // same relays in a new list load nothing
     const relaysChanged =

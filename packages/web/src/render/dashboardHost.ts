@@ -30,3 +30,10 @@ export function watchPageHost(changed: () => void): () => void {
     window.removeEventListener('resize', changed);
   };
 }
+
+/** Whether `element` is drawn by a manifest (inside a `<str-render>`, in any shadow root) */
+export function isDrawnByManifest(element: Element): boolean {
+  const root = element.getRootNode();
+  if (!(root instanceof ShadowRoot)) return false;
+  return root.host.localName === 'str-render' || isDrawnByManifest(root.host);
+}
