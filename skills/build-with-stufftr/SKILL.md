@@ -45,9 +45,9 @@ If npm answers 404, the first release isn't out yet: say so, and use the script 
 | `<str-post mode="compose">` | `StrPost` | `StrPost` | A form; without a post type, a short note (kind 1) |
 | `<str-post mode="view">` | `StrPost` | `StrPost` | Shows a post by its `address` |
 | `<str-post-feed>` | `NostrPostFeed` | `StrFeed` | Posts from relays, by kind, author, tag |
-| `<str-calendar-agenda>` | | `StrAgenda` | Calendar events by day |
+| `<str-calendar-agenda>` | `StrAgenda` (`@stufftr/calendar/react`) | `StrAgenda` | Calendar events by day |
 | `<str-map>` | `StrMap` (`@stufftr/map/react`) | `StrMap` | Places on a map |
-| `<str-chat-panel>` | `NostrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
+| `<str-chat-panel>` | `StrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
 | `<str-dashboard>` | `StrDashboard` | `StrDashboard` | Draws a page's manifest |
 
 Can you fetch only one file? [reference.md](https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md) is this skill, the guides to manifests, fields and styling, and every component with its props.
