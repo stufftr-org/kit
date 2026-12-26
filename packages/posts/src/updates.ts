@@ -9,6 +9,7 @@ import { isCommentKind } from '@stufftr/core/nostr/comments';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import {
   isUpdateComment,
+  parseScalar,
   parseUpdateComment,
   tryParseJsonObject,
 } from '@stufftr/manifest/eventUpdates';
@@ -141,7 +142,9 @@ const tagValue = (field: PostField, tagName: string, tags: string[][]): unknown 
   // One value: the first, also of an event another client gave more (#752)
   const [raw] = values;
   if (raw === undefined) return undefined;
-  return plugin?.deserializeValue ? plugin.deserializeValue(raw, field) : raw;
+  if (plugin?.deserializeValue) return plugin.deserializeValue(raw, field);
+  // A number or checkbox as the form holds it, so conditions and the form read it back (#909)
+  return parseScalar(field, raw) ?? raw;
 };
 
 /**
