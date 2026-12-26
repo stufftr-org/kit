@@ -21,9 +21,6 @@
        add data-client-id="<Web3Auth client ID>" -->
   <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="chats,marmot,sync,uploads" data-layout="floating"></script>
   <style>
-    /* The theme: Nostr's purple, for every component */
-    :root { --str-color-primary: #8e30eb; --str-radius: 10px; }
-    :root.dark { --str-color-primary: #cfa4ff; --str-color-on-primary: #30005c; }
     html, body { height: 100%; margin: 0; }
     /* The visible part: in Safari its toolbar covers the bottom of 100% */
     body { height: 100dvh; }
@@ -85,6 +82,7 @@
         <button id="open-accounts" type="button" class="str-button str-tonal" hidden>Another account</button>
         <button id="get-chats" type="button" class="str-button str-tonal">Get chats from my other devices</button>
         <str-post-install></str-post-install>
+        <button id="open-about" type="button" class="str-button str-tonal">About this example</button>
       </div>
       <label class="str-field">
         <span class="str-label">Theme</span>
@@ -128,6 +126,14 @@
       </label>
       <code id="html"></code>
     </form>
+  </str-dialog>
+
+  <str-dialog id="about" heading="About this example">
+    <p>Private chats, groups and public channels of your Nostr accounts, as an app you can install. Nothing is pretend: your messages go to real people.</p>
+    <div class="str-toolbar">
+      <a class="str-button str-tonal" href="../">All examples</a>
+      <a class="str-button str-tonal" href="https://github.com/stufftr-org/kit/tree/main/examples/chat-pwa">Source code</a>
+    </div>
   </str-dialog>
 
   <str-dialog id="saving" heading="Signing out"><p>Moving your chats to your sync…</p></str-dialog>

@@ -11,6 +11,7 @@ import {
   addFilesToComposer,
   applyPreset,
   duplicatePreset,
+  followColorScheme,
   knownPublicKey,
   newPreset,
   onSignInNeeded,
@@ -31,6 +32,12 @@ import {
 } from '../../split/base.js';
 import { onShare, registerServiceWorker } from '../../split/pwa.js';
 import { DEFAULT_SYNC_PARTS, startEvolustrSync } from '../../split/sync.js';
+import { exampleHeader } from '../shared/examplePage.js';
+
+exampleHeader(document.getElementById('example'), {
+  folder: 'pwa-share',
+  ui: { followColorScheme },
+});
 
 const $ = (id) => document.getElementById(id);
 const composer = $('composer');
