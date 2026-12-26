@@ -2,8 +2,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { GROUPS } from './componentGroups.mjs';
-import { GUIDE, REFERENCE_PAGES } from './guidePages.mjs';
+import { GUIDE, REFERENCE_PAGES, USAGE, USERS } from './guidePages.mjs';
 import { llmsFull, llmsIndex } from './llms.mjs';
+import { manifestExcerptsPlugin } from './manifestExcerpts.mjs';
 import { repoLinksPlugin } from './repoLinks.mjs';
 
 // The site's path: '/kit/docs/' on GitHub Pages (PAGES_BASE_PATH '/kit'), '/docs/' in PR previews.
@@ -35,6 +36,17 @@ export default defineConfig({
   markdown: {
     config(md) {
       md.use(repoLinksPlugin);
+      // `<!--@manifest: file#elements-->`: parts of the example manifests, from their JSON
+      md.use(manifestExcerptsPlugin);
+      // Inline code is shown as written: Vue doesn't read `{{ … }}` in it (the guides quote Lit
+      // and JSX code like `${{ lockFilters: true }}`); code blocks already are
+      const codeInline = md.renderer.rules.code_inline;
+      md.renderer.rules.code_inline = (tokens, idx, options, env, self) => {
+        tokens[idx]?.attrSet('v-pre', '');
+        return codeInline
+          ? codeInline(tokens, idx, options, env, self)
+          : self.renderToken(tokens, idx, options);
+      };
     },
   },
   head: [['link', { rel: 'icon', href: `${base}favicon.svg` }]],
@@ -57,6 +69,7 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: `/${GUIDE[0].path}` },
       { text: 'Components', link: '/components/' },
+      { text: 'For users', link: `/${USERS[0].path}` },
       { text: 'Reference', link: `/${REFERENCE_PAGES[0].path}` },
       { text: 'Manifest creator', link: `${siteRoot}manifest-creator/`, target: '_self' },
       { text: 'Examples', link: `${siteRoot}examples/`, target: '_self' },
@@ -67,11 +80,32 @@ export default defineConfig({
           text: 'Guide',
           items: GUIDE.map((page) => ({ text: page.title, link: `/${page.path}` })),
         },
+        {
+          text: 'Usage guide',
+          collapsed: true,
+          items: USAGE.map((page) => ({ text: page.title, link: `/${page.path}` })),
+        },
+      ],
+      '/users/': [
+        {
+          text: 'For users',
+          items: USERS.map((page) => ({ text: page.title, link: `/${page.path}` })),
+        },
       ],
       '/reference/': [
         {
           text: 'Reference',
           items: REFERENCE_PAGES.map((page) => ({ text: page.title, link: `/${page.path}` })),
+        },
+        {
+          text: 'Files',
+          items: [
+            // The whole manifest format, made from the code on each build (#815)
+            { text: 'Manifest JSON Schema', link: `${siteRoot}manifest.schema.json` },
+            // The docs for AI agents and tools (#228), written by the build
+            { text: 'llms.txt', link: `${base}llms.txt`, target: '_self' },
+            { text: 'llms-full.txt', link: `${base}llms-full.txt`, target: '_self' },
+          ],
         },
       ],
       '/components/': [

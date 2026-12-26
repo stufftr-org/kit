@@ -2,7 +2,7 @@
 
 The `spec` field (#560): a field whose value is a manifest's body, the list of its formats and specs (`[{ "format": "json-render@0.24", "spec": { "root", "elements" } }]`).
 It is how the manifest that describes manifests writes a body, and it works in any post.
-What a body holds: [MANIFEST.md](../../MANIFEST.md).
+What a body holds: [Manifest reference](https://stufftr.org/kit/docs/reference/manifest).
 
 ```bash
 npm install @stufftr/plugin-spec

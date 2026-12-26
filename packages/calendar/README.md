@@ -23,7 +23,7 @@ import { CALENDAR_EVENT_MANIFEST, agendaFilters, groupEventsByDay } from '@stuff
 All-day or timed is its publish format.
 Its fields use the `date`, `venue`, `profile`, `media` and `hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them.
 Its **Source** field marks an event imported from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query); views show "Imported from <site>".
-How to build your own is in [MANIFEST.md](../../MANIFEST.md#dates).
+How to build your own is in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dates).
 
 ### Agenda
 
@@ -144,11 +144,11 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `calendar`           | One calendar (`31924:…`): its events by address, so also all-day events of clients that write no `D` tags; its maintainer's update comments apply |
 | `addresses`          | Given events by address (`31922:…`, `31923:…`), e.g. the ones the user is going to (`answersByAddress`); like `calendar`, also other clients' all-day events |
 | `kinds`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
-| `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](../../USAGE_GUIDE.md#authors-from-lists) |
+| `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](https://stufftr.org/kit/docs/guide/posts#authors-from-lists) |
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled`, `.manifestRelays` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |
-| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](../../USAGE_GUIDE.md#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
+| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](https://stufftr.org/kit/docs/guide/posts#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
 
 Previous / Today / Next move the window (by months in month view) and fire `str-calendar-agenda-change` (`{ from, days, view }`).
 It is a `<str-post-feed>` with the agenda as its layout (`<str-calendar-days>`).
@@ -173,7 +173,7 @@ It is the kind view of 31922/31923, so a post linking an event (`nostr:naddr…`
 | `editable`           | An Edit button: the author republishes the event, anyone else suggests the changes as an update comment (applied for the event's editors) |
 | `.manifestRelays`    | `false`: the relays its post type names aren't used (passed to `<str-post-address>`) |
 
-An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post>` of `@stufftr/web/render`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
+An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post>` of `@stufftr/web/render`, see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
 
 ### Event actions
 

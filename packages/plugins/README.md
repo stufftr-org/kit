@@ -1,7 +1,7 @@
 # @stufftr/plugins
 
 The plugin interface: fields, views, actions and components, registered by id, loaded on demand, with their contracts as JSON Schema.
-Framework-free; no DOM. How to write a plugin, the sorts and the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
+Framework-free; no DOM. How to write a plugin, the sorts and the field plugin hooks: [Plugins](https://stufftr.org/kit/docs/guide/plugins).
 
 ```bash
 npm install @stufftr/plugins
@@ -11,7 +11,7 @@ npm install @stufftr/plugins
 
 | Subpath | What it has |
 | --- | --- |
-| `/cells` | `pluginCells`: the field plugins' texts in a [group](../../MANIFEST.md#groups)'s table |
+| `/cells` | `pluginCells`: the field plugins' texts in a [group](https://stufftr.org/kit/docs/reference/manifest#groups)'s table |
 | `/fields` | `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`, `onFieldsChange`, `fieldsTaking(type)` |
 | `/views` | `registerView({ id, target, tagName?, render? })`, `viewForKind`, `viewForLink`, `viewForMessage`; `View`, `ViewTarget` |
 | `/kindReaders` | `registerKindReader({ id, kinds, versions?, pick?, values? })`, `readerForKind`: how a domain reads its kinds where `StrPost` shows a post by address (which versions, which one shows, its values; the wiki's: every author's version of a d-tag, its resolver, its table) |
@@ -22,11 +22,11 @@ npm install @stufftr/plugins
 | `/components` | `registerComponent`, `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange`, `strictInput` (a strict input contract with `x-bindable` marks and the component's `description`); `Component` (with `version`, its contract's version, default `"0.1"`; a `FieldPlugin` has one too) |
 | `/menu` | An app's menu (`<str-app-nav>` of `@stufftr/web`): `registerMenuEntries({ id, source, header?, above?, panel?, opens?, load? })`, a component's own entries in the section that places it (the chats where the chat list is). `source()` gives a `MenuSource`: `entries()` as plain data (`MenuEntry`: `{ id, label, note?, icon?, picture?, detail?, time?, count?, marked?, badges?, pinned?, quiet?, group?, folded?, actions?, search?, children? }`), `subscribe`, `set` (the app's properties) and what the user does (`open`, `act`, `fold`); the menu draws, folds, searches, pins and counts them. `getMenuEntries`, `loadMenuEntries`, `listMenuEntries`; `registerMenuSearch({ id, label, search })`, a search beyond the menu, `listMenuSearches`; `onMenuChange` |
 | `/contractSchemas` | Contract pieces the packages registering components share (JSON Schema): `text`, `flag`, `texts`, `schemaObject(properties, required?)`, `manifestRelays` (every component that draws posts takes it: `str-post`, `str-dashboard`, `str-feed`, `str-gallery`, `str-agenda`, `str-event`, `str-article`, `str-wiki-page`, `str-entities`; a test over the registered components checks it), `postType`, `people`, `tags`, `lockFilters`, and `listSourceInput` (a list's source and heading: `label`, `postType`, `authors`, `kinds`, `tags`, `manifests`, `links`, `relays`, `lockFilters`) |
-| `/propsMigrations` | `registerPropsMigration(type, { from, to, migrate })`, `propsMigration(type, from)`, `migrationChain(type, from, to)`: migrations of a component's props from one contract version (`"0.1"`, …) to a later one, by element type (ADR-0024; see [PLUGINS.md](../../PLUGINS.md#contracts)) |
+| `/propsMigrations` | `registerPropsMigration(type, { from, to, migrate })`, `propsMigration(type, from)`, `migrationChain(type, from, to)`: migrations of a component's props from one contract version (`"0.1"`, …) to a later one, by element type (ADR-0024; see [Plugins](https://stufftr.org/kit/docs/guide/plugins#contracts)) |
 | `/registerAll` | `registerAll(plugins)`: plugins as data (`{ sort, id, … }`); `addSort(sort, register)` for a package's own sort; `SortedPlugin` |
 | `/types` | `FieldPlugin`, `PostField`, `FieldAction`, `JsonSchema` and the other field plugin types |
 | `/publish` | The publish runner (#598): `publishSteps`, `runBeforePublish`, `runAfterPublish`, `publishSummaries`, `stepEnabled`, `contractPublish` (events checked against output contracts before signing) |
-| `/consent` | What the user agreed to: `setConsentPolicy`, `dataSettings`, `settingChoices`, `withConsent`, `consentTicks`, `consentChoices`, `pickConsent`, `setConsentMessages`, `rememberChoice` (see PLUGINS.md, Consent settings) |
+| `/consent` | What the user agreed to: `setConsentPolicy`, `dataSettings`, `settingChoices`, `withConsent`, `consentTicks`, `consentChoices`, `pickConsent`, `setConsentMessages`, `rememberChoice` (see [the Plugins guide](https://stufftr.org/kit/docs/guide/plugins), Consent settings) |
 | `/formJson` | `formJsonSchema(manifest)`, `parseFormJson(manifest, input)`: a post's form data as JSON |
 | `/activity` | `startActivity(label, options)` and the list `<str-activity>` shows |
 | `/signIn` | `requestSignIn(reason)`, `onSignInNeeded(listener)` |

@@ -72,4 +72,30 @@ document.body.append(view);
 - `<str-media-gallery>`: the photos and videos of posts: `.events`, or `.targets` (addresses or ids, loaded with the posts about them), `.relays`, `.config`, `.messages`.
 
 The composer and view load it for post types with a `StrMedia` field once its stub is registered: `import '@stufftr/plugin-media/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
-The props of `StrMedia` (servers, sizes, quality, …) are in [MANIFEST.md](../../MANIFEST.md#component-props).
+
+## Photos and files in a post type (`StrMedia`)
+
+<!-- #region manifest -->
+A `StrMedia` element; its value is a list of the files' URLs:
+
+```json
+"photos": {
+  "type": "StrMedia",
+  "props": {
+    "label": "Photos",
+    "type": "string[]",
+    "schema": { "maxItems": 10 },
+    "accept": ["image/*", "video/*"],
+    "imeta": true,
+    "mapTo": [{ "kind": 1, "target": "tag", "tagName": "r" }]
+  },
+  "children": []
+}
+```
+
+Each file is published in the mapped tag (`["r", "https://…/a.jpg"]`) and, with `imeta: true`, also as an `imeta` tag (NIP-92) with what is known of it (type, size, dimensions, hash, the description with `alt: true`), `["imeta", "url https://…/a.jpg", "m image/jpeg", …]`.
+A field mapped to the `imeta` tag itself writes only those (NIP-68 pictures, `MEDIA_POST_ENVELOPE`).
+Files are shrunk and their location and other metadata removed before they upload (`keepMetadata: true` keeps them); in a form with `upload-later` they may wait for wifi in the outbox, unless the field's `uploadLater: false`.
+<!-- #endregion manifest -->
+
+The props of `StrMedia` (servers, sizes, quality, …) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

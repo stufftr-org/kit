@@ -147,7 +147,7 @@ The synced side is any store (`/evolustr`: an Evolu database through evolustr).
 
 ## Keeping values
 
-Where a value is kept (a reader's theme, a dashboard's state, #713) is proposed by the manifest (`persist`, see [MANIFEST.md](../../MANIFEST.md)) or chosen by the app, by a target's name; a component that keeps something only names it.
+Where a value is kept (a reader's theme, a dashboard's state, #713) is proposed by the manifest (`persist`, see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest)) or chosen by the app, by a target's name; a component that keeps something only names it.
 The user has the final say: nothing leaves this device before they agreed.
 Framework-free, in the main entry (#691: moved from `@stufftr/ui`, whose elements take plain data and are wired by [`/web/keep`](#webkeep)).
 Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
@@ -306,7 +306,7 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
   `size()` and `remove()` are for storage managers.
   Rows may have `synced()`: whether a relay has everything.
   `readonly` is a setting of this device: whoever has the keys could write.
-- `wrapEvent(event, keys)`, `await unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)); `unwrapEvent` refuses a wrapper whose `d` isn't the event's own, so a row holds only its own event.
+- `wrapEvent(event, keys)`, `await unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](https://stufftr.org/kit/docs/reference/nostr-conventions#private-spaces)); `unwrapEvent` refuses a wrapper whose `d` isn't the event's own, so a row holds only its own event.
 - Limits: every member holds the space's keys, so a member (or an app they run) can store junk the others ignore, and can empty another member's row or put back an older version of it they saw: what others wrote can be removed or rolled back, not replaced by another event ([#778](https://github.com/stufftr-org/kit/issues/778)).
 - `communityKeeper({ store, sign, group?, now? })`: a [keeper](#keepers) in a group space, for a page's `community` values ([#713](https://github.com/stufftr-org/kit/issues/713), [ADR-0025](../../adr/0025-keeping-values.md)).
   Each key (`<page>#<pointer>`) is one row of the space: a kind 30078 event (`KEPT_VALUE_KIND`) with the `-` tag, `["d", "stufftr:kept:<key>"]` (`keptValueTag`) and the type label `["l", "kept", "stufftr.type"]` (`keptValueLabels`), the value as JSON, wrapped like everything in the space.
@@ -507,6 +507,7 @@ The reader's choice is one setting on the device, wherever it is offered (a post
 ## Drafts
 
 The composer's `drafts` attribute adds "Save draft": `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, draftId? })` (`@stufftr/posts`; `@stufftr/web`'s `saveDraft` with the browser outbox) stores a `draft` item with the form data, unsigned, and the manifest (or a published manifest's address), with its photos to upload later (their files kept with it).
+<!-- #region open-draft -->
 `<str-post-outbox>` fires `outbox-edit` for a draft; `openDraft(item)` (`@stufftr/web`; `draftForComposer(outbox, item)` in posts) gives what a composer needs (`manifest` or `manifestRef`, `prefill`, `dTag`, `space`, `draftId`) and defers its photos again, so publishing it queues them.
 A draft keeps the private space it goes to (`draft.space`): reopened, it goes there again, and where that space isn't open (another device) publishing refuses it instead of sending it to everyone:
 
@@ -515,6 +516,7 @@ outboxElement.addEventListener('outbox-edit', async (e) => {
   Object.assign(composer, await openDraft(e.detail));
 });
 ```
+<!-- #endregion open-draft -->
 
 Publishing the draft from the composer removes it.
 A draft and the post queued from it share their photos: removing an item keeps the files another item uses.

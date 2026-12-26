@@ -35,4 +35,4 @@ import '@stufftr/plugin-identifier/web';
 Registers the field. It has no elements of its own: the composer shows a text box.
 
 The composer and view load it for post types with a `StrIdentifier` field once its stub is registered: `import '@stufftr/plugin-identifier/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
-The `prefix` prop is in [MANIFEST.md](../../MANIFEST.md#component-props).
+The `prefix` prop is in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

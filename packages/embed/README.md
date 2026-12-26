@@ -1,7 +1,8 @@
 # @stufftr/embed
 
+<!-- #region main -->
 Any stufftr component as a snippet to paste into a website, or as a one-page site with a link
-preview (put online with [@stufftr/nsite](../nsite/README.md)).
+preview (put online with [@stufftr/nsite](https://github.com/stufftr-org/kit/blob/main/packages/nsite/README.md)).
 
 ```bash
 npm install @stufftr/embed
@@ -29,9 +30,11 @@ const files = buildPage({ component: 'feed', attributes: {} }, { title: 'News' }
 - `optionsManifest`, `optionsToAttributes`, `attributesToOptions`, `parseAttributes`: attributes as a
   form's values and back, for your own UI.
 - Snippets load the newest stufftr build from `DEFAULT_CDN`.
+<!-- #endregion main -->
 
 ## `/web`
 
+<!-- #region web -->
 Importing `@stufftr/embed/web` at app start adds "Embed / Share" to posts' "⋯" menu (the CDN
 bundle does it by itself); `no-embed` on the
 component, or on anything around it, leaves it out.
@@ -43,3 +46,4 @@ component, or on anything around it, leaves it out.
   until the form changes.
 - `messages` overrides `DEFAULT_EMBED_MESSAGES`. Parts: `container`, `content`, `input`, `label`,
   `button`, `primary`, `hint`, `error`.
+<!-- #endregion web -->

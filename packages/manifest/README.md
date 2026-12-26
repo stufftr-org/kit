@@ -3,26 +3,46 @@
 Everything about stufftr's manifests: the format, `extends` merging, mapping fields to events, validation, storing manifests on Nostr (NIP-78) and finding a post's manifest.
 Framework-free: no Lit, React or DOM, so any app (or a server) builds its own UI on it.
 It builds on [`@stufftr/core`](../core/README.md) and uses `@stufftr/signer` to fetch from relays.
-The format itself is described in [MANIFEST.md](../../MANIFEST.md).
+The format itself is described in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest).
 
 ```bash
 npm install @stufftr/manifest
 ```
+
+A post's events from its values:
+
+<!-- #region coordinate -->
+```ts
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { loadEnvelope } from "@stufftr/manifest/envelopeLoader";
+
+const { post, issues } = loadEnvelope(envelope); // a manifest (an envelope)
+if (!post) throw new Error(issues.map((i) => `${i.code} ${i.path}`).join("; "));
+
+const result = coordinateEvents(post, { text: "Great place!", rating: 4 }, { pubkey });
+if (result.success) {
+  console.log(result.data.events); // unsigned; sign them with any library
+}
+```
+
+`coordinateEvents` checks the values and maps them (`mapTo`) into the events of the chosen format.
+It doesn't sign, run plugins' publish hooks or ask relays.
+<!-- #endregion coordinate -->
 
 Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
 | `types` | `NostrPostManifest`, `PostField`, `FieldInput`, `NostrTarget`, `EventBundle`, … (and the view types of `viewTypes`: `ManifestView`, `Aggregation`) |
-| `manifest` | `validateManifest`, parsing, field labels |
-| `manifestMappings` | Which fields go to which kinds and targets |
+| `manifest` | `validateManifest`, parsing, field labels (`fieldLabel`, `fieldDescription`); a post's fields: `getRequiredFields(post)`, `findFieldById(post, id)`, `getFieldsByKind(post, kind)` (those mapped to that kind), `getUsedKinds(post)` |
+| `manifestMappings` | Which fields go to which kinds and targets: `getFieldsByKind(post, kind, activeKinds?)` (each field once per target of that kind, as the coordinator writes them) |
 | `coordinator` | `coordinateEvents`: a manifest and form data → unsigned events |
 | `enrichment` | `prepareFormData`: the field plugins' enrichments before coordinating |
 | `envelope` | A manifest as published since #691: `Envelope` (`$schema`, `id`, `version`, `metadata`, `extends`, `fields`, `rules`, `persist`, `components`: the contract version each component type was written for, absent `"0.1"`, ADR-0024; `body`), `COMPONENT_TYPE_PATTERN`, `ComponentVersion`, `FIRST_COMPONENT_VERSION`, `COMPONENT_VERSION_PATTERN`, `isComponentVersion`, `compareComponentVersions` (numbers, so `0.10` is after `0.9`), `BodyEntry` (`{ format, spec }`), `ENVELOPE_JSON_SCHEMA`, `PARTIAL_ENVELOPE_JSON_SCHEMA` (a child's), `isEnvelope`; `pickBody(body, formats)` (the app's most preferred format, its renderer's preferred version first), `bodyFormat`; the limits `MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH`, `MAX_JSON_NESTING` |
 | `envelopeMerge` | `extends` for envelopes: `mergeEnvelope(parent, child)`, `mergeEnvelopes(parents, child)`: objects per key, `null` removes, `body` by `format`, `fields` and `rules` by `id`, `"..."` keeps the parent's ids in `children` and slots, conditions (`check`, `visible`) replace whole; a removed element still named is a `removed-in-use` issue. Its inverse on the same rules: `ownChanges(parent, edited, extendsRef)` (a child as only its changes over its parents) and `inheritWarnings(parent, child)` (`drops-inherited`, `dots-ignored`). `ruleVars` |
 | `envelopeFields` | The one field list: `spreadFields(envelope)` (the `fields` entries into their elements' props; `contract-twice`, `contract-inline`, `field-unused`), `fieldList(spec, postId?)` (a post's field elements as `PostField`s, a group's rows in `input.fields`), `postField`, `pluginId` (`StrStars` → `stars`), `isFieldElement`, `postRules`, `checkRuleNames`, `POST_TYPE`; walking a spec: `placedIds(element)` (its children, then its slots'), `subtree(spec, id, enter?)` (an element and everything under it, depth first, each once) |
 | `envelopeLoader` | `loadEnvelope(raw, { formats, parents, plugin, action, migrate })` (`migrate`: rewrites the spread bodies before they're checked, the renderer's component migrations), `loadEnvelopeJson`, `resolveEnvelope(raw, resolve)` (parents found and merged, cycles stopped; `resolve(ref, author)` gets the author of the manifest naming the parent, so a bare id deep in a chain is looked up at its own author), `builtInPost(envelope, parents?)` (the post of an envelope written in code; throws when it doesn't load): the merged envelope, the picked `body`, and for a post type (root `StrPost`) its `post` and `fields` as headless code reads them, checked as every post is (schemas, patterns, plugins, rules, kinds, actions), and `output`; issues point into the envelope (`/body/0/spec/elements/rating/props/schema`). `parentRefs` |
-| `envelopePersist` | An envelope's `persist` (#713): `PERSIST_TARGETS` (`device`, `private`, `community`), `FALLBACK_PERSIST_TARGETS` (`community`: kept in the group space the page runs in, where it may fall back when there is none, with a `persist-fallback` warning), `REFUSED_PERSIST_TARGETS` (`nostr`: a page's state never goes to the settings all apps share, `persist-nostr`), `persistProblem`, `persistIssues`, `validPersist`, `isStatePointer`; see MANIFEST.md's "Keeping state" |
+| `envelopePersist` | An envelope's `persist` (#713): `PERSIST_TARGETS` (`device`, `private`, `community`), `FALLBACK_PERSIST_TARGETS` (`community`: kept in the group space the page runs in, where it may fall back when there is none, with a `persist-fallback` warning), `REFUSED_PERSIST_TARGETS` (`nostr`: a page's state never goes to the settings all apps share, `persist-nostr`), `persistProblem`, `persistIssues`, `validPersist`, `isStatePointer`; see [the manifest reference](https://stufftr.org/kit/docs/reference/manifest)'s "Keeping state" |
 | `envelopeNostr` | Envelopes on Nostr: `envelopeToEvent(envelope, pubkey)` (kind 30078, `d` `stufftr:<id>`, the type label `manifest` for a post type, `dashboard` for a page), `eventToEnvelope(event)`, `isPostType(envelope)` |
 | `listFilters` | A list's relay filters (#696): `listTagFilters({ postType, manifests, links, tags })` (`#l` labels, `#a`/`#e` links, tags), `matchesList(event, source)` (the same on the client), `listManifests`, `postTypeId(address)`; links (`/host/event/links`): `linkTag(link)` (`a` for an address, `e` for an id, `i` otherwise), `listLinkFilters(source)` (one filter per kind of link, so posts linking any of them are found); `listElementFilters(source)`: both as a list element takes them (`tagFilters`, `linkFilters`; none when the source names nothing); `strings(value)`: a value's non-empty strings (one, or a list's) |
 | `standardPost` | The standard kind 1 post as an envelope (`STANDARD_KIND1_POST_ENVELOPE`) and its post (`STANDARD_KIND1_POST_MANIFEST`) |
@@ -55,8 +75,8 @@ Every module is its own subpath (there is no root entry):
 | `enumOptions` | Enum options: values, labels, matching |
 | `formJson` | A manifest's form data as JSON Schema, and back |
 | `postRoles` | References with a role in posts |
-| `groupFields`, `groupTable`, `groupCell`, `groupTags` | [Groups](../../MANIFEST.md#groups): a group's fields and rows (`isRepeating`: a list of rows), its table in plain text (written and read), one cell, its tags |
-| `visibility` | [Conditional fields](../../MANIFEST.md#showing-and-hiding): `visibleManifest(manifest, data)` answers the rules, `publishedFormData` leaves out what they hide |
+| `groupFields`, `groupTable`, `groupCell`, `groupTags` | [Groups](https://stufftr.org/kit/docs/reference/manifest#groups): a group's fields and rows (`isRepeating`: a list of rows), its table in plain text (written and read), one cell, its tags |
+| `visibility` | [Conditional fields](https://stufftr.org/kit/docs/reference/manifest#showing-and-hiding): `visibleManifest(manifest, data)` answers the rules, `publishedFormData` leaves out what they hide |
 | `fieldRelays` | The relays fields name in their settings (`relays`, or a setting ending in `Relays`), changed to those that may be used: `inputWithRelays(input, allowed)`, `fieldWithRelays(field, change)`, `withFieldRelays(post, change)`, `isRelayList` |
 | `naddrHints` | `naddrHints(ref)`: the public `wss://` relays an `naddr1…` (also `naddr1…#<element id>`) names, none for a damaged one; `withoutHints(ref)`: the reference as its plain address, without them; `withHints(ref, relays?)`: the relays to read it from, those hints added that the device reads from (`allowedRelayHints` of signer) |
 | `eventUpdates` | `update:<field>:<value>` comments applied to an event |
