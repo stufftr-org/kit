@@ -13,58 +13,26 @@
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
+import {
+  type BoxSearch,
+  exactPick,
+  isSearched,
+  NOTHING_SEARCHED,
+  type SearchPick,
+  type SearchState,
+  searchLookup,
+  searchRows,
+} from '../searchLookup';
 import { avatar } from './avatar';
 import { DEFAULT_SEARCH_BOX_MESSAGES, type SearchBoxMessages } from './searchBoxMessages';
 import { searchBoxStyles } from './searchBoxStyles';
 import './searchList';
-import type { SearchListItem, SearchListPick } from './searchList';
+import type { SearchListPick } from './searchList';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
 
+export type { BoxSearch, SearchPick, SearchResult } from '../searchLookup';
 export { DEFAULT_SEARCH_BOX_MESSAGES, type SearchBoxMessages } from './searchBoxMessages';
-
-/** Something a search found */
-export interface SearchResult {
-  /** Unique in its search */
-  id: string;
-  label: string;
-  /** Tells it apart from others of the same name */
-  note?: string;
-  picture?: string;
-  /** Said at the row's end, instead of the search's label (e.g. "Following") */
-  mark?: string;
-}
-
-export interface BoxSearch<Found extends SearchResult = SearchResult> {
-  id: string;
-  /** What it finds, e.g. "People" */
-  label: string;
-  /** Asked once typing pauses, from 2 characters on; `show`: what it found so far */
-  search: (query: string, show?: (found: readonly Found[]) => void) => Promise<readonly Found[]>;
-  /** What the reader has already, asked at once, also with nothing typed */
-  near?: (query: string) => Promise<readonly Found[]>;
-  /** The one thing `query` names (e.g. a pasted key) */
-  exact?: (query: string) => Found | undefined;
-}
-
-/** What `str-search-pick` carries */
-export interface SearchPick {
-  /** The id of the search that found it */
-  search: string;
-  result: SearchResult;
-}
-
-/** Wait this long after typing before asking the searches */
-const SEARCH_DELAY_MS = 350;
-const SHOWN = 12;
-/** Of each search, when there are several */
-const SHOWN_OF_EACH = 6;
-
-interface Row extends SearchPick {
-  item: SearchListItem;
-}
-
-type Found = Readonly<Record<string, readonly SearchResult[]>>;
 
 @customElement('str-search-box')
 export class StrSearchBox extends StrElement {
@@ -78,16 +46,11 @@ export class StrSearchBox extends StrElement {
 
   @state() _query = '';
   @state() _open = false;
-  /** By the search's id */
-  @state() _near: Found = {};
-  @state() _found: Found = {};
-  /** How many searches haven't answered yet */
-  @state() _waiting = 0;
-  @state() _error = '';
+  @state() _results: SearchState = NOTHING_SEARCHED;
 
-  _timer?: ReturnType<typeof setTimeout>;
-  /** Counts lookups, so an older, slower one doesn't replace a newer one's results */
-  _lookups = 0;
+  readonly _lookup = searchLookup((results) => {
+    this._results = results;
+  });
 
   get _m(): SearchBoxMessages {
     return { ...DEFAULT_SEARCH_BOX_MESSAGES, ...this.messages };
@@ -95,70 +58,27 @@ export class StrSearchBox extends StrElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    clearTimeout(this._timer);
+    this._lookup.stop();
   }
 
-  _pick({ search, result }: SearchPick): void {
+  _pick(detail: SearchPick): void {
     this.dispatchEvent(
-      new CustomEvent<SearchPick>('str-search-pick', {
-        detail: { search, result },
-        bubbles: true,
-        composed: true,
-      })
+      new CustomEvent<SearchPick>('str-search-pick', { detail, bubbles: true, composed: true })
     );
     this._query = '';
     this._lookUp();
   }
 
   _lookUp(): void {
-    const lookup = ++this._lookups;
-    const query = this._query;
-    const isCurrent = () => lookup === this._lookups;
-    clearTimeout(this._timer);
-    this._error = '';
-    this._found = {};
-    // The searches don't wait for what is near
-    const asks = query.trim().length >= 2;
-    this._waiting = asks ? this.searches.length : 0;
-    if (asks) {
-      this._timer = setTimeout(() => {
-        for (const search of this.searches) void this._ask(search, query, isCurrent);
-      }, SEARCH_DELAY_MS);
-    }
-    for (const { id, near } of this.searches) {
-      void near?.(query)
-        .catch(() => [])
-        .then((found) => {
-          if (isCurrent()) this._near = { ...this._near, [id]: found };
-        });
-    }
-  }
-
-  /** One that fails finds nothing: what the others find still shows */
-  async _ask(search: BoxSearch, query: string, isCurrent: () => boolean): Promise<void> {
-    const show = (found: readonly SearchResult[]) => {
-      if (isCurrent()) this._found = { ...this._found, [search.id]: found };
-    };
-    try {
-      show(await search.search(query, show));
-    } catch (error) {
-      if (isCurrent())
-        this._error = this._m.searchFailed(error instanceof Error ? error.message : String(error));
-    }
-    if (isCurrent()) this._waiting -= 1;
+    this._lookup.lookUp(this.searches, this._query);
   }
 
   _onInput(text: string): void {
     this._query = text;
     this._open = true;
-    for (const { id, exact } of this.searches) {
-      const result = exact?.(text);
-      if (result) {
-        this._pick({ search: id, result });
-        return;
-      }
-    }
-    this._lookUp();
+    const named = exactPick(this.searches, text);
+    if (named) this._pick(named);
+    else this._lookUp();
   }
 
   _onFocus(): void {
@@ -175,38 +95,32 @@ export class StrSearchBox extends StrElement {
     }
   }
 
-  get _rows(): readonly Row[] {
-    const several = this.searches.length > 1;
-    return this.searches.flatMap(({ id: search, label }) => {
-      const seen = new Set<string>();
-      return [...(this._near[search] ?? []), ...(this._found[search] ?? [])]
-        .filter(({ id }) => !seen.has(id) && !!seen.add(id))
-        .slice(0, several ? SHOWN_OF_EACH : SHOWN)
-        .map((result) => {
-          const mark = result.mark ?? (several ? label : '');
-          const content = html`${avatar(result.label, result.picture)}
-            <span class="found">
-              <span class="label">${result.label}</span>
-              ${result.note ? html`<span class="detail">${result.note}</span>` : nothing}
-            </span>
-            ${mark ? html`<span class="mark">${mark}</span>` : nothing}`;
-          const item = { id: `${search} ${result.id}`, label: result.label, content };
-          return { search, result, item };
-        });
+  _rows() {
+    return searchRows(this.searches, this._results).map(({ search, result, mark }) => {
+      const content = html`${avatar(result.label, result.picture)}
+        <span class="found">
+          <span class="label">${result.label}</span>
+          ${result.note ? html`<span class="detail">${result.note}</span>` : nothing}
+        </span>
+        ${mark ? html`<span class="mark">${mark}</span>` : nothing}`;
+      const item = { id: `${search} ${result.id}`, label: result.label, content };
+      return { search, result, item };
     });
   }
 
   /** Searching, a failed search, or nothing found, under what was found so far */
   _status(count: number) {
     const m = this._m;
-    const isEmpty = count === 0 && this._query.trim().length >= 2;
-    const text = this._waiting > 0 ? m.searching : this._error || (isEmpty ? m.nothingFound : '');
+    const { waiting, error } = this._results;
+    const isEmpty = count === 0 && isSearched(this._query);
+    const said = error ? m.searchFailed(error) : isEmpty ? m.nothingFound : '';
+    const text = waiting > 0 ? m.searching : said;
     return text ? html`<div class="note">${text}</div>` : nothing;
   }
 
   override render() {
     const label = this.placeholder ?? this._m.placeholder(this.searches.map((s) => s.label));
-    const rows = this._rows;
+    const rows = this._rows();
     return html`<input
         class="str-input"
         part="input"
@@ -233,7 +147,7 @@ export class StrSearchBox extends StrElement {
         .below=${this._status(rows.length)}
         @str-search-list-pick=${(e: CustomEvent<SearchListPick>) => {
           const row = rows.find(({ item }) => item.id === e.detail.item.id);
-          if (row) this._pick(row);
+          if (row) this._pick({ search: row.search, result: row.result });
         }}
         @str-search-list-close=${() => {
           this._open = false;

@@ -1,11 +1,11 @@
 /**
- * `StrAppNav`, registered as a stub. Apart from `appNavManifest.ts`, which the element uses too: a
+ * `StrAppNav`, registered as a stub. Apart from `manifest.ts`, which the element uses too: a
  * bundle would run the registration with the element, after what builds on it
  */
 
 import { PRIVATE, registerComponent, strictInput } from '@stufftr/plugins/components';
 import { flag, schemaObject as object, text, texts } from '@stufftr/plugins/contractSchemas';
-import { menuProperties } from './appNavManifest';
+import { menuProperties } from './manifest';
 
 const own = { [PRIVATE]: true };
 const shown = (what: string) => ({ ...text, ...own, description: `${what}; \`""\`: none` });

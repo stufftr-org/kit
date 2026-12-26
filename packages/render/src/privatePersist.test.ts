@@ -1,6 +1,6 @@
 import type { Spec } from '@json-render/core';
+import { keepState, type PersistKeeping, privatePersistKey } from '@stufftr/local';
 import { afterEach, expect, it, vi } from 'vitest';
-import { keepState, type PersistKeeping, privatePersistKey } from './persist';
 import { createRuntime } from './runtime';
 
 afterEach(() => vi.useRealTimers());

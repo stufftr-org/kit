@@ -8,7 +8,7 @@ import {
 import type { StrTree } from '@stufftr/ui/web/tree';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type NavPage, navKey, type StrAppNav } from './appNav';
-import { menuProperties } from './appNavManifest';
+import { menuProperties } from './manifest';
 import './appNav';
 
 const page = (name: string, sections: Record<string, string>, component?: string): NavPage => ({

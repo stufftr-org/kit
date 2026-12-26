@@ -8,8 +8,8 @@ import '@stufftr/ui/web/menu-button';
 import '@stufftr/ui/web/tree';
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { entryItem, holdsEntry } from './appNavEntries';
-import type { AppNavMessages } from './appNavMessages';
+import { entryItem, holdsEntry } from './entries';
+import type { AppNavMessages } from './messages';
 
 export interface RowsContext {
   messages: AppNavMessages;

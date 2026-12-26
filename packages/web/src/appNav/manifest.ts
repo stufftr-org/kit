@@ -3,7 +3,7 @@
  * a `StrChat` and a `StrDashboard` beside the menu show. No UI
  */
 
-import type { NavPage, NavTarget } from './appNavItems';
+import type { NavPage, NavTarget } from './items';
 
 /** The entry with the user's chats: entries of the chat list are chats */
 const CHATS: NavPage = { id: 'chats', label: 'Chats', icon: '💬', entries: ['str-chat-list'] };

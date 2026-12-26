@@ -555,7 +555,7 @@ box.addEventListener('str-search-pick', ({ detail }) => open(detail.search, deta
   A result: `id`, `label`, `note?`, `picture?`, `mark?`. One that fails doesn't hold the others.
 - `placeholder` (default: what the searches find), `messages` (`SearchBoxMessages`).
 - Fires `str-search-pick` (`{ search, result }`, the search's id), then clears itself. Parts: `input`, `menu`, `avatar`.
-- With your own field and list, use `<str-search-list>` below.
+- With your own field and list: `searchLookup(onChange)`, `searchRows(searches, state)` and `exactPick(searches, query)` of the main entry do the looking up without a UI, `<str-search-list>` below draws a list.
 
 ### `<str-search-list>` (`@stufftr/ui/web/search-list`)
 

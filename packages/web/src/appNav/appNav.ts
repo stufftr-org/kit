@@ -28,7 +28,7 @@ import type { TreeItem } from '@stufftr/ui/web/tree';
 import '@stufftr/ui/web/tree';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { countOf, matchingEntries, pinnedEntries, pinnedFirst } from './appNavEntries';
+import { countOf, matchingEntries, pinnedEntries, pinnedFirst } from './entries';
 import {
   flattened,
   hasEntries,
@@ -45,15 +45,15 @@ import {
   pinnedItems,
   sectionItem,
   withOpenSections,
-} from './appNavItems';
-import { selectedValues } from './appNavManifest';
-import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './appNavMessages';
-import { type NewSearch, newButton, pageSearches } from './appNavNew';
-import { entryRows, groupLine, noEntries, type RowsContext } from './appNavRows';
-import { appNavStyles } from './appNavStyles';
+} from './items';
+import { selectedValues } from './manifest';
+import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './messages';
+import { type NewSearch, newButton, pageSearches } from './newButton';
+import { entryRows, groupLine, noEntries, type RowsContext } from './rows';
+import { appNavStyles } from './styles';
 
-export { type NavPage, type NavTarget, navKey } from './appNavItems';
-export { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './appNavMessages';
+export { type NavPage, type NavTarget, navKey } from './items';
+export { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './messages';
 
 /** A page without a manifest, or while it is read */
 const plainMenu = ({ entries = [] }: NavPage): PageMenu => ({ entries, sections: [] });
@@ -141,7 +141,7 @@ export class StrAppNav extends StrElement {
       this.pages.map(async (page) => {
         if (isKnown(page) || (page.manifest === undefined && !page.src)) return;
         // A page that can't be read keeps its line, with the name the app gave it
-        const menu = await import('./appNavPages')
+        const menu = await import('./pages')
           .then(({ readPage }) => readPage(page, { withEntries, relays: this.relays }))
           .catch(() => undefined);
         // Each shows as soon as it is read: one from relays holds up no other
