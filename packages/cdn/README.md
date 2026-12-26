@@ -599,8 +599,7 @@ Then open:
 
 ## PR Previews (nsite)
 
-`.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`) and comments its URL on the PR.
-Pushes that change only Markdown files keep the current preview.
+`.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`), the docs as another (`pr-<number>-docs`), and comments their URLs on the PR.
 Previews and the nsite of `main` are built with `NSITE_PACKED=1`, as relays refuse a site with too many files: the examples, the manifest creator, `split/` and `stufftr-chat.js` become about 670 files instead of 1,740.
 So a bug in loading parts on demand may not show there, and most pages load more at the start (gigs 1.3 MB instead of 0.6, compressed); GitHub Pages keeps the parts.
 When no relay takes the preview, the comment says so and the check stays green: it says nothing about the code.

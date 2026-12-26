@@ -11,7 +11,7 @@ const deployDir = join(root, '.pages-local');
 // the other apps and pages use relative paths.
 const basePath = (process.env.PAGES_BASE_PATH ?? '').replace(/\/$/, '');
 // Where the docs are when they're a site of their own (the `docs` nsite, nsite.yml): then they
-// aren't built here and the index links them there; else they're at /docs/ (GitHub Pages)
+// aren't built here and the pages link them there; else they're at /docs/ (GitHub Pages)
 const docsUrl = process.env.DOCS_URL;
 
 const run = (command, args, options = {}) => {
@@ -94,7 +94,11 @@ if (releaseProblems.length > 0) throw new Error(`ui releases: ${releaseProblems.
 for (const version of releasedVersions()) {
   copyDir(join(RELEASES_DIR, version), join(deployDir, 'ui', version));
 }
-cpSync(join(root, 'packages/cdn/examples-index.html'), join(deployDir, 'examples/index.html'));
+const examplesIndex = readFileSync(join(root, 'packages/cdn/examples-index.html'), 'utf8');
+writeFileSync(
+  join(deployDir, 'examples/index.html'),
+  docsUrl ? examplesIndex.replace('href="../docs/"', `href="${docsUrl}"`) : examplesIndex
+);
 cpSync(join(root, 'examples/shared'), join(deployDir, 'examples/shared'), { recursive: true });
 copyDir(join(root, 'examples/basic/dist'), join(deployDir, 'examples/basic'));
 cpSync(join(root, 'examples/pwa-share'), join(deployDir, 'examples/pwa-share'), {
