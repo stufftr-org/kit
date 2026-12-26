@@ -95,6 +95,7 @@ for (const version of releasedVersions()) {
   copyDir(join(RELEASES_DIR, version), join(deployDir, 'ui', version));
 }
 cpSync(join(root, 'packages/cdn/examples-index.html'), join(deployDir, 'examples/index.html'));
+cpSync(join(root, 'examples/shared'), join(deployDir, 'examples/shared'), { recursive: true });
 copyDir(join(root, 'examples/basic/dist'), join(deployDir, 'examples/basic'));
 cpSync(join(root, 'examples/pwa-share'), join(deployDir, 'examples/pwa-share'), {
   recursive: true,

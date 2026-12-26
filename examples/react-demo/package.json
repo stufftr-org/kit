@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./PostPage": "./src/PostPage.tsx"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -12,6 +15,7 @@
     "@stufftr/chat": "workspace:*",
     "@stufftr/chat-marmot": "workspace:*",
     "@stufftr/react": "workspace:*",
+    "@stufftr/ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -1,6 +1,6 @@
 // The app's service worker: stufftr's parts (@stufftr/pwa), from this site's root (GitHub
 // Pages, PR previews; elsewhere https://stufftr.org/kit/pwa-sw.js). It keeps the app
-// for offline and receives shares from other apps. A new version of the page: change 'v5'.
+// for offline and receives shares from other apps. A new version of the page: change 'v6'.
 importScripts('../../pwa-sw.js');
 
 StufftrPwa.startServiceWorker({
@@ -14,11 +14,13 @@ StufftrPwa.startServiceWorker({
       'icon-192.png',
       'icon-512.png',
       '../../ui.css',
+      '../shared/examplePage.css',
+      '../shared/examplePage.js',
       '../../split/base.js',
       '../../split/pwa.js',
       '../../split/sync.js',
     ],
-    'v5',
+    'v6',
     'pwa-share'
   ),
   // The sign-in widget, kept for offline too

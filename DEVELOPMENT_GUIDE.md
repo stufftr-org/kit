@@ -237,6 +237,9 @@ Next.js 13+ App Router with Server/Client components
 
 Visual manifest editor app (Next.js) with 9 example manifests
 
+Example pages share their layout and the bar at the top (back, source, theme): `examples/shared/examplePage.css` and `examplePage.js`, on `@stufftr/ui`'s classes and tokens.
+`packages/cdn/examples-index.html` lists them; the docs' list is read from it.
+
 ## Technical Standards (CRITICAL)
 
 ### 1. File Size Limit: 500 Lines Max
