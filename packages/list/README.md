@@ -138,6 +138,8 @@ await loadMyLists(relays, messages, (patch) => {
 ### Helpers
 
 Pure functions (`core.ts`): `parseList`, `currentLists`, `withBookmarks`, `withPresets`, `withItem`, `withoutItem`, `sameItem`, `hasItem`, `itemFor`, `itemForEvent`, `entityItems`, `listAddress`, `listAtAddress`, `listPresets(lists, type)`, `listTypeOf(list)`, `newSetEvent`, `newSetDTag`, `newBookmarksEvent`, `deletionEvent`.
+`loadViewedLists(address?, { relays? })`: what a view shows, as `{ me, lists? }`: someone's list by its address (without asking the signer), or the signed-in user's lists; no `lists` when nobody is signed in.
+
 Item titles (`itemTitles.ts`): `fetchItemTitles`, `itemFilters`, `eventForItem`, `eventTitle`.
 
 ### Types
