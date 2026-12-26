@@ -23,12 +23,6 @@ export interface NostrFilter {
   limit?: number;
 }
 
-export type NostrRelayMessage =
-  | ['EVENT', string, SignedNostrEvent]
-  | ['EOSE', string]
-  | ['OK', string, boolean, string]
-  | ['NOTICE', string];
-
 /**
  * Mock Nostr relay that stores events in memory
  */

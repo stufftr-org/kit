@@ -34,7 +34,7 @@ import { isUnreachable, marmotNetwork } from './network';
 import { packStores, unpackStores } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
 
-export const MARMOT_TEXT_KIND = 9;
+const MARMOT_TEXT_KIND = 9;
 const WELCOME_KIND = 444;
 
 /** Where encrypted files are looked for when a message's own link fails */

@@ -30,7 +30,7 @@ import { KEY_PACKAGE_KIND } from './keyPackages';
 import type { MarmotStorage } from './storage';
 
 /** Messages between devices, in the account's own inbox and in groups; never shown */
-export const DEVICE_KIND = 4459;
+const DEVICE_KIND = 4459;
 
 /** A request older than this isn't shown anymore (s) */
 const REQUEST_AGE = 24 * 60 * 60;

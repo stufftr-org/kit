@@ -123,7 +123,7 @@ export const entityDataOf = (event: WikiEvent): WikiEntityData => {
  * The end of the d-tags the field's entity type gets from its `dTagTemplate` (`{title}-(musician)`
  * → `-musician`); undefined when the template ends in a placeholder or the type isn't known
  */
-export const entityTypeSuffix = (field: PostField): string | undefined => {
+const entityTypeSuffix = (field: PostField): string | undefined => {
   const manifest = getManifest((field.input as WikiEntityConfig | undefined)?.entityManifest);
   const template = (manifest as NostrPostManifest | undefined)?.dTagTemplate?.pattern;
   const tail = template?.slice(template.lastIndexOf('}') + 1) ?? '';

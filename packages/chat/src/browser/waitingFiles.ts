@@ -104,7 +104,7 @@ export async function sendWaitingFiles(chat: Chat, anyway = false): Promise<void
 const RESEND_SECONDS = 24 * 60 * 60;
 
 /** Sends the messages that failed, e.g. written without a connection, oldest first */
-export async function resendFailed(chat: Chat): Promise<void> {
+async function resendFailed(chat: Chat): Promise<void> {
   const since = Date.now() / 1000 - RESEND_SECONDS;
   for (const { conversation } of await chat.list()) {
     const failed = chat

@@ -92,7 +92,7 @@ export const grayCss = (mode: ColorMode, shade: string): string =>
   `hsl(from var(${paletteName('gray', '500')}) h s ${grayLightness[mode][shade]}%)`;
 
 /** Black or white, whichever reads on the color (the library's AA threshold on luminance) */
-export const CONTRAST_LUMINANCE = 0.185;
+const CONTRAST_LUMINANCE = 0.185;
 export const contrastCss = (name: string): string =>
   `hsl(from color(from var(${name}) xyz-d65 var(--str-contrast) var(--str-contrast) var(--str-contrast)) h 0 l)`;
 

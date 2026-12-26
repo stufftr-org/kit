@@ -405,5 +405,4 @@ export function venueFromTags(tags: string[][], field: PostField): VenueData | n
 }
 
 // Re-export geo utilities for convenience
-export { encodeGeohash, decodeGeohash } from '@stufftr/plugin-geo';
 export type { NominatimResult } from '@stufftr/map';

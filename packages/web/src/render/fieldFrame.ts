@@ -82,8 +82,6 @@ const customTag = (tag: string | undefined): string | undefined =>
 const shown = (value: unknown): string =>
   value === undefined || value === null ? '' : String(value);
 
-export { FIELD_ISSUES_EVENT } from './fieldIssues';
-
 /** Short code text after the label while composing (`metadata.hint`, Q39 on #691) */
 const labelHint = (field: PostField) => {
   const hint = field.metadata?.hint;

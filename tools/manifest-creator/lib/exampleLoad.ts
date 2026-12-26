@@ -10,7 +10,7 @@ import { type LoadedEnvelope, loadEnvelope, parentRefs } from '@stufftr/manifest
 import { exampleByRef } from './examples';
 
 /** The merged parents of a manifest's `extends`, from the examples (a cycle stops) */
-export function exampleParents(raw: unknown, seen: ReadonlySet<string> = new Set()): Envelope[] {
+function exampleParents(raw: unknown, seen: ReadonlySet<string> = new Set()): Envelope[] {
   return parentRefs(raw).flatMap((ref) => {
     const parent = seen.has(ref) ? undefined : exampleByRef(ref);
     if (!parent) return [];

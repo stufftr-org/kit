@@ -152,17 +152,14 @@ export function parseManifestATag(aTagValue: string): ManifestRef | undefined {
 
 // ── Manifest label (NIP-32) ──────────────────────────────────────────
 
-/** NIP-32 namespace of the label naming the manifest an event was made with */
-export const MANIFEST_LABEL_NAMESPACE = NAMESPACE;
-
 /**
  * The tags saying which manifest an event was made with, by id: `["L", "stufftr"]`,
  * `["l", "<id>", "stufftr"]`. Unlike the `a` tag they don't need a published manifest,
  * and relays can combine them with `#a` (e.g. a venue's reviews of one manifest).
  */
 export const manifestLabelTags = (manifestId: string): [string, ...string[]][] => [
-  ['L', MANIFEST_LABEL_NAMESPACE],
-  ['l', manifestId, MANIFEST_LABEL_NAMESPACE],
+  ['L', NAMESPACE],
+  ['l', manifestId, NAMESPACE],
 ];
 
 /** The id of the manifest an event is labelled with, if any */

@@ -13,7 +13,6 @@
     "@stufftr/map": "workspace:*",
     "@stufftr/react": "workspace:*",
     "@stufftr/ui": "workspace:*",
-    "@stufftr/web": "workspace:*",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "next": "^16.5.3",

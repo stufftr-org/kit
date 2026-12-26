@@ -45,7 +45,7 @@ import {
 import { renderUpdateComments } from '../viewUpdates';
 
 /** Fired when the viewer shows others' suggested changes applied, or stops */
-export const POST_SUGGESTIONS_EVENT = 'str-post-suggestions';
+const POST_SUGGESTIONS_EVENT = 'str-post-suggestions';
 
 /** The card's text: the raw data's, the edit form's, the suggestions' and the source line's */
 export type PostCardMessages = RawDataMessages & EditMessages & SuggestionMessages & SourceMessages;

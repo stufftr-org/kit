@@ -27,7 +27,7 @@ import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 type RegisteredPlugin = FieldPlugin;
 
 /** A nested value by dot notation (e.g. "ratings.wifi"), own keys only (`objectPath`) */
-export const getNestedValue = (obj: Record<string, unknown>, path: string): unknown =>
+const getNestedValue = (obj: Record<string, unknown>, path: string): unknown =>
   valueAtPath(obj, path);
 
 /** A value as text; enum values show their option's label */
@@ -37,7 +37,7 @@ const displayValue = (field: PostField, value: unknown): string =>
     : String(value);
 
 /** What every field's view gets besides its value: the event's author and address, the layout */
-export interface FieldViewContext {
+interface FieldViewContext {
   /** Hex pubkey of the event's author (e.g. whom a payment field zaps) */
   author?: string;
   /** The event's address when it is addressable (`<kind>:<pubkey>:<d>`) */

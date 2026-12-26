@@ -27,8 +27,7 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 /** PNG chunks that hold metadata: EXIF, and text (XMP is an `iTXt`) */
 const PNG_METADATA = new Set(['eXIf', 'tEXt', 'zTXt', 'iTXt']);
 
-export const isPng = (bytes: Uint8Array): boolean =>
-  PNG_SIGNATURE.every((byte, i) => bytes[i] === byte);
+const isPng = (bytes: Uint8Array): boolean => PNG_SIGNATURE.every((byte, i) => bytes[i] === byte);
 
 /** The PNG without its EXIF and text chunks */
 export function stripPngMetadata(bytes: Uint8Array): Stripped {
@@ -51,7 +50,7 @@ export function stripPngMetadata(bytes: Uint8Array): Stripped {
   return { bytes: concat(kept), removed };
 }
 
-export const isWebp = (bytes: Uint8Array): boolean =>
+const isWebp = (bytes: Uint8Array): boolean =>
   bytes.length >= 12 && fourCc(bytes, 0) === 'RIFF' && fourCc(bytes, 8) === 'WEBP';
 
 /** `VP8X` flags of the chunks it removes: EXIF, XMP */

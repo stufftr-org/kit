@@ -46,8 +46,7 @@
     "url": "https://github.com/stufftr-org/kit/issues"
   },
   "dependencies": {
-    "@stufftr/plugins": "workspace:*",
-    "@stufftr/ui": "workspace:*"
+    "@stufftr/plugins": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^7.1.2"

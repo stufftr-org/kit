@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreUnresolved": ["../../split/.+", "../../stufftr.js"],
+  "ignoreBinaries": ["safaridriver"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "examples/*/*.js", "tests/browser/safari.mjs"],
+      "ignore": ["scripts/installTest/**"],
+      "ignoreDependencies": ["@arethetypeswrong/cli", "publint"]
+    },
+    "docs": {
+      "entry": ["**/*.data.mjs", "**/*.paths.mjs", ".vitepress/theme/*.{ts,vue}"],
+      "ignore": [".vitepress/*.d.mts"],
+      "ignoreDependencies": ["@stufftr/cdn", "vue"]
+    },
+    "packages/cdn": {
+      "entry": ["src/*.ts", "*.mjs"]
+    },
+    "packages/plugin-date": {
+      "entry": ["scripts/*.mjs"]
+    },
+    "packages/plugin-wiki-entity": {
+      "ignoreDependencies": ["@stufftr/local"]
+    }
+  }
+}
