@@ -23,10 +23,13 @@ import '@stufftr/web/components';
 import '@stufftr/calendar/components';
 import '@stufftr/wiki/components';
 import { decodeGeohash } from '@stufftr/core/helpers/geohash';
+import { groupManifest } from '@stufftr/manifest/groupFields';
 import { refAddresses } from '@stufftr/manifest/refValues';
 import type { PostField } from '@stufftr/manifest/types';
 import { buildPostEvents, valuesFromEvents } from '@stufftr/posts';
+import { manifestToWikiEvent, wikiEventToManifestData } from '@stufftr/wiki';
 import { describe, expect, it } from 'vitest';
+import { ARTIST_ENVELOPE } from '../../../../examples/gigs/src/lib/artistManifest';
 import { loadExample } from '../../lib/exampleLoad';
 import { EXAMPLE_PARENTS } from '../../lib/examples';
 
@@ -41,10 +44,12 @@ const BY_ID: Record<string, unknown> = {
   type: 'brewpub',
   style: 'american-light-lager',
   external_ids: 'untappd:1',
+  format: 'ep',
 };
 
 /** A value for a field, by its plugin; one of its own, so another field's is noticed */
-function sample({ id, uiPlugin, input }: PostField, format?: string): unknown {
+function sample(field: PostField, format?: string): unknown {
+  const { id, uiPlugin, input } = field;
   if (id in BY_ID) return BY_ID[id];
   const { linkOnly, prefix } = (input ?? {}) as { linkOnly?: boolean; prefix?: string };
   switch (uiPlugin) {
@@ -52,6 +57,14 @@ function sample({ id, uiPlugin, input }: PostField, format?: string): unknown {
       return 4;
     case 'geo':
       return 'u2fkbnh';
+    case 'number':
+      return 7;
+    case 'links':
+      return [`https://${id}.example/page`];
+    case 'group':
+      return [
+        Object.fromEntries(groupManifest(field).fields.map((f) => [f.id, sample(f, format)])),
+      ];
     case 'hashtag':
       return ['one', 'two'];
     case 'list':
@@ -69,9 +82,9 @@ function sample({ id, uiPlugin, input }: PostField, format?: string): unknown {
       if (format === 'timed') return { start: '2026-12-31T19:30', tzid: 'Europe/Prague' };
       return { start: '2026-12-31T19:30' };
     case 'entity':
-      return [{ dTag: `${id}-page`, resolvedPubkey: pubkey, externalIds: [] }];
+      return [{ dTag: `${id.replace(/_/g, '-')}-page`, resolvedPubkey: pubkey, externalIds: [] }];
     case 'venue': {
-      const place = { ...PLACE, wikiEntity: { pubkey, dTag: `${id}-venue` } };
+      const place = { ...PLACE, wikiEntity: { pubkey, dTag: `${id.replace(/_/g, '-')}-venue` } };
       return linkOnly ? [place] : [PLACE];
     }
     default:
@@ -93,7 +106,7 @@ describe('publishing and reading back', () => {
   for (const example of EXAMPLE_PARENTS) {
     const { post } = loadExample(example);
     if (!post) throw new Error(`${example.id} doesn't load`);
-    // Wiki pages are written and read by `@stufftr/wiki` (its nip54.test.ts)
+    // Wiki pages: below
     if (post.fields.every((f) => f.mapTo.some((t) => t.kind === 30818))) continue;
     for (const format of post.publishFormats ?? [undefined]) {
       if (format?.kinds.length === 0) continue;
@@ -132,6 +145,26 @@ describe('publishing and reading back', () => {
         expect(tagsOf(again.bundle)).toEqual(tagsOf(built.bundle));
       });
     }
+  }
+
+  // Wiki pages are written and read by `@stufftr/wiki`; the gigs' artist page too (#495, #97)
+  for (const example of [...EXAMPLE_PARENTS, ARTIST_ENVELOPE]) {
+    const { post } = loadExample(example);
+    if (!post?.fields.every((f) => f.mapTo.some((t) => t.kind === 30818))) continue;
+    it(`${example.id}, a wiki page`, () => {
+      const values = Object.fromEntries(post.fields.map((f) => [f.id, sample(f)]));
+      const page = (data: Record<string, unknown>) => {
+        const event = manifestToWikiEvent(post, data);
+        return { ...event, id: '1'.repeat(64), pubkey, sig: '' };
+      };
+      const read = wikiEventToManifestData(page(values) as never, post);
+      // Places and links to other pages are read from tags several fields may share
+      const plain = post.fields.filter((f) => !['venue', 'entity'].includes(f.uiPlugin));
+      // One value of a list may read as the value
+      const of = (from: Record<string, unknown>) => plain.map((f) => [f.id, [from[f.id]].flat()]);
+      expect(of(read)).toEqual(of(values));
+      expect(page(read).content).toBe(page(values).content);
+    });
   }
 
   // Fields of an event that write the same tag: each reads its own, also when others are empty

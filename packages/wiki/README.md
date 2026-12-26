@@ -457,7 +457,7 @@ function buildWikiATag(pubkey: string, dTag: string): string;
 
 ### `extractExternalIds(event)`
 
-Returns all `i` tag values from a wiki event.
+Returns the ids an entity is known by elsewhere: its `i` tag values, without those of the country it only names (`subjectIds` of `@stufftr/core/nostr/nip73`).
 
 ```typescript
 function extractExternalIds(event: WikiEvent): string[];

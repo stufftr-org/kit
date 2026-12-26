@@ -1,7 +1,7 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "brewery-entity-v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "metadata": {
     "name": "Brewery Entity (NIP-54 wiki)",
     "description": "Collaborative wiki entity for a brewery — kind:30818."
@@ -42,6 +42,14 @@
                     "field": "taprooms",
                     "default": false
                   }
+                },
+                {
+                  "id": "ai-fill",
+                  "action": "ai-fill",
+                  "place": "composer-menu",
+                  "input": {
+                    "exclude": ["location", "brewing_sites", "taprooms", "external_ids"]
+                  }
                 }
               ],
               "titleTemplate": {
@@ -58,10 +66,14 @@
               "wiki-header",
               "wiki-slug",
               "name",
+              "summary",
               "type",
+              "founded",
+              "known_for",
               "location",
               "brewing_sites",
               "taprooms",
+              "links",
               "external_ids",
               "description",
               "wiki-links",
@@ -129,6 +141,70 @@
                   "value": "contract-brewery",
                   "label": "Contract / flying brewery",
                   "description": "Brews its beer on other breweries' equipment"
+                }
+              ]
+            },
+            "children": []
+          },
+          "summary": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "In short",
+              "description": "One or two neutral sentences: what kind of brewery it is, where, and since when. No marketing text. Shown in lists and previews",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "summary"
+                }
+              ]
+            },
+            "children": []
+          },
+          "founded": {
+            "type": "StrText",
+            "props": {
+              "label": "Founded",
+              "placeholder": "e.g. 1842",
+              "description": "The year it was founded, and the year it closed if it did, e.g. 1842 or 1998–2015",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
+          "known_for": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Known for",
+              "placeholder": "e.g. Pilsner Urquell; pale lagers",
+              "description": "Its best-known beers and the styles it brews most, separated by commas. For a well-known brewery the AI may name what it knows for certain",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
+          "links": {
+            "type": "StrLinks",
+            "props": {
+              "label": "Links",
+              "description": "Its website and profiles, e.g. Instagram, Facebook, Untappd or Wikipedia: only links the text gives",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "r"
                 }
               ]
             },
@@ -224,6 +300,7 @@
             "props": {
               "label": "About",
               "placeholder": "A short history of the brewery…",
+              "description": "The brewery in a few neutral paragraphs: its history, who runs it, what and how it brews. For a well-known brewery the AI may add what it knows for certain; no marketing text",
               "type": "string",
               "mapTo": [
                 {

@@ -52,8 +52,8 @@ export interface StateScope<R extends SpecRuntime> {
 export interface DrawingOptions<C extends DrawnComponent, R extends SpecRuntime = SpecRuntime> {
   /** The component of an element type */
   component: (type: string) => C | undefined;
-  /** The tag that draws a component now; none: nothing is drawn */
-  tagName: (component: C) => string | undefined;
+  /** The tag that draws a component now, for this element; none: nothing is drawn */
+  tagName: (component: C, at: Pick<DrawnAt, 'spec' | 'id'>) => string | undefined;
   /** An element's properties for its resolved props; `errors`: its value's failed checks */
   properties: (
     component: C,
@@ -315,7 +315,7 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
     const { spec, runtime } = walk;
     const { id, scope } = placed;
     const component = componentOf(walk, id);
-    const tag = component && options.tagName(component);
+    const tag = component && options.tagName(component, { spec, id });
     if (!component || !tag) return undefined;
     const key = `${parent}/${placed.key}`;
     const at = { spec, id, key, root: walk.ancestors.length === 0, scope: walk.scope };

@@ -8,6 +8,8 @@
  * `osm:node`, `gcid:…` → `gcid`).
  */
 
+import { tagValue } from './tags';
+
 type Tag = [string, ...string[]];
 
 /** The NIP-73 kind of an external ID (an `i` tag value); undefined when it has none */
@@ -31,3 +33,24 @@ export const withExternalIdKinds = <T extends readonly string[]>(tags: T[]): (T 
   }
   return added.length ? [...tags, ...added] : tags;
 };
+
+/** NIP-73's country identifier (`iso3166:TH`) */
+const COUNTRY = /^iso3166:/i;
+/** A place's ids: its country's, and our namespaces for the place itself (OpenStreetMap, Wikidata) */
+const PLACE = /^(iso3166|osm|wikidata):/i;
+
+/**
+ * The `i` ids that say what an event is about, not where it is. An event at a place or in a city (a
+ * `g` geohash) also names its country, and isn't about it. One that names only a country is about it,
+ * unless it has a title of its own: a musician's page names their country, a page titled like its
+ * `location` is the country's
+ */
+export function subjectIds(tags: readonly (readonly string[])[]): string[] {
+  const ids = tags.flatMap(([name, value]) => (name === 'i' && value ? [value] : []));
+  if (tagValue(tags, 'g')) return ids.filter((id) => !COUNTRY.test(id));
+  const [title, location] = [tagValue(tags, 'title'), tagValue(tags, 'location')];
+  const elsewhere = title !== undefined && location !== undefined && title !== location;
+  return elsewhere && ids.some((id) => COUNTRY.test(id))
+    ? ids.filter((id) => !PLACE.test(id))
+    : ids;
+}

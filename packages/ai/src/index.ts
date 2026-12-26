@@ -119,7 +119,8 @@ export function fillPrompt(
 ): string {
   const kind = manifest.metadata?.name ?? manifest.id;
   return `Fill in a "${kind}" form from this text. Today is ${today}: a date without a year is the
-next one. Use only what the text says; null when it doesn't say.${instructions ? `\n${instructions}` : ''}
+next one. Use only what the text says; null when it doesn't say. Only where a field's description
+allows it, use what you know for certain about what the text names.${instructions ? `\n${instructions}` : ''}
 Answer with JSON only, no other text, valid against this JSON Schema:
 ${JSON.stringify(fillSchema(manifest, exclude))}
 
