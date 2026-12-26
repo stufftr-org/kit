@@ -307,3 +307,32 @@ describe('<str-field-frame> a plugin tag that is no custom element (#705)', () =
     expect(frame.shadowRoot?.querySelector('input')).not.toBeNull();
   });
 });
+
+describe('<str-field-frame> a text being typed', () => {
+  const text = (id: string, uiPlugin: string): PostField => ({
+    id,
+    type: 'string',
+    uiPlugin,
+    mapTo: [],
+  });
+
+  it.each([
+    ['textarea', 'textarea'],
+    ['input', ''],
+  ])(
+    'keeps a %s’s text when the frame draws again before the field is left',
+    async (tag, uiPlugin) => {
+      const frame = document.createElement('str-field-frame') as StrFieldFrame;
+      frame.field = text('text', uiPlugin);
+      document.body.append(frame);
+      await frame.updateComplete;
+      const input = frame.shadowRoot?.querySelector(tag) as HTMLInputElement;
+      input.value = 'Typed';
+      input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      // As another field's change does, e.g. an upload that ends
+      frame.requestUpdate();
+      await frame.updateComplete;
+      expect([input.value, frame.value]).toEqual(['Typed', 'Typed']);
+    }
+  );
+});
