@@ -85,7 +85,8 @@ An entry with `pinned: true` also shows at the menu's top.
 ## Search
 
 The box filters the menu.
-"New chat" finds what isn't in it yet: people and, with a search registered, manifests (`StrAppNav` registers it itself):
+"New" finds what isn't in it yet: people, where the chats are in the menu, and manifests, with their search registered (`StrAppNav` registers it itself).
+A person opens "New chat" with them, a manifest opens beside the menu:
 
 ```js
 registerMenuSearch(manifestMenuSearch());

@@ -60,6 +60,33 @@ describe('a private value', () => {
     expect(runtime.state().chat).toBe('');
   });
 
+  it('hides names inside it too, how many there are, and a path under it', () => {
+    const { runtime } = open();
+    runtime.keepPrivate('/folded');
+    runtime.set('/folded', { [SECRET]: true, 'nip17:ota': false });
+    expect(runtime.state().folded).toBe(true);
+    for (const value of [
+      { $state: '/folded' },
+      { $state: `/folded/${SECRET}` },
+      { $cond: { $state: `/folded/${SECRET}` }, $then: SECRET, $else: '' },
+    ]) {
+      const asks = { root: 'a', elements: { a: { type: 'X', props: { value }, children: [] } } };
+      const { props } = resolveElement(asks as unknown as Spec, 'a', runtime.context()) ?? {};
+      expect(says(props)).not.toContain('anna');
+    }
+    // A list of them repeats nothing
+    runtime.set('/folded', [SECRET, 'nip17:ota']);
+    const list = {
+      root: 'l',
+      elements: {
+        l: { type: 'X', props: {}, repeat: { statePath: '/folded' }, children: ['i'] },
+        i: { type: 'X', props: { value: { $item: '' } }, children: [] },
+      },
+    };
+    const drawn = resolveElement(list as unknown as Spec, 'l', runtime.context());
+    expect(drawn?.children).toEqual([]);
+  });
+
   it('is given to who takes it', () => {
     const { runtime } = open();
     const taken = resolveElement(spec, 'read', runtime.context(undefined, true));

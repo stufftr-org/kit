@@ -2,8 +2,8 @@
  * <str-app-nav>: an app's menu (#718), made from the manifests of its pages (`pages`): each page
  * is an entry, its sections (`StrSection`) the entries in it. A section that places a component
  * with entries of its own (`registerMenuEntries` of `@stufftr/plugins/menu`) shows those, e.g. the
- * chats where the chat list is. The search box filters it all; finding something new is a
- * component's own (New chat finds people and manifests). Fires `str-menu-open` (`NavTarget`: `{ page, section?, item? }`, the
+ * chats where the chat list is. The search box filters it all; "New" finds what isn't
+ * in it yet (people, manifests). Fires `str-menu-open` (`NavTarget`: `{ page, section?, item? }`, the
  * app opens it and sets `selected`), `str-menu-select` (the same as values for a manifest's state:
  * `{ chat, manifest, section }`, also for a manifest found in New chat), `str-menu-pin`
  * (`{ pinned }`), `str-menu-fold` (`{ folded }`) and `str-menu-action` (`{ page, action }`): the
@@ -15,10 +15,11 @@
 import {
   getMenuEntries,
   listMenuEntries,
+  listMenuSearches,
   loadMenuEntries,
   MANIFEST_SEARCH,
   type MenuEntries,
-  type MenuFound,
+  type MenuResult,
   type MenuSource,
   onMenuChange,
 } from '@stufftr/plugins/menu';
@@ -49,6 +50,7 @@ import {
 } from './appNavItems';
 import { selectedValues } from './appNavManifest';
 import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './appNavMessages';
+import { type NewSearch, newButton } from './appNavNew';
 import { entryRows, groupLine, noEntries, type RowsContext } from './appNavRows';
 import { appNavStyles } from './appNavStyles';
 
@@ -98,16 +100,6 @@ export class StrAppNav extends StrElement {
 
   get _m(): AppNavMessages {
     return { ...DEFAULT_APP_NAV_MESSAGES, ...this.messages };
-  }
-
-  constructor() {
-    super();
-    // Found in a component's own search, e.g. New chat's
-    this.addEventListener('str-menu-found', (e) => {
-      const { search, result } = (e as CustomEvent<MenuFound>).detail;
-      if (search !== MANIFEST_SEARCH) return;
-      this._tell('str-menu-select', { chat: '', manifest: result.id, section: '' });
-    });
   }
 
   override connectedCallback(): void {
@@ -414,6 +406,30 @@ export class StrAppNav extends StrElement {
       ${own.map(({ at, own, pins }) => entryRows(pins, this._rowsContext(at, own)))}`;
   }
 
+  /** What "New" finds: the components' own first, each once, then the page's searches */
+  _newSearches(entries: readonly NavEntry[]): NewSearch[] {
+    const own = entries
+      .flatMap(({ page, menu }) => this._places(page.id, menu))
+      .flatMap(({ at, own }) => {
+        const search = own.header ? this._source(at, own).search?.() : undefined;
+        if (!search || !own.header) return [];
+        const starter = this._element(at, own, own.header) as HTMLElement & {
+          show?: (result: MenuResult) => void;
+        };
+        return [{ search, pick: (result: MenuResult) => starter.show?.(result) }];
+      })
+      .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
+    const others = listMenuSearches().map((search) => ({
+      search,
+      pick: (result: MenuResult) => {
+        this._tell('str-menu-found', { search: search.id, result });
+        if (search.id === MANIFEST_SEARCH)
+          this._tell('str-menu-select', { chat: '', manifest: result.id, section: '' });
+      },
+    }));
+    return [...own, ...others];
+  }
+
   _searchBox(): TemplateResult {
     const { search } = this._m;
     return html`<input
@@ -454,7 +470,7 @@ export class StrAppNav extends StrElement {
     if (this.flat) return first ? this._flat(first) : nothing;
     return html`<div class="top" part="header">
         <slot name="start"></slot>
-        ${this._searchBox()}
+        ${this._searchBox()} ${newButton(this._m.new, this._newSearches(entries))}
         <slot name="end"></slot>
       </div>
       <nav class="content" part="content" aria-label=${this._m.label}>

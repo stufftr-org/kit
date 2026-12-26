@@ -265,7 +265,7 @@ nav.addEventListener('str-menu-open', (e) => {
 - `pages` (`NavPage`): `id` (the app's own), `manifest` or `src`, and optionally `label` (instead of the manifest's name), `icon`, `actions` (the app's items in its "⋯" menu) and `sections` (those of the open page, from `str-sections`: a page may show some only at times).
   A page with one section is one line.
 - A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries. They are plain data and the menu draws them: an entry with `children` as a tree, another as a row (picture, `detail`, `time`, `count`), each with its own "⋯" items. While the section is folded, its line shows what they count. `entryProps` are the component's properties, by its id.
-- The search box filters pages, sections and components' entries. New chat, beside the chats, also finds what isn't in the menu: people, and what searches registered with `registerMenuSearch` find (`manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own).
+- The search box filters pages, sections and components' entries. "New" beside it finds what isn't in the menu yet: people, where the chats are in it (picking one opens New chat with them), and what searches registered with `registerMenuSearch` find (`manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own).
 
 - A page can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when a page has one.
 - `flat` shows one page as a plain list: its name, the header and the slots in one line, nothing to fold or pin. `<str-chat-list>` is this menu, flat, with the chats.
@@ -273,7 +273,7 @@ nav.addEventListener('str-menu-open', (e) => {
 
 Properties: `pages`, `flat`, `selected`, `pinned` (keys, `navKey(page, section?)`), `folded` (by key), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
 In a manifest: `StrAppNav`, see [the guide](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#in-a-manifest).
-Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section }`), `str-menu-found` (`{ search, result }`, from New chat), `str-menu-pin` (`{ pinned }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
+Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
 Slots: `start`, `end`, beside the search box.
 Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
 

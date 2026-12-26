@@ -1,5 +1,10 @@
 // @vitest-environment happy-dom
-import { MANIFEST_SEARCH, type MenuEntry, registerMenuEntries } from '@stufftr/plugins/menu';
+import {
+  MANIFEST_SEARCH,
+  type MenuEntry,
+  registerMenuEntries,
+  registerMenuSearch,
+} from '@stufftr/plugins/menu';
 import type { StrTree } from '@stufftr/ui/web/tree';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type NavPage, navKey, type StrAppNav } from './appNav';
@@ -235,7 +240,7 @@ describe('<str-app-nav>', () => {
     expect(nav._menus).toBe(before);
   });
 
-  it('gives what is open as values, also a manifest found in New chat', async () => {
+  it('gives what is open as values', async () => {
     const { nav, heard } = await show({ pages: [gigs] });
     nav.pages = menuProperties({ manifests: [{ src: '30078:a:gigs' }] }).pages as NavPage[];
     const selected = heard('str-menu-select');
@@ -247,11 +252,42 @@ describe('<str-app-nav>', () => {
     });
     nav._open({ page: 'chats', item: 'marmot:ab' });
     expect(selected).toHaveBeenLastCalledWith({ chat: 'marmot:ab', manifest: '', section: '' });
-    const result = { id: '30078:b:beer', label: 'Beer' };
-    nav.dispatchEvent(
-      new CustomEvent('str-menu-found', { detail: { search: MANIFEST_SEARCH, result } })
+  });
+
+  it('finds what isn’t in it with New: a manifest opens, a person starts in the component', async () => {
+    const { nav, heard } = await show({ pages: [] });
+    expect(nav.shadowRoot?.querySelector('str-search-box')).toBeNull();
+    const beer = { id: '30078:b:beer', label: 'Beer' };
+    const eva = { id: 'eva', label: 'Eva' };
+    const started = vi.fn();
+    customElements.define(
+      'x-new-chat',
+      class extends HTMLElement {
+        show = started;
+      }
     );
-    expect(selected).toHaveBeenLastCalledWith({ chat: '', manifest: '30078:b:beer', section: '' });
+    const none = { set: () => {}, entries: () => [], subscribe: () => () => {} };
+    stops.push(
+      registerMenuSearch({ id: MANIFEST_SEARCH, label: 'Manifests', search: async () => [beer] }),
+      registerMenuEntries({
+        id: 'x-chats',
+        header: 'x-new-chat',
+        source: () => ({
+          ...none,
+          search: () => ({ id: 'people', label: 'People', search: async () => [eva] }),
+        }),
+      })
+    );
+    nav.pages = [{ id: 'chats', label: 'Chats', entries: ['x-chats'] }];
+    await nav.updateComplete;
+    const box = nav.shadowRoot?.querySelector('str-search-box');
+    expect(box?.searches.map(({ label }) => label)).toEqual(['People', 'Manifests']);
+    const selected = heard('str-menu-select');
+    box?._pick({ search: MANIFEST_SEARCH, result: beer });
+    expect(selected).toHaveBeenLastCalledWith({ chat: '', manifest: beer.id, section: '' });
+    box?._pick({ search: 'people', result: eva });
+    expect(started).toHaveBeenCalledWith(eva);
+    expect(selected).toHaveBeenCalledOnce();
   });
 
   it('lists a found manifest while it is open', () => {

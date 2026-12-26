@@ -1,5 +1,5 @@
 /**
- * @stufftr/render/manifestSearch - Finding published manifests by name or address in New chat
+ * @stufftr/render/manifestSearch - Finding published manifests by name or address in a menu's "New"
  * (`registerMenuSearch(manifestMenuSearch())`, #718). Most relays can't search text, so the
  * newest ones with a type label are read and matched here; `limit` says how many.
  */

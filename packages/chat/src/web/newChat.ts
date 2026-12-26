@@ -1,7 +1,6 @@
 /** Starting a chat: with people, a public channel, or a community */
 
-import { PEOPLE_SEARCH, type PersonResult, peopleSearch } from '@stufftr/plugin-profile';
-import { listMenuSearches } from '@stufftr/plugins/menu';
+import { type PersonResult, peopleSearch } from '@stufftr/plugin-profile';
 import { avatar } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/removable-chip';
@@ -29,8 +28,6 @@ export interface NewChatContext {
   on: {
     start: (title: string) => void;
     pick: (person: PersonResult) => void;
-    /** Something one of the page's searches found */
-    found: (pick: SearchPick) => void;
     unpick: (pubkey: string) => void;
     channel: (title: string, about: string) => void;
     community: (title: string, about: string) => void;
@@ -69,7 +66,6 @@ const peopleField = ({ messages: m, picked, known, self, on }: NewChatContext) =
     knownLabel: m.inYourChats,
     ...(self ? { self } : {}),
   });
-  const others = listMenuSearches();
   return html`<div class="str-field">
     <span class="str-label">${m.people}</span>
     ${
@@ -91,13 +87,10 @@ const peopleField = ({ messages: m, picked, known, self, on }: NewChatContext) =
         : nothing
     }
     <str-search-box
-      .searches=${[people, ...others]}
-      placeholder=${others.length > 0 ? m.findHint(others.map((o) => o.label)) : m.peopleHint}
+      .searches=${[people]}
+      placeholder=${m.peopleHint}
       exportparts="input, menu, avatar"
-      @str-search-pick=${({ detail }: CustomEvent<SearchPick>) => {
-        if (detail.search === PEOPLE_SEARCH) on.pick(detail.result);
-        else on.found(detail);
-      }}
+      @str-search-pick=${(e: CustomEvent<SearchPick>) => on.pick(e.detail.result)}
     ></str-search-box>
   </div>`;
 };

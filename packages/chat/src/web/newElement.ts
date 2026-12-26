@@ -2,13 +2,12 @@
  * <str-chat-new>: the "New chat" button with its dialogs: with people, a channel, a community or an
  * invite link. Part of `<str-chat-list>`, also for an app's own menu. Fires `chat-select` with the
  * chat started or opened, and `chat-starting` (detail: whether one is being started, while the
- * dialog is out of the way of the signer's questions). Its search also offers what the page's
- * searches find (`registerMenuSearch`, e.g. manifests): `str-menu-found`. `show()` opens it.
+ * dialog is out of the way of the signer's questions).
+ * `show(person?)` opens it.
  * See the README.
  */
 
 import type { PersonResult } from '@stufftr/plugin-profile';
-import type { MenuFound } from '@stufftr/plugins/menu';
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -53,11 +52,11 @@ export class StrChatNew extends ChatElement {
     this._close();
   }
 
-  /** Opens the dialog */
-  show(): void {
+  /** Opens the dialog, with `person` picked (e.g. in a menu's "New") */
+  show(person?: PersonResult): void {
     const chat = this._chat;
     if (!chat) return;
-    this._picked = [];
+    this._picked = person ? [person] : [];
     this._new = true;
     void chat.defaultTransport().then((transport) => {
       this._default = transport ?? 'auto';
@@ -70,14 +69,6 @@ export class StrChatNew extends ChatElement {
   _select(conversation: Conversation): void {
     this._close();
     selectChat(this, this._chat, conversation);
-  }
-
-  /** Something one of the page's searches found: the page opens it */
-  _openFound(detail: MenuFound): void {
-    this.dispatchEvent(
-      new CustomEvent('str-menu-found', { detail, bubbles: true, composed: true })
-    );
-    this._close();
   }
 
   _setStarting(starting: boolean): void {
@@ -218,7 +209,6 @@ export class StrChatNew extends ChatElement {
         unpick: (pubkey) => {
           this._picked = this._picked.filter((p) => p.id !== pubkey);
         },
-        found: (detail) => this._openFound(detail),
         channel: (title, about) =>
           void this._startWith(async () =>
             this._take(await chat.create('nip28', { title, about }))

@@ -5,6 +5,8 @@ export interface AppNavMessages {
   label: string;
   /** The search box */
   search: string;
+  /** Finds something that isn't in the menu yet: a person, a manifest */
+  new: string;
   pinned: string;
   pin: string;
   unpin: string;
@@ -22,6 +24,7 @@ export interface AppNavMessages {
 export const DEFAULT_APP_NAV_MESSAGES: AppNavMessages = {
   label: 'Menu',
   search: 'Search',
+  new: 'New',
   pinned: 'Pinned',
   pin: 'Pin',
   unpin: 'Unpin',

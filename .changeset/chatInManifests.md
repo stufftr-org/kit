@@ -10,7 +10,7 @@
 "@stufftr/cdn": minor
 ---
 
-A manifest can place chats (`StrChatPanel`, `StrChat`), "On this device" (`StrPostLocal`), the map's settings (`StrMapSettings`) and an app's menu (`StrAppNav`). "New chat" finds manifests too, when `manifestMenuSearch` is registered; `<str-app-nav>`'s box only filters the menu, and `peopleMenuSearch` is gone.
+A manifest can place chats (`StrChatPanel`, `StrChat`), "On this device" (`StrPostLocal`), the map's settings (`StrMapSettings`) and an app's menu (`StrAppNav`). `<str-app-nav>`'s box only filters the menu; its "New" finds people, and manifests when `manifestMenuSearch` is registered. `peopleMenuSearch` is gone.
 
 A component can mark a prop as private (`[PRIVATE]: true`, `x-private` in its contract): the state path bound to it gives its value to such props only, and `true` to everything else in the manifest. `StrAppNav`, `StrChat` and `StrDashboard` use it.
 

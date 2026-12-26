@@ -207,7 +207,6 @@ export interface ChatMessages extends DetailsMessages {
   newCommunity: string;
   people: string;
   peopleHint: string;
-  findHint: (others: readonly string[]) => string;
   notPeople: string;
   /** Starting a chat with nobody picked */
   noPeople: string;
@@ -464,7 +463,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   newCommunity: 'New community',
   people: 'People',
   peopleHint: 'Search by name, or paste an npub',
-  findHint: (others) => `People, ${others.join(', ')}: search by name, or paste an npub`,
   notPeople: 'This is not a Nostr account',
   noPeople: 'Pick at least one person',
   removePerson: (name) => `Remove ${name}`,

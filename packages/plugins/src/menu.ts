@@ -66,6 +66,8 @@ export interface MenuSource {
   /** Does an entry's action; `false`: the registered `panel` shows it (e.g. details) */
   act?: (id: string, action: string) => boolean;
   fold?: (id: string, folded: boolean) => void;
+  /** Finds something new for the menu's "New"; the `header` element's `show(result)` starts it */
+  search?: () => MenuSearch;
   /** The entry marked while `item` is open, when it has none of its own */
   markedFor?: (item: string) => string;
   /** The menu is gone */
@@ -99,7 +101,7 @@ export interface MenuResult {
 }
 
 /**
- * A search for something new; New chat offers it beside people. `<str-search-box>` of
+ * A search for something new, in the menu's "New" beside the components' own. `<str-search-box>` of
  * `@stufftr/ui` takes it as it is, with more it may have (`near`, `exact`)
  */
 export interface MenuSearch {

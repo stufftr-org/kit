@@ -13,7 +13,7 @@ const shown = (what: string) => ({ ...text, ...own, description: `${what}; \`""\
 registerComponent({
   id: 'str-app-nav',
   tagName: 'str-app-nav',
-  // New chat in it finds manifests too
+  // Its "New" finds manifests too
   load: async () => {
     const [{ manifestMenuSearch }, { listMenuSearches, MANIFEST_SEARCH, registerMenuSearch }] =
       await Promise.all([
