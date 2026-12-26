@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-profile-input>, <str-profile-view> and <str-people-search> custom elements
- * 2. Registers the profile plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the profile plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  */
 
 import { registerAction } from '@stufftr/plugins/actions';

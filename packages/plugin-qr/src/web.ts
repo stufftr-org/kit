@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-qr>, <str-qr-view> and <str-qr-input>
- * 2. Registers the `qr` field plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the `qr` field plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  */
 
 import { qrPlugin } from './core';
