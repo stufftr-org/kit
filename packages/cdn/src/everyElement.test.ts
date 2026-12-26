@@ -76,7 +76,6 @@ const PARTS = [
   'str-media-gallery',
   'str-note-text',
   'str-payment-qr',
-  'str-people-search',
   'str-post-card',
   'str-post-destination',
   'str-post-embed',

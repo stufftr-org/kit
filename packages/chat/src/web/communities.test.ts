@@ -2,8 +2,6 @@
 import type { StrTree, TreeItem } from '@stufftr/ui/web/tree';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
-
 import { ann, me, town } from '../fixtures/town';
 import type { NostrChat } from './chatElement';
 import type { NostrChatList } from './listElement';

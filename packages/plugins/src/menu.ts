@@ -98,7 +98,10 @@ export interface MenuResult {
   picture?: string;
 }
 
-/** What a search for something new finds; New chat offers it beside people */
+/**
+ * A search for something new; New chat offers it beside people. `<str-search-box>` of
+ * `@stufftr/ui` takes it as it is, with more it may have (`near`, `exact`)
+ */
 export interface MenuSearch {
   id: string;
   /** What it finds, said beside each result, e.g. "Manifests" */

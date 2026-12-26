@@ -1,10 +1,7 @@
 // @vitest-environment happy-dom
 import { registerAction } from '@stufftr/plugins/actions';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
-
 import type { StrTree } from '@stufftr/ui/web/tree';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { ann, me, town } from '../fixtures/town';
 import type { PanelContext, PanelRow, PanelView } from '../panels';

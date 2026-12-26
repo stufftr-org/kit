@@ -12,10 +12,6 @@
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
     },
-    "./web/people-search": {
-      "types": "./dist/web/peopleSearch.d.ts",
-      "import": "./dist/web/peopleSearch.js"
-    },
     "./stub": {
       "types": "./dist/stub.d.ts",
       "import": "./dist/stub.js"

@@ -30,6 +30,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/reorder` | `<str-reorder>`: ↑ ↓ ✕ for one item of a list; fires `str-move` (`{ by }`) and `str-remove`. |
 | `@stufftr/ui/web/popover-panel` | `<str-popover-panel>`: a panel beside its button in the page's top layer (`anchor`, `open`, `align`, `light-dismiss`); fires `str-popover-panel-close`. |
 | `@stufftr/ui/web/search-list` | `<str-search-list>`: the results of a search as you type under a text field (`for`), with one keyboard behaviour (↑/↓, Enter, Escape); fires `str-search-list-pick` and `str-search-list-close`. |
+| `@stufftr/ui/web/search-box` | `<str-search-box>`: a field that finds things as you type with the searches it is given (`searches`: people, manifests, your own); fires `str-search-pick`. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
 | `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
@@ -535,6 +536,24 @@ html`<button id="save" aria-expanded=${open} @click=${toggle}>Save</button>
 - No text of its own.
 
 The place comes from `placePanel(button, viewport, { align?, panel? })` of the main entry (`<str-menu-button>` uses it too): the offsets from the window's edges and the `maxHeight`; `panelPlaceCss(place)` writes them as inline CSS.
+
+### `<str-search-box>` (`@stufftr/ui/web/search-box`)
+
+```ts
+import '@stufftr/ui/web/search-box';
+
+box.searches = [
+  { id: 'shops', label: 'Shops', search: async (query) => [{ id: 'a', label: 'Kiosk', note: 'Prague' }] },
+];
+box.addEventListener('str-search-pick', ({ detail }) => open(detail.search, detail.result));
+```
+
+- One field for whatever its searches find, listed in their order; with several, each row says which one found it (or the result's own `mark`).
+- A search (`BoxSearch`): `id`, `label` (what it finds), `search(query, show?)`, asked once typing pauses, from 2 characters on (`show` gives what was found so far); optionally `near(query)`, what the reader has already, also on focus, and `exact(query)`, the one thing a pasted text names, picked at once.
+  A result: `id`, `label`, `note?`, `picture?`, `mark?`. One that fails doesn't hold the others.
+- `placeholder` (default: what the searches find), `messages` (`SearchBoxMessages`).
+- Fires `str-search-pick` (`{ search, result }`, the search's id), then clears itself. Parts: `input`, `menu`, `avatar`.
+- With your own field and list, use `<str-search-list>` below.
 
 ### `<str-search-list>` (`@stufftr/ui/web/search-list`)
 

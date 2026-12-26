@@ -7,7 +7,8 @@
  * See the README.
  */
 
-import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
+import type { PersonResult } from '@stufftr/plugin-profile';
+import type { MenuFound } from '@stufftr/plugins/menu';
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -35,7 +36,7 @@ export class StrChatNew extends ChatElement {
 
   @state() _new = false;
   /** Who a new chat is with, picked in its dialog */
-  @state() _picked: readonly PickedPerson[] = [];
+  @state() _picked: readonly PersonResult[] = [];
   /** The user's chats: their people are offered first */
   @state() _known: readonly Conversation[] = [];
   @state() _error = '';
@@ -69,6 +70,14 @@ export class StrChatNew extends ChatElement {
   _select(conversation: Conversation): void {
     this._close();
     selectChat(this, this._chat, conversation);
+  }
+
+  /** Something one of the page's searches found: the page opens it */
+  _openFound(detail: MenuFound): void {
+    this.dispatchEvent(
+      new CustomEvent('str-menu-found', { detail, bubbles: true, composed: true })
+    );
+    this._close();
   }
 
   _setStarting(starting: boolean): void {
@@ -138,7 +147,7 @@ export class StrChatNew extends ChatElement {
 
   async _start(title: string): Promise<void> {
     const chat = this._chat;
-    const members = this._picked.map((p) => p.pubkey);
+    const members = this._picked.map((p) => p.id);
     if (!chat) return;
     if (members.length === 0) {
       this._error = this._m.noPeople;
@@ -204,11 +213,12 @@ export class StrChatNew extends ChatElement {
           this._picked = [...this._picked, person];
           this._error = '';
           // A pasted key comes without its profile: its name once it's loaded
-          if (!person.profile) void fetchProfiles([person.pubkey]).then(() => this.requestUpdate());
+          if (!person.profile) void fetchProfiles([person.id]).then(() => this.requestUpdate());
         },
         unpick: (pubkey) => {
-          this._picked = this._picked.filter((p) => p.pubkey !== pubkey);
+          this._picked = this._picked.filter((p) => p.id !== pubkey);
         },
+        found: (detail) => this._openFound(detail),
         channel: (title, about) =>
           void this._startWith(async () =>
             this._take(await chat.create('nip28', { title, about }))

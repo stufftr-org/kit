@@ -695,6 +695,8 @@ registerComponent({
 ```
 
 - `input`: JSON Schema of an object, strict (`additionalProperties: false`): a prop the schema doesn't name is an error in a spec.
+  A prop with `[PRIVATE]: true` (`x-private`, exported beside `strictInput`) takes a value that is the reader's own, such as the open chat: see [private values](MANIFEST.md#private-values).
+  Mark one only when the component gives the value to nobody.
   `strictInput(properties, { required?, bindable?, description? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them); `description` says what the component is.
   Give every prop a `description` too: the manifest JSON Schema, editors, AI agents and the docs' component pages show them, and a test of `@stufftr/cdn` fails for a prop without one.
   The pieces several components share are in `@stufftr/plugins/contractSchemas` (`text`, `texts`, `tags`, `people`, `postType`, `lockFilters`, `schemaObject`; a list's source as `listSourceInput`, its relay filters from `listElementFilters` of `@stufftr/manifest/listFilters`).

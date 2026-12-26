@@ -62,27 +62,34 @@ The standard kind 1 post manifest has such a field (`mentions`, hidden in the vi
 
 Manifest keys are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).
 
+### People in a search box
+
+`peopleSearch(options?)` is a search for `<str-search-box>` of `@stufftr/ui`, alone or beside others:
+
+```ts
+import { peopleSearch } from '@stufftr/plugin-profile';
+import '@stufftr/ui/web/search-box';
+
+box.searches = [peopleSearch({ known: chatPubkeys, exclude: picked })];
+box.addEventListener('str-search-pick', ({ detail }) => add(detail.result.id)); // the public key
+```
+
+On focus it gives the people the user knows (`known`, then the follows of `self`, default the signed-in user), then those found by name (`searchRelays`) as each relay answers; a pasted `npub`, `nprofile` or hex key is that person.
+`exclude`: pubkeys not offered; `selfLabel`: offer the user too, first, under this name (e.g. "Note to self"); `label`, `knownLabel`, `followsLabel`: its texts.
+
 ## `/web`
 
 ```ts
 import '@stufftr/plugin-profile/web';
 ```
 
-Defines `<str-profile-input>`, `<str-profile-view>` and `<str-people-search>` and registers the plugin with them.
+Defines `<str-profile-input>` and `<str-profile-view>` and registers the plugin with them.
 The composer and view load it for manifests with a `StrProfile` field (`uiPlugin: 'profile'` in the post they load) once its stub is registered (`import '@stufftr/plugin-profile/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
 `@stufftr/web` registers it: the kind-1 note uses it.
 
 - `<str-profile-input>`: `.value`, `.field`.
-  The picked people with a role input each (suggestions from `input.roles`), and a `<str-people-search>` to add more.
+  The picked people with a role input each (suggestions from `input.roles`), and a `<str-search-box>` with `peopleSearch` to add more.
   Dispatches `str-value-changed`.
-- `<str-people-search>`: a field for finding one person, also on its own (`import '@stufftr/plugin-profile/web/people-search'`, without registering the plugin).
-  On focus it lists the people the user knows (`.known`, then the follows of `self`, default the signed-in user); typing narrows them and adds people found by name (`.searchRelays`); a pasted `npub`, `nprofile` or hex key is that person.
-  Each row shows the name on one line, what tells them apart (`personDetail`), and "Known" (`knownLabel`) or "Following".
-  With `.searches` (`MenuSearch` of `@stufftr/plugins/menu`) it finds more than people; one picked is `str-menu-found`.
-  Search results show as each relay answers. ↑/↓ choose, Enter picks, Esc closes.
-  `.exclude`: pubkeys not offered (those already picked); `placeholder`; `selfLabel`: offer the user too, first, under this name (e.g. "Note to self").
-  Dispatches `str-person-pick` with `{ pubkey, profile? }` (`PickedPerson`), then clears itself.
-  Parts: `input`, `menu`.
 - `<str-profile-view>`: avatars, names and roles.
 
 Both take `messages` (`Partial<ProfileMessages>`, defaults in `DEFAULT_PROFILE_MESSAGES`) for translations.

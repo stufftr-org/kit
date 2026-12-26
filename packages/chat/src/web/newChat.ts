@@ -1,11 +1,12 @@
 /** Starting a chat: with people, a public channel, or a community */
 
+import { PEOPLE_SEARCH, type PersonResult, peopleSearch } from '@stufftr/plugin-profile';
 import { listMenuSearches } from '@stufftr/plugins/menu';
 import { avatar } from '@stufftr/ui/web';
-import '@stufftr/plugin-profile/web/people-search';
-import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/removable-chip';
+import '@stufftr/ui/web/search-box';
+import type { SearchPick } from '@stufftr/ui/web/search-box';
 import { html, nothing } from 'lit';
 import type { ChatMessages } from '../chatMessages';
 import { nameOf, pictureOf } from '../people';
@@ -19,7 +20,7 @@ export interface NewChatContext {
   defaultTransport: TransportId | 'auto';
   error: string;
   /** The people picked so far */
-  picked: readonly PickedPerson[];
+  picked: readonly PersonResult[];
   /** Offered first: the people of the user's chats */
   known: readonly string[];
   self: string;
@@ -27,7 +28,9 @@ export interface NewChatContext {
   hidden: boolean;
   on: {
     start: (title: string) => void;
-    pick: (person: PickedPerson) => void;
+    pick: (person: PersonResult) => void;
+    /** Something one of the page's searches found */
+    found: (pick: SearchPick) => void;
     unpick: (pubkey: string) => void;
     channel: (title: string, about: string) => void;
     community: (title: string, about: string) => void;
@@ -53,28 +56,33 @@ const field = (name: string, label: string, hint = '', required = false) =>
 const button = (label: string) =>
   html`<button type="submit" class="str-button str-filled" part="button primary">${label}</button>`;
 
-const shownName = ({ pubkey, profile }: PickedPerson, self: string, m: ChatMessages): string =>
-  pubkey === self
-    ? m.noteToSelf
-    : profile?.display_name?.trim() || profile?.name?.trim() || nameOf(pubkey);
+const shownName = ({ id, profile }: PersonResult, self: string, m: ChatMessages): string =>
+  id === self ? m.noteToSelf : profile?.display_name?.trim() || profile?.name?.trim() || nameOf(id);
 
 /** Who the chat is with: the people picked, and a search for more */
-const peopleField = ({ messages: m, picked, known, self, on }: NewChatContext) =>
-  html`<div class="str-field">
+const peopleField = ({ messages: m, picked, known, self, on }: NewChatContext) => {
+  const people = peopleSearch({
+    known,
+    exclude: picked.map((p) => p.id),
+    label: m.people,
+    selfLabel: m.noteToSelf,
+    knownLabel: m.inYourChats,
+    ...(self ? { self } : {}),
+  });
+  const others = listMenuSearches();
+  return html`<div class="str-field">
     <span class="str-label">${m.people}</span>
     ${
       picked.length > 0
         ? html`<div class="picked">
           ${picked.map((person) => {
             const name = shownName(person, self, m);
-            const picture = person.profile?.picture?.startsWith('https://')
-              ? person.profile.picture
-              : pictureOf(person.pubkey);
+            const picture = person.picture ?? pictureOf(person.id);
             return html`<str-removable-chip
               class="person"
               label=${name}
               remove-label=${m.removePerson(name)}
-              @str-remove=${() => on.unpick(person.pubkey)}
+              @str-remove=${() => on.unpick(person.id)}
             >
               <span slot="start">${avatar(name, picture)}</span>
             </str-removable-chip>`;
@@ -82,19 +90,17 @@ const peopleField = ({ messages: m, picked, known, self, on }: NewChatContext) =
         </div>`
         : nothing
     }
-    <str-people-search
-      .known=${known}
-      selfLabel=${m.noteToSelf}
-      knownLabel=${m.inYourChats}
-      .exclude=${picked.map((p) => p.pubkey)}
-      self=${self}
-      placeholder=${m.peopleHint}
-      .searches=${listMenuSearches()}
-      exportparts="input, menu"
-      @str-person-pick=${(e: CustomEvent<PickedPerson>) => on.pick(e.detail)}
-      @str-menu-found=${() => on.close()}
-    ></str-people-search>
+    <str-search-box
+      .searches=${[people, ...others]}
+      placeholder=${others.length > 0 ? m.findHint(others.map((o) => o.label)) : m.peopleHint}
+      exportparts="input, menu, avatar"
+      @str-search-pick=${({ detail }: CustomEvent<SearchPick>) => {
+        if (detail.search === PEOPLE_SEARCH) on.pick(detail.result);
+        else on.found(detail);
+      }}
+    ></str-search-box>
   </div>`;
+};
 
 const people = (context: NewChatContext) => {
   const { messages: m, create, transports, defaultTransport, on } = context;

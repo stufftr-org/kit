@@ -15,7 +15,7 @@ const props: Record<string, unknown> = {
   template: { $template: 'topic-${/chat}' },
   bare: { $template: '${chat}' },
   cond: { $cond: { $state: '/chat', eq: SECRET }, $then: SECRET, $else: 'no' },
-  then: { $cond: { $state: '/chat' }, $then: { $state: '/chat' }, $else: '' },
+  branch: { $cond: { $state: '/chat' }, $then: { $state: '/chat' }, $else: '' },
   computed: { $computed: 'echo', args: { value: { $state: '/chat' } } },
   nested: { deep: [{ $state: '/chat' }] },
 };

@@ -1062,6 +1062,21 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
   Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`), and keep it with [`persist`](#keeping-state-persist) (e.g. `"/theme": "private"`); the element's own `keep` is the app's, set on the element.
 - **`StrDashboard`** places another page by its address (`src`); `StrPost` places a post type (`postType`), or one post by its `address` ([the page](#lists-on-an-entity-page)).
 
+### Private values
+
+Some props take what is the reader's own: which chat is open (`StrAppNav`'s `chat`, `StrChat`'s `conversation`), which manifest and section, what they pinned.
+Their contract marks them `x-private`.
+The state path such a prop is bound to is private from then on:
+
+- Only props marked `x-private` get the value. Everything else in the manifest (other props, `visible`, `$template`, `$cond`, `$computed`, `repeat`, actions and what they copy, checks, what a post publishes) gets `true` when something is there, else the empty value.
+- So `"visible": { "$state": "/chat" }` works, and a feed with `{ "$state": "/chat" }` as its tag never sees which chat it is.
+- Several components may share a path: a menu writes `/chat`, a chat beside it shows it. For two chats use two paths (`/left`, `/right`); both are private.
+- Kept with `persist`, it is stored apart and read back only while a component takes it as private: a later version of the manifest without the menu finds nothing. `community` keeps it for the reader only (`private`).
+- It isn't sent to relays the manifest names.
+
+`checkManifest` warns (`private-state`) where a manifest reads such a path elsewhere, and names the component that makes it private.
+This protects from a manifest, not from a site's own code, which can read all it draws.
+
 ### Keeping state (`persist`)
 
 A reader's state (a filter, a selection, a theme) lives in the page, unless the envelope's `persist` says where it's kept between visits (#713), by JSON Pointer into the body's state:

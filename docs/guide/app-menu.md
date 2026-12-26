@@ -31,6 +31,9 @@ The whole app can be a manifest: the menu writes what is open to the state, and 
 
 <<< ../components/examples/StrAppNav.json
 
+On a phone (`/host/screen/width`) one side shows at a time: the menu, or what is open with a Back button.
+Which chat or manifest is open is [private](/reference/manifest.md#private-values): the rest of the manifest only sees that something is.
+
 ## Chats in the menu
 
 Load `split/chat.js` too, and add a page whose section places the chat list (`StrChatList`).

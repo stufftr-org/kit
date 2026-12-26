@@ -30,6 +30,12 @@ export {
   rankPeople,
 } from './people';
 export {
+  PEOPLE_SEARCH,
+  type PeopleSearchOptions,
+  type PersonResult,
+  peopleSearch,
+} from './peopleSearch';
+export {
   DEFAULT_SEARCH_RELAYS,
   type FoundProfile,
   personDetail,
