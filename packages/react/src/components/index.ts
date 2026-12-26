@@ -16,6 +16,7 @@ export { StrDashboard } from './StrDashboard';
 export { StrDatePicker } from './StrDatePicker';
 export { StrDrawer } from './StrDrawer';
 export { StrGrid } from './StrGrid';
+export { StrNotice } from './StrNotice';
 export { StrKeptData } from './StrKeptData';
 export { StrKeptPlace } from './StrKeptPlace';
 export { StrKeptSettings } from './StrKeptSettings';

@@ -5,6 +5,7 @@
  * (`createEntityPage`), as the venue hub does for venues. One signature per page, with the post.
  */
 
+import { subjectIds } from '@stufftr/core/nostr/nip73';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PostField } from '@stufftr/plugins/types';
 import { manifestToWikiEvent } from '@stufftr/wiki';
@@ -37,11 +38,10 @@ export const entityFromPageForm = (
   const nameField = entityNameField(manifest);
   const name = nameField ? form.formData[nameField] : undefined;
   const title = form.event.tags.find((t) => t[0] === 'title')?.[1];
-  const ids = form.event.tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1] as string);
   return {
     dTag: '',
     resolvedPubkey: '',
-    externalIds: [...new Set([...ids, ...(replaces?.externalIds ?? [])])],
+    externalIds: [...new Set([...subjectIds(form.event.tags), ...(replaces?.externalIds ?? [])])],
     displayName: (typeof name === 'string' && name.trim()) || title || replaces?.displayName,
     unlinked: true,
     prefill: { ...form.formData },

@@ -107,6 +107,7 @@ const PARTS = [
   'str-prompt-dialog',
   'str-removable-chip',
   'str-reorder',
+  'str-search-box',
   'str-search-list',
   'str-segmented',
   'str-snackbar',

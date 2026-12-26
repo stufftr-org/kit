@@ -70,6 +70,7 @@ export {
   StrDatePicker,
   StrDrawer,
   StrGrid,
+  StrNotice,
   StrKeptData,
   StrKeptPlace,
   StrKeptSettings,

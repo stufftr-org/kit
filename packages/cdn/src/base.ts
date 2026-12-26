@@ -38,6 +38,7 @@ import '@stufftr/ui/web/combo';
 import '@stufftr/ui/web/date-picker';
 import '@stufftr/ui/web/drawer';
 import '@stufftr/ui/web/grid';
+import '@stufftr/ui/web/notice';
 import '@stufftr/ui/web/split';
 import '@stufftr/ui/web/tabs';
 import '@stufftr/ui/web/section-menu';

@@ -98,6 +98,10 @@
       "types": "./dist/web/snackbar.d.ts",
       "import": "./dist/web/snackbar.js"
     },
+    "./web/notice": {
+      "types": "./dist/web/notice.d.ts",
+      "import": "./dist/web/notice.js"
+    },
     "./web/split": {
       "types": "./dist/web/split.d.ts",
       "import": "./dist/web/split.js"

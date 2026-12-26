@@ -18,6 +18,7 @@ import '@stufftr/wiki/web';
 import '@stufftr/plugin-wiki-entity/web';
 import '@stufftr/plugin-links/web';
 // Fields of the gigs manifests the web package doesn't register (it has the kind-1 note's)
+import '@stufftr/plugin-group/stub';
 import '@stufftr/plugin-markdown/stub';
 import { onSignInNeeded } from '@stufftr/plugins/signIn';
 import { setKnownPublicKey } from '@stufftr/signer';

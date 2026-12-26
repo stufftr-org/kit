@@ -58,6 +58,11 @@
     <str-account-switcher id="accounts" slot="start" hidden></str-account-switcher>
     <button id="open-settings" slot="end" type="button" class="str-icon-button" aria-label="Settings" title="Settings">⚙</button>
   </str-chat-panel>
+  <!-- Below the chat: signed out it's over the sign-in button, and at the top it would push the
+       chat's header away from the signer's widget -->
+  <str-notice kind="beta" hideable remember>
+    <a href="https://github.com/stufftr-org/kit/issues">Report a problem</a>
+  </str-notice>
 
   <!-- The first sign-in is the signer's widget: this only adds accounts beside it -->
   <str-dialog id="add-account" heading="Another account">

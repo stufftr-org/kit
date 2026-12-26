@@ -47,6 +47,22 @@ describe('hostLinks: a country', () => {
     expect(hostLinks([gig]).links).toEqual(['osm:node:1']);
   });
 
+  it("doesn't link a page by the country it only names (#97)", () => {
+    const musician = event({
+      kind: 30818,
+      tags: [
+        ['d', 'slayer-musician'],
+        ['title', 'Slayer (musician)'],
+        ['i', 'https://slayer.bandcamp.com'],
+        ['i', 'osm:relation:148838'],
+        ['i', 'iso3166:US'],
+        ['i', 'wikidata:Q30'],
+        ['location', 'United States'],
+      ],
+    });
+    expect(hostLinks([musician]).links).toEqual(['https://slayer.bandcamp.com']);
+  });
+
   it('links a country where it is what the event is about (no geohash)', () => {
     const country = event({
       kind: 30818,
