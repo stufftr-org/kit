@@ -29,7 +29,7 @@ const isVaultQuery = (filter: Parameters<Relays['query']>[1]): boolean =>
 type QueryResult = Awaited<ReturnType<Relays['query']>>;
 
 /** The answers in `result`, to a query of `total` relays */
-export const lookupOf = (result: QueryResult, total: number): VaultLookup => ({
+const lookupOf = (result: QueryResult, total: number): VaultLookup => ({
   total,
   answered: result.answered.length,
   pending: (result.pending ?? result.failed).length,

@@ -1,6 +1,7 @@
 /**
  * Unit tests for EventCoordinator
  */
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type CoordinatorConfig, coordinateEvents, validateFormData } from './coordinator';
 import type { FormData, NostrPostManifest } from './types';
@@ -277,7 +278,7 @@ describe('coordinateEvents', () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.events).toHaveLength(1);
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       expect(event.kind).toBe(1);
       expect(event.content).toBe('Hello Nostr!');
       expect(event.pubkey).toBe('testpubkey123');
@@ -314,7 +315,7 @@ describe('coordinateEvents', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       expect(event.tags).toContainEqual(['t', 'nostr']);
       expect(event.tags).toContainEqual(['t', 'testing']);
     }
@@ -355,7 +356,7 @@ describe('coordinateEvents', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       expect(event.kind).toBe(30078);
       const content = JSON.parse(event.content);
       expect(content.venue.location).toBe('u09tvw');
@@ -387,7 +388,7 @@ describe('coordinateEvents', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       expect(event.tags).toContainEqual(['a', '30078:pubkey123:stufftr:test']);
     }
   });
@@ -416,7 +417,7 @@ describe('coordinateEvents', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       expect(event.tags.find((t) => t[0] === 'a')).toBeUndefined();
     }
   });
@@ -443,7 +444,7 @@ describe('coordinateEvents', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       // Should emit all prefixes: u09tvw, u09tv, u09t, u09, u0
       expect(event.tags).toContainEqual(['g', 'u09tvw']);
       expect(event.tags).toContainEqual(['g', 'u09tv']);
@@ -476,7 +477,7 @@ describe('coordinateEvents', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       expect(event.tags).toContainEqual(['g', 'u09tvw']);
       expect(event.tags).toContainEqual(['g', 'u09tv']);
     }
@@ -561,8 +562,8 @@ describe('coordinateEvents', () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.events).toHaveLength(1);
-      expect(result.data.events[0].kind).toBe(30078);
-      expect(JSON.parse(result.data.events[0].content).review).toBe('Structured only');
+      expect(result.data.events[0]?.kind).toBe(30078);
+      expect(JSON.parse(result.data.events[0]?.content ?? '').review).toBe('Structured only');
     }
   });
 
@@ -625,8 +626,8 @@ describe('coordinateEvents', () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.events).toHaveLength(1);
-      expect(result.data.events[0].kind).toBe(1);
-      expect(result.data.events[0].content).toBe('Default only');
+      expect(result.data.events[0]?.kind).toBe(1);
+      expect(result.data.events[0]?.content).toBe('Default only');
     }
   });
 
@@ -661,8 +662,8 @@ describe('coordinateEvents', () => {
     if (result.success) {
       expect(result.data.events).toHaveLength(2);
       expect(result.data.events.map((event) => event.kind)).toEqual([1, 30078]);
-      expect(result.data.events[0].content).toBe('Derived from mappings');
-      expect(JSON.parse(result.data.events[1].content)).toEqual({ ratings: { overall: 5 } });
+      expect(result.data.events[0]?.content).toBe('Derived from mappings');
+      expect(JSON.parse(result.data.events[1]?.content ?? '')).toEqual({ ratings: { overall: 5 } });
     }
   });
 
@@ -760,7 +761,7 @@ describe('coordinateEvents', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       expect(event.tags).toContainEqual(['t', 'nostr']);
       expect(event.tags).toContainEqual(['t', 'bitcoin']);
     }
@@ -786,7 +787,7 @@ describe('coordinateEvents', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      const event = result.data.events[0];
+      const event = result.data.events[0] as UnsignedNostrEvent;
       expect(event.tags).toContainEqual(['d', '']);
     }
   });

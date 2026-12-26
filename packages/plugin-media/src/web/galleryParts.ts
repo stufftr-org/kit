@@ -9,7 +9,7 @@ import type { MediaGalleryMessages } from './galleryMessages';
 import { shownSrc, slideUrl } from './shownSrc';
 
 /** Where an item's post opens (a NIP-19 link: naddr for addressable posts, else nevent) */
-export const postLink = (item: MediaItem, base = 'https://njump.me/'): string => {
+const postLink = (item: MediaItem, base = 'https://njump.me/'): string => {
   const { id, pubkey, kind } = item.event;
   const address = linkAddressOf(item.event);
   const naddr = address ? encodeNaddr(address) : undefined;
@@ -17,7 +17,7 @@ export const postLink = (item: MediaItem, base = 'https://njump.me/'): string =>
 };
 
 /** A pubkey as its profile name, else a short npub */
-export const authorName = (pubkey: string, names: ReadonlyMap<string, string>): string => {
+const authorName = (pubkey: string, names: ReadonlyMap<string, string>): string => {
   const name = names.get(pubkey);
   if (name) return name;
   const npub = encodeNpub(pubkey) ?? pubkey;

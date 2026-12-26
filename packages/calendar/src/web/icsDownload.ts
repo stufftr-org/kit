@@ -5,11 +5,10 @@
  * calendar manifests, next to RSVP. Accepts .target (the event's address) and .relays.
  */
 
-import { parseAddress } from '@stufftr/core/nostr/address';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { fetchEventsAsIcs } from '../icsRelays';
+import { downloadEventIcs } from '../browser/downloadIcs';
 import { isCalendarEventAddress } from '../rsvp';
 import { DEFAULT_ICS_MESSAGES, type IcsMessages } from './icsMessages';
 import { rsvpStyles } from './rsvpStyles';
@@ -33,14 +32,8 @@ export class StrIcsDownload extends StrElement {
     this._busy = true;
     this._error = '';
     try {
-      const ics = await fetchEventsAsIcs([this.target], { relays: this.relays });
-      if (!ics.includes('BEGIN:VEVENT')) throw new Error(this._m.notFound);
-      const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${parseAddress(this.target)?.d || 'event'}.ics`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const saved = await downloadEventIcs(this.target, this.relays);
+      if (!saved) this._error = this._m.failed(this._m.notFound);
     } catch (error) {
       this._error = this._m.failed(error instanceof Error ? error.message : String(error));
     } finally {

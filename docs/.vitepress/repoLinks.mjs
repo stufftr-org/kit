@@ -8,10 +8,10 @@
 import { existsSync, statSync } from 'node:fs';
 
 const ROOT = new URL('../../', import.meta.url);
-export const GITHUB = 'https://github.com/stufftr-org/kit/';
+const GITHUB = 'https://github.com/stufftr-org/kit/';
 
 /** The GitHub URL of a link relative to the repository's root, or undefined when it isn't one */
-export function repoLink(href) {
+function repoLink(href) {
   if (!href || /^([a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return undefined;
   const [path, hash] = href.split('#');
   const file = path.replace(/^\.\//, '');

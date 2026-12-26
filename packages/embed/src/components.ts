@@ -3,7 +3,7 @@
 import { formatAddress, isAddressableKind } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 
-export type EmbedModule = 'base' | 'wiki' | 'calendar' | 'article' | 'list' | 'chat';
+type EmbedModule = 'base' | 'wiki' | 'calendar' | 'article' | 'list' | 'chat';
 
 export interface EmbedComponent {
   id: string;

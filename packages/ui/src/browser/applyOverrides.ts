@@ -1,5 +1,5 @@
 /**
- * @stufftr/ui/web - Apply style overrides to a shadow root
+ * @stufftr/ui/browser - Apply style overrides to a shadow root
  *
  * With constructable stylesheets the component's own sheets (adopted by Lit) are kept aside
  * and the root gets `own + added` or, for `replace`, only `added`. Without them (older

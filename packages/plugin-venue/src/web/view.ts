@@ -97,7 +97,7 @@ export class StrVenueView extends StrElement {
     });
   }
 
-  render() {
+  override render() {
     if (!this.value) {
       return html`<span>No location</span>`;
     }

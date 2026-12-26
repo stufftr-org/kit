@@ -102,7 +102,7 @@ export async function imageDim(file: Blob): Promise<string | undefined> {
 }
 
 /** A video's `WxH`, from its metadata (as it plays, rotation applied); undefined if unknown */
-export function videoDim(file: Blob): Promise<string | undefined> {
+function videoDim(file: Blob): Promise<string | undefined> {
   if (!file.type.startsWith('video/') || typeof document === 'undefined') {
     return Promise.resolve(undefined);
   }

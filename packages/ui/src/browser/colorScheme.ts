@@ -1,5 +1,5 @@
 /**
- * @stufftr/ui/web - Apply a color scheme to the page
+ * @stufftr/ui/browser - Apply a color scheme to the page
  */
 
 import { type ColorScheme, isDarkScheme } from '../colorScheme';

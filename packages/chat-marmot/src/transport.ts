@@ -36,7 +36,7 @@ import { packDevice, unpackDevice } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
 import { moveV09Groups, V09_STORES } from './v09';
 
-export const MARMOT_TEXT_KIND = 9;
+const MARMOT_TEXT_KIND = 9;
 const WELCOME_KIND = 444;
 const DELETION_KIND = 5;
 

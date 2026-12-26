@@ -19,7 +19,7 @@ const drawnIn = (root: ParentNode | null | undefined, name: string): Drawn[] => 
 ];
 
 /** The field frames drawn in the post, and in the post page it draws itself */
-export const framesIn = (post: Element): Drawn[] => [
+const framesIn = (post: Element): Drawn[] => [
   ...drawnIn(post, 'str-field-frame'),
   ...drawnIn(renderIn(post)?.shadowRoot, 'str-field-frame'),
 ];

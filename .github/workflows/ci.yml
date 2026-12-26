@@ -34,6 +34,7 @@ jobs:
       - run: pnpm lint
       # Before typecheck and tests: packages import their siblings' built dist/
       - run: pnpm build
+      - run: pnpm check:unused
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:e2e

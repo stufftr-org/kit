@@ -15,7 +15,7 @@ import { READS_SAMPLES, SAMPLE_NOTES } from './componentGroups.mjs';
 import { sampleEvents } from './sampleEvents.mjs';
 
 /** Text for Markdown and Vue: `<`, `>`, `{{` and `|` escaped outside code spans */
-export const escapeText = (text) =>
+const escapeText = (text) =>
   String(text)
     .split(/(`[^`]*`)/)
     .map((part, index) =>

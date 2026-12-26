@@ -64,7 +64,7 @@ export const FEED_LOAD_PROPERTIES = [
 
 @customElement('str-post-feed')
 export class NostrPostFeed extends NostrPostElement {
-  static styles = [baseStyles, feedStyle];
+  static override styles = [baseStyles, feedStyle];
 
   /** Pubkeys, or addresses of lists of people (`30000:…`): their union (#326) */
   @property({ converter: parsePeople }) authors?: PeopleSource;
@@ -209,7 +209,7 @@ export class NostrPostFeed extends NostrPostElement {
     this.reactionOptions = [...DEFAULT_REACTION_OPTIONS];
   }
 
-  async connectedCallback() {
+  override async connectedCallback() {
     super.connectedCallback();
     // Wait for initial render, then check if we should load
     await this.updateComplete;
@@ -218,7 +218,7 @@ export class NostrPostFeed extends NostrPostElement {
     }
   }
 
-  updated(changedProperties: Map<string, unknown>) {
+  override updated(changedProperties: Map<string, unknown>) {
     if (FEED_LOAD_PROPERTIES.some((name) => changedProperties.has(name)) && this.shouldLoad()) {
       this.loadEvents();
     }
@@ -462,7 +462,7 @@ export class NostrPostFeed extends NostrPostElement {
     );
   }
 
-  render() {
+  override render() {
     const m = this._m;
     // A layout shows its own loading state, keeping the previous posts meanwhile
     if (this.isLoading && !this.layout) {

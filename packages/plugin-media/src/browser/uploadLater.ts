@@ -39,7 +39,7 @@ export async function uploadLaterServer(
 }
 
 /** A file's placeholder URL until it's uploaded (sign later) */
-export const pendingUrl = (sha256: string, type: string): string => {
+const pendingUrl = (sha256: string, type: string): string => {
   const ext = extensionOf(type);
   return `pending:${sha256.toLowerCase()}${ext ? `.${ext}` : ''}`;
 };

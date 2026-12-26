@@ -157,6 +157,3 @@ export async function sendEvent(
     throw new Error(`Failed to connect to ${url}`);
   }
 }
-
-/** The relays with an open or opening connection (for tests and diagnostics) */
-export const pooledRelays = (): string[] => [...relays.values()].map((relay) => relay.url);
