@@ -40,13 +40,23 @@ export const isPostType = (spec) => spec.elements[spec.root]?.type === 'StrPost'
 const own = (prop) =>
   prop.anyOf?.length === 2 && prop.anyOf[1].$ref === '#/$defs/expression' ? prop.anyOf[0] : prop;
 
-/** A short type of a schema: `string`, `"a" | "b"`, `string[]`, `object` */
+/** A short type of a schema: `string`, `"a" | "b"`, `string[]`, `{ lat: number }`, `object` */
 const typeOf = (schema) => {
   if (!schema || typeof schema !== 'object') return 'any';
   if (schema.const !== undefined) return JSON.stringify(schema.const);
   if (schema.enum) return schema.enum.map((value) => JSON.stringify(value)).join(' | ');
   if (schema.anyOf) return schema.anyOf.map(typeOf).join(' | ');
-  if (schema.type === 'array') return `${typeOf(schema.items)}[]`;
+  if (schema.type === 'array') {
+    const items = typeOf(own(schema.items ?? {}));
+    return items.includes(' | ') && !items.startsWith('{') ? `(${items})[]` : `${items}[]`;
+  }
+  if (schema.type === 'object' && schema.properties) {
+    const keys = Object.entries(schema.properties).map(([key, value]) => {
+      const optional = schema.required?.includes(key) ? '' : '?';
+      return `${key}${optional}: ${typeOf(own(value))}`;
+    });
+    return `{ ${keys.join(', ')} }`;
+  }
   if (Array.isArray(schema.type)) return schema.type.join(' | ');
   return schema.type ?? 'any';
 };

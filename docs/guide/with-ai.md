@@ -36,5 +36,5 @@ curl -fsSL --create-dirs -o .claude/skills/build-with-stufftr/SKILL.md \
   https://stufftr.org/kit/docs/skills/build-with-stufftr/SKILL.md
 ```
 
-Any other agent can read the same file, or [llms.txt](/llms.txt) (an index of these docs) and [llms-full.txt](/llms-full.txt) (all of them as one text).
+Any other agent can read the same file, [reference.md](https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md) (the skill, the main guides and every component in one file, also to put beside a page an AI will change later), or [llms.txt](/llms.txt) (an index of these docs) and [llms-full.txt](/llms-full.txt) (all of them as one text).
 Every page here is also plain Markdown: add `.md` to its address.

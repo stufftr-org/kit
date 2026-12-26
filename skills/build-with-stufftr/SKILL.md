@@ -50,6 +50,8 @@ If npm answers 404, the first release isn't out yet: say so, and use the script 
 | `<str-chat-panel>` | `NostrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
 | `<str-dashboard>` | `StrDashboard` | `StrDashboard` | Draws a page's manifest |
 
+Can you fetch only one file? [reference.md](https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md) is this skill, the guides to manifests, fields and styling, and every component with its props.
+
 All others, by group, with a link to each: [llms.txt](https://stufftr.org/kit/docs/llms.txt).
 Each has a page with its props, slots, events and an example manifest at `https://stufftr.org/kit/docs/components/<Type>.md`, e.g. [StrAgenda](https://stufftr.org/kit/docs/components/StrAgenda.md).
 These pages are made from the components' code on every release.
@@ -82,8 +84,9 @@ Draw a page on `<str-dashboard>`, a post type on `<str-post mode="compose">`, bo
 What people ask for most:
 
 - **Readable in other Nostr apps.** They show the content of a kind 1 post, not its tags. Put such values in a `StrGroup` with `"target": "table"`: it writes a small table under the text. The columns are the fields' ids, so choose readable ids. Give a required group `"required": true` itself, not only its fields.
+- **A form on a page.** A page's manifest can't hold a form yet: a `StrPost` in it shows nothing, and the check doesn't say so ([#799](https://github.com/stufftr-org/kit/issues/799)). Write the form as a manifest of its own and put its `<str-post mode="compose">` beside the `<str-dashboard>`. A feed in the page shows its posts with `"manifests": ["<the form's id>"]`.
 - **Photos in the text.** `StrMedia` with `"attachTo": "<the text field's id>"` puts each link in the text, as every app expects.
-- **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
+- **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. For a number compare it: `"visible": { "$state": "/post/stars", "lte": 2 }` (also `eq`, `neq`, `lt`, `gt`, `gte`; hidden while there's no answer). A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
 - **Only one place.** Events carry a geohash in `g`: filter with `"tags": { "g": ["u2fk", "u2fh"] }`, the 4-character cells of the city. Several values of one tag mean any of them, different tags mean all. Events without a `g` tag aren't found.
 - **A filter the reader can't remove.** `lockFilters`. The filters still show above the list.
@@ -115,21 +118,24 @@ Publish once in test mode and read the event: is every value where you meant it?
 When the person wants to see it first, and you can show them a web page (in Claude: an artifact), show them the draft before you put it anywhere.
 Such a page usually can't load scripts from stufftr.org or connect to relays, so it brings its own files:
 
-1. Put three files in one folder: [draft.html](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/draft.html) as `index.html`, your manifest as `manifest.json`, and the components:
+1. Put four files in one folder: [draft.html](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/draft.html) as `index.html`, your manifest as `manifest.json`, the components, and `stufftr.md`, from which whoever changes the page later learns the kit:
 
    ```bash
    curl -fsSL -o index.html https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/draft.html
    curl -fsSL -o stufftr.js https://stufftr.org/kit/stufftr.js
+   curl -fsSL -o stufftr.md https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md
    ```
 
 2. Change `samples` in `index.html` to made-up events with the kinds and tags your manifest asks for, and the page's `<title>`. The page draws a post type or a page, in test mode.
-3. Open it in a browser from a local web server (a module script doesn't load from `file:`), check it as in step 5, then show all three files together.
+3. Open it in a browser from a local web server (a module script doesn't load from `file:`), check it as in step 5, then show all four files together. Keep the comment at the top of `index.html`: an agent that only sees the page reads it.
 
-To restyle the draft, change the page's CSS **and** `theme` at the top of its script: the components' insides follow only the theme (step 8).
+To restyle the draft, change the page's CSS **and** `theme` and `css` at the top of its script: only these reach inside the components (step 8).
 
 No relays, sign-in, map tiles or pictures from the web work there: say so, and that the posts are made up.
 The page has a button that copies the manifest, and says where to paste it: the [manifest creator](https://stufftr.org/kit/manifest-creator/), "⋯", "JSON".
 If you can't download the components, give them the manifest as text with the same step.
+
+A form for a page goes in a file of its own, named in `MANIFESTS`.
 
 ## 7. Signing, testing, privacy
 
@@ -152,7 +158,7 @@ If you can't download the components, give them the manifest as text with the sa
 Every component takes its colours, font and roundness from CSS variables, `--str-*`; a `dark` class on `<html>` gives the dark theme.
 To follow the reader's system: `import { followColorScheme } from 'https://stufftr.org/kit/stufftr.js'; followColorScheme('system');`.
 Set a few on `:root` rather than styling the insides, which the page's CSS can't reach.
-For a whole look ("make it hippie"), give the components a theme, `applyPageTheme({ seeds: { primary: '#b8175c', surface: '#fff3d6' }, font: 'Georgia, serif', roundness: 1 })`, from the same script file: [styling](https://stufftr.org/kit/docs/guide/styling.md).
+For a whole look ("make it hippie"), give the components a theme and, for what it doesn't reach (headings, tabs), CSS inside them with `registerStyles('*', css)`; the theme is `applyPageTheme({ seeds: { primary: '#b8175c', surface: '#fff3d6' }, font: 'Georgia, serif', roundness: 1 })`, from the same script file: [styling](https://stufftr.org/kit/docs/guide/styling.md).
 Buttons, inputs and cards of the page around them can use the same classes (`str-button str-filled`, `str-input`, `str-card`), with `class="str-app"` on `<body>`.
 
 Something fails: [errors and fixes](https://stufftr.org/kit/docs/guide/errors.md).
