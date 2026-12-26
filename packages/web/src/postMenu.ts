@@ -43,6 +43,8 @@ import { postMenuStyles } from './postMenuStyles';
 export interface MenuComposer {
   manifest?: unknown;
   manifestRef?: string;
+  /** The form's values now */
+  readonly values?: Record<string, unknown>;
   /** The Form / JSON switch of a composed post (#560) */
   json?: { readonly on: boolean; toggle: () => void };
   /** The events the composed post would publish, unsigned, or why it can't yet (#560) */

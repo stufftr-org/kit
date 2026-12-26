@@ -142,6 +142,10 @@ function menuComposer(post: OutboxPost) {
       // A draft goes where it was saved to go (#785); not open here: publishing refuses it
       post.space = value;
     },
+    /** The form's values now, e.g. for AI fill, which keeps them (#935) */
+    get values() {
+      return postValuesOf(drawingRender(post));
+    },
     restart: (values?: Record<string, unknown>) => restartPost(post, values),
     // An open draft: "Delete draft…" removes it from the outbox and starts the post anew (Q40.4)
     get deleteDraft() {
