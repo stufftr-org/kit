@@ -620,7 +620,7 @@ A venue entity's photos, reviews with their numbers, and events, each with "Add"
 },
 "media-add": {
   "type": "StrButton",
-  "props": { "label": "Add", "variant": "outlined" },
+  "props": { "label": "Add a photo or video", "variant": "outlined" },
   "on": { "press": { "action": "composeLinked", "params": { "manifest": "venue-media-v1", "links": [{ "from": "page", "to": "venue", "checked": true }] } } },
   "children": []
 },
@@ -670,7 +670,8 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 - `StrEntities` (`@stufftr/wiki`): wiki entities in their newest version, opening their page on demand: `kind` (default 30818), `dTagSuffix` (entities of one type, by the end of their d-tag, e.g. `-beer`), `role` (only entities whose [role row](#references-with-a-role), this field id, links the viewed page), e.g. a brewery's beers.
 - `StrAggregate`: numbers about the posts, see [aggregations](#aggregations).
 
-**"Add"** is a `StrButton` whose press runs `composeLinked` with `{ manifest, links }`: it opens that post type's composer (its id or `30078:` address), linking the viewed page and pages it links:
+**"Add"** is a `StrButton` whose press runs `composeLinked` with `{ manifest, links }`: it opens that post type's composer (its id or `30078:` address), linking the viewed page and pages it links.
+Its label says what it adds ("Add a review"); it shows on the page, not while the page is being created:
 
 ```json
 { "action": "composeLinked", "params": { "manifest": "event-media-v1", "links": [

@@ -79,6 +79,12 @@ function stateScope(
   };
 }
 
+/** Whether an element's press adds to the viewed page (`composeLinked`): there is none yet */
+const addsToPage = (element: { on?: object } | undefined): boolean =>
+  Object.values(element?.on ?? {})
+    .flat()
+    .some((binding) => binding?.action === 'composeLinked');
+
 const isPostField = (component: RenderComponent, at: DrawnAt): boolean =>
   at.scope === POST && component.field === true;
 
@@ -136,9 +142,11 @@ function strProperties(
 export const renderDrawing = (host: DrawingHost): Drawing<RenderRuntime> =>
   createDrawing<RenderComponent, RenderRuntime>({
     component: (type) => host._lookup(type),
-    // A feed or an agenda has no part in composing a post
-    tagName: (component) =>
-      component.viewOnly && host._mode === 'compose' ? undefined : component.tagName(host._mode),
+    // A feed or an agenda has no part in composing a post, nor has the "Add" beside it
+    tagName: (component, { spec, id }) =>
+      host._mode === 'compose' && (component.viewOnly || addsToPage(spec.elements[id]))
+        ? undefined
+        : component.tagName(host._mode),
     properties: (component, resolved, given) => strProperties(host, component, resolved, given),
     bind: (component, at) => (isPostField(component, at) ? fieldBinding(at.id) : {}),
     scope: (component, at) => stateScope(host, component, at),

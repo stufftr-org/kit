@@ -323,7 +323,7 @@ export const ARTIST_ENVELOPE: Envelope = {
           'gigs-add': {
             type: 'StrButton',
             props: {
-              label: 'Add',
+              label: 'Add a gig',
               variant: 'outlined',
             },
             children: [],
@@ -351,7 +351,7 @@ export const ARTIST_ENVELOPE: Envelope = {
           'media-list-add': {
             type: 'StrButton',
             props: {
-              label: 'Add',
+              label: 'Add a photo or video',
               variant: 'outlined',
             },
             children: [],

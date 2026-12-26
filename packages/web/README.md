@@ -72,7 +72,7 @@ document.body.append(el);
   It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `toolbar`, `error`.
 - `<str-post-fields>` (a manifest's fields as a form, without publishing: presets, a post's options, a group's rows) draws each field in the same frame.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
-- A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode.
+- A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode, and so is an element whose event runs `composeLinked` ("Add"): the page it would link isn't published yet.
 - A `StrPost` a page places without an `address` is a form: `<str-post>` in compose mode, also when `/host/mode` is `view`, reading the page's `/host` with its own mode ([manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)).
   One written inline needs `postTypes` on the `<str-render>` (`inlineParts` of `@stufftr/render/postTypePart`), which `<str-dashboard>` passes.
 - A component registered as a stub is loaded before its first element is drawn.

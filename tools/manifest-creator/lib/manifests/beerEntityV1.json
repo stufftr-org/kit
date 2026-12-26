@@ -298,7 +298,7 @@
           "reviews-add": {
             "type": "StrButton",
             "props": {
-              "label": "Add",
+              "label": "Add a review",
               "variant": "outlined"
             },
             "children": [],

@@ -702,7 +702,7 @@
           "media-add": {
             "type": "StrButton",
             "props": {
-              "label": "Add",
+              "label": "Add a photo or video",
               "variant": "outlined"
             },
             "children": [],
@@ -761,7 +761,7 @@
           "reviews-add": {
             "type": "StrButton",
             "props": {
-              "label": "Add",
+              "label": "Add a review",
               "variant": "outlined"
             },
             "children": [],
@@ -795,7 +795,7 @@
           "events-add": {
             "type": "StrButton",
             "props": {
-              "label": "Add",
+              "label": "Add an event",
               "variant": "outlined"
             },
             "children": [],

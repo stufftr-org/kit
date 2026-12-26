@@ -116,7 +116,7 @@ export const GIG_ENVELOPE: Envelope = {
           'media-add': {
             type: 'StrButton',
             props: {
-              label: 'Add',
+              label: 'Add a photo or video',
               variant: 'outlined',
             },
             children: [],
