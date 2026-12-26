@@ -125,6 +125,8 @@ Such a page usually can't load scripts from stufftr.org or connect to relays, so
 2. Change `samples` in `index.html` to made-up events with the kinds and tags your manifest asks for, and the page's `<title>`. The page draws a post type or a page, in test mode.
 3. Open it in a browser from a local web server (a module script doesn't load from `file:`), check it as in step 5, then show all three files together.
 
+To restyle the draft, change the page's CSS **and** `theme` at the top of its script: the components' insides follow only the theme (step 8).
+
 No relays, sign-in, map tiles or pictures from the web work there: say so, and that the posts are made up.
 The page has a button that copies the manifest, and says where to paste it: the [manifest creator](https://stufftr.org/kit/manifest-creator/), "⋯", "JSON".
 If you can't download the components, give them the manifest as text with the same step.
@@ -149,7 +151,8 @@ If you can't download the components, give them the manifest as text with the sa
 
 Every component takes its colours, font and roundness from CSS variables, `--str-*`; a `dark` class on `<html>` gives the dark theme.
 To follow the reader's system: `import { followColorScheme } from 'https://stufftr.org/kit/stufftr.js'; followColorScheme('system');`.
-Set a few on `:root` rather than styling the insides: [styling](https://stufftr.org/kit/docs/guide/styling.md).
+Set a few on `:root` rather than styling the insides, which the page's CSS can't reach.
+For a whole look ("make it hippie"), give the components a theme, `applyPageTheme({ seeds: { primary: '#b8175c', surface: '#fff3d6' }, font: 'Georgia, serif', roundness: 1 })`, from the same script file: [styling](https://stufftr.org/kit/docs/guide/styling.md).
 Buttons, inputs and cards of the page around them can use the same classes (`str-button str-filled`, `str-input`, `str-card`), with `class="str-app"` on `<body>`.
 
 Something fails: [errors and fixes](https://stufftr.org/kit/docs/guide/errors.md).

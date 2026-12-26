@@ -13,6 +13,7 @@ You get a private page, drawn by the real components:
 
 - Its posts and events are made up, and a form publishes in test mode: nothing is sent.
 - Say what to change ("add a map", "ask for the price only if entry is paid") and the page is updated.
+- Ask for another look too ("make it hippie, the components as well"): the components take their colors, font and roundness from a [theme](/guide/styling), which the agent writes.
 - Relays, sign-in, maps and pictures from the web don't work in it: the chat's app lets its pages reach no other sites.
 
 The agent has to download the components (one file, 6 MB) from `stufftr.org` to show a draft.

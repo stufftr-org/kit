@@ -22,6 +22,12 @@ textarea{box-sizing:border-box;width:100%;font:.8rem/1.4 monospace}
 <div id="draft">Loading the components (6 MB)…</div>
 <div id="result"></div>
 <script type="module">
+// The components' look. The page's CSS can't reach inside them: to restyle them, fill this in, e.g.
+// { seeds: { primary: '#b8175c', surface: '#fff3d6' }, darkSeeds: { primary: '#ffb627', surface: '#2a1038' },
+//   font: 'Georgia, serif', roundness: 1 }   (0 square, 1 round)
+// All keys: https://stufftr.org/kit/docs/guide/styling.md
+const theme = {};
+
 const $ = (id) => document.getElementById(id);
 const now = Math.floor(Date.now() / 1000);
 const DAY = 86400;
@@ -57,8 +63,8 @@ window.nostr = {
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const root = document.documentElement;
 const followTheme = () => {
-  const theme = root.dataset.theme;
-  root.classList.toggle('dark', theme ? theme === 'dark' : dark.matches);
+  const chosen = root.dataset.theme;
+  root.classList.toggle('dark', chosen ? chosen === 'dark' : dark.matches);
 };
 followTheme();
 dark.addEventListener('change', followTheme);
@@ -78,7 +84,8 @@ try {
     }
   });
 
-  const { addReadSource, matchesFilter, setDryRun } = await import('./stufftr.js');
+  const { addReadSource, applyPageTheme, matchesFilter, setDryRun } = await import('./stufftr.js');
+  applyPageTheme(theme);
   setDryRun(true);
   addReadSource({
     name: 'samples',
