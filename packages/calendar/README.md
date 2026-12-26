@@ -163,7 +163,7 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |
 | `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](https://stufftr.org/kit/docs/guide/posts#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
 
-Previous / Today / Next move the window (by months in month view) and fire `str-calendar-agenda-change` (`{ from, days, view }`).
+Previous / Today / Next move the window (by months in month view) and fire `str-calendar-agenda-change` (`{ from, days, view }`); `refresh()` loads the events again, and `.envelope` has post types as written, for events that name them (as `<str-post-feed>`'s).
 It is a `<str-post-feed>` with the agenda as its layout (`<str-calendar-days>`).
 Events show as compact rows (time, title, place, topics: `agendaItem`), so a month of hundreds of events stays light; one at a time opens in full under its row ("Details", or its title without `eventHref`) with its comments, actions and venue map.
 While the next window loads, the shown days stay, dimmed.

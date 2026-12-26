@@ -73,6 +73,8 @@ document.body.append(el);
 - `<str-post-fields>` (a manifest's fields as a form, without publishing: presets, a post's options, a group's rows) draws each field in the same frame.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
 - A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode.
+- A `StrPost` a page places without an `address` is a form: `<str-post>` in compose mode, also when `/host/mode` is `view`, reading the page's `/host` with its own mode ([manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)).
+  One written inline needs `postTypes` on the `<str-render>` (`inlineParts` of `@stufftr/render/postTypePart`), which `<str-dashboard>` passes.
 - A component registered as a stub is loaded before its first element is drawn.
 - Shown as errors in the element:
   - an element type without a component;
@@ -231,6 +233,8 @@ A page of components, given inline (`.manifest`, or JSON in the `manifest` attri
 The host's context is kept current: `/host/user`, `/host/signedIn` (the signer's known key) and `/host/screen` (the window's size); `host` adds to it (`mode` is `view` unless it says otherwise).
 `pageHost(given)` and `watchPageHost(changed)` are that part, for an app's own renderer.
 `manifestRelays` (`false`: the relays the page names aren't used, #705) goes to its `<str-render>`.
+When a post is published on the page (`str-post-published`), its lists load again: every element placed on it that has a `refresh()`, but not the one the post came from.
+They draw the posts of the page's own forms with them, also while the page isn't published (`.envelope` of the list: post types as written, one or several).
 
 The state at the manifest's `persist` pointers is kept between visits ([manifest reference](https://stufftr.org/kit/docs/reference/manifest)), under the page's address (`src`) or, inline, the manifest's id; `persist` set on the element (any registered target but `nostr` by pointer, `null` keeping one in the page only) wins over the manifest's per pointer; `community` goes to the group space the host names (`host: { space: { id, name } }`, a space the page opened with its keys: `ensureCommunityKeepers` of `@stufftr/local/browser`, called for you), where the members see it; a target nothing keeps in falls back (`community` to the private space while sync runs, else this device), and the user has the final say: asked before anything leaves the device, they may keep it on this device, and `<str-kept-settings>` (`@stufftr/local/web/keep`) lists their choices to change.
 Such a page shows where those values go, above it: `<str-kept-place>` (part `kept-place`), "Shared with: `<group>` ▾" with the host's space preselected, a picker when several group spaces are open, else "Your private space" or "Only on this device"; the reader's choice becomes the page's `/host/space`, so its posts default to the same group (#721). Choosing another group reads the page's community values again from it (its values there, else the page's own), and another member's change shows while the page is open, unless the reader's own change is still waiting (ADR-0025).

@@ -86,8 +86,8 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Object }) manifest?: NostrPostManifest;
 
-  /** A post type as written (an envelope): drawn for posts that name it; `manifestRef` wins */
-  @property({ attribute: false }) envelope?: Envelope;
+  /** Post types as written (envelopes): drawn for posts that name them; `manifestRef` wins */
+  @property({ attribute: false }) envelope?: Envelope | readonly Envelope[];
 
   /** The post type its posts are drawn with, by address or registered id (`registerManifestAt`) */
   @property({ type: String, attribute: 'manifest-ref' }) manifestRef?: string;

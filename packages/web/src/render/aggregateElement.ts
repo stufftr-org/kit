@@ -91,6 +91,11 @@ export class StrAggregate extends StrElement {
     return { postType, manifests, links, authors, kinds, tags, maxEvents, relays };
   }
 
+  /** Counts again, e.g. after a post was published */
+  refresh(): Promise<void> {
+    return this._load();
+  }
+
   async _load(): Promise<void> {
     // The source as it is now, so the post type and the filters asked for belong together; a
     // load without `aggregate` (not set yet) isn't one: the first real one still runs at once

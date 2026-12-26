@@ -14,6 +14,7 @@
 import { sameValue } from '@stufftr/core/helpers/json';
 import { onManifestRelaysChange } from '@stufftr/local/browser';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishPost } from '@stufftr/posts';
 import type {
@@ -79,6 +80,11 @@ export class StrRender extends StrElement {
   @property({ attribute: false }) messages: Partial<RenderMessages> = {};
   /** The root post as headless code reads it (`loadForRender`'s `post`): its fields and rules */
   @property({ attribute: false }) post?: NostrPostManifest;
+  /**
+   * The post types a page places inline, by element id (`inlineParts` of
+   * `@stufftr/render/postTypePart`, from `loadForRender`'s `merged`): each is a form (#799)
+   */
+  @property({ attribute: false }) postTypes?: Readonly<Record<string, Envelope>>;
   /** What publishing the root post may produce (`loadForRender`'s `output`) */
   @property({ attribute: false }) output?: ActionOutput;
   /** Where the root state is kept, by pointer (`mergePersist`: the manifest's, the app's over it) */
