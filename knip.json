@@ -21,6 +21,9 @@
     },
     "packages/plugin-wiki-entity": {
       "ignoreDependencies": ["@stufftr/local"]
+    },
+    "examples/basic": {
+      "ignoreDependencies": ["@stufftr/web"]
     }
   }
 }
