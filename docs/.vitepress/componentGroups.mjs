@@ -71,6 +71,16 @@ export const READS_SAMPLES = new Set([
   'StrEvent',
   'StrListView',
   'StrArticle',
+  'StrWikiSlug',
+  'StrEntities',
+]);
+
+/** What a sample-reading example does differently from a real page, shown under it */
+export const SAMPLE_NOTES = new Map([
+  [
+    'StrEntities',
+    'Here `links` names a sample venue page; on an entity page it is `{ "$state": "/host/event/links" }`, the links of the page viewed.',
+  ],
 ]);
 
 /**
@@ -79,12 +89,7 @@ export const READS_SAMPLES = new Set([
  * and show what relays have.
  */
 const MADE_UP = "Its example points at an event of a made-up author, which relays don't have";
-const NEEDS_HOST = 'It shows the post it sits in, so it needs a published post around it';
-export const CODE_ONLY = new Map([
-  ['StrChat', MADE_UP],
-  ['StrWikiSlug', NEEDS_HOST],
-  ['StrEntities', NEEDS_HOST],
-]);
+export const CODE_ONLY = new Map([['StrChat', MADE_UP]]);
 
 /** The group of a component */
 export const groupOf = (type) => GROUPS.find(([, types]) => types.includes(type))?.[0] ?? 'Other';
