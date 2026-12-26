@@ -114,7 +114,7 @@ describe('manifestToWikiEvent', () => {
 
   it('emits d tag as first tag', () => {
     const event = manifestToWikiEvent(beerManifest, beerFormData);
-    expect(event.tags[0][0]).toBe('d');
+    expect(event.tags[0]?.[0]).toBe('d');
   });
 
   it('adds an alt tag (NIP-31) with the page title', () => {
