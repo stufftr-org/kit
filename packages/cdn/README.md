@@ -64,7 +64,7 @@ The IIFE build stays all-in-one (classic scripts can't share code).
 
 #### The manifest format as one JSON Schema
 
-`https://stufftr.org/kit/manifest.schema.json` describes everything a [manifest](../../MANIFEST.md) can hold: the envelope, every component and field with its props, slots and events, and the actions' params.
+`https://stufftr.org/kit/manifest.schema.json` describes everything a [manifest](https://stufftr.org/kit/docs/reference/manifest) can hold: the envelope, every component and field with its props, slots and events, and the actions' params.
 Each build makes it from the contracts the packages register, so it matches the code of the same build, and the build fails when a component has no contract.
 
 Use it to check a manifest with any JSON Schema (draft 2020-12) validator, or give it to an AI that writes manifests.
@@ -120,7 +120,7 @@ Loading the bundle automatically registers every custom element:
 | Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and a post's options) |
 | Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each the type it names; `.manifest`: the post type it reads, never drawn; `.envelope`: a post type as written, drawn for the posts that name it (by label or `a` tag), e.g. the one an editor is writing; `.commentManifest`: the reply box's, an envelope drawn as written, a flat one by its id; `.manifestRelays=false`: relays the post types name aren't used) |
 | Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
-| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
+| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
 | Outbox | `<str-post-outbox>` (posts published later: drafts, timed posts, upload later; see [@stufftr/local](../local/README.md)) |
 | Storage | `<str-post-storage>` (what is kept on the device and how much space is left; free space; see [@stufftr/local](../local/README.md)) |
@@ -204,14 +204,14 @@ The bundle re-exports utilities for advanced usage:
 **Core**
 
 - `validateManifest`, `getFieldsByKind`, `getUsedKinds`, `findFieldById`, `getRequiredFields`
-- `fieldLabel(field)`, `fieldDescription(field)`: a field's label and description (see [MANIFEST.md](../../MANIFEST.md#fields))
-- `fieldOptionLabel(field, value)`, `groupFieldOptions(field)`, `matchFieldOption(field, text)`: an enum field's option labels and groups, and the option a stored text stands for (see [MANIFEST.md](../../MANIFEST.md#enum-options))
+- `fieldLabel(field)`, `fieldDescription(field)`: a field's label and description (see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#fields))
+- `fieldOptionLabel(field, value)`, `groupFieldOptions(field)`, `matchFieldOption(field, text)`: an enum field's option labels and groups, and the option a stored text stands for (see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#enum-options))
 - `coordinateEvents`, `validateFormData`
-- `loadEnvelope(raw, { parents })`, `loadEnvelopeJson(text)`: a manifest (an envelope) checked and merged over its parents, with its issues and, for a post type, its `post` as composers and views take it; `resolveEnvelope(raw, resolve)` looks the parents up first; `builtInPost(envelope)`: the post of one written in code; `envelopeToEvent(envelope)`, `eventToEnvelope(event)`, `isPostType(envelope)` (see [MANIFEST.md](../../MANIFEST.md#loading-and-issues))
+- `loadEnvelope(raw, { parents })`, `loadEnvelopeJson(text)`: a manifest (an envelope) checked and merged over its parents, with its issues and, for a post type, its `post` as composers and views take it; `resolveEnvelope(raw, resolve)` looks the parents up first; `builtInPost(envelope)`: the post of one written in code; `envelopeToEvent(envelope)`, `eventToEnvelope(event)`, `isPostType(envelope)` (see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#loading-and-issues))
 - `loadManifest(raw)`: a post (`NostrPostManifest`) checked, with its issues; `composable(manifest)`: whether a composer may publish with it; `registerManifestPart(part)`
-- `evaluateRule(rule, data)`: a [rule](../../MANIFEST.md#rules) (JSON Logic subset); `aggregate(aggregations, rows)`: [aggregations](../../MANIFEST.md#aggregations)
+- `evaluateRule(rule, data)`: a [rule](https://stufftr.org/kit/docs/reference/manifest#rules) (JSON Logic subset); `aggregate(aggregations, rows)`: [aggregations](https://stufftr.org/kit/docs/reference/manifest#aggregations)
 
-**Plugins** (fields, views, actions, components by id; see [PLUGINS.md](../../PLUGINS.md))
+**Plugins** (fields, views, actions, components by id; see [Plugins](https://stufftr.org/kit/docs/guide/plugins))
 
 The bundle registers every built-in field as a stub: a field's input and view load when a manifest uses it.
 
@@ -221,7 +221,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `registerComponent`, `getComponent`, `loadComponent`: components by registry id
 - `registerAll(plugins)`, `addSort(sort, register)`: plugins as data (`{ sort, id, … }`)
 
-**Form data as JSON** (e.g. an AI's structured output; see [PLUGINS.md](../../PLUGINS.md#a-posts-form-data-as-json))
+**Form data as JSON** (e.g. an AI's structured output; see [Plugins](https://stufftr.org/kit/docs/guide/plugins#a-post-s-form-data-as-json))
 
 - `formJsonSchema(manifest)`: the JSON Schema of a manifest's form data, with the registered plugins' schemas
 - `parseFormJson(manifest, input)`: a `Result` with `{ formatId?, formData, suggestions }` from JSON in that shape, as text (also wrapped in prose or code fences, as AIs answer) or parsed (e.g. performer names turned into their wiki pages)
@@ -450,10 +450,10 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included), `referenceFilters(targets, { kinds?, limit? })` its relay filters; `<str-media-gallery>` shows their media (`StrGallery`, texts `DEFAULT_MEDIA_GALLERY_MESSAGES`); the kinds `PICTURE_KIND` (20, NIP-68), `VIDEO_KIND` (21) and `SHORT_VIDEO_KIND` (22, NIP-71); a photo opens in `<str-lightbox>` (see the design system)
 - `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - An app's menu (`dashboard`, #718): `<str-app-nav>`; `registerMenuEntries`, `registerMenuSearch`, `manifestMenuSearch`, `navKey` (`peopleMenuSearch` is in `plugins`). `split/chat.js` adds the chats to it, and `chatEntryTarget`, `chatEntryId` for what they open
-- Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender` (to draw), `loadManifestAt`, `loadEventPostType`, `fetchManifestAt`, `registerManifestAt`, `keepState`, `mergePersist`, `persistKey` (keeping a page's state, `persist`), and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`, `DEFAULT_MANIFEST_MESSAGES` (`issue(issue)`: a problem `loadForRender` found, as a sentence)
+- Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender` (to draw), `loadManifestAt`, `loadEventPostType`, `fetchManifestAt`, `registerManifestAt`, `keepState`, `mergePersist`, `persistKey` (keeping a page's state, `persist`), and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [Plugins](https://stufftr.org/kit/docs/guide/plugins#components)); texts `DEFAULT_DASHBOARD_MESSAGES`, `DEFAULT_MANIFEST_MESSAGES` (`issue(issue)`: a problem `loadForRender` found, as a sentence)
 - Writing them (`dashboard-editor`, #697, Q40.2 on #560): `editManifest(post, manifest?, { relays, labels })` (a `<str-post>` becomes the editor of a manifest; one in edit mode given a manifest's own event does it by itself), `manifestOfEvent`, `manifestForm`, `manifestFormEnvelope`, `manifestFormJson`, `manifestOf`, `manifestPublisher`, `<str-spec-editor>`; `checkManifest` (checked too, before publishing), `outdatedComponents`, `unchangedOutdated`, `canMigrateComponent`, `migrateComponent` (components changed since a page was written, ADR-0024); texts `DEFAULT_MANIFEST_MESSAGES`, `DEFAULT_SPEC_EDITOR_MESSAGES`
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`); `deploySite(files, options)` (see `@stufftr/nsite`)
-- An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a manifest (in a post's card and the wiki page's header, the list plugin's Save button) one at `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
+- An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a manifest (in a post's card and the wiki page's header, the list plugin's Save button) one at `event-header` with `matches` (see [Plugins](https://stufftr.org/kit/docs/guide/plugins))
 - `searchEntities`, `entityTypeAffixes`
 - `setEntityPageHref((entity, manifest) => href)`: where an entity's own page opens in your app; a post's view (`<str-wiki-entity-view>`, e.g. a gig's performers) links each page there ("Open page")
 - `entityJsonSchema(manifest)`, `resolveEntities(items, { entityManifest, relays })`: entities in form JSON (name and links) and their wiki pages, found by link (`#i`) or name; the others as unlinked values
@@ -658,7 +658,7 @@ The library behind the layout and controls isn't in it: `ignite/` loads when one
 
 ### Supported Filters
 
-- `authors`: pubkeys, or addresses of lists of people (`30000:…`, NIP-51): [authors from lists](../../USAGE_GUIDE.md#authors-from-lists)
+- `authors`: pubkeys, or addresses of lists of people (`30000:…`, NIP-51): [authors from lists](https://stufftr.org/kit/docs/guide/posts#authors-from-lists)
 - `kinds: number[]`
 - `ids: string[]`
 - `since: number` (unix timestamp)

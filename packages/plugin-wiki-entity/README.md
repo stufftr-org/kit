@@ -44,4 +44,4 @@ document.body.append(picker);
 - `<str-wiki-entity-view>`: the linked pages of a post. `.value`, `.field`, `.messages`.
 
 The composer and view load it for post types with a `StrEntity` field once its stub is registered: `import '@stufftr/plugin-wiki-entity/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
-The props of `StrEntity` (`entityManifest`, `relays`, …) are in [MANIFEST.md](../../MANIFEST.md#component-props).
+The props of `StrEntity` (`entityManifest`, `relays`, …) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

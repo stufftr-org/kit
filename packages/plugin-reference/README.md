@@ -39,4 +39,4 @@ document.body.append(view);
 - `<str-reference-view>`: `.value`.
 
 The composer and view load it for post types with a `StrReference` field once its stub is registered: `import '@stufftr/plugin-reference/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
-The `urlDedupeMode` prop is in [MANIFEST.md](../../MANIFEST.md#component-props).
+The `urlDedupeMode` prop is in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

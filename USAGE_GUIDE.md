@@ -249,7 +249,7 @@ Publish a signed event to relays.
 
 ---
 
-<!-- #region packages -->
+<!-- #region web -->
 
 ## @stufftr/web
 
@@ -794,7 +794,11 @@ Dark mode is applied when an ancestor has the class `dark` (`followColorScheme` 
 </div>
 ```
 
+<!-- #endregion web -->
+
 ---
+
+<!-- #region react -->
 
 ## @stufftr/react
 
@@ -1151,7 +1155,11 @@ export default function Home() {
 }
 ```
 
+<!-- #endregion react -->
+
 ---
+
+<!-- #region plugins -->
 
 ## @stufftr/plugins
 
@@ -1541,7 +1549,11 @@ const { post, issues } = loadEnvelope(recovered); // checked; `resolveEnvelope` 
 New manifests get the d-tag `stufftr:<id>`; `parseManifestATag`, `parseManifestDTag` and `manifestLabelOf` also read links and labels from before the rename (`nostr-post:<id>`), whose author and id find the converted manifest.
 To look a manifest up on relays, ask for `{ kinds: [30078], '#d': [buildManifestDTag(id)] }` only (`stufftr:<id>`, ADR-0018): the old events are format 1, which readers don't read (from `@stufftr/manifest/nip78`, with `NAMESPACE`, `LEGACY_NAMESPACE` and `NAMESPACES`).
 
+<!-- #endregion plugins -->
+
 ---
+
+<!-- #region patterns -->
 
 ## Common Patterns
 
@@ -1734,7 +1746,11 @@ async function publishWithValidation(
 }
 ```
 
+<!-- #endregion patterns -->
+
 ---
+
+<!-- #region best-practices -->
 
 ## Best Practices
 
@@ -1827,7 +1843,11 @@ async function publishWithValidation(
     }}
     ```
 
+<!-- #endregion best-practices -->
+
 ---
+
+<!-- #region troubleshooting -->
 
 ## Troubleshooting
 
@@ -2019,6 +2039,8 @@ import { getField } from "@stufftr/plugins/fields";
 console.log(getField("geo")); // Should not be undefined
 ```
 
+<!-- #endregion troubleshooting -->
+
 ---
 
 ## Next Steps
@@ -2033,5 +2055,3 @@ console.log(getField("geo")); // Should not be undefined
 - 🐛 [Report Issues](https://github.com/stufftr-org/kit/issues)
 - 💬 [Discussions](https://github.com/stufftr-org/kit/discussions)
 - 📚 [Main README](./README.md)
-
-<!-- #endregion packages -->

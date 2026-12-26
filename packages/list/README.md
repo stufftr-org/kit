@@ -15,7 +15,7 @@ Using only the logic, you never import `/web`.
 - **Lists**: the user's bookmarks list (kind 10003, the one other clients show as "Bookmarks") and bookmark sets (kind 30003, named, as many as they like)
 - **Items**: `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`) and `e` tags (event ids)
 - **Wiki entities** are one item whichever author's version was saved: the list stores the address of the version the user saw (like reviews cite entities) and shows the entity by its d-tag, so it shows the current page, and saving another version of it doesn't add it twice
-- **Manifest lists**: a manifest names the lists for events made with it (`lists`, e.g. "Want to go" and "Visited" for venues, "Saved reviews" for reviews, see [MANIFEST.md](../../MANIFEST.md#saving-to-lists)).
+- **Manifest lists**: a manifest names the lists for events made with it (`lists`, e.g. "Want to go" and "Visited" for venues, "Saved reviews" for reviews, see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#saving-to-lists)).
   They come first, also before the user has them (saving to one creates it), and only such events get a Save button.
   Their d-tag is `stufftr:<listType>:<id>` (`stufftr:venue:visited`; `listType` defaults to the manifest id), or the list's own `dTag`
 - **Lists created by name** get the d-tag `stufftr:<slug of the name>` (`stufftr:liked`): the same name is the same list everywhere, and creating it again adds to it.
@@ -62,7 +62,7 @@ They take `{ relays?, listKind? }` and return a `Result` instead of throwing.
 
 ### The list field
 
-In a manifest it is a `StrList` element (see [MANIFEST.md](../../MANIFEST.md#saving-to-lists)):
+In a manifest it is a `StrList` element (see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#saving-to-lists)):
 
 ```json
 "venue_lists": {
@@ -225,7 +225,7 @@ Fires `str-list-item-select` (`{ item, list, title }`) when an item is clicked a
 
 ### `<str-list-input>`
 
-The list field's input; composers set its properties (the [input contract](../../PLUGINS.md)): `value`, `field`, `manifest` (to find the `saveField`'s entity manifest) and `pubkey` (the composer's; then the signer isn't asked).
+The list field's input; composers set its properties (the [input contract](https://stufftr.org/kit/docs/guide/plugins)): `value`, `field`, `manifest` (to find the `saveField`'s entity manifest) and `pubkey` (the composer's; then the signer isn't asked).
 Without `pubkey` it uses `knownPublicKey()` of `@stufftr/signer`; with neither, nobody is signed in: it doesn't ask the signer (no prompt and no signer error from opening a form), says `noSigner` ("Sign in with a Nostr signer to use lists.") and loads the lists once a pubkey becomes known (`onKnownPublicKeyChange`).
 It lists the user's lists with the [field's presets](#the-list-field) first, takes new lists by name (an existing name ticks that list) and explains itself (`messages.fieldHint`), so the field needs only a label.
 

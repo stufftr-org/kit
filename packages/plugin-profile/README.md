@@ -61,7 +61,7 @@ The standard kind 1 post manifest has such a field (`mentions`, hidden in the vi
 | `mentionsIn(text)`                     | The people in a text's `nostr:npub…` / `nostr:nprofile…`    |
 | `mentionCompletion(pubkey, profile)`   | A suggestion: the profile's name, inserting `nostr:npub…`   |
 
-Manifest keys are in [MANIFEST.md](../../MANIFEST.md#component-props).
+Manifest keys are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).
 
 ## `/web`
 

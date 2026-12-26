@@ -29,6 +29,12 @@ features:
   - title: Components with their contracts
     details: Every component a manifest can place has a page with a live example, its props, slots and events, made from the code.
     link: /components/
+  - title: The format as one JSON Schema
+    details: Every component, field and option of a manifest, made from the code on each build. Check a manifest against it, in an editor or with an AI.
+    link: https://stufftr.org/kit/manifest.schema.json
+  - title: For AI agents
+    details: llms.txt indexes these docs; llms-full.txt is all of them as one text.
+    link: ./llms.txt
 ---
 
 ```html

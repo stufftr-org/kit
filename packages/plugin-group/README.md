@@ -2,7 +2,7 @@
 
 Groups in manifests: a field made of fields, once (`object`) or as a list of rows (`object[]`), e.g.
 a line-up with a band and a start time per row. What a manifest writes and how it is stored (JSON, a
-table in the text, tags): [MANIFEST.md, Groups](../../MANIFEST.md#groups).
+table in the text, tags): [Manifest reference, Groups](https://stufftr.org/kit/docs/reference/manifest#groups).
 
 ```bash
 npm install @stufftr/plugin-group
