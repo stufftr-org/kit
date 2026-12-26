@@ -1,6 +1,7 @@
 import { cpSync, existsSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { rolldown } from 'rolldown';
+import { inlineFacades } from '../../scripts/inlineFacades.mjs';
 
 /** Files the parts load by URL, not by import: sync's workers and its wasm (evoluWorkers.mjs) */
 const LOADED_BY_URL = /\.worker\.js$|\.wasm$/;
@@ -25,6 +26,7 @@ export const packSplit = async (dir) => {
     entryFileNames: '[name].js',
     chunkFileNames: 'chunks/[name]-[hash].js',
     codeSplitting: { groups: [{ name: 'packed', test: /./, maxSize: 1_500_000 }] },
+    plugins: [inlineFacades()],
   });
   await bundle.close();
   const chunks = join(dir, 'chunks');

@@ -600,7 +600,8 @@ Then open:
 ## PR Previews (nsite)
 
 `.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`), the docs as another (`pr-<number>-docs`), and comments their URLs on the PR.
-Previews and the nsite of `main` are built with `NSITE_PACKED=1`, as relays refuse a site with too many files: the examples, the manifest creator, `split/` and `stufftr-chat.js` become about 670 files instead of 1,740.
+Previews and the nsite of `main` are built with `NSITE_PACKED=1`, as relays refuse a site with too many files: the examples, the manifest creator, `split/` and `stufftr-chat.js` become about 600 files instead of 1,740 (relay.nsite.lol takes about 780).
+Where the bundler would write a file only to pass on what a packed one exports, `scripts/inlineFacades.mjs` loads the packed one directly.
 So a bug in loading parts on demand may not show there, and most pages load more at the start (gigs 1.3 MB instead of 0.6, compressed); GitHub Pages keeps the parts.
 When no relay takes the preview, the comment says so and the check stays green: it says nothing about the code.
 Closing the PR replaces the preview with a "preview removed" page (relay.nsite.lol, which the nsite.lol gateway reads, ignores deletion requests) and deletes it on relays that accept deletions; the gateway may cache pages for up to an hour.
