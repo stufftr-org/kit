@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-venue-input> and <str-venue-view> custom elements
- * 2. Registers the venue plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the venue plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  *
  * Usage:
  *   import '@stufftr/plugin-venue/web';
