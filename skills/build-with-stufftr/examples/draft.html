@@ -7,8 +7,8 @@ How this page works, for whoever changes it next (an AI too). It shows a draft m
 Nostr components for any page. Its files:
 - manifest.json: WHAT is shown, as JSON: a page of components (feed, agenda, map, tabs, chat, ...) or
   a form (its fields and the Nostr event they become). To add, remove or change parts, change this file.
-  A page can't hold a form yet: write the form as a manifest of its own beside it, e.g. form.json, and
-  name both in `MANIFESTS` in the script below; they are shown one under the other.
+  A page holds a form too: a `StrPost` with the fields as its children. Several drafts, each a file of
+  its own, are shown one under the other: name them in `MANIFESTS` in the script below.
 - `samples` in the script: made-up events. The page reaches no relays, so a part that reads posts
   needs samples with the kinds and tags it asks for, or it stays empty.
 - `theme` and `css` in the script: the look of the components. The CSS here styles only what is around them.
@@ -47,7 +47,7 @@ const theme = {};
 // CSS inside every component, for what the theme doesn't reach (headings, tabs); colors by --str-* variables
 const css = '';
 
-// One file per draft: a page, a form, or a page and its forms
+// One file per draft: a page (its forms in it) or a form
 const MANIFESTS = ['manifest.json'];
 
 const $ = (id) => document.getElementById(id);

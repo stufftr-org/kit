@@ -1060,7 +1060,12 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
   The host picks what to show: `<str-dashboard>`'s `section` (one or a list), its `str-sections` event for an app's own navigation, and anchors (on unless `anchors="false"`).
 - **A theme editor** is a `StrThemeEditor` (`<str-theme-editor>` of `@stufftr/ui`), e.g. on a settings page: `theme` (a [theme](packages/ui/README.md#themes): `design`, `scheme`, `seeds`, `darkSeeds`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`, `parts`), `presets` (`{ label, theme }`), `fonts`, `mode` (`full`, the default: everything; `compact`: a switch of auto, light, dark and the presets, with Customize opening the full editor), `apply` (`preview` or `true`: the theme on the page while the editor is, as a live preview; `page`: it stays when the editor leaves) and `hideCode` (no JSON and CSS to copy).
   Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`), and keep it with [`persist`](#keeping-state-persist) (e.g. `"/theme": "private"`); the element's own `keep` is the app's, set on the element.
-- **`StrDashboard`** places another page by its address (`src`); `StrPost` places a post type (`postType`), or one post by its `address` ([the page](#lists-on-an-entity-page)).
+- **`StrDashboard`** places another page by its address (`src`).
+- **`StrPost`** shows one post by its `address` ([the page](#lists-on-an-entity-page)); without one it is a form (#799), of the post type `postType` names or of its own children, written inline ([a post type in a dashboard](#which-manifest-an-event-was-made-with)).
+  Once it published, the page's lists load again.
+  Posts of an inline form have the manifest label `<page id>#<element id>`: a list on the page finds them with `"manifests": ["<page id>#<element id>"]`.
+  Signed out, the form shows too, and publishing asks to sign in; `"visible": { "$state": "/host/signedIn" }` hides it until then.
+  On an entity page (`/host/event`) a `StrPost` without an `address` isn't a form: lists there have their "Add" button.
 
 ### Keeping state (`persist`)
 

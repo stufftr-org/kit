@@ -62,8 +62,8 @@ export interface DrawingOptions<C extends DrawnComponent, R extends SpecRuntime 
   bind?: (component: C, at: DrawnAt) => Readonly<Record<string, string>>;
   /** Opens a state of its own for what is inside an element */
   scope?: (component: C, at: DrawnAt) => StateScope<R> | undefined;
-  /** Its element draws what is inside it itself; default no */
-  drawsOwnChildren?: (component: C) => boolean;
+  /** Its element draws what is inside it itself, where it is drawn; default no */
+  drawsOwnChildren?: (component: C, at: DrawnAt) => boolean;
   /** A bound prop's new value from its event; default the event's `detail[<prop>]` */
   outputValue?: (component: C, prop: string, event: Event) => unknown;
   /** The actions an element's event runs; default what the spec's `on` says */
@@ -297,7 +297,7 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
     walk.seen.add(key);
     const element = elementAt(key, tag);
     setProperties(element, keepDrawn(element, component, runtime, resolved), resolved, at);
-    const drawsOwn = options.drawsOwnChildren?.(component) ?? false;
+    const drawsOwn = options.drawsOwnChildren?.(component, at) ?? false;
     place(element, drawsOwn ? [] : childNodes(inside(walk, component, at), resolved, key));
     return element;
   };

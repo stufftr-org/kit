@@ -124,7 +124,8 @@ Editors check a manifest against the components' contracts before publishing (`c
 ## Pages
 
 A page is a manifest too: its spec's root is a layout (tabs, a grid, sections) and its elements are any components: feeds, an agenda, a map.
-A post form doesn't work inside a page yet ([#799](https://github.com/stufftr-org/kit/issues/799)): put a `<str-post mode="compose">` with the form's own manifest beside the `<str-dashboard>`.
+A `StrPost` on a page is a form: write its fields as its children, or name a post type of its own (`postType`).
+After it publishes, the lists on the page load again.
 `<str-dashboard>` draws it.
 
 <!--@include: ../../packages/web/README.md#dashboard-->

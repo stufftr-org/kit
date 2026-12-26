@@ -12,6 +12,7 @@
  */
 
 import { parseAddress } from '@stufftr/core/nostr/address';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   type FetchFilter,
@@ -97,6 +98,8 @@ export class NostrCalendarAgenda extends StrElement {
   @property({ attribute: false }) manifestRelays?: boolean;
   /** Default CALENDAR_EVENT_MANIFEST */
   @property({ attribute: false }) manifest: NostrPostManifest = CALENDAR_EVENT_MANIFEST;
+  /** Post types as written, for events that name them (`<str-post-feed .envelope>`) */
+  @property({ attribute: false }) envelope?: Envelope | readonly Envelope[];
   @property({ type: Boolean }) editable = false;
   @property({ type: Boolean, attribute: 'comments-enabled' }) commentsEnabled = true;
   @property({ type: Boolean, attribute: 'reactions-enabled' }) reactionsEnabled = true;
@@ -200,6 +203,11 @@ export class NostrCalendarAgenda extends StrElement {
     if (load === this._calendarLoads) this._calendarItems = items;
   }
 
+  /** Loads its events again, e.g. after one was published */
+  async refresh(): Promise<void> {
+    await this.shadowRoot?.querySelector('str-post-feed')?.refresh();
+  }
+
   _move(from: string | undefined): void {
     this.from = from;
     this.dispatchEvent(
@@ -267,6 +275,7 @@ export class NostrCalendarAgenda extends StrElement {
                 .relays=${this.relays}
                 .manifestRelays=${this.manifestRelays}
                 .manifest=${this.manifest}
+                .envelope=${this.envelope}
                 .layout=${this._layout}
                 .trustedEditors=${calendarOwner(calendar)}
                 .spamFilter=${isChanged(this._override) && !this._spamOff}

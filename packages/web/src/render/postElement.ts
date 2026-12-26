@@ -42,16 +42,16 @@ import { bindManifestEvent } from './manifestEditor';
 import type { PostCardMessages } from './postCard';
 import { withEditedVersion } from './postEdits';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
-import { renderReplyPart } from './postFormParts';
+import { renderTypePart } from './postFormParts';
 import { renderPostJson } from './postJson';
 import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
-import { pageInput, renderPagePart, tellLoaded, typeNote, viewedEvent } from './postPagePart';
+import { pageInput, renderPagePart, tellLoaded, viewedEvent } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
 import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
-import { linkRelaysPart, lostLink } from './renderRelays';
+import { lostLink } from './renderRelays';
 
 /** What `<str-post>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -94,6 +94,8 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) jsonCodec?: JsonCodec;
   /** Its element id in the spec drawing it: posts from a published dashboard name it (#701) */
   @property({ attribute: false }) specId?: string;
+  /** The page's context its form reads at `/host` (user, space, …); the mode is the post's own */
+  @property({ attribute: false }) host?: HostState;
   /** In view mode, the post at this address (when nothing is placed inside) */
   @property() address?: string;
   /** In view mode, this event (instead of `address`); in edit mode, the event edited */
@@ -333,7 +335,8 @@ export class StrPost extends StrElement {
       const values = this._typeValues;
       this._typeState = values ? { post: values } : undefined;
     }
-    if (['event', 'events', 'mode'].some((name) => changed.has(name))) this._hostTypeEvent();
+    if (['event', 'events', 'mode', 'host'].some((name) => changed.has(name)))
+      this._hostTypeEvent();
   }
 
   /**
@@ -396,7 +399,7 @@ export class StrPost extends StrElement {
   /** Its versions are the page (`/host/event`), also while editing one (review 6471350205) */
   _hostTypeEvent(): void {
     const event = this.event ? viewedEvent(this.events ?? [this.event], this.event) : undefined;
-    this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
+    this._typeHost = { ...this.host, mode: this.mode, ...(event ? { event } : {}) };
   }
 
   /** Loads the post (unless given) and its post type, then its view */
@@ -459,7 +462,7 @@ export class StrPost extends StrElement {
   override render() {
     if (this._isPage) return renderPagePart(this);
     if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
-      return this._typePart();
+      return renderTypePart(this);
     // The ⋯ menu in the post's top right corner, as in view mode (#691)
     const menu = this.mode === 'view' ? undefined : outbox?.renderComposeMenu(this);
     return html`<div class="post ${menu ? 'has-menu' : ''}" part="container">
@@ -468,24 +471,6 @@ export class StrPost extends StrElement {
       ${this._asJson && this.mode !== 'view' ? renderPostJson(this) : nothing}
       ${this.mode === 'view' ? nothing : this._publishPart()}
     </div>`;
-  }
-
-  _typePart() {
-    if (this._typeError)
-      return html`<p class="str-message str-error" part="error">${this._typeError}</p>
-        ${linkRelaysPart(this, [this._typeMissing], () => {
-          this._loadedType = undefined;
-          void this._loadType();
-        })}`;
-    if (!this._type) return html`<p class="str-hint">${this._m.loading}</p>`;
-    return html`${typeNote(this, this._typeMissing)}${renderReplyPart(this, this._m)}<str-render
-      .spec=${this._type.spec}
-      .post=${this._type.post}
-      .output=${this._type.output}
-      .host=${this._typeHost}
-      .manifestRelays=${this.manifestRelays}
-      .state=${this._typeState}
-    ></str-render>`;
   }
 
   _publishPart() {

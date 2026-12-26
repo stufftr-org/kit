@@ -90,6 +90,15 @@ export function inlinePostTypes(dashboard: Envelope): { id: string; title?: stri
   );
 }
 
+/** The dashboard's inline post types as post types of their own, by element id (#799) */
+export const inlineParts = (dashboard: Envelope): Record<string, Envelope> =>
+  Object.fromEntries(
+    inlinePostTypes(dashboard).flatMap(({ id }) => {
+      const part = postTypePart(dashboard, id);
+      return part.success ? [[id, part.data]] : [];
+    })
+  );
+
 /**
  * An inline post type as a manifest of its own, to publish (#701): `postTypePart`'s, with the id
  * `<dashboard id>-<element id>`

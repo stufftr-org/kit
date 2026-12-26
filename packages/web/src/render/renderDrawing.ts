@@ -11,6 +11,7 @@ import {
   type DrawnAt,
   type StateScope,
 } from '@stufftr/json-render-lit/web/drawing';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   type ComponentLookup,
@@ -21,7 +22,7 @@ import {
   type RenderMode,
 } from '@stufftr/render/components';
 import { fieldBinding, fieldPath, type ResolvedElement } from '@stufftr/render/resolve';
-import type { RenderRuntime } from '@stufftr/render/runtime';
+import type { HostState, RenderRuntime } from '@stufftr/render/runtime';
 import { MAX_SPEC_DEPTH, postFieldIds, postState, startValue } from '@stufftr/render/scopes';
 import { isOwnPublish } from './publishGuard';
 import { isToldByPost } from './renderFailures';
@@ -40,6 +41,8 @@ export interface DrawingHost {
   /** Field errors publishing reported, per post scope */
   readonly _postErrors: WeakMap<RenderRuntime, Readonly<Record<string, string>>>;
   readonly post?: NostrPostManifest;
+  readonly host?: HostState;
+  readonly postTypes?: Readonly<Record<string, Envelope>>;
   readonly persist?: Readonly<Record<string, string>>;
   _createRuntime(state?: Record<string, unknown>, elementKey?: () => string): RenderRuntime;
   _listen(runtime: RenderRuntime, scope: string): void;
@@ -79,6 +82,25 @@ function stateScope(
 const isPostField = (component: RenderComponent, at: DrawnAt): boolean =>
   at.scope === POST && component.field === true;
 
+/**
+ * What a `StrPost` a page places is composed with (#799), itself drawing the form: the post type
+ * inline in the page (`postTypes`), or the one `postType` names. Not one: the page's own root, a
+ * post shown by its `address`, one inside another post, and any on the page of an event
+ */
+function pageForm(
+  host: DrawingHost,
+  component: RenderComponent,
+  at: DrawnAt
+): { manifest?: Envelope } | undefined {
+  if (component.scope !== POST || at.root || at.scope === POST) return undefined;
+  if (host._mode === 'edit' || host.host?.event) return undefined;
+  const { address, postType } = at.spec.elements[at.id]?.props ?? {};
+  if (address !== undefined) return undefined;
+  if (postType !== undefined) return {};
+  const manifest = host.postTypes?.[at.id];
+  return manifest && { manifest };
+}
+
 /** An element's properties: its component's, for the props, the mode, its errors and its field */
 function strProperties(
   host: DrawingHost,
@@ -92,9 +114,10 @@ function strProperties(
   // The root post's fields are the loader's (a group's with its rows)
   const isRoot = isPostField(component, at) && runtime === host._runtime;
   const field = isRoot ? loadedField(host.post, resolved.id) : undefined;
-  return elementProperties(component, resolved.props, {
+  const form = pageForm(host, component, at);
+  const properties = elementProperties(component, resolved.props, {
     id: resolved.id,
-    mode: host._mode,
+    mode: form ? 'compose' : host._mode,
     state: runtime.state(),
     ...(errors.length > 0 ? { errors } : {}),
     ...(field ? { field } : {}),
@@ -103,6 +126,11 @@ function strProperties(
     ...(resolved.scope ? { scope: resolved.scope } : {}),
     kept: groupKept(host.persist),
   });
+  // The page's context, with the mode it is drawn in itself
+  if (form) return { ...properties, ...form, host: host.host };
+  // A list draws the posts of the page's own forms with them, also when the page isn't published
+  const forms = component.viewOnly ? Object.values(host.postTypes ?? {}) : [];
+  return forms.length > 0 ? { ...properties, envelope: forms } : properties;
 }
 
 export const renderDrawing = (host: DrawingHost): Drawing<RenderRuntime> =>
@@ -114,8 +142,9 @@ export const renderDrawing = (host: DrawingHost): Drawing<RenderRuntime> =>
     properties: (component, resolved, given) => strProperties(host, component, resolved, given),
     bind: (component, at) => (isPostField(component, at) ? fieldBinding(at.id) : {}),
     scope: (component, at) => stateScope(host, component, at),
-    // A field's children are its own (a group draws its rows)
-    drawsOwnChildren: (component) => component.field === true,
+    // A field's children are its own (a group draws its rows), and a form's on a page
+    drawsOwnChildren: (component, at) =>
+      component.field === true || pageForm(host, component, at) !== undefined,
     outputValue,
     actions: eventBindings,
     isOwn: (component, event) => isOwnPublish(event, component),
