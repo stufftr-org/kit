@@ -281,13 +281,16 @@ export class StrFieldFrame extends StrElement {
       case 'enum[]':
         return this._choices(field);
       default:
-        return html`<input id=${id} class="str-input" part="input" type="text" .value=${live(shown(this.value))} @change=${(
+        return html`<input id=${id} class="str-input" part="input" type="text" .value=${live(shown(this.value))} @input=${(
           e: Event
         ) => this._changed((e.target as HTMLInputElement).value)} />`;
     }
   }
 
-  /** A text: with the completions and paste or drop handling of the fields attached to it */
+  /**
+   * A text: with the completions and paste or drop handling of the fields attached to it. Kept as
+   * it's typed, not on leaving it: a pasted photo adds to the value, and a redraw shows the value
+   */
   _textarea(field: PostField, id: string): TemplateResult {
     const at = this._at;
     const completers = at ? textCompleters(at, field) : [];
@@ -300,7 +303,7 @@ export class StrFieldFrame extends StrElement {
         .onInput=${(text: string) => this._changed(text)} .onPaste=${paste} .onDrop=${drop}></str-completing-textarea>`;
     }
     return html`<textarea id=${id} class="str-input" part="input" .value=${live(shown(this.value))}
-      @change=${(e: Event) => this._changed((e.target as HTMLTextAreaElement).value)}
+      @input=${(e: Event) => this._changed((e.target as HTMLTextAreaElement).value)}
       @paste=${(e: ClipboardEvent) => paste?.(e)}
       @drop=${(e: DragEvent) => drop?.(e)}
       @dragover=${(e: DragEvent) => (drop ? e.preventDefault() : undefined)}></textarea>`;
