@@ -20,11 +20,11 @@ import type {
   TransportSession,
 } from '../types';
 
-export const NIP17_TEXT_KIND = 14;
+const NIP17_TEXT_KIND = 14;
 // App data: a group space's keys and requests for them (#720), wrapped for the members like the rest
 const KINDS = [NIP17_TEXT_KIND, FILE_KIND, REACTION_KIND, DELETION_KIND, EDIT_KIND, APP_DATA_KIND];
 
-export const membersTarget = (members: readonly string[]): string =>
+const membersTarget = (members: readonly string[]): string =>
   [...new Set(members)].sort().join('+');
 
 const conversationOf = (members: readonly string[], title?: string): Conversation => {
@@ -39,7 +39,7 @@ const conversationOf = (members: readonly string[], title?: string): Conversatio
 };
 
 /** The people of a message: its author and its `p` tags */
-export const conversationOfRumor = (rumor: Rumor): Conversation =>
+const conversationOfRumor = (rumor: Rumor): Conversation =>
   conversationOf(
     [rumor.pubkey, ...rumor.tags.flatMap((t) => (t[0] === 'p' && isPubkey(t[1]) ? [t[1]] : []))],
     rumor.tags.find((t) => t[0] === 'subject')?.[1]

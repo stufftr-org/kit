@@ -11,7 +11,7 @@ import { loadKit } from '../lib/loadKit';
 import { useDefined } from '../lib/useDefined';
 
 /** The key the creator's theme is kept under */
-export const THEME_KEY = 'manifest-creator:theme';
+const THEME_KEY = 'manifest-creator:theme';
 /** Before the theme: only light, dark or the system's was kept, under this name */
 const OLD_SCHEME_KEY = 'manifest-creator:color-scheme';
 

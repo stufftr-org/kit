@@ -411,7 +411,8 @@ export {
   unstyled,
 } from '@stufftr/ui';
 // Light, dark or as the system, for the whole page
-export { followColorScheme, installTokens } from '@stufftr/ui/web';
+export { followColorScheme } from '@stufftr/ui/browser';
+export { installTokens } from '@stufftr/ui/web';
 export { applyPageTheme, applyTheme } from '@stufftr/ui/web/theme';
 // Publishing a submitted post yourself (composer without auto-publish): plugin hooks
 // Composer text (submit button, steps, errors) for overriding via its `messages` property

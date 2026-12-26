@@ -41,7 +41,7 @@ const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((member) => b.includes(member));
 
 /** Its id is a private chat's, but this device doesn't have it (yet: it may still be loading) */
-export const NOT_HERE = "This chat isn't on this device yet";
+const NOT_HERE = "This chat isn't on this device yet";
 /** Its transport gives less than `minSecurity` asks for */
 export const NOT_SECURE = 'This chat is not secure enough';
 

@@ -13,7 +13,7 @@ import type { VenueInputMessages } from './venueMessages';
 export const VENUE_SEARCH_ID = 'venue-search';
 
 /** A Nominatim result as a search list option: its name, type and OSM id */
-export const osmOption = (
+const osmOption = (
   r: NominatimResult,
   levels: VenueLevel[],
   m: Pick<VenueInputMessages, 'levelLabel'>

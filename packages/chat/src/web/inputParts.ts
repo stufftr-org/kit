@@ -22,7 +22,7 @@ import { fieldForm } from '../fieldMessages';
 import type { StrChatInput } from './inputElement';
 
 /** The field's name in the + menu: its label, the plugin's name, its id */
-export const fieldLabel = (input: StrChatInput, field: ChatField): string =>
+const fieldLabel = (input: StrChatInput, field: ChatField): string =>
   field.metadata?.label ?? input.messages.plugins[field.uiPlugin] ?? field.id;
 
 /** The + menu's icon of each field plugin; others show their name only */

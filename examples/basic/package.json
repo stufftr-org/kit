@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@stufftr/core": "workspace:*",
     "@stufftr/web": "workspace:*"
   },
   "devDependencies": {

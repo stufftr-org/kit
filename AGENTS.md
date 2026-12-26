@@ -100,13 +100,14 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 - TypeScript strict mode (`strict: true` in the root tsconfig).
   No `any`; type-check exhaustively.
-- `noUncheckedIndexedAccess` and `noImplicitOverride` are listed in the guide but not enabled yet.
-  Write code that would pass them: guard indexed access, mark overrides with `override`.
+- `noUncheckedIndexedAccess` and `noImplicitOverride` are on: guard indexed access, mark overrides with `override`.
 
 ### Tooling
 
 - Biome for linting and formatting: `pnpm lint`, `pnpm lint:fix`, `pnpm format`.
   The pre-commit hook (lefthook) formats staged files.
+- No unused files, exports or dependencies: `pnpm check:unused` (knip, set up in `knip.json`), in CI too.
+  Something only its own file uses isn't exported; public API is what a package's entries export.
 - For an occasional repo-wide audit of duplicates (before a release), run the read-only `duplicate-sweep` agent (`.claude/agents/duplicateSweep.md`).
   It reports candidates; deciding and moving stays with the main session.
 

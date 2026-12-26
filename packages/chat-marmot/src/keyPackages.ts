@@ -10,7 +10,7 @@ export const KEY_PACKAGE_KIND = 30443;
 const MAX_DEVICES = 5;
 
 /** The newest key package of each device (`d` tag), by person, the device set up last first */
-export function devicePackages(events: readonly SignedEvent[]): Map<string, SignedEvent[]> {
+function devicePackages(events: readonly SignedEvent[]): Map<string, SignedEvent[]> {
   const people = new Map<string, SignedEvent[]>();
   const seen = new Set<string>();
   for (const event of [...events].sort(newestFirst)) {

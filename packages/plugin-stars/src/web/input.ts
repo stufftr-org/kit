@@ -148,7 +148,7 @@ export class StrStarsInput extends StrElement {
     return Math.max(0, Math.min(1, fill)) * 100;
   }
 
-  render() {
+  override render() {
     const stars = [];
     for (let i = 1; i <= this.max; i++) {
       const fill = this.fillPercent(i);

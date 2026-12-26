@@ -39,7 +39,7 @@ export interface MapConfig {
 export const OSM_ATTRIBUTION =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 
-export const PUBLIC_NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
+const PUBLIC_NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
 
 /** What works without setting anything up: no keys, no accounts (as WorldTrip uses them) */
 export const DEFAULT_MAP_CONFIG: MapConfig = {

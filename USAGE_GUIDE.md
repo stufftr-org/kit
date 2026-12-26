@@ -402,7 +402,7 @@ registerStyles('str-post', '.str-button { text-transform: uppercase; }');
 registerStyles('*', myStyles, { mode: 'replace' }); // every component
 ```
 
-Dark mode is applied when an ancestor has the class `dark` (`followColorScheme` of `@stufftr/ui/web` sets it from a light / dark / system choice):
+Dark mode is applied when an ancestor has the class `dark` (`followColorScheme` of `@stufftr/ui/browser` sets it from a light / dark / system choice):
 
 ```html
 <div class="dark">

@@ -66,7 +66,7 @@ export type Opened =
   | { ok: false; message: string };
 
 /** The innermost message of an error and its causes (Evolu nests them), with its type */
-export function errorMessage(error: unknown): string {
+function errorMessage(error: unknown): string {
   let message = '';
   let type = '';
   for (let at = error, depth = 0; at && typeof at === 'object' && depth < 8; depth++) {
@@ -82,7 +82,7 @@ export function errorMessage(error: unknown): string {
  * The signer, answering `getPublicKey` from who the app knows is signed in (`knownPublicKey`)
  * instead of asking it: each ask can be a prompt in the user's signer
  */
-export const withKnownPublicKey = (signer: Signer): Signer =>
+const withKnownPublicKey = (signer: Signer): Signer =>
   new Proxy(signer, {
     get(target, key) {
       if (key === 'getPublicKey') {
@@ -97,14 +97,14 @@ export const withKnownPublicKey = (signer: Signer): Signer =>
   });
 
 /** How long a capable signer may take to say what it can (it needs no user action) */
-export const CAPABILITIES_TIMEOUT_MS = 10_000;
+const CAPABILITIES_TIMEOUT_MS = 10_000;
 
 /**
  * A capable signer whose `capabilities()` gives up after `ms` (evolustr then treats it as a
  * standard signer): one that never answers would leave connect waiting forever (#514).
  * `getWrapKey()` keeps waiting: it may wait for the user's click.
  */
-export function withCapabilitiesTimeout<T extends { capabilities: () => Promise<unknown> }>(
+function withCapabilitiesTimeout<T extends { capabilities: () => Promise<unknown> }>(
   capable: T | undefined,
   ms = CAPABILITIES_TIMEOUT_MS
 ): T | undefined {

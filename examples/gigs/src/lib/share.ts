@@ -11,7 +11,7 @@ import {
   agendaText,
   agendaWindowFor,
 } from '@stufftr/calendar';
-import { agendaImage } from '@stufftr/calendar/web';
+import { agendaImage } from '@stufftr/calendar/browser';
 import { fetchEvents } from '@stufftr/signer';
 
 /** What the browse page shows */

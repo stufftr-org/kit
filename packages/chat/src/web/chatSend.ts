@@ -26,7 +26,7 @@ const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   return textMessage(text, { ...(to ? { replyTo: to.message } : {}), mentions });
 };
 
-export async function sendFromInput(
+async function sendFromInput(
   element: NostrChat,
   text: string,
   files: readonly File[] = []

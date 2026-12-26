@@ -1,5 +1,5 @@
 import '@stufftr/ui/ui.css';
-import { followColorScheme } from '@stufftr/ui/web';
+import { followColorScheme } from '@stufftr/ui/browser';
 import '@stufftr/ui/web/segmented';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

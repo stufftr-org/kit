@@ -1,6 +1,6 @@
 'use client';
 
-import { followColorScheme } from '@stufftr/ui/web';
+import { followColorScheme } from '@stufftr/ui/browser';
 import '@stufftr/ui/web/segmented';
 import { useEffect, useRef } from 'react';
 import { exampleHeader } from '../../shared/examplePage.js';

@@ -27,9 +27,9 @@ export const tryParseJsonObject = (s: string): unknown => {
 export const parseUpdateComment = (
   content: string
 ): { fieldId: string; rawValue: string } | undefined => {
-  const match = content.trim().match(UPDATE_COMMENT_PATTERN);
-  if (!match) return undefined;
-  return { fieldId: match[1].trim(), rawValue: match[2].trim() };
+  const [, fieldId, rawValue] = content.trim().match(UPDATE_COMMENT_PATTERN) ?? [];
+  if (fieldId === undefined || rawValue === undefined) return undefined;
+  return { fieldId: fieldId.trim(), rawValue: rawValue.trim() };
 };
 
 /** Returns true if every non-empty line in the content is an update-comment line. */

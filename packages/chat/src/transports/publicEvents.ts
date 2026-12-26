@@ -5,7 +5,7 @@ import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { accountLogin, followRelays, sendTo } from '../relays';
 import type { ChatMessage, Conversation, EventTemplate, TransportContext } from '../types';
 
-export const asMessage = (event: SignedEvent, conversation: string): ChatMessage => ({
+const asMessage = (event: SignedEvent, conversation: string): ChatMessage => ({
   id: event.id,
   pubkey: event.pubkey,
   kind: event.kind,
