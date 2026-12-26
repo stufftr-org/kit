@@ -9,6 +9,9 @@
  * `<page>#<pointer>`: the page is the manifest's address (`30078:<pubkey>:<d>`) when it was
  * published, else its id. A page's state never goes to the settings all the user's apps share
  * (`nostr`, `REFUSED_PERSIST_TARGETS`): neither the manifest's nor the app's `persist` reaches it.
+ * A private value (`SpecRuntime.keepPrivate`) is kept under a key of its own, read only while its
+ * path is private: a later version of the manifest without the component it is for never gets it.
+ * It is never kept for a group.
  */
 
 import { asError } from '@stufftr/core/helpers/result';
@@ -77,10 +80,17 @@ export const PERSIST_DELAY_MS = 500;
 /** The key a page's value at `pointer` is kept under */
 export const persistKey = (page: string, pointer: string): string => `${page}#${pointer}`;
 
+/** The key a private value is kept under */
+export const privatePersistKey = (page: string, pointer: string): string =>
+  `${page}#private:${pointer}`;
+
 const refused = (target: string): boolean => REFUSED_PERSIST_TARGETS.includes(target);
 
 /** A community's values: kept in the group space the page runs in */
 export const COMMUNITY_PERSIST_TARGET = 'community';
+
+/** The reader's private space */
+const PRIVATE_PERSIST_TARGET = 'private';
 
 /**
  * The target a value is kept in on this page: `community` in the group space the host names
@@ -148,15 +158,16 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
   /** Where `pointer` is kept now: its target, a community's in the host's space */
   const targetOf = (pointer: string): string | undefined => {
     const target = persist[pointer];
-    return target === undefined
-      ? undefined
-      : pageKeepTarget(target, runtime.store.get(HOST_PATH) as HostState | undefined);
+    if (target === undefined) return undefined;
+    if (runtime.isPrivate(pointer) && target.split(':')[0] === COMMUNITY_PERSIST_TARGET)
+      return PRIVATE_PERSIST_TARGET;
+    return pageKeepTarget(target, runtime.store.get(HOST_PATH) as HostState | undefined);
   };
+  const keyOf = (pointer: string): string =>
+    (runtime.isPrivate(pointer) ? privatePersistKey : persistKey)(page, pointer);
 
   const entryOf = (pointer: string, target = targetOf(pointer)): KeptEntry | undefined =>
-    target === undefined
-      ? undefined
-      : { target, key: persistKey(page, pointer), label: label(pointer) };
+    target === undefined ? undefined : { target, key: keyOf(pointer), label: label(pointer) };
 
   /** The keys whose last write failed: told once, until one is kept again */
   const unsaved = new Set<string>();
@@ -276,10 +287,12 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
    */
   const read = (pointer: string, target: string, orInitial: boolean): void => {
     const edit = edits.get(pointer) ?? 0;
+    const key = keyOf(pointer);
     void keeping
-      .read(target, persistKey(page, pointer))
+      .read(target, key)
       .then((kept) => {
-        const current = !stopped && places.get(pointer)?.target === target;
+        const current =
+          !stopped && places.get(pointer)?.target === target && keyOf(pointer) === key;
         if (!current || !kept.success || (edits.get(pointer) ?? 0) !== edit) return;
         if (kept.data !== undefined) show(pointer, kept.data);
         else if (orInitial) show(pointer, initial.get(pointer));
@@ -290,7 +303,7 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
   /** Follows `pointer` in `target`: read there, and watched for other members' changes */
   const follow = (pointer: string, target: string, orInitial: boolean): void => {
     places.get(pointer)?.unwatch?.();
-    const key = persistKey(page, pointer);
+    const key = keyOf(pointer);
     const unwatch = keeping.watch?.(target, key, () => {
       // The reader's own change still waiting, asked about or being written stays
       if (waiting.has(pointer) || settling.has(pointer)) missed.add(pointer);
@@ -323,10 +336,22 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
     timer = setTimeout(() => flush(), delayMs);
   });
 
-  for (const pointer of pointers) follow(pointer, targetOf(pointer) as string, false);
+  /** The pointers read under their private key */
+  const known = new Set<string>();
+  const start = (pointer: string): void => {
+    if (runtime.isPrivate(pointer)) known.add(pointer);
+    follow(pointer, targetOf(pointer) as string, false);
+  };
+  for (const pointer of pointers) start(pointer);
+  // One that became private is read again, from where private values are kept
+  const stopPrivate = runtime.onPrivate(() => {
+    for (const pointer of pointers)
+      if (!known.has(pointer) && runtime.isPrivate(pointer)) start(pointer);
+  });
 
   return () => {
     stop();
+    stopPrivate();
     stopped = true;
     for (const place of places.values()) place.unwatch?.();
     // Leaving the page asks nothing (#705): what the user hasn't placed yet stays on this device

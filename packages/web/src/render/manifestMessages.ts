@@ -53,6 +53,8 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
   format: () =>
     'This isn’t a manifest: it needs "id", "version" and a "body" with a json-render spec',
   'body-format': () => 'There’s no body in a format this app can draw',
+  'private-state': (i) =>
+    `What is at ${i.detail} is the reader’s own: this only gets “true” when something is there`,
   'too-large': () => 'There’s too much: the rest is left out',
   'too-deep': (i) => `It nests too deep (more than ${i.limit ?? i.detail} levels)`,
   'parent-missing': (i) => `The page it extends (“${i.detail}”) wasn’t found`,

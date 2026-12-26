@@ -3,11 +3,12 @@
  * bundle would run the registration with the element, after what builds on it
  */
 
-import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import { PRIVATE, registerComponent, strictInput } from '@stufftr/plugins/components';
 import { flag, schemaObject as object, text, texts } from '@stufftr/plugins/contractSchemas';
 import { menuProperties } from './appNavManifest';
 
-const shown = (what: string) => ({ ...text, description: `${what}; \`""\`: none` });
+const own = { [PRIVATE]: true };
+const shown = (what: string) => ({ ...text, ...own, description: `${what}; \`""\`: none` });
 
 registerComponent({
   id: 'str-app-nav',
@@ -41,8 +42,8 @@ registerComponent({
       chat: shown("The open chat: a `StrChat`'s `conversation`"),
       manifest: shown("The open manifest: a `StrDashboard`'s `src`"),
       section: shown("The open manifest's section: its `section`"),
-      pinned: { ...texts, description: 'What the reader pinned' },
-      folded: { type: 'object', description: 'What the reader folded or opened' },
+      pinned: { ...texts, ...own, description: 'What the reader pinned' },
+      folded: { type: 'object', ...own, description: 'What the reader folded or opened' },
     },
     {
       description:

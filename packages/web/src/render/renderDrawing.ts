@@ -101,7 +101,7 @@ function strProperties(
     manifestRelays: host._namedRelays,
     written: (resolved.element.props ?? {}) as Record<string, unknown>,
     ...(resolved.scope ? { scope: resolved.scope } : {}),
-    kept: groupKept(host.persist),
+    kept: [...groupKept(host.persist), ...runtime.privatePaths()],
   });
 }
 

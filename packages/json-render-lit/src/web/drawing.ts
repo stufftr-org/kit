@@ -9,7 +9,12 @@
  * it, `@stufftr/web`'s `<str-render>` (posts, their fields and publishing) another.
  */
 
-import type { ActionBinding, Spec, ValidationCheck } from '@json-render/core';
+import {
+  type ActionBinding,
+  resolvePropValue,
+  type Spec,
+  type ValidationCheck,
+} from '@json-render/core';
 import { type Placed, type ResolvedElement, resolveElement } from '../resolve';
 import type { RepeatScope, SpecRuntime } from '../runtime';
 import { sameValue } from '../sameValue';
@@ -285,6 +290,27 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
     return drawn;
   };
 
+  /**
+   * The component's private props with what is really there; the paths they are bound to become
+   * private before the element is there to write to them
+   */
+  const withPrivate = (
+    { runtime }: Walk<R>,
+    component: C,
+    resolved: ResolvedElement
+  ): ResolvedElement => {
+    const written = (resolved.element.props ?? {}) as Record<string, unknown>;
+    const names = (component.private ?? []).filter((name) => Object.hasOwn(written, name));
+    if (names.length === 0) return resolved;
+    for (const name of names) {
+      const path = resolved.bindings[name];
+      if (path !== undefined) runtime.keepPrivate(path);
+    }
+    const ctx = runtime.context(resolved.scope, true);
+    const props = names.map((name) => [name, resolvePropValue(written[name], ctx)]);
+    return { ...resolved, props: { ...resolved.props, ...Object.fromEntries(props) } };
+  };
+
   const drawKnown = (walk: Walk<R>, placed: Placed, parent: string): Element | undefined => {
     const { spec, runtime } = walk;
     const { id, scope } = placed;
@@ -294,8 +320,10 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
     const key = `${parent}/${placed.key}`;
     const at = { spec, id, key, root: walk.ancestors.length === 0, scope: walk.scope };
     const bound = options.bind?.(component, at);
-    const resolved = resolveElement(spec, id, runtime.context(scope), scope, bound);
-    if (!resolved || !isReady(tag, component)) return undefined;
+    const seen = resolveElement(spec, id, runtime.context(scope), scope, bound);
+    if (!seen) return undefined;
+    const resolved = withPrivate(walk, component, seen);
+    if (!isReady(tag, component)) return undefined;
     walk.seen.add(key);
     const element = elementAt(key, tag);
     setProperties(element, keepDrawn(element, component, runtime, resolved), resolved, at);
