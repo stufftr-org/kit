@@ -8,41 +8,38 @@
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcff">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131318">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <!-- stufftr from this site's root (GitHub Pages, PR previews); elsewhere use
-       https://stufftr.org/kit/ -->
+  <!-- From this site; a copy elsewhere uses https://stufftr.org/kit/ (README.md) -->
   <link rel="stylesheet" href="../../ui.css">
+  <link rel="stylesheet" href="../shared/examplePage.css">
   <!-- nostr-shard-signer sign-in: Nostr-only (extension, NIP-46 bunker) as is. Add
        data-client-id="<Web3Auth client ID>" for Google/Apple/X sign-in; register it for this
        origin at https://saintego.github.io/nostr-shard-signer/portal/ -->
-  <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="posting,lists,uploads,sync" data-layout="floating" data-theme="light"></script>
+  <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="posting,lists,uploads,sync" data-layout="floating"></script>
   <style>
-    body {
-      max-width: 44rem;
-      margin: 0 auto;
-      padding: var(--str-space-4);
-      display: flex;
-      flex-direction: column;
-      gap: var(--str-space-4);
-    }
-    header { display: flex; align-items: center; gap: var(--str-space-3); flex-wrap: wrap; }
     .preset-form { display: flex; flex-direction: column; gap: var(--str-space-3); }
   </style>
 </head>
-<body class="str-app">
+<body class="str-app example">
+  <header id="example"></header>
+  <main class="example-page">
   <!-- An installable app (@stufftr/pwa from the CDN): share a link, text or a photo from
        another app and it opens here as a new post. sw.js is two lines: the CDN's parts. -->
-  <header>
-    <h1 class="str-headline">Share into a post</h1>
+  <div class="str-toolbar">
+    <h1>Share into a post</h1>
     <span class="str-spacer"></span>
     <!-- App-wide: sign but don't send (on until turned off) -->
     <label class="str-checkbox"><input id="test-mode" type="checkbox" /> Test mode</label>
     <str-post-install variant="filled"></str-post-install>
-  </header>
+  </div>
   <str-post-offline></str-post-offline>
-  <p class="str-hint">
+  <p class="example-intro">
     Install the app, then share a link, text or a photo from another app: it opens here as a new
-    post, the way the preset you used last says (a post type, hashtags, links). Android (Chrome) lists the installed app in the share sheet; iPhone and iPad don't let
-    web apps receive shares, so copy and paste there.
+    post, the way the preset you used last says. Nothing is pretend: with test mode off, posts are
+    published for real.
+  </p>
+  <p class="str-hint">
+    Android (Chrome) lists the installed app in the share sheet; iPhone and iPad don't let web apps
+    receive shares, so copy and paste there.
   </p>
 
   <section class="str-card str-outlined" aria-label="Post presets">
@@ -92,6 +89,8 @@
   </str-dialog>
 
   <str-confirm-dialog id="delete-preset" variant="danger" confirm-label="Delete"></str-confirm-dialog>
+
+  </main>
 
   <str-post-update></str-post-update>
   <script type="module" src="app.js"></script>

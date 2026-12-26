@@ -2,15 +2,19 @@
 
 import {
   editManifest,
+  followColorScheme,
   loadForRender,
   registerManifestAt,
   registerStyles,
   unstyled,
   validateAndCoordinate,
 } from '../../stufftr.js';
+import { exampleHeader } from '../shared/examplePage.js';
 import { DEFAULT_THEME, GIG, GIG_MANIFEST, SCENE, ZINE_THEME } from './data.js';
 
 const $ = (id) => document.getElementById(id);
+exampleHeader($('example'), { folder: 'dashboard-demo', ui: { followColorScheme } });
+
 const json = (value) => JSON.stringify(value, null, 2);
 
 // Nobody's key: the events are only shown

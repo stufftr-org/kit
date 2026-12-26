@@ -1159,9 +1159,9 @@ Location: `examples/nextjs-demo/`
 
 Features:
 
-- Next.js 14 with App Router
+- Next.js with App Router
 - Server and client components
-- Tailwind CSS styling
+- A page with the map
 - Full authentication flow
 
 Run it:

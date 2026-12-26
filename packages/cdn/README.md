@@ -291,6 +291,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 - `encodeNaddr(address, relays?)`, `decodeNaddr(naddr)`: an address (`kind:pubkey:d-tag`) as `naddr1…` and back
 - `encodeNevent(id, { relays, author, kind })`: an event id as `nevent1…`
+- `followColorScheme(scheme)`: the page `light`, `dark` or as the `system`; returns a function that stops following
 - `encodeNpub(pubkey)`, `decodeProfile(npubOrNprofile)`: a hex pubkey as `npub1…` and back (`{ pubkey, relays }`)
 - `decodeLnurl(lnurl)`, `encodeLnurl(url)`: an LNURL (LUD-01, e.g. a profile's `lud06`) as its `https:` URL and back
 
