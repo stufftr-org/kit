@@ -41,19 +41,20 @@ document.body.append(input);
 - `<str-stars-view>`: `.value`, `.field`.
 
 The composer and view load it for post types with a `StrStars` field once its stub is registered: `import '@stufftr/plugin-stars/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
-## In a post type
+
+## `StrStars` in a post type
 
 <!-- #region manifest -->
-In a post type, a `StrStars` element; the value schema's `minimum` and `maximum` are the scale (default 1 to 5):
+A `StrStars` element; the value schema's `minimum` and `maximum` are the scale (default 1 to 5):
 
 ```json
-"rating": {
+"stars": {
   "type": "StrStars",
   "props": {
-    "label": "Rating",
+    "label": "Stars",
     "type": "number",
-    "schema": { "minimum": 1, "maximum": 5 },
     "step": 0.5,
+    "schema": { "minimum": 1, "maximum": 5 },
     "mapTo": [{ "kind": 1, "target": "tag", "tagName": "rating" }]
   },
   "children": []

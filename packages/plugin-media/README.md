@@ -72,10 +72,11 @@ document.body.append(view);
 - `<str-media-gallery>`: the photos and videos of posts: `.events`, or `.targets` (addresses or ids, loaded with the posts about them), `.relays`, `.config`, `.messages`.
 
 The composer and view load it for post types with a `StrMedia` field once its stub is registered: `import '@stufftr/plugin-media/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
-## In a post type
+
+## Photos and files in a post type (`StrMedia`)
 
 <!-- #region manifest -->
-In a post type, a `StrMedia` element; its value is a list of the files' URLs:
+A `StrMedia` element; its value is a list of the files' URLs:
 
 ```json
 "photos": {

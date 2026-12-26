@@ -38,11 +38,12 @@ document.body.append(input);
 - `<str-hashtag-input>`: `.value`, `.field`; dispatches `str-value-changed`.
 - `<str-hashtag-view>`: `.value`, `.field`.
 
-The composer and view load it for post types with a `StrHashtag` field once its stub is registered: `import '@stufftr/plugin-hashtag/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
-## In a post type
+The composer and view load it for post types with a `StrHashtag` field once its stub is registered: `import '@stufftr/plugin-hashtag/stub'` (small: it loads `/web` when needed); `@stufftr/web` and the CDN bundle register it already.
+
+## Hashtags in a post type (`StrHashtag`)
 
 <!-- #region manifest -->
-In a post type, a `StrHashtag` element; its value is a list of hashtags:
+A `StrHashtag` element; its value is a list of hashtags:
 
 ```json
 "tags": {

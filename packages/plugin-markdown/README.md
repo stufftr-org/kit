@@ -40,10 +40,11 @@ document.body.append(view);
 - Its parts, also on their own: `<str-markdown-wysiwyg>` (`/web/wysiwyg`), `<str-markdown-live>` (`/web/live`: a text box that shows the formatting and keeps the Markdown signs) and `<str-markdown-toolbar>` (`/web/toolbar`).
 
 The composer and view load it for post types with a `StrMarkdown` field once its stub is registered: `import '@stufftr/plugin-markdown/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
-## In a post type
+
+## `StrMarkdown` in a post type
 
 <!-- #region manifest -->
-In a post type, a `StrMarkdown` element, usually mapped to the content:
+A `StrMarkdown` element, usually mapped to the content:
 
 ```json
 "body": {

@@ -49,10 +49,11 @@ document.body.append(input);
 
 The composer and view load it for post types with a `StrVenue` field once its stub is registered: `import '@stufftr/plugin-venue/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 `/components` registers `<str-place-detail>` for use in post types and pages.
-## In a post type
+
+## `StrVenue` in a post type
 
 <!-- #region manifest -->
-In a post type, a `StrVenue` element taking one place:
+A `StrVenue` element taking one place:
 
 ```json
 "venue": {

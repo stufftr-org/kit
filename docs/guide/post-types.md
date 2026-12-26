@@ -14,48 +14,43 @@ For a post type, the spec's root is a `StrPost`: its `publishFormats` say which 
 ```ts
 import type { Envelope } from "@stufftr/manifest/envelope";
 
+// The fields, each with its component, value and where it goes in the event
+const text = {
+  type: "StrTextarea",
+  props: { label: "Review", type: "string", required: true, mapTo: [{ kind: 1, target: "content" }] },
+  children: [],
+};
+const rating = {
+  type: "StrStars",
+  props: {
+    label: "Rating",
+    type: "number",
+    mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
+    // 1 to 5 stars, 3 until the author picks
+    schema: { minimum: 1, maximum: 5, default: 3 },
+  },
+  children: [],
+};
+const notes = {
+  type: "StrTextarea",
+  props: { label: "Notes", type: "string", mapTo: [{ kind: 1, target: "tag", tagName: "notes" }] },
+  children: [],
+  // Shown while composing, not to readers
+  visible: { $state: "/host/mode", neq: "view" },
+};
+// The post around them: what it publishes, and its fields in order
+const post = {
+  type: "StrPost",
+  props: { publishFormats: [{ id: "review", label: "Review", kinds: [1], default: true }] },
+  children: ["text", "rating", "notes"],
+};
+
 const review: Envelope = {
   $schema: "stufftr:manifest@0.1.0",
   id: "review-v1",
   version: "1.0.0",
   metadata: { name: "Review" },
-  body: [
-    {
-      format: "json-render@0.24",
-      spec: {
-        root: "post",
-        elements: {
-          post: {
-            type: "StrPost",
-            props: { publishFormats: [{ id: "note", label: "Note", kinds: [1], default: true }] },
-            children: ["text", "rating", "notes"],
-          },
-          text: {
-            type: "StrTextarea",
-            props: { label: "Review", type: "string", mapTo: [{ kind: 1, target: "content" }], required: true },
-            children: [],
-          },
-          rating: {
-            type: "StrStars",
-            props: {
-              label: "Rating",
-              type: "number",
-              schema: { minimum: 1, maximum: 5, default: 3 },
-              mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
-            },
-            children: [],
-          },
-          notes: {
-            type: "StrTextarea",
-            props: { label: "Notes", type: "string", mapTo: [{ kind: 1, target: "tag", tagName: "notes" }] },
-            children: [],
-            // Shown while composing, not to readers
-            visible: { $state: "/host/mode", neq: "view" },
-          },
-        },
-      },
-    },
-  ],
+  body: [{ format: "json-render@0.24", spec: { root: "post", elements: { post, text, rating, notes } } }],
 };
 ```
 
