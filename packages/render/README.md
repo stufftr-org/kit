@@ -157,6 +157,7 @@ What they and `outdatedComponents` read of a manifest (unknown JSON, read defens
 
 Drawing doesn't check the spec against the catalog (Q24 on #698): specs are checked fully where they are written and published.
 `checkManifest(raw, options)` (`@stufftr/render/checkManifest`; the manifest creator, the spec field, an app or bot before publishing one) loads it the same way, then checks the spec (`specIssues`, with `checks`: the app's own check functions) and adds its issues with pointers into the envelope; Zod loads with the check.
+Without `resolve`, the parents its `extends` names are found as for drawing: the app's registered ones (`kind1-standard-post` among them), else published ones from relays.
 
 What drawing relies on still runs without Zod:
 - the envelope loader's limits (`MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH`; the renderer also stops at `MAX_SPEC_DEPTH` and at an element placed inside itself) and its `pattern` checks (too long, or open to catastrophic backtracking: `unsafePatterns` of `@stufftr/manifest/schemaPatterns`, wherever a pattern is read);
