@@ -40,7 +40,7 @@ The [JSON Schema](https://stufftr.org/kit/manifest.schema.json) checks a manifes
 - The relays don't have them: a post goes to the author's write relays and the defaults; a feed with `authors` reads their relays too, one without reads the defaults.
   Give the feed `relays` where the posts are.
 - Just published: some relays take a few seconds.
-- Test mode is on (`setDryRun(true)`): nothing was sent.
+- Test mode is on (`setDryRun(true)`): nothing was sent, so only this browser shows the post.
 
 ## A field's value isn't shown when viewing
 

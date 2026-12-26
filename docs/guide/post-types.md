@@ -102,7 +102,7 @@ const published = await fetchManifestAt("30078:<pubkey>:stufftr:review-v1");
 A post type is either:
 
 - **Published** (an address): anyone sees which fields a post has and can build on it (`extends`); changes are new versions.
-- **Kept in the app** (an id): it can change with the app; posts made with it don't name it, so other apps show them by their kind.
+- **Kept in the app** (an id): it can change with the app; posts made with it carry only the id, which your app knows and other apps can't look up, so those show them by their kind.
 
 ## Checking it
 

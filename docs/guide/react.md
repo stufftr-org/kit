@@ -10,6 +10,41 @@ npm install @stufftr/react
 
 <!--@include: ../../packages/react/README.md#components-->
 
+## A form and your own posts
+
+The feed's `ref` has `refresh()`; a new `key` gives an empty form after publishing, as a form keeps its values:
+
+```tsx
+import '@stufftr/ui/ui.css'; // for the classes of your own markup, like str-button
+import { NostrPostFeed, type NostrPostFeedRef, StrPost, useNostrAuth } from '@stufftr/react';
+import { useMemo, useRef, useState } from 'react';
+
+const KINDS = [1];
+
+export function MyPosts() {
+  const { pubkey, login } = useNostrAuth();
+  const feed = useRef<NostrPostFeedRef>(null);
+  const [published, setPublished] = useState(0);
+  const authors = useMemo(() => (pubkey ? [pubkey] : []), [pubkey]);
+  if (!pubkey) {
+    return <button type="button" className="str-button str-filled" onClick={login}>Sign in</button>;
+  }
+  const onPublished = () => {
+    setPublished((count) => count + 1);
+    void feed.current?.refresh?.();
+  };
+  return (
+    <>
+      <StrPost key={published} mode="compose" onPublished={onPublished} />
+      <NostrPostFeed ref={feed} authors={authors} kinds={KINDS} limit={20} />
+    </>
+  );
+}
+```
+
+`useNostrAuth` asks the signer for the public key when the page loads, so an extension may ask the reader before they press anything.
+To try it without publishing, call `setDryRun(true)` (also from `@stufftr/react`): events are signed and shown in this browser only.
+
 ## Hooks
 
 <!--@include: ../../packages/react/README.md#hooks-->
