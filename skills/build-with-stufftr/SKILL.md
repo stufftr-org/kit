@@ -34,7 +34,8 @@ One file with everything:
 To call functions, import them from the same file in a module script: `import { fetchEvents } from 'https://stufftr.org/kit/stufftr.js'`.
 Smaller pages use the [split build](https://github.com/stufftr-org/kit/blob/main/packages/cdn/README.md#split-build-smaller-pages-esm) instead; never both on one page, as elements would be defined twice.
 
-From npm: `npm install @stufftr/react` (or `@stufftr/web`), and a package per field or part used ([packages](https://stufftr.org/kit/docs/reference/packages.md)).
+From npm: `npm install @stufftr/react` (or `@stufftr/web`), and every package you import from: `@stufftr/ui` for `import '@stufftr/ui/ui.css'`, and one per field or part used ([packages](https://stufftr.org/kit/docs/reference/packages.md)).
+A field needs its stub imported once, e.g. `import '@stufftr/plugin-stars/stub'`; the one-file script has them all.
 If npm answers 404, the first release isn't out yet: say so, and use the script line.
 
 ## 3. The components used most
@@ -55,64 +56,80 @@ These pages are made from the components' code on every release.
 
 ## 4. Write a manifest
 
-1. Read the page of **every** component you place. Copy its example and change it.
-2. Put the spec in the envelope:
+Start from a whole one that works and change it:
 
-   ```json
-   {
-     "$schema": "stufftr:manifest@0.1.0",
-     "id": "my-review-v1",
-     "version": "1.0.0",
-     "metadata": { "name": "Review", "description": "What it is for, in a sentence" },
-     "body": [{ "format": "json-render@0.24", "spec": { "root": "post", "elements": {} } }]
-   }
-   ```
+- [page.json](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/page.json): an agenda beside a feed
+- [review.json](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/review.json): a review with stars, photos, tags and a question asked only after another answer
 
-3. `elements` is flat: each has an id, `type`, `props` and `children` (a list of ids). An element's id in a post type is its field's id.
-4. In a post type every field says where its value goes with `mapTo`: the content or a tag of a kind that is in the post's `publishFormats`.
-5. Rarer things (showing and hiding, rules, actions, extending another manifest, state shared by parts of a page) are in the [manifest reference](https://stufftr.org/kit/docs/reference/manifest.md).
+Then:
 
-Draw it by setting it on the element, a post type on `<str-post mode="compose">`, a page on `<str-dashboard>`:
+1. Read the page of **every** component you place; its example shows its props in use.
+2. `elements` is flat: each has an id, `type`, `props` and `children` (a list of ids). `root` names the first one. In a post type an element's id is its field's id.
+3. In a post type the root is a `StrPost`, `publishFormats` lists the kinds it publishes, and every field says where its value goes with `mapTo`: the content or a tag of one of those kinds.
+4. Keep the kind the content fits. Text for people is kind 1, so every Nostr app shows it.
+5. Everything else (rules, actions, extending another manifest, state shared by parts of a page) is in the [manifest reference](https://stufftr.org/kit/docs/reference/manifest.md).
+
+Draw a page on `<str-dashboard>`, a post type on `<str-post mode="compose">`, both through `manifest`:
 
 ```html
-<str-dashboard id="page"></str-dashboard>
+<str-post id="form" mode="compose"></str-post>
 <script type="module">
   import 'https://stufftr.org/kit/stufftr.js';
-  document.getElementById('page').manifest = await (await fetch('./page.json')).json();
+  document.getElementById('form').manifest = await (await fetch('./review.json')).json();
 </script>
 ```
+
+What people ask for most:
+
+- **Readable in other Nostr apps.** They show the content of a kind 1 post, not its tags. Put such values in a `StrGroup` with `"target": "table"`: it writes a small table under the text. The columns are the fields' ids, so choose readable ids. Give a required group `"required": true` itself, not only its fields.
+- **Photos in the text.** `StrMedia` with `"attachTo": "<the text field's id>"` puts each link in the text, as every app expects.
+- **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
+- **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
+- **Only one place.** Events carry a geohash in `g`: filter with `"tags": { "g": ["u2fk", "u2fh"] }`, the 4-character cells of the city. Several values of one tag mean any of them, different tags mean all. Events without a `g` tag aren't found.
+- **A filter the reader can't remove.** `lockFilters`. The filters still show above the list.
 
 ## 5. Check it, always
 
 A wrong prop is not an error on the page: that part is only missing. So check every manifest before you hand it over.
 
-- **Fully**, in a page opened in a browser (headless works). `issues` must have no `error`; read the warnings too:
+- **Fully**, in a page of its own opened in a browser (headless works):
 
   ```html
   <pre id="issues">checking</pre>
   <script type="module">
-    import 'https://stufftr.org/kit/split/base.js';
-    import { checkManifest } from 'https://stufftr.org/kit/split/dashboard-editor.js';
-    const manifest = await (await fetch('./page.json')).json();
-    const { issues } = await checkManifest(manifest);
+    import { checkManifest } from 'https://stufftr.org/kit/stufftr.js';
+    const { issues } = await checkManifest(await (await fetch('./page.json')).json());
     document.getElementById('issues').textContent = JSON.stringify(issues, null, 2);
   </script>
   ```
 
+  Each issue has a `severity`. `fatal`, `event` and `presentation` must all be gone; `presentation` is where a misspelled prop or component shows up.
+  A `warning` can stay when you mean it: `standard-tag` only says that a tag of your own, such as `rating`, isn't in the Nostr standard.
 - **The shape only**, without a browser: any JSON Schema validator (draft 2020-12) with [manifest.schema.json](https://stufftr.org/kit/manifest.schema.json).
 
-Then open the real page and look: every part is there, the form shows its fields, nothing is in the console.
+Then open the real page and look: every part is there, the form shows its fields, and the console has nothing but relays that don't answer.
+Publish once in test mode and read the event: is every value where you meant it?
 
 ## 6. Signing, testing, privacy
 
 - Reading needs no sign-in. To publish, the page needs `window.nostr`: a browser extension, or a sign-in widget's script tag ([sign-in](https://stufftr.org/kit/docs/guide/sign-in.md)). Never ask for or store someone's secret key (`nsec`).
-- **Test without publishing:** `setDryRun(true)` from the kit signs and shows events but sends nothing. Use it while you build, and tell the person how to turn it off.
+- **Test without publishing:** in test mode events are signed and show up in feeds in this browser, but nothing is sent, photos included. It stays on after a reload until `setDryRun(false)`, so tell the person how to turn it off.
+
+  ```js
+  import { setDryRun } from 'https://stufftr.org/kit/stufftr.js'; // or '@stufftr/react'
+  setDryRun(true);
+  document.querySelector('str-post').addEventListener('str-post-published', (e) => console.log(e.detail.events));
+  ```
+
+  In an automated test without a signer, set `window.nostr` to a stand-in with `getPublicKey()` and `signEvent(event)`.
+- A form keeps its values after publishing. To start an empty one, replace the element (in React, change its `key`; [the whole example](https://stufftr.org/kit/docs/guide/react.md)) on `str-post-published`.
 - What is published is public, and deleting is only a request to relays. `visible` hides a field from view, not from the event.
 - An empty feed is often the filter: widen `kinds`, `tags` or the days before you call it broken.
 
 ## 7. Looks
 
 Every component takes its colours, font and roundness from CSS variables, `--str-*`; a `dark` class on `<html>` gives the dark theme.
+To follow the reader's system: `import { followColorScheme } from 'https://stufftr.org/kit/stufftr.js'; followColorScheme('system');`.
 Set a few on `:root` rather than styling the insides: [styling](https://stufftr.org/kit/docs/guide/styling.md).
 Buttons, inputs and cards of the page around them can use the same classes (`str-button str-filled`, `str-input`, `str-card`), with `class="str-app"` on `<body>`.
 

@@ -1,11 +1,10 @@
 /**
  * llms.txt and llms-full.txt (#228, https://llmstxt.org), and each page as Markdown with the skill
- * that links them (#773): the docs for AI agents and tools, made
- * from the same sources as the pages (the guide, the components' contracts) when the site is
- * built, so they can't go out of date
+ * that links them (#773): the docs for AI agents and tools, made from the same sources as the pages
+ * (the guide, the components' contracts) when the site is built, so they can't go out of date
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { strPart } from '@stufftr/ui';
 import { examples as appList } from '../guide/apps.data.mjs';
@@ -193,7 +192,8 @@ export function llmsFull(schema = loadSchema()) {
 }
 
 /** Where the docs publish the skill for people's own AI agents (#773) */
-const SKILL = 'skills/build-with-stufftr/SKILL.md';
+const SKILL_DIR = 'skills/build-with-stufftr/';
+const SKILL = `${SKILL_DIR}SKILL.md`;
 
 /**
  * Every page as plain Markdown at its own address with `.md`, and the skill that links to them:
@@ -209,7 +209,13 @@ export function markdownFiles(schema = loadSchema()) {
     }
   }
   const skill = read(SKILL);
-  const linked = [...skill.matchAll(/https:\/\/stufftr\.org\/kit\/docs\/([^)\s#`<]+\.md)/g)];
+  const examples = readdirSync(new URL(`${SKILL_DIR}examples/`, ROOT)).map(
+    (name) => `${SKILL_DIR}examples/${name}`
+  );
+  for (const path of examples) files.set(path, read(path));
+  const linked = [
+    ...skill.matchAll(/https:\/\/stufftr\.org\/kit\/docs\/([^)\s#`<]+\.(?:md|json))/g),
+  ];
   const missing = linked.map(([, path]) => path).filter((path) => !files.has(path));
   if (missing.length > 0) throw new Error(`${SKILL} links to no page: ${missing.join(', ')}`);
   return [...files, [SKILL, skill]];
