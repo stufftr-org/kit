@@ -15,6 +15,7 @@ import {
   text,
   texts,
 } from '@stufftr/plugins/contractSchemas';
+import './appNav/component';
 import './builtInFields';
 // The renderer's own components (StrPost, StrDashboard, StrAggregate) with their elements' loads
 import './render/renderLoaders';
@@ -222,6 +223,28 @@ registerComponent({
     { description: 'A button; its `press` event runs actions' }
   ),
   events: { press: 'click' },
+});
+
+registerComponent({
+  id: 'str-dialog-button',
+  tagName: 'str-dialog-button',
+  load: () => import('@stufftr/ui/web/dialog-button'),
+  slots: ['default'],
+  input: strictInput(
+    {
+      label: { ...text, description: "The button's text" },
+      heading: { ...text, description: "The dialog's title; default the label" },
+      variant: {
+        enum: ['tonal', 'filled', 'outlined', 'text'],
+        description: '`tonal` (default), `filled`, `outlined` or `text`: how much it stands out',
+      },
+    },
+    {
+      required: ['label'],
+      description:
+        'A button that opens its children in a dialog, e.g. a form, which closes it once published',
+    }
+  ),
 });
 
 registerComponent({

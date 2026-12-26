@@ -2,6 +2,7 @@
 export const GUIDE = [
   { title: 'Getting started', path: 'guide/getting-started' },
   { title: 'Quick start', path: 'guide/quickstart' },
+  { title: 'With an AI', path: 'guide/with-ai' },
   { title: 'Posts and feeds', path: 'guide/posts' },
   { title: 'Post types and pages', path: 'guide/post-types' },
   { title: 'Fields', path: 'guide/fields' },

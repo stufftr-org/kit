@@ -35,6 +35,27 @@ describe('a post’s values', () => {
     expect(valuesFromEvents(post, events as never)).toEqual(values);
   });
 
+  it('reads a checkbox and a number back as such, so conditions and the form find them (#909)', () => {
+    const read = (type: 'boolean' | 'number', value: string) => {
+      const field = {
+        id: 'it',
+        type,
+        uiPlugin: '',
+        mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'it' }],
+      };
+      const cafe: NostrPostManifest = { id: 'cafe', version: '1.0.0', fields: [field] };
+      return valuesFromEvents(cafe, [{ kind: 1, content: '', tags: [['it', value]] }] as never).it;
+    };
+    // A text that is neither stays as another app wrote it
+    expect(['true', 'false', 'yes', 'maybe'].map((v) => read('boolean', v))).toEqual([
+      true,
+      false,
+      true,
+      'maybe',
+    ]);
+    expect(['5', '4.5', 'cheap'].map((v) => read('number', v))).toEqual([5, 4.5, 'cheap']);
+  });
+
   it('gives null for fields an event doesn’t have', () => {
     const event = {
       kind: 30078,

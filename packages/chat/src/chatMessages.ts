@@ -207,6 +207,7 @@ export interface ChatMessages extends DetailsMessages {
   newCommunity: string;
   people: string;
   peopleHint: string;
+  newOther: string;
   notPeople: string;
   /** Starting a chat with nobody picked */
   noPeople: string;
@@ -463,6 +464,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   newCommunity: 'New community',
   people: 'People',
   peopleHint: 'Search by name, or paste an npub',
+  newOther: 'Group, community or invite link',
   notPeople: 'This is not a Nostr account',
   noPeople: 'Pick at least one person',
   removePerson: (name) => `Remove ${name}`,

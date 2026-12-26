@@ -21,6 +21,7 @@ describe('components for dashboards', () => {
       [
         "str-agenda",
         "str-aggregate",
+        "str-app-nav",
         "str-article",
         "str-button",
         "str-chat",
@@ -28,6 +29,7 @@ describe('components for dashboards', () => {
         "str-combo",
         "str-dashboard",
         "str-date-picker",
+        "str-dialog-button",
         "str-disclosure",
         "str-drawer",
         "str-entities",

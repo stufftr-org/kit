@@ -33,8 +33,9 @@ const TEXT_KEYS = ['label', 'placeholder', 'description', 'hint'] as const;
 const OWN_KEYS = new Set<string>([...CONTRACT_KEYS, ...TEXT_KEYS, 'checks', 'value']);
 
 /** Whether an element's props hold a field's contract */
-export const isFieldElement = (element: SpecElement | undefined): boolean =>
-  Object.keys(element?.props ?? {}).some((key) => contractKeys.has(key));
+export const isFieldElement = (
+  element: { props?: Readonly<Record<string, unknown>> } | undefined
+): boolean => Object.keys(element?.props ?? {}).some((key) => contractKeys.has(key));
 
 /** A field plugin's id from an element type (`StrStars` → `stars`, `StrListView` → `list-view`) */
 export const pluginId = (type: string): string =>
@@ -230,7 +231,9 @@ function fieldsUnder(
   if (!isFieldElement(element)) return below;
   const fields = below.map((placed) => placed.field);
   const field = postField(id, element, fields.length > 0 ? fields : undefined, inner);
-  return [{ field, path: `${base}/${id}` }];
+  // The group draws its rows, not the renderer: it reads their `visible` here (#907)
+  const shown = inner && element.visible !== undefined ? { visible: element.visible } : {};
+  return [{ field: { ...field, ...shown }, path: `${base}/${id}` }];
 }
 
 /**

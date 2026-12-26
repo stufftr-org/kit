@@ -6,13 +6,19 @@
  * In a manifest's body (a json-render spec, #691) an element's `type` is the id in PascalCase,
  * `Str` and the rest of the id without `str-` (`str-date-picker` → `StrDatePicker`; #693). Inputs
  * a spec may bind to state are marked `x-bindable: true` in `input`; contracts are strict
- * (`additionalProperties: false`). A stub carries only `id` and `load`: its contract registers
+ * (`additionalProperties: false`). An input marked `x-private: true` (`PRIVATE`) takes the reader's
+ * own values, such as which chat is open, and the state path it is bound to gives them to such
+ * inputs only: the rest of the manifest sees `true`. Mark one only if the element shows the value
+ * and never sends it. A stub carries only `id` and `load`: its contract registers
  * when it loads.
  */
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import { BINDABLE } from '@stufftr/manifest/fieldProps';
+
+/** Marks an input of a contract that takes and gives out the reader's own values */
+export const PRIVATE = 'x-private';
 
 export interface Component {
   /** Its registry id, as data names it; renaming one is a breaking change */

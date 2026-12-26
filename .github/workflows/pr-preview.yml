@@ -2,7 +2,8 @@ name: PR Preview (nsite)
 
 # Deploys each pull request as a named nsite (NIP-5A, kind 35128, d tag `pr-<number>`) and
 # comments its URL on the PR, or why there is none; replaces it with a "removed" page when the PR is closed. The deploy
-# itself is the reusable nsite-deploy.yml (#503).
+# itself is the reusable nsite-deploy.yml (#503). The docs are a site of their own beside it
+# (`pr-<number>-docs`), as on `main` (nsite.yml): one site's event can't list both (#853).
 #
 # Setup (repository settings → Secrets and variables → Actions):
 # - secret NSITE_PREVIEW_SEC: the nsec of a key used only for previews (a throwaway key: every
@@ -28,15 +29,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Whether to deploy: the secret is set, the PR is from this repository, and more than Markdown
-  # changed since the last preview (the push's `before` commit; the PR base on open/reopen): no
-  # .md file goes into the site. If the diff fails (e.g. `before` gone after a force push), deploy.
+  # Whether to deploy: the secret is set and the PR is from this repository. Also when only
+  # Markdown changed: the docs are made of it
   config:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     outputs:
       enabled: ${{ steps.config.outputs.enabled }}
-      deploy: ${{ steps.changes.outputs.deploy }}
     steps:
       - id: config
         env:
@@ -50,28 +49,10 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - if: steps.config.outputs.enabled == 'true' && github.event.action != 'closed'
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - id: changes
-        if: steps.config.outputs.enabled == 'true' && github.event.action != 'closed'
-        env:
-          SINCE: ${{ github.event.action == 'synchronize' && github.event.before || github.event.pull_request.base.sha }}
-        run: |
-          if files=$(git diff --name-only "$SINCE" HEAD) && [ -n "$files" ] \
-            && ! grep -qvE '\.md$' <<< "$files"; then
-            echo "Only Markdown changed; keeping the current preview."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          fi
-
   # Same tree as GitHub Pages, served from the site root (.pages-local)
   build:
     needs: config
-    if: needs.config.outputs.deploy == 'true'
+    if: needs.config.outputs.enabled == 'true' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -81,12 +62,19 @@ jobs:
           node-version: 22
           cache: 'pnpm'
       - run: pnpm install
-      # Without the docs: with them the site's event is too large for relays (#853); its index
-      # links the published docs instead (a docs change shows in CI's build, not here)
+      # Known before they're deployed: the docs load this PR's bundle, and the site links its docs
+      - id: urls
+        env:
+          PUBKEY: ${{ vars.NSITE_PREVIEW_PUBKEY }}
+          GATEWAY: ${{ vars.NSITE_GATEWAY }}
+          NAME: pr-${{ github.event.pull_request.number }}
+        run: |
+          echo "site=$(node scripts/nsiteUrl.mjs "$PUBKEY" "$NAME" "$GATEWAY")" >> "$GITHUB_OUTPUT"
+          echo "docs=$(node scripts/nsiteUrl.mjs "$PUBKEY" "$NAME-docs" "$GATEWAY")" >> "$GITHUB_OUTPUT"
       - run: pnpm build:pages
         env:
           NSITE_PACKED: '1'
-          DOCS_URL: https://stufftr.org/kit/docs/
+          DOCS_URL: ${{ steps.urls.outputs.docs }}
       # A site's event lists every file, and relays refuse large events: source maps are left out
       # SQLite's wasm (sync) too: Blossom servers refuse the type; its loader takes the main CDN's copy
       # when it's the same build (#504)
@@ -96,6 +84,19 @@ jobs:
           name: preview-site
           path: .pages-local
           # A dot folder: upload-artifact skips hidden paths unless told
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      # As the `docs` nsite of nsite.yml
+      - run: pnpm docs:build
+        env:
+          DOCS_BASE: /
+          DOCS_BUNDLE_URL: ${{ steps.urls.outputs.site }}
+          DOCS_CLEAN_URLS: '0'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: preview-docs
+          path: docs/.vitepress/dist
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -115,8 +116,22 @@ jobs:
     secrets:
       sec: ${{ secrets.NSITE_PREVIEW_SEC }}
 
+  docs:
+    needs: build
+    uses: ./.github/workflows/nsite-deploy.yml
+    with:
+      artifact: preview-docs
+      name: pr-${{ github.event.pull_request.number }}-docs
+      pubkey: ${{ vars.NSITE_PREVIEW_PUBKEY }}
+      relays: ${{ vars.NSITE_RELAYS }}
+      servers: ${{ vars.NSITE_SERVERS }}
+      gateway: ${{ vars.NSITE_GATEWAY }}
+      refused-ok: true
+    secrets:
+      sec: ${{ secrets.NSITE_PREVIEW_SEC }}
+
   comment:
-    needs: deploy
+    needs: [deploy, docs]
     if: ${{ !cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure') }}
     runs-on: ubuntu-latest
     steps:
@@ -126,6 +141,8 @@ jobs:
           RESULT: ${{ needs.deploy.result }}
           PUBLISHED: ${{ needs.deploy.outputs.published }}
           FILES: ${{ needs.deploy.outputs.files }}
+          DOCS_URL: ${{ needs.docs.outputs.url }}
+          DOCS_OK: ${{ needs.docs.result == 'success' && needs.docs.outputs.published != 'false' }}
         with:
           script: |
             const marker = '<!-- nsite-preview -->';
@@ -137,18 +154,24 @@ jobs:
             const why = refused
               ? `no relay took the site's list of ${process.env.FILES} files, after four tries`
               : 'the deploy failed';
+            const docs = process.env.DOCS_OK === 'true'
+              ? `- Docs: ${process.env.DOCS_URL}`
+              : `- Docs: not deployed this time ([log](${run}))`;
             const body = failed ? [
               marker,
               `**No preview of ${sha}:** ${why} ([log](${run})).`,
               '',
               'This is about the preview\'s hosting, not about the code. "Re-run all jobs" there tries again.',
-              ...(url ? [`An earlier preview of this PR, if there was one, is still at ${url}.`] : []),
+              '',
+              docs,
+              ...(url ? ['', `An earlier preview of this PR, if there was one, is still at ${url}.`] : []),
             ].join('\n') : [
               marker,
               `**Preview (nsite):** ${url}`,
               '',
               `- Examples: ${url}examples/`,
               `- Manifest creator: ${url}manifest-creator/`,
+              docs,
               '',
               `Built from ${sha}. Removed when the PR is closed.`,
               '',
@@ -173,10 +196,13 @@ jobs:
   remove:
     needs: config
     if: needs.config.outputs.enabled == 'true' && github.event.action == 'closed'
+    strategy:
+      matrix:
+        site: ['', '-docs']
     uses: ./.github/workflows/nsite-deploy.yml
     with:
       mode: remove
-      name: pr-${{ github.event.pull_request.number }}
+      name: pr-${{ github.event.pull_request.number }}${{ matrix.site }}
       pubkey: ${{ vars.NSITE_PREVIEW_PUBKEY }}
       removed-html: >-
         <!doctype html><meta charset="utf-8"><title>Preview removed</title><p>This preview was

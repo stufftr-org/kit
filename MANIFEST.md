@@ -447,6 +447,10 @@ An `a` tag is marked with the group and field (`stufftr:lineup.band`; not on wik
 A group's field can't have a place in the content of its own.
 
 Rules, `required` and value schemas work in every row (messages name the row: `Band (2)`).
+A field shown only in some rows has a `visible` that reads its own row with `$item`: `{ "$item": "guest", "eq": true }` shows it where the row's `guest` is ticked, whatever the other rows say.
+`$state` reads the post as everywhere, for all rows at once: `{ "$state": "/post/paid", "eq": true }`.
+A `required` field in a group is asked for only in a row with something filled in: an optional group nobody touched, and an empty row, don't stop publishing.
+With `required` on the group too, at least one filled row is needed.
 The publish actions of plugins don't run for a group's fields: a page created with "+ Create" in a row isn't published with the post.
 Update comments leave groups out.
 
@@ -463,7 +467,7 @@ An element's `visible` is json-render's condition, over the state (`$state` with
 }
 ```
 
-A post's own values are at `/post/<id>`; the host's context at `/host`, e.g. `{ "$state": "/host/mode", "neq": "view" }` for a field shown only while composing, `false` for one never shown (a field filled by [Add](#lists-on-an-entity-page)).
+A post's own values are at `/post/<id>`, a [group's](#groups) row at `$item`; the host's context at `/host`, e.g. `{ "$state": "/host/mode", "neq": "view" }` for a field shown only while composing, `false` for one never shown (a field filled by [Add](#lists-on-an-entity-page)).
 `visible` only shows and hides: it doesn't make a field optional and doesn't protect anything, since anyone can read a published manifest and event.
 A field needed only in some cases is written as a [rule](#rules) instead of `required`, e.g. `{ "or": [{ "!": { "var": "paid" } }, { "!!": { "var": "price" } }] }` for "a paid gig needs its price".
 The headless post has no visibility: headless code sees every field.
@@ -1060,7 +1064,29 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
   The host picks what to show: `<str-dashboard>`'s `section` (one or a list), its `str-sections` event for an app's own navigation, and anchors (on unless `anchors="false"`).
 - **A theme editor** is a `StrThemeEditor` (`<str-theme-editor>` of `@stufftr/ui`), e.g. on a settings page: `theme` (a [theme](packages/ui/README.md#themes): `design`, `scheme`, `seeds`, `darkSeeds`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`, `parts`), `presets` (`{ label, theme }`), `fonts`, `mode` (`full`, the default: everything; `compact`: a switch of auto, light, dark and the presets, with Customize opening the full editor), `apply` (`preview` or `true`: the theme on the page while the editor is, as a live preview; `page`: it stays when the editor leaves) and `hideCode` (no JSON and CSS to copy).
   Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`), and keep it with [`persist`](#keeping-state-persist) (e.g. `"/theme": "private"`); the element's own `keep` is the app's, set on the element.
-- **`StrDashboard`** places another page by its address (`src`); `StrPost` places a post type (`postType`), or one post by its `address` ([the page](#lists-on-an-entity-page)).
+- **`StrDashboard`** places another page by its address (`src`).
+- **`StrPost`** shows one post by its `address` ([the page](#lists-on-an-entity-page)); without one it is a form (#799), of the post type `postType` names or of its own children, written inline ([a post type in a dashboard](#which-manifest-an-event-was-made-with)).
+  Once it published, the page's lists load again.
+  Behind a button it goes into a `StrDialogButton` (`label`, `heading`, `variant`), which opens its children in a dialog: `"add": { "type": "StrDialogButton", "props": { "label": "Add a gig" }, "children": ["form"] }`.
+  Closing the dialog keeps what was typed; publishing closes it, says so beside the button and empties the form.
+  Posts of an inline form have the manifest label `<page id>#<element id>`: a list on the page finds them with `"manifests": ["<page id>#<element id>"]`.
+  Signed out, the form shows too, and publishing asks to sign in; `"visible": { "$state": "/host/signedIn" }` hides it until then.
+  On an entity page (`/host/event`) a `StrPost` without an `address` isn't a form: lists there have their "Add" button.
+
+### Private values
+
+Some props take what is the reader's own: which chat is open (`StrAppNav`'s `chat`, `StrChat`'s `conversation`), which manifest and section, what they pinned.
+Their contract marks them `x-private`.
+The state path such a prop is bound to is private from then on:
+
+- Only props marked `x-private` get the value. Everything else in the manifest (other props, `visible`, `$template`, `$cond`, `$computed`, `repeat`, actions and what they copy, checks, what a post publishes) gets `true` when something is there, else the empty value.
+- So `"visible": { "$state": "/chat" }` works, and a feed with `{ "$state": "/chat" }` as its tag never sees which chat it is.
+- Several components may share a path: a menu writes `/chat`, a chat beside it shows it. For two chats use two paths (`/left`, `/right`); both are private.
+- Kept with `persist`, it is stored apart and read back only while a component takes it as private: a later version of the manifest without the menu finds nothing. `community` keeps it for the reader only (`private`).
+- It isn't sent to relays the manifest names.
+
+`checkManifest` warns (`private-state`) where a manifest reads such a path elsewhere, and names the component that makes it private.
+This protects from a manifest, not from a site's own code, which can read all it draws.
 
 ### Keeping state (`persist`)
 

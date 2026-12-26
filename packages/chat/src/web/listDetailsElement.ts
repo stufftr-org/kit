@@ -5,7 +5,7 @@
 
 import { nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { chatEntryTarget } from '../chatEntries';
+import { chatEntryTarget } from '../chatEntryTarget';
 import { communityKey } from '../communities';
 import { timeline } from '../timeline';
 import type { SecurityLevel } from '../types';

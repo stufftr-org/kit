@@ -69,8 +69,8 @@
       "import": "./dist/renderElements.js"
     },
     "./app-nav": {
-      "types": "./dist/appNav.d.ts",
-      "import": "./dist/appNav.js"
+      "types": "./dist/appNav/appNav.d.ts",
+      "import": "./dist/appNav/appNav.js"
     },
     "./post": {
       "types": "./dist/render/postElement.d.ts",
@@ -79,6 +79,10 @@
     "./posts-around": {
       "types": "./dist/render/postsAround.d.ts",
       "import": "./dist/render/postsAround.js"
+    },
+    "./row-visibility": {
+      "types": "./dist/render/rowVisibility.d.ts",
+      "import": "./dist/render/rowVisibility.js"
     },
     "./manifest-editor": {
       "types": "./dist/render/manifestEditor.d.ts",
@@ -107,10 +111,12 @@
     "!dist/**/*.testHelpers.*"
   ],
   "sideEffects": [
+    "./dist/appNav/component.js",
     "./dist/activityPanel.js",
     "./dist/addressView.js",
-    "./dist/appNav.js",
-    "./dist/appNavRows.js",
+    "./dist/appNav/appNav.js",
+    "./dist/appNav/newButton.js",
+    "./dist/appNav/rows.js",
     "./dist/builtInFields.js",
     "./dist/components.js",
     "./dist/composerCompletion.js",

@@ -66,7 +66,7 @@ Where an element's event has data, it is in `event.detail`.
 | `StrAccountSwitcher` | `<str-account-switcher>` | The active account, and a list to switch between them | `onSelect`, `onAdd`, `onRemove` |
 | `StrActivity` | `<str-activity>` | What is being signed, uploaded and published |  |
 | `StrAggregate` | `<str-aggregate>` | Numbers over posts, e.g. an average rating | `onChange` |
-| `StrAppNav` | `<str-app-nav>` | An app’s menu, made from its pages | `onOpen`, `onFold`, `onAction`, `onPin`, `onFound` |
+| `StrAppNav` | `<str-app-nav>` | An app’s menu, made from its pages | `onOpen`, `onSelect`, `onFold`, `onAction`, `onPin`, `onFound` |
 | `StrButton` | `<str-button>` | A button (`label`, `icon`, `variant`) | `onPress` |
 | `StrChoiceList` | `<str-choice-list>` | One of a few options, each with a description | `onChange` |
 | `StrCombo` | `<str-combo>` | A choice from a list, one or several | `onChange` |
@@ -98,6 +98,7 @@ Where an element's event has data, it is in `event.detail`.
 | `StrRemovableChip` | `<str-removable-chip>` | A chip the reader can remove | `onRemove` |
 | `StrRender` | `<str-render>` | Draws a json-render spec with the registered components | `onStateChange` |
 | `StrReorder` | `<str-reorder>` | Moves one item of a list up or down, or removes it | `onMove`, `onRemove` |
+| `StrSearchBox` | `<str-search-box>` | A field that finds things as you type, with the searches it is given | `onPick` |
 | `StrSearchList` | `<str-search-list>` | The results of a search, under its text field | `onPick`, `onClose` |
 | `StrSection` | `<str-section>` | A part of the page (`label`, `icon`; its `id` the anchor): a tab, a menu entry or a heading |  |
 | `StrSegmented` | `<str-segmented>` | One of a few options as a row of buttons | `onChange` |

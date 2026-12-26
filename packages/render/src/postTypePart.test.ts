@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { loadManifestAt } from './byAddress';
 import { checkManifest } from './checkManifest';
 import './renderComponents';
-import { inlinePostTypes, partAsManifest, postTypePart, withPartPublished } from './postTypePart';
+import {
+  inlineParts,
+  inlinePostTypes,
+  partAsManifest,
+  postTypePart,
+  withPartPublished,
+} from './postTypePart';
 
 const address = `30078:${'b'.repeat(64)}:stufftr:prague-gigs`;
 const dashboard = {
@@ -65,6 +71,12 @@ describe('a post type placed inline in a dashboard (#701, Q36)', () => {
     const left =
       (published.body[0]?.spec as unknown as { elements: object } | undefined)?.elements ?? {};
     expect(Object.keys(left).sort()).toEqual(['addGig', 'list', 'page']);
+  });
+
+  it('gives all of a page’s, by element id (#799)', () => {
+    const parts = inlineParts(dashboard);
+    expect(Object.keys(parts)).toEqual(['addGig']);
+    expect(parts.addGig?.metadata?.name).toBe('Add a gig');
   });
 
   it('is an issue when the element is missing or not a StrPost', () => {

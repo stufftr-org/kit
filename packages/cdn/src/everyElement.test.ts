@@ -12,14 +12,15 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * "A component works in a manifest" (AGENTS.md): every element of the packages is registered as a
- * component, is a part of one, or is named here.
+ * component, or is a part of one and named here.
  */
-
-/** Used by themselves, but no manifest can place them yet (#885). Only take entries out. */
-const NOT_YET = ['str-app-nav', 'str-chat-list'];
 
 /** Parts: other elements draw them, nobody places them */
 const PARTS = [
+  // In a post's form
+  'str-unencrypted-files',
+  // In `StrAppNav` and `StrChatPanel`
+  'str-chat-list',
   // In `StrPostLocal`
   'str-kept-settings',
   'str-post-outbox',
@@ -75,7 +76,6 @@ const PARTS = [
   'str-media-gallery',
   'str-note-text',
   'str-payment-qr',
-  'str-people-search',
   'str-post-card',
   'str-post-destination',
   'str-post-embed',
@@ -92,13 +92,36 @@ const PARTS = [
   'str-venue-wiki-publish',
   'str-wiki-article',
   'str-wiki-entity-publish',
+  // Of `@stufftr/ui`: what other elements are built from
+  'str-choice-list',
+  'str-confirm-dialog',
+  'str-copy',
+  'str-dialog',
+  'str-drop-zone',
+  'str-event-data',
+  'str-keep-prompt',
+  'str-kept-data',
+  'str-lightbox',
+  'str-menu-button',
+  'str-popover-panel',
+  'str-prompt-dialog',
+  'str-removable-chip',
+  'str-reorder',
+  'str-search-list',
+  'str-segmented',
+  'str-snackbar',
+  'str-split-button',
+  'str-tick-list',
+  'str-tree',
+  // Signing in is code by design
+  'str-account-switcher',
 ];
 
 const PACKAGES = new URL('../../', import.meta.url);
 
-/** The files with elements: `ui`'s are parts, `pwa`'s are code by design */
+/** The files with elements: `pwa`'s are code by design */
 const sources = readdirSync(PACKAGES)
-  .filter((name) => name !== 'ui' && name !== 'pwa')
+  .filter((name) => name !== 'pwa')
   .flatMap((name) => {
     const src = new URL(`${name}/src/`, PACKAGES);
     return (readdirSync(src, { recursive: true }) as string[])
@@ -115,7 +138,7 @@ const isField = (tag: string): boolean => /-(input|view)$/.test(tag);
 
 describe('every element', () => {
   it('works in a manifest, or is a part of one that does', () => {
-    const named = new Set([...NOT_YET, ...PARTS]);
+    const named = new Set(PARTS);
     const missing = [...elements].filter(
       (tag) => !components.has(tag) && !isField(tag) && !named.has(tag)
     );
@@ -123,8 +146,6 @@ describe('every element', () => {
   });
 
   it('is not named here once it is a component, or gone', () => {
-    expect(
-      [...NOT_YET, ...PARTS].filter((tag) => components.has(tag) || !elements.has(tag))
-    ).toEqual([]);
+    expect(PARTS.filter((tag) => components.has(tag) || !elements.has(tag))).toEqual([]);
   });
 });

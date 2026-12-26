@@ -5,7 +5,7 @@
 
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { type PageMenu, pageMenu } from '@stufftr/render/pageMenu';
-import type { NavPage } from './appNavItems';
+import type { NavPage } from './items';
 
 export async function readPage(
   { manifest, src }: Pick<NavPage, 'manifest' | 'src'>,

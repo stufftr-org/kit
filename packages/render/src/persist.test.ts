@@ -12,13 +12,12 @@ vi.mock('@stufftr/manifest/lookup', () => ({
 
 import {
   keepState,
-  keptPageKey,
-  mergePersist,
   PERSIST_DELAY_MS,
   type PersistKeeping,
   pageKeepTarget,
   persistKey,
-} from './persist';
+} from '@stufftr/local';
+import { keptPageKey, mergePersist } from './persist';
 import { createRuntime } from './runtime';
 
 const spec = {
@@ -270,9 +269,9 @@ describe('mergePersist', () => {
 
   it('keeps community in the group space the host names (/host/space; #713)', async () => {
     const space = { id: 'group-1', name: 'Jazz club' };
-    expect(pageKeepTarget('community', { space })).toBe('community:group-1');
-    expect(pageKeepTarget('community', {})).toBe('community');
-    expect(pageKeepTarget('private', { space })).toBe('private');
+    expect(pageKeepTarget('community', space)).toBe('community:group-1');
+    expect(pageKeepTarget('community', undefined)).toBe('community');
+    expect(pageKeepTarget('private', space)).toBe('private');
     vi.useFakeTimers();
     const runtime = createRuntime(spec, { host: { space } });
     const { keeping, writes } = memoryKeeping({ 'community:group-1 p#/genre': 'swing' });

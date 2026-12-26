@@ -4,7 +4,7 @@ A **manifest** is JSON that describes a post type (the fields of a form, and the
 Components draw it, so a new kind of post or page needs no code.
 This page shows how to make and use one; every key is in the [Manifest reference](/reference/manifest.md), and the whole format is one [JSON Schema](https://stufftr.org/kit/manifest.schema.json).
 
-Without code, make one in the [manifest creator](https://stufftr.org/kit/manifest-creator/).
+Without code, make one in the [manifest creator](https://stufftr.org/kit/manifest-creator/), or [describe it to an AI](/guide/with-ai).
 
 ## A post type
 
@@ -123,7 +123,9 @@ Editors check a manifest against the components' contracts before publishing (`c
 
 ## Pages
 
-A page is a manifest too: its spec's root is a layout (tabs, a grid, sections) and its elements are any components: feeds, an agenda, a map, a post form.
+A page is a manifest too: its spec's root is a layout (tabs, a grid, sections) and its elements are any components: feeds, an agenda, a map.
+A `StrPost` on a page is a form: write its fields as its children, or name a post type of its own (`postType`).
+After it publishes, the lists on the page load again.
 `<str-dashboard>` draws it.
 
 <!--@include: ../../packages/web/README.md#dashboard-->

@@ -45,10 +45,12 @@ If npm answers 404, the first release isn't out yet: say so, and use the script 
 | `<str-post mode="compose">` | `StrPost` | `StrPost` | A form; without a post type, a short note (kind 1) |
 | `<str-post mode="view">` | `StrPost` | `StrPost` | Shows a post by its `address` |
 | `<str-post-feed>` | `NostrPostFeed` | `StrFeed` | Posts from relays, by kind, author, tag |
-| `<str-calendar-agenda>` | | `StrAgenda` | Calendar events by day |
+| `<str-calendar-agenda>` | `StrAgenda` (`@stufftr/calendar/react`) | `StrAgenda` | Calendar events by day |
 | `<str-map>` | `StrMap` (`@stufftr/map/react`) | `StrMap` | Places on a map |
-| `<str-chat-panel>` | `NostrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
+| `<str-chat-panel>` | `StrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
 | `<str-dashboard>` | `StrDashboard` | `StrDashboard` | Draws a page's manifest |
+
+Can you fetch only one file? [reference.md](https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md) is this skill, the guides to manifests, fields and styling, and every component with its props.
 
 All others, by group, with a link to each: [llms.txt](https://stufftr.org/kit/docs/llms.txt).
 Each has a page with its props, slots, events and an example manifest at `https://stufftr.org/kit/docs/components/<Type>.md`, e.g. [StrAgenda](https://stufftr.org/kit/docs/components/StrAgenda.md).
@@ -82,8 +84,9 @@ Draw a page on `<str-dashboard>`, a post type on `<str-post mode="compose">`, bo
 What people ask for most:
 
 - **Readable in other Nostr apps.** They show the content of a kind 1 post, not its tags. Put such values in a `StrGroup` with `"target": "table"`: it writes a small table under the text. The columns are the fields' ids, so choose readable ids. Give a required group `"required": true` itself, not only its fields.
+- **A form on a page.** Put a `StrPost` with the fields as its children in the page's manifest, e.g. in a `StrSection` of its tabs, or behind a button with a `StrDialogButton` around it. A feed in the same page shows its posts with `"manifests": ["<the page's id>#<the StrPost's element id>"]`, and loads again after one is published. The form can also be a manifest of its own, which the `StrPost` names in `postType`.
 - **Photos in the text.** `StrMedia` with `"attachTo": "<the text field's id>"` puts each link in the text, as every app expects.
-- **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
+- **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. For a number compare it: `"visible": { "$state": "/post/stars", "lte": 2 }` (also `eq`, `neq`, `lt`, `gt`, `gte`; hidden while there's no answer). A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
 - **Only one place.** Events carry a geohash in `g`: filter with `"tags": { "g": ["u2fk", "u2fh"] }`, the 4-character cells of the city. Several values of one tag mean any of them, different tags mean all. Events without a `g` tag aren't found.
 - **A filter the reader can't remove.** `lockFilters`. The filters still show above the list.
@@ -110,7 +113,29 @@ A wrong prop is not an error on the page: that part is only missing. So check ev
 Then open the real page and look: every part is there, the form shows its fields, and the console has nothing but relays that don't answer.
 Publish once in test mode and read the event: is every value where you meant it?
 
-## 6. Signing, testing, privacy
+## 6. Show a draft in the chat
+
+When the person wants to see it first, and you can show them a web page (in Claude: an artifact), show them the draft before you put it anywhere.
+Such a page usually can't load scripts from stufftr.org or connect to relays, so it brings its own files:
+
+1. Put four files in one folder: [draft.html](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/draft.html) as `index.html`, your manifest as `manifest.json`, the components, and `stufftr.md`, from which whoever changes the page later learns the kit:
+
+   ```bash
+   curl -fsSL -o index.html https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/draft.html
+   curl -fsSL -o stufftr.js https://stufftr.org/kit/stufftr.js
+   curl -fsSL -o stufftr.md https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md
+   ```
+
+2. Change `samples` in `index.html` to made-up events with the kinds and tags your manifest asks for, and the page's `<title>`. The page draws a post type or a page, in test mode.
+3. Open it in a browser from a local web server (a module script doesn't load from `file:`), check it as in step 5, then show all four files together. Keep the comment at the top of `index.html`: an agent that only sees the page reads it.
+
+To restyle the draft, change the page's CSS **and** `theme` and `css` at the top of its script: only these reach inside the components (step 8).
+
+No relays, sign-in, map tiles or pictures from the web work there: say so, and that the posts are made up.
+The page has a button that copies the manifest, and says where to paste it: the [manifest creator](https://stufftr.org/kit/manifest-creator/), "⋯", "JSON".
+If you can't download the components, give them the manifest as text with the same step.
+
+## 7. Signing, testing, privacy
 
 - Reading needs no sign-in. To publish, the page needs `window.nostr`: a browser extension, or a sign-in widget's script tag ([sign-in](https://stufftr.org/kit/docs/guide/sign-in.md)). Never ask for or store someone's secret key (`nsec`).
 - **Test without publishing:** in test mode events are signed and show up in feeds in this browser, but nothing is sent, photos included. It stays on after a reload until `setDryRun(false)`, so tell the person how to turn it off.
@@ -126,11 +151,12 @@ Publish once in test mode and read the event: is every value where you meant it?
 - What is published is public, and deleting is only a request to relays. `visible` hides a field from view, not from the event.
 - An empty feed is often the filter: widen `kinds`, `tags` or the days before you call it broken.
 
-## 7. Looks
+## 8. Looks
 
 Every component takes its colours, font and roundness from CSS variables, `--str-*`; a `dark` class on `<html>` gives the dark theme.
 To follow the reader's system: `import { followColorScheme } from 'https://stufftr.org/kit/stufftr.js'; followColorScheme('system');`.
-Set a few on `:root` rather than styling the insides: [styling](https://stufftr.org/kit/docs/guide/styling.md).
+Set a few on `:root` rather than styling the insides, which the page's CSS can't reach.
+For a whole look ("make it hippie"), give the components a theme and, for what it doesn't reach (headings, tabs), CSS inside them with `registerStyles('*', css)`; the theme is `applyPageTheme({ seeds: { primary: '#b8175c', surface: '#fff3d6' }, font: 'Georgia, serif', roundness: 1 })`, from the same script file: [styling](https://stufftr.org/kit/docs/guide/styling.md).
 Buttons, inputs and cards of the page around them can use the same classes (`str-button str-filled`, `str-input`, `str-card`), with `class="str-app"` on `<body>`.
 
 Something fails: [errors and fixes](https://stufftr.org/kit/docs/guide/errors.md).

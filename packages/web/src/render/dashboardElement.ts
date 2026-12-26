@@ -13,12 +13,15 @@
  * `container`, `message`, `error`.
  */
 
+import { COMMUNITY_KEEPER } from '@stufftr/local';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
-import { COMMUNITY_PERSIST_TARGET, keptPageKey, mergePersist } from '@stufftr/render/persist';
+import { keptPageKey, mergePersist } from '@stufftr/render/persist';
 import '@stufftr/local/web/kept-place';
 import type { KeptPlaceChange } from '@stufftr/local/web/kept-place';
+import { inlineParts } from '@stufftr/render/postTypePart';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -26,6 +29,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { pageHost, watchPageHost } from './dashboardHost';
 import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
+import { showPublished } from './dashboardPublished';
 import { type PageSection, sectionList, watchSections } from './dashboardSections';
 import './renderElement';
 import type { StrRender } from './renderElement';
@@ -96,6 +100,8 @@ export class StrDashboard extends StrElement {
   _keepPage?: { key: string; name?: string };
   _persist: Readonly<Record<string, string>> = {};
   _loads = 0;
+  /** The forms written inline in the page */
+  _postTypes: Record<string, Envelope> = {};
   _stop?: () => void;
   _sections?: { stop: () => void; refresh: () => void };
   /** The `<str-render>` whose sections are followed */
@@ -180,6 +186,7 @@ export class StrDashboard extends StrElement {
 
   _show(loaded: LoadedRender | undefined): void {
     this._loaded = loaded;
+    this._postTypes = loaded?.merged ? inlineParts(loaded.merged) : {};
     this._status = loaded?.spec ? 'ready' : 'missing';
   }
 
@@ -206,7 +213,7 @@ export class StrDashboard extends StrElement {
    * it default to the same group (Q37 on #713)
    */
   _keptPlaceTemplate() {
-    if (!Object.values(this._persist).includes(COMMUNITY_PERSIST_TARGET)) return nothing;
+    if (!Object.values(this._persist).includes(COMMUNITY_KEEPER)) return nothing;
     return html`<str-kept-place
       part="kept-place"
       .value=${this._pageHost().space?.id ?? ''}
@@ -240,11 +247,14 @@ export class StrDashboard extends StrElement {
       part="container"
       .spec=${loaded.spec as Spec}
       .post=${loaded.post}
+      .postTypes=${this._postTypes}
       .output=${loaded.output}
       .host=${this._pageHost()}
       .manifestRelays=${this.manifestRelays}
       .persist=${this._persist}
       .keepPage=${this._keepPage}
+      @str-post-published=${showPublished}
+      @str-post-queued=${showPublished}
     ></str-render>`;
   }
 }

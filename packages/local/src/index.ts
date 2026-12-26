@@ -115,9 +115,22 @@ export {
   availableKeepTarget,
   COMMUNITY_KEEPER,
   communityTarget,
+  isCommunityTarget,
   KEEP_FALLBACKS,
   keepReach,
 } from './keepTargets';
+export {
+  choiceKeeping,
+  type KeepStateOptions,
+  type KeptEntry,
+  type KeptState,
+  keepState,
+  PERSIST_DELAY_MS,
+  type PersistKeeping,
+  pageKeepTarget,
+  persistKey,
+  privatePersistKey,
+} from './keepState';
 export {
   readKeptValue,
   watchKeptValue,

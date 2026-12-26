@@ -25,10 +25,19 @@ You give it the pages' manifests, and their sections (`StrSection`) become its e
 </script>
 ```
 
+## In a manifest
+
+The whole app can be a manifest: the menu writes what is open to the state, and a chat and a page beside it show it.
+
+<<< ../components/examples/StrAppNav.json
+
+On a phone (`/host/screen/width`) one side shows at a time: the menu, or what is open with a Back button.
+Which chat or manifest is open is [private](/reference/manifest.md#private-values): the rest of the manifest only sees that something is.
+
 ## Chats in the menu
 
 Load `split/chat.js` too, and add a page whose section places the chat list (`StrChatList`).
-The user's chats show there, with "New chat" beside the section's name:
+The user's chats show there, and "New" beside the search starts one:
 
 ```js
 nav.entryProps = { 'str-chat-list': { chat } }; // your chat; without it, the signed-in user's
@@ -76,7 +85,8 @@ An entry with `pinned: true` also shows at the menu's top.
 ## Search
 
 The box filters the menu.
-A search beyond it, such as `peopleMenuSearch()` or `manifestMenuSearch()`, is a button that runs only when pressed, because the text then goes to relays:
+"New" finds what isn't in it yet: people, where the chats are in the menu, and manifests, with their search registered (`StrAppNav` registers it itself).
+A person starts a chat, a manifest opens beside the menu, and a button there starts a group or community or opens an invite link:
 
 ```js
 registerMenuSearch(manifestMenuSearch());

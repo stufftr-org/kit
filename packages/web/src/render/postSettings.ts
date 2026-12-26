@@ -20,7 +20,7 @@ import { publishOrQueue, uploadWaiting } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
 import type { Publisher, PublishSettings } from './postEvents';
 import { postFormat } from './postFormat';
-import { manifestAddressOf } from './postManifest';
+import { manifestAddressOf, ownPostType } from './postManifest';
 import { DEFAULT_POST_MESSAGES } from './postMessages';
 import { postsAround } from './postsAround';
 
@@ -85,6 +85,19 @@ const PUBLISHING_KEYS = [
 ] as const;
 
 /**
+ * A post type placed inline in a published dashboard: `<address>#<element id>` (#701, Q36). The
+ * element placed there names none, or its page gave it the part, registered as its own (#799)
+ */
+function publishedPart(element: Element, postType: string | undefined): string | undefined {
+  const posts = postsAround<Element & PostPublishing>(element);
+  const placed = postType === undefined ? posts[0] : posts.find(ownPostType);
+  if (!placed?.specId) return undefined;
+  const src = postsAround<Element & { src?: string }>(placed, 'str-dashboard')[0]?.src;
+  const published = publishedManifest(src);
+  return published && `${published}#${placed.specId}`;
+}
+
+/**
  * The post element and the posts around it, across shadow roots (a `StrPost` with `postType`
  * draws its type's `StrPost` inside its own `<str-render>`): what any of them sets, the innermost
  * first
@@ -100,11 +113,8 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
   }
   const format = postFormat(element);
   if (format !== undefined) found.format = format;
-  // A post type placed inline in a published dashboard: `<address>#<element id>` (#701, Q36)
-  const src = postsAround<Element & { src?: string }>(element, 'str-dashboard')[0]?.src;
-  const part = postsAround<Element & PostPublishing>(element)[0]?.specId;
-  const published = publishedManifest(src);
-  if (found.postType === undefined && part && published) found.postType = `${published}#${part}`;
+  const part = publishedPart(element, found.postType);
+  if (part) found.postType = part;
   // The page's group (`/host/space`, the reader's "Shared with" choice), when it is open here (#721)
   if (found.space === undefined) {
     const host = postsAround<Element & { host?: { space?: { id?: string } } }>(

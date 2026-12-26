@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRIVATE_STATE, readPaths, readsPrivate } from './privateState';
+import { PRIVATE_STATE, privateReads, readPaths, readsPrivate } from './privateState';
 
 const t = (...parts: string[]) => ({ $template: parts.map((p) => `$\u007B${p}}`).join(' ') });
 
@@ -39,5 +39,30 @@ describe('privateState (review on #705)', () => {
     expect(
       readsPrivate({ $item: 'x' }, PRIVATE_STATE, { item: {}, index: 0, basePath: '/genres/0' })
     ).toBe(false);
+  });
+});
+
+describe('privateReads', () => {
+  const lookup = (type: string) =>
+    ({ Menu: { private: ['chat'] }, Chat: { private: ['conversation'] } })[type] as never;
+  const spec = {
+    root: 'menu',
+    elements: {
+      menu: { type: 'Menu', props: { chat: { $bindState: '/chat' } } },
+      chat: { type: 'Chat', props: { conversation: { $state: '/chat' } } },
+      feed: { type: 'Feed', props: { tags: { t: { $state: '/chat' } }, limit: 3 } },
+      copy: {
+        type: 'Button',
+        props: {},
+        on: { press: { action: 'setState', params: { statePath: '/x', value: { $state: '/' } } } },
+      },
+    },
+  } as never;
+
+  it('names what gets no more than `true`, and why', () => {
+    expect(privateReads(spec, lookup)).toEqual([
+      { at: '/elements/feed/props/tags', path: '/chat', by: 'Menu' },
+      { at: '/elements/copy/on', path: '/chat', by: 'Menu' },
+    ]);
   });
 });

@@ -18,6 +18,15 @@ export const appNavStyles = css`
     gap: var(--str-space-2);
     padding: var(--str-space-2) var(--str-space-3);
   }
+  /* In its dialog the results take the room under the field, instead of lying over the edge */
+  .new-button str-search-box {
+    min-height: 16rem;
+  }
+  .new-button str-search-box::part(menu) {
+    position: static;
+    margin-top: var(--str-space-1);
+    box-shadow: none;
+  }
   h2 {
     flex: 1;
     margin: 0;
@@ -94,17 +103,5 @@ export const appNavStyles = css`
   .new .title,
   .new .detail {
     font-weight: 600;
-  }
-  .found {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .searches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--str-space-2);
-    padding: var(--str-space-2) var(--str-space-3);
   }
 `;

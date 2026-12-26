@@ -89,6 +89,10 @@ function repeated(
   });
 }
 
+/** Whether an element's `visible` shows it now (`ctx`: the runtime's context, in its repeat) */
+export const isShown = (visible: UIElement['visible'], ctx: PropResolutionContext): boolean =>
+  visible === undefined || evaluateVisibility(visible, ctx);
+
 /**
  * The element `id` of `spec` now; `undefined` when it doesn't exist or is hidden. `ctx` is the
  * runtime's context for `scope` (its state, functions and the repeat it is in). `bind`: props the
@@ -107,7 +111,7 @@ export function resolveElement(
   const { container } = element.repeat
     ? splitRepeatVisibility(element.visible, ctx.directives)
     : { container: element.visible };
-  if (container !== undefined && !evaluateVisibility(container, ctx)) return undefined;
+  if (!isShown(container, ctx)) return undefined;
   const raw = (element.props ?? {}) as Record<string, unknown>;
   const props = resolveElementProps(raw, ctx);
   const bindings = resolveBindings(raw, ctx) ?? {};

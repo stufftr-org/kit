@@ -28,17 +28,9 @@ json-render is a dependency of this package and `json-render-lit` only, Zod of t
 
   Only the app sets it.
   A spec's `setState`, `pushState`, `removeState` and `$bindState` can't write there, and a spec's own `state.host` is ignored.
-- **Kept between visits (`persist`, #713).** The state at each pointer of the manifest's `persist` ([manifest reference](https://stufftr.org/kit/docs/reference/manifest)) is read back when the page starts and written half a second (`PERSIST_DELAY_MS`) after it last changed, and when the page goes: `keepState(runtime, { persist, page, keeping, label?, delayMs?, onUnsaved? })` returns that stop.
-  `keeping` is the app's `{ read(target, key), write(target, key, value, label), agree?, watch? }` (`PersistKeeping`; `@stufftr/web` keeps it with `@stufftr/local`'s keepers, through the user's choices); `agree(values, all)`, when given, comes before writing changed values, with every value of the page (`KeptEntry`: target, key, label), so the user is asked once per page; a value the user changed before the kept one came isn't replaced, and what was read back isn't written again.
-  Each value is written as it stands when its write runs (after the user's answer), one write at a time per value, so the newest is written last; when the page goes, `write` gets `{ quiet: true }` and nothing is asked (a value the user hasn't placed yet stays on this device).
-  A write that resolves to `{ success: false, error }` or rejects wasn't kept: `onUnsaved(entry, error)` is told once, until a write of that value works again (`onUnsaved(entry)`), since the value is gone when the page closes (#705).
-  Community values follow their place (ADR-0025): when `/host/space` changes, each value whose place changed is read again from the new group (a group that keeps none shows the page's own value), nothing is written for it, and a change still waiting goes to the group it was made in; values kept elsewhere stay. `watch(target, key, onChange)`, when given, tells of another member's change: it is read and shown, unless the reader's own change is still waiting, asked about (`agree`) or being written (then it is read once that settles), and isn't written back; the stop ends every watch.
-  Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
+- **Kept between visits (`persist`, #713).** The state at each pointer of the manifest's `persist` ([manifest reference](https://stufftr.org/kit/docs/reference/manifest)) is kept by `keepState(runtime, …)` of [`@stufftr/local`](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md); here is what of a manifest that is:
   `mergePersist(manifest, app)`: the app's entries over the manifest's (the app overrides, as with `hideParts`), `null` taking one out; the app may name its own targets, but not `nostr`, and no pointer into `/host` or a post's fields.
-  A page's state never goes to `nostr` (the settings all the user's apps share, Q30 on #713): `keepState` skips such an entry too.
   `keptPageKey(src, id)`: the key a page's values and the reader's choices are kept under: its address (`src`), an id the app registered or set inline as it is, a bare id found on relays with its author (`<pubkey>:<id>`, since anyone may publish one with that id; review on #705), else none.
-  `community` is kept in the group space the host names (`/host/space`): `pageKeepTarget(target, host)` makes it `community:<id>` (`COMMUNITY_PERSIST_TARGET`), read when the page starts and at each write.
-  A target nothing keeps in is `keeping`'s to resolve (`@stufftr/ui`'s `availableKeepTarget`: `community` without a space, or one not open here, falls back to the private space or this device).
 
 ## Main entry: `@stufftr/render`
 
@@ -141,7 +133,7 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 Sections shown on a condition or once per item are left out: the open page tells its real ones (`str-sections`).
 `specMenu(spec, withEntries)` is the same for a spec.
 
-`@stufftr/render/manifestSearch`: `manifestMenuSearch({ label?, relays?, limit? })` finds published pages and post types by name for `registerMenuSearch`; it reads the newest `limit` (200) from the relays and matches them here, as most relays can't search text.
+`@stufftr/render/manifestSearch`: `manifestMenuSearch({ label?, relays?, limit? })` finds published manifests by name or address for `registerMenuSearch`; it reads the newest `limit` (200) from the relays and matches them here, as most relays can't search text.
 
 `@stufftr/render/manifestListing`: how a list shows published manifests (Q40.5 on #560): `MANIFEST_LISTING` is a post type for their kind-30078 events drawing each compactly, its name, description and version from the manifest's JSON; `registerManifestListing()` registers it under `MANIFEST_LISTING_ID`, so a feed shows them with `manifestRef` set to it and `tagFilters: MANIFEST_LIST_FILTER` (the `manifest` and `dashboard` type labels).
 `manifestPublisher(form, { relays?, versionOf? })` is a `StrPost` `publisher` for the manifest form: it publishes the post's values as the manifest (`manifestOf`), refusing at the field a key whose JSON doesn't parse; its `unsigned(request)` gives the manifest's event unsigned (`manifestEvent`), for the post's "Event to publish" (Q40 on #560).
@@ -157,6 +149,7 @@ What they and `outdatedComponents` read of a manifest (unknown JSON, read defens
 
 Drawing doesn't check the spec against the catalog (Q24 on #698): specs are checked fully where they are written and published.
 `checkManifest(raw, options)` (`@stufftr/render/checkManifest`; the manifest creator, the spec field, an app or bot before publishing one) loads it the same way, then checks the spec (`specIssues`, with `checks`: the app's own check functions) and adds its issues with pointers into the envelope; Zod loads with the check.
+Without `resolve`, the parents its `extends` names are found as for drawing: the app's registered ones (`kind1-standard-post` among them), else published ones from relays.
 
 What drawing relies on still runs without Zod:
 - the envelope loader's limits (`MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH`; the renderer also stops at `MAX_SPEC_DEPTH` and at an element placed inside itself) and its `pattern` checks (too long, or open to catastrophic backtracking: `unsafePatterns` of `@stufftr/manifest/schemaPatterns`, wherever a pattern is read);
@@ -174,7 +167,7 @@ The post's `rules` name the envelope's rules, or are rules written whole.
 - `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values, also while the field is empty (the field only shows the rule).
 - `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), an `naddr`'s relay hints read too, found by `@stufftr/manifest/lookup`'s address rule (`fetchManifestAt`; `registerManifestAt` makes one known without relays, an app's own, a demo's) and loaded with `loadForRender` once per address and relays, its parents too (a bare id in `extends` the author's first); a failure (not found, relays down) isn't kept, the next call tries again (#705).
 - `loadEventPostType(event, relays?)`: the post type an event is drawn with, by the event rule (`fetchManifestForEvent`): `{ loaded, ref, missing? }`; when the one it names isn't found (or doesn't fit it), its kind's (`kindPostType`), with `missing` naming it, so the post is drawn, never only an error (#691). `loadPostPage` uses it (its `missingType`) unless given a `postType`. A shown post's values (`postView`) leave out the tag values its text already shows (`withoutShownTags` of `@stufftr/posts`), so a card draws a photo written in the text once.
-  `<address>#<element id>` is a post type placed inline in that dashboard (#701): `postTypePart(dashboard, id)` (`@stufftr/render/postTypePart`) takes the `StrPost` element's subtree, with the fields it takes, as a post type.
+  `<address>#<element id>` is a post type placed inline in that dashboard (#701): `postTypePart(dashboard, id)` (`@stufftr/render/postTypePart`) takes the `StrPost` element's subtree, with the fields it takes, as a post type; `inlineParts(dashboard)` gives all of them by element id (`<str-render>`'s `postTypes`).
 
 ## Pages and numbers
 

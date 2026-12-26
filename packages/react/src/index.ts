@@ -48,6 +48,7 @@ export {
   StrPromptDialog,
   StrRemovableChip,
   StrReorder,
+  StrSearchBox,
   StrSearchList,
   StrSegmented,
   StrSnackbar,

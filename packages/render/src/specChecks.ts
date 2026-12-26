@@ -2,7 +2,8 @@
  * @stufftr/render - Checks of a spec that json-render's own don't make (#694):
  *
  * - `visible`: json-render's strict condition shape (known operators only), JSON Pointers that
- *   parse, and inside a post only its own state (`/post/…`) and the host's (`/host/…`);
+ *   parse, and inside a post only its own state (`/post/…`) and the host's (`/host/…`); a group's
+ *   field reads the other fields of its row with `$item`, not at `/post/…` (#907);
  * - `checks`: each check's `type` is a function the renderer has (json-render's, `rule`, or the
  *   app's own).
  */
@@ -13,7 +14,7 @@ import {
   VisibilityConditionStrictSchema,
 } from '@json-render/core';
 import { pointer } from '@stufftr/core/helpers/json';
-import { POST_TYPE, subtree } from '@stufftr/manifest/envelopeFields';
+import { isFieldElement, POST_TYPE, placedIds, subtree } from '@stufftr/manifest/envelopeFields';
 import { HOST_PATH } from './runtime';
 import type { SpecIssue } from './validate';
 
@@ -37,6 +38,20 @@ export function inPost(spec: Spec): Set<string> {
   return new Set(posts.flatMap((post) => subtree(spec, post).slice(1)));
 }
 
+/** The fields of the group each field is in (the nearest field around it), by the field's id */
+export function groupSiblings(spec: Spec): Map<string, ReadonlySet<string>> {
+  const found = new Map<string, ReadonlySet<string>>();
+  const isField = (id: string) => isFieldElement(spec.elements[id]);
+  for (const [id, element] of Object.entries(spec.elements)) {
+    if (!isFieldElement(element) || placedIds(element).length === 0) continue;
+    // Not below a field in the group: a nested group's fields are its own
+    const enter = (_: unknown, at: string, depth: number) => depth === 0 || !isField(at);
+    const fields = new Set(subtree(spec, id, enter).slice(1).filter(isField));
+    for (const field of fields) found.set(field, fields);
+  }
+  return found;
+}
+
 const ownPath = (path: string) =>
   path === '/post' ||
   path.startsWith('/post/') ||
@@ -44,6 +59,7 @@ const ownPath = (path: string) =>
   path.startsWith(`${HOST_PATH}/`);
 
 function visibleIssues(spec: Spec, posts: ReadonlySet<string>): SpecIssue[] {
+  const siblings = groupSiblings(spec);
   return Object.entries(spec.elements).flatMap(([id, element]) => {
     if (element.visible === undefined) return [];
     const path = pointer('elements', id, 'visible');
@@ -70,6 +86,11 @@ function visibleIssues(spec: Spec, posts: ReadonlySet<string>): SpecIssue[] {
       }
       if (posts.has(id) && !ownPath(state)) {
         const message = `"${state}" is outside the post: only /post/… and /host/… are read there`;
+        return [{ severity: 'presentation' as const, code: 'visible-path', path, message }];
+      }
+      const inRow = state.startsWith('/post/') ? state.slice('/post/'.length) : '';
+      if (siblings.get(id)?.has(inRow)) {
+        const message = `"${inRow}" is a field of the same group: read its row's with { "$item": "${inRow}" }`;
         return [{ severity: 'presentation' as const, code: 'visible-path', path, message }];
       }
       return [];

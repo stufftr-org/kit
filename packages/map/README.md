@@ -142,7 +142,7 @@ It adds its styles once to the document or shadow root it is in (`mapCss`; `styl
 
 | `<str-map>` | |
 | --- | --- |
-| Properties | `sources`, `search`, `center`, `zoom`, `link`, `mode`, `point`, `cluster`, `pin`, `relays`, `messages`; `store` to share a state you made; `state` is the one in use |
+| Properties | `sources`, `search`, `center`, `zoom`, `link`, `mode`, `point`, `cluster`, `pin`, `relays`, `messages`; `store` to share a state you made; `state` is the one in use; `refresh()` loads the sources again |
 | Attributes | `place-type` ([a place's whole page](#a-places-whole-page)), `reviews` (Add a review, and the posts about the place when `@stufftr/web`'s feed is registered), `wiki` (its wiki page), `hide-search`, `hide-locate`, `hide-sources` (the layers button, which lists the sources to switch on and off; shown from two on), `hide-detail`, `no-wheel` |
 | Events | `str-map-select` (`{ item, links }`), `str-map-bounds` (`{ bounds, view, geohashes }`), `str-map-point` (`{ point, item? }`, `mode="pick"`), `str-map-review` (`{ item }`), `str-map-wiki` (`{ item, page }`) |
 | Slots | `detail` (instead of the card), `actions` and `reviews` (in the card), `controls` (beside the search) |

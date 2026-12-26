@@ -9,7 +9,12 @@
  * it, `@stufftr/web`'s `<str-render>` (posts, their fields and publishing) another.
  */
 
-import type { ActionBinding, Spec, ValidationCheck } from '@json-render/core';
+import {
+  type ActionBinding,
+  resolvePropValue,
+  type Spec,
+  type ValidationCheck,
+} from '@json-render/core';
 import { type Placed, type ResolvedElement, resolveElement } from '../resolve';
 import type { RepeatScope, SpecRuntime } from '../runtime';
 import { sameValue } from '../sameValue';
@@ -62,8 +67,8 @@ export interface DrawingOptions<C extends DrawnComponent, R extends SpecRuntime 
   bind?: (component: C, at: DrawnAt) => Readonly<Record<string, string>>;
   /** Opens a state of its own for what is inside an element */
   scope?: (component: C, at: DrawnAt) => StateScope<R> | undefined;
-  /** Its element draws what is inside it itself; default no */
-  drawsOwnChildren?: (component: C) => boolean;
+  /** Its element draws what is inside it itself, where it is drawn; default no */
+  drawsOwnChildren?: (component: C, at: DrawnAt) => boolean;
   /** A bound prop's new value from its event; default the event's `detail[<prop>]` */
   outputValue?: (component: C, prop: string, event: Event) => unknown;
   /** The actions an element's event runs; default what the spec's `on` says */
@@ -129,7 +134,7 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
   const elements = new Map<string, Element>();
   const scopes = new Map<string, R>();
   const drawnAs = new WeakMap<Element, Drawn<C, R>>();
-  const loading = new Set<string>();
+  const loading = new Set<() => Promise<unknown>>();
   /** The latest failure of each action, by the element that ran it */
   const failures = new Map<string, string>();
   const maxDepth = options.maxDepth ?? MAX_DEPTH;
@@ -180,14 +185,16 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
     }
   };
 
-  /** Whether the component's code is loaded; starts loading it otherwise */
+  /**
+   * Whether the component's element is there. Its code loads once in any case, as it may bring more
+   * than the element (which may be there already), and a component registered anew loads its own
+   */
   const isReady = (tag: string, component: C): boolean => {
-    if (customElements.get(tag) || !component.load) return true;
-    if (!loading.has(tag)) {
-      loading.add(tag);
+    if (component.load && !loading.has(component.load)) {
+      loading.add(component.load);
       void component.load().then(options.redraw, options.redraw);
     }
-    return false;
+    return !component.load || !!customElements.get(tag);
   };
 
   /** The element drawn at `key` before, or a new one when there was none or another tag */
@@ -283,6 +290,27 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
     return drawn;
   };
 
+  /**
+   * The component's private props with what is really there; the paths they are bound to become
+   * private before the element is there to write to them
+   */
+  const withPrivate = (
+    { runtime }: Walk<R>,
+    component: C,
+    resolved: ResolvedElement
+  ): ResolvedElement => {
+    const written = (resolved.element.props ?? {}) as Record<string, unknown>;
+    const names = (component.private ?? []).filter((name) => Object.hasOwn(written, name));
+    if (names.length === 0) return resolved;
+    for (const name of names) {
+      const path = resolved.bindings[name];
+      if (path !== undefined) runtime.keepPrivate(path);
+    }
+    const ctx = runtime.context(resolved.scope, true);
+    const props = names.map((name) => [name, resolvePropValue(written[name], ctx)]);
+    return { ...resolved, props: { ...resolved.props, ...Object.fromEntries(props) } };
+  };
+
   const drawKnown = (walk: Walk<R>, placed: Placed, parent: string): Element | undefined => {
     const { spec, runtime } = walk;
     const { id, scope } = placed;
@@ -292,12 +320,14 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
     const key = `${parent}/${placed.key}`;
     const at = { spec, id, key, root: walk.ancestors.length === 0, scope: walk.scope };
     const bound = options.bind?.(component, at);
-    const resolved = resolveElement(spec, id, runtime.context(scope), scope, bound);
-    if (!resolved || !isReady(tag, component)) return undefined;
+    const seen = resolveElement(spec, id, runtime.context(scope), scope, bound);
+    if (!seen) return undefined;
+    const resolved = withPrivate(walk, component, seen);
+    if (!isReady(tag, component)) return undefined;
     walk.seen.add(key);
     const element = elementAt(key, tag);
     setProperties(element, keepDrawn(element, component, runtime, resolved), resolved, at);
-    const drawsOwn = options.drawsOwnChildren?.(component) ?? false;
+    const drawsOwn = options.drawsOwnChildren?.(component, at) ?? false;
     place(element, drawsOwn ? [] : childNodes(inside(walk, component, at), resolved, key));
     return element;
   };
