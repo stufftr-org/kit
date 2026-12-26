@@ -55,3 +55,8 @@ It fires `str-spec-change` (`{ manifest }`, the envelope as written) after each 
 The renderer's body is edited; other bodies are kept.
 Parts: `container`, `tree`, `button`, `input`, `error`, `actions`.
 
+## `/react`
+
+- `StrSpecInput` (`<str-spec-input>`, `onChange`, `onIssues`): The input of a `StrSpec` field
+- `StrSpecView` (`<str-spec-view>`): The spec, read only
+- `StrSpecEditor` (`<str-spec-editor>`, `onSpecChange`): Edits a json-render spec

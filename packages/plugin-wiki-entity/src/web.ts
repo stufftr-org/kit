@@ -54,6 +54,8 @@ import { registerAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
 import { wikiEntityActions } from './entityActions';
 
+export { StrWikiEntityView } from './entityView';
+
 @customElement('str-entity')
 export class StrEntity extends StrElement {
   static override styles = [...strStyles, pickerStyles];

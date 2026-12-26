@@ -87,6 +87,18 @@
     "./manifest-messages": {
       "types": "./dist/render/manifestMessages.d.ts",
       "import": "./dist/render/manifestMessages.js"
+    },
+    "./activity": {
+      "types": "./dist/activityPanel.d.ts",
+      "import": "./dist/activityPanel.js"
+    },
+    "./dry-run-publish": {
+      "types": "./dist/dryRunPublish.d.ts",
+      "import": "./dist/dryRunPublish.js"
+    },
+    "./post-menu": {
+      "types": "./dist/postMenu.d.ts",
+      "import": "./dist/postMenu.js"
     }
   },
   "files": [

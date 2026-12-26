@@ -207,7 +207,6 @@ export interface ChatMessages extends DetailsMessages {
   newCommunity: string;
   people: string;
   peopleHint: string;
-  /** The same box, with what else it finds: `['Manifests']` */
   findHint: (others: readonly string[]) => string;
   notPeople: string;
   /** Starting a chat with nobody picked */

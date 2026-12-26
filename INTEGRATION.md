@@ -206,11 +206,11 @@ import { StrPost } from "@stufftr/react";
 import { venueReviewEnvelope } from "@/lib/manifests";
 
 // CRITICAL: Import plugins to register them
-import "@stufftr/plugin-venue";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-stars";
-import "@stufftr/plugin-hashtag";
+import "@stufftr/plugin-venue/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-hashtag/stub";
 
 export default function CreateReview() {
   const { pubkey, login, isLoading } = useNostrAuth();
@@ -268,11 +268,11 @@ import { fetchEvents } from "@stufftr/signer";
 import { venueReviewEnvelope } from "@/lib/manifests";
 
 // Import plugins
-import "@stufftr/plugin-venue";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-stars";
-import "@stufftr/plugin-hashtag";
+import "@stufftr/plugin-venue/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-hashtag/stub";
 
 interface NostrEvent {
   id: string;
@@ -379,11 +379,11 @@ import { NostrPostFeed } from "@stufftr/react";
 import { venueReviewManifest } from "@/lib/manifests";
 
 // Import plugins
-import "@stufftr/plugin-venue";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-stars";
-import "@stufftr/plugin-hashtag";
+import "@stufftr/plugin-venue/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-hashtag/stub";
 
 export default function DiscoverPage() {
   return (
@@ -533,11 +533,11 @@ Solution: Import plugins in your layout.tsx:
 // app/layout.tsx
 "use client";
 
-import "@stufftr/plugin-venue";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-stars";
-import "@stufftr/plugin-hashtag";
+import "@stufftr/plugin-venue/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-hashtag/stub";
 ```
 
 **Issue: Long build times**

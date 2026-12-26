@@ -114,9 +114,9 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 ## Package tiers
 
 - `@stufftr/ui`: the design system, below everything else: tokens, shared primitives, part names and style overrides.
-  `web`, `react`, `outbox`, domains and plugins' `/web` entries depend on it; it depends on nothing of ours.
-  Main entry framework-free (tokens as data, generated CSS, names); `/web` for Lit; later `/react`, `/react-native` or other UI libraries on the same tokens.
-  `@stufftr/react` wraps the Lit components.
+  `web`, `react`, `outbox`, domains and plugins' `/web` entries depend on it; it depends on nothing of ours but `json-render-lit` (how properties are given to an element).
+  Main entry framework-free (tokens as data, generated CSS, names); `/web` for Lit; `/react` makes a React component of an element (`strComponent`, `fieldInput`); later `/react-native` or other UI libraries on the same tokens.
+  Every element people place has a React component (`packages/react/src/everyElement.test.ts`): `ui`'s and `web`'s in `@stufftr/react`, the others' in their package's `/react`.
 - `@stufftr/core`: the base every package builds on, no dependencies (ADR-0011): Nostr events and standard NIP helpers under `/nostr/*` (`nip19`, `comments`, `imeta`, …), plain helpers under `/helpers/*` (`result`, `textNormalize`, …).
 - `@stufftr/manifest`: everything about manifests: the format, merging, mappings, storing (`nip78`), finding a post's manifest (`lookup`), validation, the coordinator, update comments.
   Framework-free; built on `core` and `signer` (for fetching).

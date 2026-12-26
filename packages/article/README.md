@@ -40,3 +40,7 @@ Defines `<str-article>` and makes it the kind view of 30023: a post linking an a
 - `<str-article address="30023:<pubkey>:<d-tag>">`: loads the newest version and shows it with the articles' post type (`ARTICLE_ENVELOPE`, registered for kind 30023; web's `<str-post-address>`): title, image, summary, the formatted text, topics, the publishing date.
   `post-type` and `.envelope` (passed to `<str-post-address>`: another post type, or one as written, drawn when the article names it), `.relays`, `.manifestRelays` (`false`: the relays its post type names aren't used, passed to `<str-post-address>`; the dashboard component `str-article` takes it too), `thread` (the article's page: with its comments, reactions and update comments), `editable` (Edit: its author republishes it, anyone else suggests changes).
   Parts are forwarded from `<str-post>`.
+
+## `/react`
+
+- `StrArticle` (`<str-article>`): An article, by its `address` or `event`

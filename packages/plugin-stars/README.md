@@ -25,6 +25,11 @@ checkNow(starsPlugin, 9, rating)?.errors; // ['Rating must be between 1 and 5']
 | `starsPlugin` | The field: checks a rating, writes it to a tag and reads it back |
 | `starsRange(field?)` | The rating's range: the value schema's `minimum` and `maximum`, default 1 to 5 |
 
+## `/react`
+
+- `StrStarsInput` (`<str-stars-input>`, `onChange`): The input of a `StrStars` field
+- `StrStarsView` (`<str-stars-view>`): A `StrStars` field’s value
+
 ## `/web`
 
 ```ts

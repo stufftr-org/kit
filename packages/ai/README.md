@@ -49,6 +49,10 @@ Importing `/web` registers it as the `ai-fill` action at `composer-menu`, so a c
 `messages` overrides its text (`DEFAULT_AI_FILL_MESSAGES`).
 Parts: `input`, `button`, `primary`.
 
+## `/react`
+
+- `StrAiFill` (`<str-ai-fill>`, `onFilled`): Fills a form’s fields from a text
+
 ## License
 
 MIT

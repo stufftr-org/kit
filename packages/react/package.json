@@ -19,13 +19,29 @@
       "types": "./dist/components/index.d.ts",
       "import": "./dist/components/index.js"
     },
+    "./account-switcher": {
+      "types": "./dist/components/StrAccountSwitcher.d.ts",
+      "import": "./dist/components/StrAccountSwitcher.js"
+    },
+    "./activity": {
+      "types": "./dist/components/StrActivity.d.ts",
+      "import": "./dist/components/StrActivity.js"
+    },
     "./aggregate": {
       "types": "./dist/components/StrAggregate.d.ts",
       "import": "./dist/components/StrAggregate.js"
     },
+    "./app-nav": {
+      "types": "./dist/components/StrAppNav.d.ts",
+      "import": "./dist/components/StrAppNav.js"
+    },
     "./button": {
       "types": "./dist/components/StrButton.d.ts",
       "import": "./dist/components/StrButton.js"
+    },
+    "./choice-list": {
+      "types": "./dist/components/StrChoiceList.d.ts",
+      "import": "./dist/components/StrChoiceList.js"
     },
     "./combo": {
       "types": "./dist/components/StrCombo.d.ts",
@@ -35,6 +51,14 @@
       "types": "./dist/components/StrComposeLinked.d.ts",
       "import": "./dist/components/StrComposeLinked.js"
     },
+    "./confirm-dialog": {
+      "types": "./dist/components/StrConfirmDialog.d.ts",
+      "import": "./dist/components/StrConfirmDialog.js"
+    },
+    "./copy": {
+      "types": "./dist/components/StrCopy.d.ts",
+      "import": "./dist/components/StrCopy.js"
+    },
     "./dashboard": {
       "types": "./dist/components/StrDashboard.d.ts",
       "import": "./dist/components/StrDashboard.js"
@@ -43,17 +67,49 @@
       "types": "./dist/components/StrDatePicker.d.ts",
       "import": "./dist/components/StrDatePicker.js"
     },
+    "./dialog": {
+      "types": "./dist/components/StrDialog.d.ts",
+      "import": "./dist/components/StrDialog.js"
+    },
+    "./dialog-button": {
+      "types": "./dist/components/StrDialogButton.d.ts",
+      "import": "./dist/components/StrDialogButton.js"
+    },
+    "./disclosure": {
+      "types": "./dist/components/StrDisclosure.d.ts",
+      "import": "./dist/components/StrDisclosure.js"
+    },
     "./drawer": {
       "types": "./dist/components/StrDrawer.d.ts",
       "import": "./dist/components/StrDrawer.js"
+    },
+    "./drop-zone": {
+      "types": "./dist/components/StrDropZone.d.ts",
+      "import": "./dist/components/StrDropZone.js"
+    },
+    "./dry-run-publish": {
+      "types": "./dist/components/StrDryRunPublish.d.ts",
+      "import": "./dist/components/StrDryRunPublish.js"
+    },
+    "./event-data": {
+      "types": "./dist/components/StrEventData.d.ts",
+      "import": "./dist/components/StrEventData.js"
     },
     "./feed": {
       "types": "./dist/components/NostrPostFeed.d.ts",
       "import": "./dist/components/NostrPostFeed.js"
     },
+    "./gallery": {
+      "types": "./dist/components/StrGallery.d.ts",
+      "import": "./dist/components/StrGallery.js"
+    },
     "./grid": {
       "types": "./dist/components/StrGrid.d.ts",
       "import": "./dist/components/StrGrid.js"
+    },
+    "./keep-prompt": {
+      "types": "./dist/components/StrKeepPrompt.d.ts",
+      "import": "./dist/components/StrKeepPrompt.js"
     },
     "./kept-data": {
       "types": "./dist/components/StrKeptData.d.ts",
@@ -67,25 +123,77 @@
       "types": "./dist/components/StrKeptSettings.d.ts",
       "import": "./dist/components/StrKeptSettings.js"
     },
+    "./lightbox": {
+      "types": "./dist/components/StrLightbox.d.ts",
+      "import": "./dist/components/StrLightbox.js"
+    },
+    "./list-filters": {
+      "types": "./dist/components/StrListFilters.d.ts",
+      "import": "./dist/components/StrListFilters.js"
+    },
     "./menu": {
       "types": "./dist/components/StrMenu.d.ts",
       "import": "./dist/components/StrMenu.js"
+    },
+    "./menu-button": {
+      "types": "./dist/components/StrMenuButton.d.ts",
+      "import": "./dist/components/StrMenuButton.js"
     },
     "./outbox": {
       "types": "./dist/components/NostrPostOutbox.d.ts",
       "import": "./dist/components/NostrPostOutbox.js"
     },
+    "./popover-panel": {
+      "types": "./dist/components/StrPopoverPanel.d.ts",
+      "import": "./dist/components/StrPopoverPanel.js"
+    },
     "./post": {
       "types": "./dist/components/StrPost.d.ts",
       "import": "./dist/components/StrPost.js"
+    },
+    "./post-address": {
+      "types": "./dist/components/StrPostAddress.d.ts",
+      "import": "./dist/components/StrPostAddress.js"
+    },
+    "./post-fields": {
+      "types": "./dist/components/StrPostFields.d.ts",
+      "import": "./dist/components/StrPostFields.js"
+    },
+    "./post-menu": {
+      "types": "./dist/components/StrPostMenu.d.ts",
+      "import": "./dist/components/StrPostMenu.js"
+    },
+    "./prompt-dialog": {
+      "types": "./dist/components/StrPromptDialog.d.ts",
+      "import": "./dist/components/StrPromptDialog.js"
+    },
+    "./removable-chip": {
+      "types": "./dist/components/StrRemovableChip.d.ts",
+      "import": "./dist/components/StrRemovableChip.js"
     },
     "./render": {
       "types": "./dist/components/StrRender.d.ts",
       "import": "./dist/components/StrRender.js"
     },
+    "./reorder": {
+      "types": "./dist/components/StrReorder.d.ts",
+      "import": "./dist/components/StrReorder.js"
+    },
+    "./search-list": {
+      "types": "./dist/components/StrSearchList.d.ts",
+      "import": "./dist/components/StrSearchList.js"
+    },
     "./section": {
       "types": "./dist/components/StrSection.d.ts",
       "import": "./dist/components/StrSection.js"
+    },
+    "./segmented": {
+      "types": "./dist/components/StrSegmented.d.ts",
+      "import": "./dist/components/StrSegmented.js"
+    },
+    "./snackbar": {
+      "types": "./dist/components/StrSnackbar.d.ts",
+      "import": "./dist/components/StrSnackbar.js"
     },
     "./spec-editor": {
       "types": "./dist/components/StrSpecEditor.d.ts",
@@ -95,9 +203,9 @@
       "types": "./dist/components/StrSplit.d.ts",
       "import": "./dist/components/StrSplit.js"
     },
-    "./str-component": {
-      "types": "./dist/components/strComponent.d.ts",
-      "import": "./dist/components/strComponent.js"
+    "./split-button": {
+      "types": "./dist/components/StrSplitButton.d.ts",
+      "import": "./dist/components/StrSplitButton.js"
     },
     "./tabs": {
       "types": "./dist/components/StrTabs.d.ts",
@@ -106,6 +214,14 @@
     "./theme-editor": {
       "types": "./dist/components/StrThemeEditor.d.ts",
       "import": "./dist/components/StrThemeEditor.js"
+    },
+    "./tick-list": {
+      "types": "./dist/components/StrTickList.d.ts",
+      "import": "./dist/components/StrTickList.js"
+    },
+    "./tree": {
+      "types": "./dist/components/StrTree.d.ts",
+      "import": "./dist/components/StrTree.js"
     }
   },
   "files": [
@@ -124,7 +240,6 @@
     "react-dom": "^18.0.0 || ^19.0.0"
   },
   "dependencies": {
-    "@stufftr/json-render-lit": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-spec": "workspace:*",

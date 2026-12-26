@@ -50,10 +50,11 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/theme-keeping` | `setThemeKeeping(keeping)`: connects how `<str-theme-editor keep>` reads, writes and shares its theme (`@stufftr/local/web/keep` does when it loads); `themeKeeping()`, `onThemeKeepingChange(listener)`. |
 | `@stufftr/ui/web/keep-prompt` | `<str-keep-prompt>`: asks the user before a page's values first leave this device (where each goes, who can read it; several with a switch each): shows `.question`, fires `str-keep-answer`. |
 | `@stufftr/ui/web/kept-data` | `<str-kept-data>`: where the user keeps their data, a switch each: shows `.items`, fires `str-kept-change`. |
+| `@stufftr/ui/react` | `strComponent(tagName, load, events)`: a React component of a custom element, and `fieldInput(tagName, load)` for a field's input (`onChange`). Every package's `/react` entry is made with them; the components of this package's elements are in [`@stufftr/react`](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers). |
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
 
-Other UI targets (a React entry, React Native, another UI library) can build on the main entry: the tokens are data (`resolveTokens`), not only CSS.
+Other UI targets (React Native, another UI library) can build on the main entry: the tokens are data (`resolveTokens`), not only CSS.
 
 ### Pinned stylesheets
 

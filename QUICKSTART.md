@@ -43,11 +43,11 @@ Add them at the top of your script:
     <title>Nostr Post Example</title>
     <script type="module">
       // Import plugins FIRST
-      import "@stufftr/plugin-geo";
-      import "@stufftr/plugin-media";
-      import "@stufftr/plugin-markdown";
-      import "@stufftr/plugin-hashtag";
-      import "@stufftr/plugin-stars";
+      import "@stufftr/plugin-geo/stub";
+      import "@stufftr/plugin-media/stub";
+      import "@stufftr/plugin-markdown/stub";
+      import "@stufftr/plugin-hashtag/stub";
+      import "@stufftr/plugin-stars/stub";
 
       // Then import components
       import "@stufftr/web";
@@ -105,11 +105,11 @@ import {
 } from "@stufftr/react";
 
 // REQUIRED: Import plugins you want to use
-import "@stufftr/plugin-geo";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-hashtag";
-import "@stufftr/plugin-stars";
+import "@stufftr/plugin-geo/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-hashtag/stub";
+import "@stufftr/plugin-stars/stub";
 
 function App() {
   const { pubkey, login, logout, isLoading } = useNostrAuth();
@@ -148,9 +148,9 @@ export default App;
 import { StrPost } from "@stufftr/react";
 import type { Envelope } from "@stufftr/manifest/envelope";
 import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-geo";
-import "@stufftr/plugin-media";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-geo/stub";
+import "@stufftr/plugin-media/stub";
 
 const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
 
@@ -262,11 +262,11 @@ npm install @stufftr/plugin-geo @stufftr/plugin-media @stufftr/plugin-markdown @
 import { ReactNode } from "react";
 
 // Import plugins ONCE at top level
-import "@stufftr/plugin-geo";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-hashtag";
-import "@stufftr/plugin-stars";
+import "@stufftr/plugin-geo/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-hashtag/stub";
+import "@stufftr/plugin-stars/stub";
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

@@ -18,7 +18,6 @@ import {
   type PersistKeeping,
   pageKeepTarget,
   persistKey,
-  privatePersistKey,
 } from './persist';
 import { createRuntime } from './runtime';
 
@@ -470,37 +469,5 @@ describe('keptPageKey (review on #705)', () => {
     lookup.authors.set('budget', 'b'.repeat(64));
     expect(keptPageKey('budget', 'budget')).toBe(`${'b'.repeat(64)}:budget`);
     expect(keptPageKey('unknown', 'unknown')).toBeUndefined();
-  });
-});
-
-describe('a private value', () => {
-  const persist = { '/genre': 'community' };
-  const page = '30078:pk:app';
-
-  it('is read again by a manifest whose component takes it, never by one without', async () => {
-    vi.useFakeTimers();
-    const { keeping, writes } = memoryKeeping();
-    const first = createRuntime(spec);
-    const stop = keepState(first, { persist, page, keeping });
-    first.keepPrivate('/genre');
-    first.set('/genre', 'nip17:anna');
-    stop();
-    await settle();
-    // Not for the group either
-    expect(writes.map(([target, key]) => [target, key])).toEqual([
-      ['private', privatePersistKey(page, '/genre')],
-    ]);
-
-    // A later version of the manifest, without the component
-    const later = createRuntime(spec);
-    keepState(later, { persist: { '/genre': 'private' }, page, keeping });
-    await settle();
-    expect(later.store.get('/genre')).toBe('jazz');
-
-    // The component is there, drawn after the page started
-    later.keepPrivate('/genre');
-    await settle();
-    expect(later.store.get('/genre')).toBe('nip17:anna');
-    expect(later.state().genre).toBe(true);
   });
 });

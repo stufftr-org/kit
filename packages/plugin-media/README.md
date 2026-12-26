@@ -57,6 +57,12 @@ In test mode (`setDryRun` of `@stufftr/signer`) nothing is uploaded or signed: t
 Photos of a post for a private space can be encrypted ([#790](https://github.com/stufftr-org/kit/issues/790)): `prepareUploadLater(file, config, { atPublish: true })` keeps the file on the device until its post is published, and `uploadPrepared(upload, file, { encrypt: true })` (`uploadEncrypted`) uploads it encrypted, its URL carrying the key.
 `waitsFor(offers, config)` says what a new file waits for: Wi-Fi, its post, or nothing.
 
+## `/react`
+
+- `StrMediaInput` (`<str-media-input>`, `onChange`): The input of a `StrMedia` field
+- `StrMediaView` (`<str-media-view>`): A `StrMedia` field’s value
+- `StrMediaGallery` (`<str-media-gallery>`): Photos and videos as a grid, a row or a feed
+
 ## `/web`
 
 ```ts

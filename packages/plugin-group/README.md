@@ -35,3 +35,8 @@ import "@stufftr/plugin-group/web"; // or "/stub": loads when a manifest uses a 
   `container`, `card`, `header`, `button`, and those of the fields inside.
 - `<str-group-view>`: a table for `object[]` (it scrolls sideways when narrow), label and value for
   `object`; each value in its field's own view. Part: `list`.
+
+## `/react`
+
+- `StrGroupInput` (`<str-group-input>`, `onChange`): The input of a `StrGroup` field
+- `StrGroupView` (`<str-group-view>`): A `StrGroup` field’s value
