@@ -12,7 +12,6 @@ import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import { queryRelays } from '@stufftr/local/quorum';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
-import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { buildManifestATag, buildManifestDTag, NIP78_KIND } from '@stufftr/manifest/nip78';
 import type { PublishOutcome, PublishRequest } from '@stufftr/posts';
 import { DEFAULT_RELAYS, type SignedEvent } from '@stufftr/signer';
@@ -92,7 +91,7 @@ export function manifestPublisher(
       };
     }
     // Checked here, before signing: the field's check may not have finished (#705)
-    const checked = await checkManifest(made.data, { resolve: (ref) => fetchManifestAt(ref) });
+    const checked = await checkManifest(made.data);
     const fatal = checked.issues.filter((issue) => issue.severity === 'fatal');
     if (fatal.length > 0) {
       const said = fatal.map((issue) => [issue.detail ?? issue.code, issue.path].filter(Boolean));
