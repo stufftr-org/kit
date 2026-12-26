@@ -41,4 +41,4 @@ Small points stay in their issues.
 | [0025](0025-keeping-values.md) | What a page remembers for you, and where: three places (`device`, `private`, `community`) named in the manifest's `persist`, the app may change them, the reader has the final say, asked once per page; `community` falls back; "Use for all apps" (evolustr's shared settings) only from a component's own button | Accepted |
 | [0026](0026-map-package.md) | One map: `@stufftr/map` on Leaflet, vector tiles by MapLibre, clusters by supercluster; no keys by default, the user's servers over the page's, Google by key only | Accepted |
 | [0027](0027-json-render-lit.md) | The generic json-render renderer is its own package, `@stufftr/json-render-lit`; changes which packages of 0023 may depend on json-render | Accepted |
-| [0028](0028-private-values.md) | Private values: a component marks a prop `x-private`; the rest of the manifest gets `true` instead of the value at that path, also when it is kept | Proposed |
+| [0028](0028-private-values.md) | Private values: a component marks a prop `x-private`; the rest of the manifest gets `true` instead of the value at that path, also when it is kept | Accepted |

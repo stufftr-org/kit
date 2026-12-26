@@ -160,9 +160,11 @@ export function chatMenuSource(): MenuSource {
       return true;
     },
     fold: (id, folded) => void chat?.configure(id, { folded }),
+    starts: () => messages().newOther,
     search: () => {
+      if (!chat || props.create === 'none') return undefined;
       const m = messages();
-      const self = chat?.pubkey ?? '';
+      const self = chat.pubkey;
       return peopleSearch({
         known: chatPeople(
           loaded.summaries.map((s) => s.conversation),
@@ -170,7 +172,7 @@ export function chatMenuSource(): MenuSource {
         ),
         label: m.people,
         knownLabel: m.inYourChats,
-        ...(self ? { self } : {}),
+        self,
       });
     },
     // A thread the user isn't in has no entry: its chat is marked

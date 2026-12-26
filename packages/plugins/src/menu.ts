@@ -66,8 +66,13 @@ export interface MenuSource {
   /** Does an entry's action; `false`: the registered `panel` shows it (e.g. details) */
   act?: (id: string, action: string) => boolean;
   fold?: (id: string, folded: boolean) => void;
-  /** Finds something new for the menu's "New"; the `header` element's `show(result)` starts it */
-  search?: () => MenuSearch;
+  /**
+   * Finds something new for the menu's "New". The `header` element's `show(result)` starts it, and
+   * its `noButton` is set: "New" stands for its button
+   */
+  search?: () => MenuSearch | undefined;
+  /** What else it can start, as a button in "New": `show()` without a result */
+  starts?: () => string;
   /** The entry marked while `item` is open, when it has none of its own */
   markedFor?: (item: string) => string;
   /** The menu is gone */

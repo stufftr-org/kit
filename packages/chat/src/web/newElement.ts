@@ -33,6 +33,9 @@ export class StrChatNew extends ChatElement {
   /** A link, channel or group less secure than this isn't opened */
   @property({ attribute: 'min-security' }) minSecurity: SecurityLevel = 'public';
 
+  /** Only its dialogs: the menu's "New" opens them (`show`) */
+  @property({ type: Boolean, attribute: 'no-button' }) noButton = false;
+
   @state() _new = false;
   /** Who a new chat is with, picked in its dialog */
   @state() _picked: readonly PersonResult[] = [];
@@ -226,6 +229,7 @@ export class StrChatNew extends ChatElement {
 
   override render() {
     if (!this._chat || this.create === 'none') return nothing;
+    if (this.noButton) return this._dialogs();
     return html`<button
         type="button"
         class="str-button str-tonal"

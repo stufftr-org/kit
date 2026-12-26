@@ -15,9 +15,7 @@
 import {
   getMenuEntries,
   listMenuEntries,
-  listMenuSearches,
   loadMenuEntries,
-  MANIFEST_SEARCH,
   type MenuEntries,
   type MenuResult,
   type MenuSource,
@@ -50,7 +48,7 @@ import {
 } from './appNavItems';
 import { selectedValues } from './appNavManifest';
 import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './appNavMessages';
-import { type NewSearch, newButton } from './appNavNew';
+import { type NewSearch, newButton, pageSearches } from './appNavNew';
 import { entryRows, groupLine, noEntries, type RowsContext } from './appNavRows';
 import { appNavStyles } from './appNavStyles';
 
@@ -262,6 +260,13 @@ export class StrAppNav extends StrElement {
     return Object.assign(element, this.entryProps[own.id], set);
   }
 
+  /** Beside its name; without its button where the menu's "New" stands for it */
+  _header(at: NavTarget, own: MenuEntries) {
+    if (!own.header) return nothing;
+    const noButton = !this.flat && !!this._source(at, own).search;
+    return this._element(at, own, own.header, { noButton });
+  }
+
   _above(at: NavTarget, own: MenuEntries) {
     return own.above ? this._element(at, own, own.above) : nothing;
   }
@@ -344,7 +349,7 @@ export class StrAppNav extends StrElement {
         folded,
         count,
         messages: m,
-        header: owns.map((own) => (own.header ? this._element(target, own, own.header) : nothing)),
+        header: owns.map((own) => this._header(target, own)),
         actions: [pin, ...(at.id ? [] : (page.actions ?? []))],
         fold: () => this._fold(key, !folded),
         open: () => this._open(target),
@@ -411,23 +416,23 @@ export class StrAppNav extends StrElement {
     const own = entries
       .flatMap(({ page, menu }) => this._places(page.id, menu))
       .flatMap(({ at, own }) => {
-        const search = own.header ? this._source(at, own).search?.() : undefined;
+        const source = this._source(at, own);
+        const search = own.header ? source.search?.() : undefined;
         if (!search || !own.header) return [];
-        const starter = this._element(at, own, own.header) as HTMLElement & {
-          show?: (result: MenuResult) => void;
+        const starter = this._header(at, own) as HTMLElement & {
+          show?: (result?: MenuResult) => void;
         };
-        return [{ search, pick: (result: MenuResult) => starter.show?.(result) }];
+        const label = source.starts?.();
+        return [
+          {
+            search,
+            pick: (result: MenuResult) => starter.show?.(result),
+            ...(label ? { other: { label, start: () => starter.show?.() } } : {}),
+          },
+        ];
       })
       .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
-    const others = listMenuSearches().map((search) => ({
-      search,
-      pick: (result: MenuResult) => {
-        this._tell('str-menu-found', { search: search.id, result });
-        if (search.id === MANIFEST_SEARCH)
-          this._tell('str-menu-select', { chat: '', manifest: result.id, section: '' });
-      },
-    }));
-    return [...own, ...others];
+    return [...own, ...pageSearches((name, detail) => this._tell(name, detail))];
   }
 
   _searchBox(): TemplateResult {
@@ -453,7 +458,7 @@ export class StrAppNav extends StrElement {
     return html`<div class="top" part="header">
         <slot name="start"></slot>
         <h2>${pageLabel({ page, menu })}</h2>
-        ${owns.map((own) => (own.header ? this._element(at, own, own.header) : nothing))}
+        ${owns.map((own) => this._header(at, own))}
         <slot name="end"></slot>
       </div>
       <div class="search">${this._searchBox()}</div>

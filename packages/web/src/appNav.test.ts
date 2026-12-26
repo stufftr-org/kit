@@ -274,6 +274,7 @@ describe('<str-app-nav>', () => {
         header: 'x-new-chat',
         source: () => ({
           ...none,
+          starts: () => 'Group',
           search: () => ({ id: 'people', label: 'People', search: async () => [eva] }),
         }),
       })
@@ -287,6 +288,10 @@ describe('<str-app-nav>', () => {
     expect(selected).toHaveBeenLastCalledWith({ chat: '', manifest: beer.id, section: '' });
     box?._pick({ search: 'people', result: eva });
     expect(started).toHaveBeenCalledWith(eva);
+    // One button for all of it: the component's own is gone
+    expect(nav.shadowRoot?.querySelector('x-new-chat')).toMatchObject({ noButton: true });
+    nav.shadowRoot?.querySelector<HTMLElement>('str-dialog-button button')?.click();
+    expect(started).toHaveBeenLastCalledWith();
     expect(selected).toHaveBeenCalledOnce();
   });
 

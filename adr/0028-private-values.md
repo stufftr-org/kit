@@ -1,6 +1,6 @@
 # ADR-0028: Values a manifest passes on but can't read
 
-- **Status:** Proposed
+- **Status:** Accepted (Jan, 2026-12-26)
 - **Date:** 2026-12-26
 - **Issues:** #743, #718, #707
 

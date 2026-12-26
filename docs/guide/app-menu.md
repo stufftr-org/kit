@@ -37,7 +37,7 @@ Which chat or manifest is open is [private](/reference/manifest.md#private-value
 ## Chats in the menu
 
 Load `split/chat.js` too, and add a page whose section places the chat list (`StrChatList`).
-The user's chats show there, with "New chat" beside the section's name:
+The user's chats show there, and "New" beside the search starts one:
 
 ```js
 nav.entryProps = { 'str-chat-list': { chat } }; // your chat; without it, the signed-in user's
@@ -86,7 +86,7 @@ An entry with `pinned: true` also shows at the menu's top.
 
 The box filters the menu.
 "New" finds what isn't in it yet: people, where the chats are in the menu, and manifests, with their search registered (`StrAppNav` registers it itself).
-A person opens "New chat" with them, a manifest opens beside the menu:
+A person starts a chat, a manifest opens beside the menu, and a button there starts a group or community or opens an invite link:
 
 ```js
 registerMenuSearch(manifestMenuSearch());
