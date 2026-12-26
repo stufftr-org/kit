@@ -1,5 +1,6 @@
 /**
- * llms.txt and llms-full.txt (#228, https://llmstxt.org): the docs for AI agents and tools, made
+ * llms.txt and llms-full.txt (#228, https://llmstxt.org), and each page as Markdown with the skill
+ * that links them (#773): the docs for AI agents and tools, made
  * from the same sources as the pages (the guide, the components' contracts) when the site is
  * built, so they can't go out of date
  */
@@ -39,6 +40,7 @@ const intro = [
   `Load every component with \`<script type="module" src="${CDN}/stufftr.js"></script>\`, then place \`<str-post mode="compose">\` (a post form) and \`<str-post-feed>\` (a feed).`,
   `The whole manifest format is one JSON Schema, made from the code on every build: ${CDN}/manifest.schema.json; check a manifest you write against it.`,
   'Components sign with any signer that installs `window.nostr` (a NIP-07 extension, a NIP-46 bunker, a sign-in widget).',
+  'Each page linked here is also plain Markdown: add `.md` to its address.',
   'A manifest is drawn by setting it on an element: `<str-post mode="compose">` for a post type (its body\'s root is a `StrPost`), `<str-dashboard>` for a page; `element.manifest = { … }`.',
 ];
 
@@ -64,6 +66,12 @@ export function llmsIndex(schema = loadSchema()) {
     }
     lines.push('');
   }
+  lines.push(
+    '## Skill for agents',
+    '',
+    `- [build-with-stufftr](${DOCS_URL}${SKILL}): what to choose, load, write and check, as a skill (\`SKILL.md\`)`,
+    ''
+  );
   lines.push('## Reference', '');
   lines.push(
     `- [Manifest JSON Schema](${CDN}/manifest.schema.json): every component, field and option`
@@ -153,7 +161,7 @@ const generatedPage = (path) => {
 /** A page's text as plain Markdown */
 const pageText = ({ path }) => {
   if (path === 'reference/packages' || path === 'reference/decisions/') {
-    return nested(plain(generatedPage(path)));
+    return plain(generatedPage(path));
   }
   let text = read(`docs/${path}.md`);
   if (path === 'guide/apps') {
@@ -162,20 +170,47 @@ const pageText = ({ path }) => {
     );
     text = text.replace(/<script setup>[\s\S]*<\/table>/, list.join('\n'));
   }
-  return nested(plain(text, posix.dirname(`docs/${path}`)));
+  return plain(text, posix.dirname(`docs/${path}`));
 };
+
+const PAGES = [...GUIDE, ...USAGE, ...USERS, ...REFERENCE_PAGES];
+
+const componentText = (schema, type) => plain(componentPage(schema, type).content);
 
 /** llms-full.txt: the guide, for users, every component's page and the reference as one text */
 export function llmsFull(schema = loadSchema()) {
   const parts = [intro.join('\n')];
-  for (const page of [...GUIDE, ...USAGE, ...USERS]) parts.push(pageText(page));
+  for (const page of [...GUIDE, ...USAGE, ...USERS]) parts.push(nested(pageText(page)));
   parts.push('# Components');
   for (const [, types] of componentGroups(schema)) {
-    for (const type of types) parts.push(nested(plain(componentPage(schema, type).content)));
+    for (const type of types) parts.push(nested(componentText(schema, type)));
   }
-  for (const page of REFERENCE_PAGES) parts.push(pageText(page));
+  for (const page of REFERENCE_PAGES) parts.push(nested(pageText(page)));
   for (const doc of REFERENCE) {
     parts.push(`# ${doc.title} (${GITHUB}${doc.path})\n\n${nested(read(doc.path))}`);
   }
   return `${parts.map((part) => part.trim()).join('\n\n')}\n`;
+}
+
+/** Where the docs publish the skill for people's own AI agents (#773) */
+const SKILL = 'skills/build-with-stufftr/SKILL.md';
+
+/**
+ * Every page as plain Markdown at its own address with `.md`, and the skill that links to them:
+ * [path, text] pairs. Fails when the skill links to a docs page that isn't there.
+ */
+export function markdownFiles(schema = loadSchema()) {
+  const files = new Map(
+    PAGES.map((page) => [`${page.path.replace(/\/$/, '/index')}.md`, `${pageText(page).trim()}\n`])
+  );
+  for (const [, types] of componentGroups(schema)) {
+    for (const type of types) {
+      files.set(`components/${type}.md`, `${componentText(schema, type).trim()}\n`);
+    }
+  }
+  const skill = read(SKILL);
+  const linked = [...skill.matchAll(/https:\/\/stufftr\.org\/kit\/docs\/([^)\s#`<]+\.md)/g)];
+  const missing = linked.map(([, path]) => path).filter((path) => !files.has(path));
+  if (missing.length > 0) throw new Error(`${SKILL} links to no page: ${missing.join(', ')}`);
+  return [...files, [SKILL, skill]];
 }
