@@ -15,7 +15,9 @@ npm install @stufftr/map
 | [`@stufftr/map/react`](#stufftrmapreact-react) | `StrMap`, `StrMapSearch`, `StrPlace`, `StrMapSettings`, `useMapStore`, `useMapState` |
 | [`@stufftr/map/components`](#on-dashboards) | registers `str-map` for dashboards |
 
-All of them can be imported on a server: Leaflet loads when a map is shown, MapLibre (about 280 KB gzipped) when its background is vector tiles.
+All of them can be imported on a server: Leaflet loads when a map is shown, MapLibre (about 410 KB gzipped) when its background is vector tiles.
+MapLibre needs WebGL 2; without it the map has its pins but no background.
+Its worker is part of the package, so no bundler needs setting up for it; a Content Security Policy must allow `worker-src blob:`.
 
 ## `@stufftr/map`: the logic
 
