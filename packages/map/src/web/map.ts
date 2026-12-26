@@ -105,6 +105,11 @@ export class StrMap extends StrElement {
     return this._own;
   }
 
+  /** Loads what its sources have again, e.g. after a post was published */
+  refresh(): void {
+    this.state.reload();
+  }
+
   get _view() {
     return this.center && { ...this.center, zoom: this.zoom ?? 13 };
   }

@@ -45,9 +45,9 @@ If npm answers 404, the first release isn't out yet: say so, and use the script 
 | `<str-post mode="compose">` | `StrPost` | `StrPost` | A form; without a post type, a short note (kind 1) |
 | `<str-post mode="view">` | `StrPost` | `StrPost` | Shows a post by its `address` |
 | `<str-post-feed>` | `NostrPostFeed` | `StrFeed` | Posts from relays, by kind, author, tag |
-| `<str-calendar-agenda>` | | `StrAgenda` | Calendar events by day |
+| `<str-calendar-agenda>` | `StrAgenda` (`@stufftr/calendar/react`) | `StrAgenda` | Calendar events by day |
 | `<str-map>` | `StrMap` (`@stufftr/map/react`) | `StrMap` | Places on a map |
-| `<str-chat-panel>` | `NostrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
+| `<str-chat-panel>` | `StrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
 | `<str-dashboard>` | `StrDashboard` | `StrDashboard` | Draws a page's manifest |
 
 Can you fetch only one file? [reference.md](https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md) is this skill, the guides to manifests, fields and styling, and every component with its props.
@@ -84,7 +84,7 @@ Draw a page on `<str-dashboard>`, a post type on `<str-post mode="compose">`, bo
 What people ask for most:
 
 - **Readable in other Nostr apps.** They show the content of a kind 1 post, not its tags. Put such values in a `StrGroup` with `"target": "table"`: it writes a small table under the text. The columns are the fields' ids, so choose readable ids. Give a required group `"required": true` itself, not only its fields.
-- **A form on a page.** A page's manifest can't hold a form yet: a `StrPost` in it shows nothing, and the check doesn't say so ([#799](https://github.com/stufftr-org/kit/issues/799)). Write the form as a manifest of its own and put its `<str-post mode="compose">` beside the `<str-dashboard>`. A feed in the page shows its posts with `"manifests": ["<the form's id>"]`.
+- **A form on a page.** Put a `StrPost` with the fields as its children in the page's manifest, e.g. in a `StrSection` of its tabs. A feed in the same page shows its posts with `"manifests": ["<the page's id>#<the StrPost's element id>"]`, and loads again after one is published. The form can also be a manifest of its own, which the `StrPost` names in `postType`.
 - **Photos in the text.** `StrMedia` with `"attachTo": "<the text field's id>"` puts each link in the text, as every app expects.
 - **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. For a number compare it: `"visible": { "$state": "/post/stars", "lte": 2 }` (also `eq`, `neq`, `lt`, `gt`, `gte`; hidden while there's no answer). A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
@@ -134,8 +134,6 @@ To restyle the draft, change the page's CSS **and** `theme` and `css` at the top
 No relays, sign-in, map tiles or pictures from the web work there: say so, and that the posts are made up.
 The page has a button that copies the manifest, and says where to paste it: the [manifest creator](https://stufftr.org/kit/manifest-creator/), "⋯", "JSON".
 If you can't download the components, give them the manifest as text with the same step.
-
-A form for a page goes in a file of its own, named in `MANIFESTS`.
 
 ## 7. Signing, testing, privacy
 

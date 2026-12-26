@@ -13,6 +13,7 @@ import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import { hiddenInRow } from '@stufftr/web/row-visibility';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
@@ -36,17 +37,23 @@ export class StrGroupView extends StrElement {
     return staticHtml`<${tag} .value=${value} .field=${sub} .hideLabel=${true}></${tag}>`;
   }
 
-  /** A row's fields, without those a rule hides in it */
-  private _shown(field: PostField, row: GroupRow): Set<string> {
+  /** A row's fields, without those a rule or their `visible` hides in it */
+  private _shown(field: PostField, row: GroupRow, at: number): Set<string> {
     const manifest = { id: field.id, version: '1', fields: [...groupFields(field)] };
     const shown = visibleManifest(manifest, row).fields;
-    return new Set(shown.filter((f) => f.visibility?.view !== 'hidden').map((f) => f.id));
+    const hidden = new Set(hiddenInRow(this, groupFields(field), row, at));
+    return new Set(
+      shown.filter((f) => f.visibility?.view !== 'hidden' && !hidden.has(f.id)).map((f) => f.id)
+    );
   }
 
   override render() {
     const { field } = this;
     if (!field) return nothing;
-    const rows = groupRows(this.value).map((row) => ({ row, shown: this._shown(field, row) }));
+    const rows = groupRows(this.value).map((row, at) => ({
+      row,
+      shown: this._shown(field, row, at),
+    }));
     // Columns at least one row has a value in
     const columns = groupFields(field).filter((sub) =>
       rows.some(({ row, shown }) => shown.has(sub.id) && row[sub.id] !== undefined)

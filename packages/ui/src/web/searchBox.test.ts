@@ -65,4 +65,13 @@ describe('<str-search-box>', () => {
     await box.updateComplete;
     expect(texts()).toEqual([]);
   });
+
+  it('asks a search that comes later for what is typed already', async () => {
+    const { box, texts } = open([manifests]);
+    box._onInput('pra');
+    await expect.poll(texts).toEqual(['P Prague gigs by a…']);
+    const eva = { id: 'eva', label: 'Eva' };
+    box.searches = [{ id: 'people', label: 'People', search: async () => [eva] }, manifests];
+    await expect.poll(texts).toEqual(['E Eva People', 'P Prague gigs by a… Manifests']);
+  });
 });

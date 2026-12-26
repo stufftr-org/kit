@@ -14,12 +14,14 @@
  */
 
 import { COMMUNITY_KEEPER } from '@stufftr/local';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
 import { keptPageKey, mergePersist } from '@stufftr/render/persist';
 import '@stufftr/local/web/kept-place';
 import type { KeptPlaceChange } from '@stufftr/local/web/kept-place';
+import { inlineParts } from '@stufftr/render/postTypePart';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -97,6 +99,8 @@ export class StrDashboard extends StrElement {
   _keepPage?: { key: string; name?: string };
   _persist: Readonly<Record<string, string>> = {};
   _loads = 0;
+  /** The forms written inline in the page */
+  _postTypes: Record<string, Envelope> = {};
   _stop?: () => void;
   _sections?: { stop: () => void; refresh: () => void };
   /** The `<str-render>` whose sections are followed */
@@ -181,6 +185,7 @@ export class StrDashboard extends StrElement {
 
   _show(loaded: LoadedRender | undefined): void {
     this._loaded = loaded;
+    this._postTypes = loaded?.merged ? inlineParts(loaded.merged) : {};
     this._status = loaded?.spec ? 'ready' : 'missing';
   }
 
@@ -217,6 +222,14 @@ export class StrDashboard extends StrElement {
     ></str-kept-place>`;
   }
 
+  /** A post was published on the page: its lists load again, but not the one it came from (#799) */
+  _showPublished = (event: Event): void => {
+    const path = new Set(event.composedPath());
+    for (const element of (event.currentTarget as StrRender)._elements.values()) {
+      if (!path.has(element)) (element as Element & { refresh?: () => unknown }).refresh?.();
+    }
+  };
+
   _problems() {
     const issues = (this._loaded?.issues ?? []).filter((issue) => issue.severity === 'fatal');
     if (issues.length === 0 || this._loaded?.issues.some((i) => i.code === 'not-found')) {
@@ -241,11 +254,13 @@ export class StrDashboard extends StrElement {
       part="container"
       .spec=${loaded.spec as Spec}
       .post=${loaded.post}
+      .postTypes=${this._postTypes}
       .output=${loaded.output}
       .host=${this._pageHost()}
       .manifestRelays=${this.manifestRelays}
       .persist=${this._persist}
       .keepPage=${this._keepPage}
+      @str-post-published=${this._showPublished}
     ></str-render>`;
   }
 }

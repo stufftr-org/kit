@@ -82,6 +82,9 @@ const customTag = (tag: string | undefined): string | undefined =>
 const shown = (value: unknown): string =>
   value === undefined || value === null ? '' : String(value);
 
+/** Example input shown in an empty text or number input */
+const placeholder = (field: PostField) => field.metadata?.placeholder ?? nothing;
+
 /** Short code text after the label while composing (`metadata.hint`, Q39 on #691) */
 const labelHint = (field: PostField) => {
   const hint = field.metadata?.hint;
@@ -281,13 +284,16 @@ export class StrFieldFrame extends StrElement {
       case 'enum[]':
         return this._choices(field);
       default:
-        return html`<input id=${id} class="str-input" part="input" type="text" .value=${live(shown(this.value))} @change=${(
+        return html`<input id=${id} class="str-input" part="input" type="text" placeholder=${placeholder(field)} .value=${live(shown(this.value))} @input=${(
           e: Event
         ) => this._changed((e.target as HTMLInputElement).value)} />`;
     }
   }
 
-  /** A text: with the completions and paste or drop handling of the fields attached to it */
+  /**
+   * A text: with the completions and paste or drop handling of the fields attached to it. Kept as
+   * it's typed, not on leaving it: a pasted photo adds to the value, and a redraw shows the value
+   */
   _textarea(field: PostField, id: string): TemplateResult {
     const at = this._at;
     const completers = at ? textCompleters(at, field) : [];
@@ -296,11 +302,11 @@ export class StrFieldFrame extends StrElement {
     if (completers.length > 0) {
       // Loaded on first use: the element upgrades and takes the properties set before
       void import('../composerCompletion');
-      return html`<str-completing-textarea field-id=${id} part="input" .value=${shown(this.value)} .completers=${completers}
+      return html`<str-completing-textarea field-id=${id} part="input" placeholder=${placeholder(field)} .value=${shown(this.value)} .completers=${completers}
         .onInput=${(text: string) => this._changed(text)} .onPaste=${paste} .onDrop=${drop}></str-completing-textarea>`;
     }
-    return html`<textarea id=${id} class="str-input" part="input" .value=${live(shown(this.value))}
-      @change=${(e: Event) => this._changed((e.target as HTMLTextAreaElement).value)}
+    return html`<textarea id=${id} class="str-input" part="input" placeholder=${placeholder(field)} .value=${live(shown(this.value))}
+      @input=${(e: Event) => this._changed((e.target as HTMLTextAreaElement).value)}
       @paste=${(e: ClipboardEvent) => paste?.(e)}
       @drop=${(e: DragEvent) => drop?.(e)}
       @dragover=${(e: DragEvent) => (drop ? e.preventDefault() : undefined)}></textarea>`;
@@ -309,7 +315,7 @@ export class StrFieldFrame extends StrElement {
   /** A number's input: within the field's `minimum`, `maximum` and `step` */
   _number(field: PostField, id: string): TemplateResult {
     const { min, max, step } = numberLimits(field);
-    return html`<input id=${id} class="str-input" part="input" type="number" min=${min ?? nothing} max=${max ?? nothing} step=${step ?? nothing} .value=${live(shown(this.value))} @change=${(
+    return html`<input id=${id} class="str-input" part="input" type="number" placeholder=${placeholder(field)} min=${min ?? nothing} max=${max ?? nothing} step=${step ?? nothing} .value=${live(shown(this.value))} @change=${(
       e: Event
     ) => {
       const text = (e.target as HTMLInputElement).value.trim();

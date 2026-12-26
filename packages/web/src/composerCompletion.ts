@@ -49,6 +49,8 @@ let fields = 0;
 @customElement('str-completing-textarea')
 export class StrCompletingTextarea extends StrElement {
   @property({ attribute: false }) value = '';
+  /** Example input shown while empty */
+  @property() placeholder = '';
   @property({ attribute: false }) completers: Completer[] = [];
   @property({ attribute: false }) onInput?: (value: string) => void;
   @property({ attribute: false }) onPaste?: (e: ClipboardEvent) => void;
@@ -205,6 +207,7 @@ export class StrCompletingTextarea extends StrElement {
       <div class="completing">
         <textarea
           class="str-input"
+          placeholder=${this.placeholder || nothing}
           .value=${live(showMentions(this.value, this._mentions))}
           @input=${this._onInput}
           @keydown=${this._onKeydown}

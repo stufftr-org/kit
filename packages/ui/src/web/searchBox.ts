@@ -10,7 +10,7 @@
  * (`{ search, result }`, the search's id), then clears itself. Parts: `input`, `menu`, `avatar`.
  */
 
-import { html, nothing } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import {
@@ -59,6 +59,13 @@ export class StrSearchBox extends StrElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._lookup.stop();
+  }
+
+  /** A search that came later (e.g. people, once signed in) is asked for what is typed already */
+  override updated(changed: PropertyValues): void {
+    const before = changed.get('searches') as readonly BoxSearch[] | undefined;
+    const ids = (searches: readonly BoxSearch[]) => searches.map(({ id }) => id).join(' ');
+    if (before && this._open && ids(before) !== ids(this.searches)) this._lookUp();
   }
 
   _pick(detail: SearchPick): void {

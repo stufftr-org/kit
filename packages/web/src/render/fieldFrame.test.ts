@@ -307,3 +307,48 @@ describe('<str-field-frame> a plugin tag that is no custom element (#705)', () =
     expect(frame.shadowRoot?.querySelector('input')).not.toBeNull();
   });
 });
+
+describe('<str-field-frame> a text being typed', () => {
+  const text = (id: string, uiPlugin: string): PostField => ({
+    id,
+    type: 'string',
+    uiPlugin,
+    mapTo: [],
+  });
+
+  it.each([
+    ['textarea', 'textarea'],
+    ['input', ''],
+  ])(
+    'keeps a %s’s text when the frame draws again before the field is left',
+    async (tag, uiPlugin) => {
+      const frame = document.createElement('str-field-frame') as StrFieldFrame;
+      frame.field = text('text', uiPlugin);
+      document.body.append(frame);
+      await frame.updateComplete;
+      const input = frame.shadowRoot?.querySelector(tag) as HTMLInputElement;
+      input.value = 'Typed';
+      input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      // As another field's change does, e.g. an upload that ends
+      frame.requestUpdate();
+      await frame.updateComplete;
+      expect([input.value, frame.value]).toEqual(['Typed', 'Typed']);
+    }
+  );
+});
+
+it('<str-field-frame> shows the placeholder in its text and number inputs (#910)', async () => {
+  const shown = async (type: 'string' | 'number', uiPlugin: string) => {
+    const metadata = { placeholder: 'E.g. this' };
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = { id: 'it', type, uiPlugin, mapTo: [], metadata };
+    document.body.append(frame);
+    await frame.updateComplete;
+    return frame.shadowRoot?.querySelector('input, textarea')?.getAttribute('placeholder');
+  };
+  expect([
+    await shown('string', ''),
+    await shown('string', 'textarea'),
+    await shown('number', ''),
+  ]).toEqual(['E.g. this', 'E.g. this', 'E.g. this']);
+});

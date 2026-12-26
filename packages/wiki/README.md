@@ -388,7 +388,7 @@ Parts: `header`, `title`, `badge`, `infobox`, `links`, `sources`, `data`, `versi
 ### `StrEntities` and `<str-entity-list>`
 
 `StrEntities` (registered by `@stufftr/wiki/components`) lists wiki pages of one type linking the viewed page, e.g. a brewery's beers: props `label`, `kind` (default 30818), `dTagSuffix` (pages of one type, by the end of their d-tag, e.g. `-beer`), `role` (only pages whose role row, this field id, links the viewed page), `links` (`{ "$state": "/host/event/links" }`), and the other lists' props (`authors`, `limit`, `lockFilters`, …).
-Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter` (`manifestRelays` is passed on to the feed); the role prop is `roleField` there (an element's `role` is ARIA's).
+Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter` (`manifestRelays`, `envelope` and `refresh()` are passed on to the feed); the role prop is `roleField` there (an element's `role` is ARIA's).
 The rule is in the main entry: `entityListMatches(event, rule)`, `entityListFilters(source)`, `linkedPageTags(links)`.
 
 ## `/react`

@@ -7,16 +7,23 @@
  */
 
 import type { ManifestIssue } from '@stufftr/manifest/loader';
+import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { type LoadedRender, loadForRender, type RenderLoadOptions, specPointer } from './load';
 import { privateReads } from './privateState';
 import { registeredCatalog, registryLookup } from './registry';
 
-/** A manifest loaded and checked fully: `loadForRender`'s result with the spec's issues added */
+/**
+ * A manifest loaded and checked fully: `loadForRender`'s result with the spec's issues added. Its
+ * parents are the ones drawing finds, unless `resolve` finds them: the app's, else from relays
+ */
 export async function checkManifest(
   raw: unknown,
   options: RenderLoadOptions = {}
 ): Promise<LoadedRender> {
-  const loaded = await loadForRender(raw, options);
+  const loaded = await loadForRender(raw, {
+    resolve: (ref) => fetchManifestAt(ref),
+    ...options,
+  });
   if (!loaded.spec) return loaded;
   const { specIssues } = await import('./validate');
   const catalog = (options.catalog ?? registeredCatalog)();
