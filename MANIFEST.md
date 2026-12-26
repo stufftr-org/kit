@@ -449,6 +449,8 @@ A group's field can't have a place in the content of its own.
 Rules, `required` and value schemas work in every row (messages name the row: `Band (2)`).
 A field shown only in some rows has a `visible` that reads its own row with `$item`: `{ "$item": "guest", "eq": true }` shows it where the row's `guest` is ticked, whatever the other rows say.
 `$state` reads the post as everywhere, for all rows at once: `{ "$state": "/post/paid", "eq": true }`.
+A `required` field in a group is asked for only in a row with something filled in: an optional group nobody touched, and an empty row, don't stop publishing.
+With `required` on the group too, at least one filled row is needed.
 The publish actions of plugins don't run for a group's fields: a page created with "+ Create" in a row isn't published with the post.
 Update comments leave groups out.
 
