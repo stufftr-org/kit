@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Draft</title>
+<meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171b);--ink:light-dark(#1b1b1f,#f1f1ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0 auto;max-width:48rem;padding:1rem;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+a{color:inherit}button{font:inherit;min-height:44px;padding:0 1rem}
+textarea{box-sizing:border-box;width:100%;font:.8rem/1.4 monospace}
+</style>
+</head>
+<body>
+<h1 id="name">Draft</h1>
+<p>A draft with made-up posts, in test mode: nothing is sent.</p>
+<p>To use it, <button id="copy" type="button">copy the manifest</button> and open the
+<a href="https://stufftr.org/kit/manifest-creator/">manifest creator</a>: choose “⋯” at the top of the form, then “JSON”, and paste it there.</p>
+<!-- Only shown when the browser refuses to copy -->
+<textarea id="text" rows="12" readonly hidden aria-label="The manifest"></textarea>
+<div id="draft">Loading the components (6 MB)…</div>
+<div id="result"></div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const now = Math.floor(Date.now() / 1000);
+const DAY = 86400;
+
+// Made-up events, in place of relays: give each the kind and tags the manifest's parts ask for
+const sample = (n, kind, tags, content) => ({
+  id: String(n).padStart(64, '0'), pubkey: String(n).padStart(64, 'a'), sig: '0'.repeat(128),
+  created_at: now - n * 3600, kind, tags, content,
+});
+// A calendar event needs a `D` tag, the day of its start, or an agenda doesn't find it
+const concert = (n, days, title, location) => {
+  const start = now + days * DAY;
+  return sample(n, 31923, [
+    ['d', `sample-${n}`], ['title', title], ['location', location],
+    ['start', String(start)], ['end', String(start + 3 * 3600)], ['D', String(Math.floor(start / DAY))],
+    ['t', 'punk'], ['g', 'u2fk'],
+  ], '');
+};
+const samples = [
+  concert(1, 3, 'The Leaky Pipes + Tram 22', 'The Old Boiler Room'),
+  concert(2, 9, 'Matinee for all ages', 'Courtyard Stage'),
+  sample(3, 1, [['t', 'punk']], 'Looking for a drummer. We know three chords and two of them well. #punk'),
+  sample(4, 1, [['t', 'punk']], 'New demo is out on tape. Yes, tape. #punk'),
+];
+
+// A made-up account, so a form can be tried: it signs nothing real
+const pubkey = 'a'.repeat(64);
+window.nostr = {
+  getPublicKey: async () => pubkey,
+  signEvent: async (event) => ({ ...event, pubkey, id: 'b'.repeat(64), sig: '0'.repeat(128) }),
+};
+
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const root = document.documentElement;
+const followTheme = () => {
+  const theme = root.dataset.theme;
+  root.classList.toggle('dark', theme ? theme === 'dark' : dark.matches);
+};
+followTheme();
+dark.addEventListener('change', followTheme);
+new MutationObserver(followTheme).observe(root, { attributeFilter: ['data-theme'] });
+
+try {
+  const manifest = await (await fetch('./manifest.json')).json();
+  $('name').textContent = manifest.metadata.name;
+  $('copy').addEventListener('click', async () => {
+    $('text').value = JSON.stringify(manifest, null, 2);
+    try {
+      await navigator.clipboard.writeText($('text').value);
+      $('copy').textContent = 'copied';
+    } catch {
+      $('text').hidden = false;
+      $('text').select();
+    }
+  });
+
+  const { addReadSource, matchesFilter, setDryRun } = await import('./stufftr.js');
+  setDryRun(true);
+  addReadSource({
+    name: 'samples',
+    query: async (filters) => samples.filter((event) => filters.some((filter) => matchesFilter(event, filter))),
+  });
+
+  const { spec } = manifest.body[0];
+  const isPostType = spec.elements[spec.root].type === 'StrPost';
+  const element = document.createElement(isPostType ? 'str-post' : 'str-dashboard');
+  if (isPostType) element.mode = 'compose';
+  element.manifest = manifest;
+  // What a filled-in form becomes, as others see it
+  element.addEventListener('str-post-published', (event) => {
+    const view = document.createElement('str-post');
+    Object.assign(view, { mode: 'view', manifest, event: event.detail.events[0] });
+    $('result').replaceChildren(view);
+  });
+  $('draft').replaceChildren(element);
+} catch (error) {
+  $('draft').textContent = `The draft didn’t load: ${error.message}`;
+}
+</script>
+</body>
+</html>

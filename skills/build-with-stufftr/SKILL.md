@@ -110,7 +110,26 @@ A wrong prop is not an error on the page: that part is only missing. So check ev
 Then open the real page and look: every part is there, the form shows its fields, and the console has nothing but relays that don't answer.
 Publish once in test mode and read the event: is every value where you meant it?
 
-## 6. Signing, testing, privacy
+## 6. Show a draft in the chat
+
+When the person wants to see it first, and you can show them a web page (in Claude: an artifact), show them the draft before you put it anywhere.
+Such a page usually can't load scripts from stufftr.org or connect to relays, so it brings its own files:
+
+1. Put three files in one folder: [draft.html](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/draft.html) as `index.html`, your manifest as `manifest.json`, and the components:
+
+   ```bash
+   curl -fsSL -o index.html https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/draft.html
+   curl -fsSL -o stufftr.js https://stufftr.org/kit/stufftr.js
+   ```
+
+2. Change `samples` in `index.html` to made-up events with the kinds and tags your manifest asks for, and the page's `<title>`. The page draws a post type or a page, in test mode.
+3. Open it in a browser from a local web server (a module script doesn't load from `file:`), check it as in step 5, then show all three files together.
+
+No relays, sign-in, map tiles or pictures from the web work there: say so, and that the posts are made up.
+The page has a button that copies the manifest, and says where to paste it: the [manifest creator](https://stufftr.org/kit/manifest-creator/), "⋯", "JSON".
+If you can't download the components, give them the manifest as text with the same step.
+
+## 7. Signing, testing, privacy
 
 - Reading needs no sign-in. To publish, the page needs `window.nostr`: a browser extension, or a sign-in widget's script tag ([sign-in](https://stufftr.org/kit/docs/guide/sign-in.md)). Never ask for or store someone's secret key (`nsec`).
 - **Test without publishing:** in test mode events are signed and show up in feeds in this browser, but nothing is sent, photos included. It stays on after a reload until `setDryRun(false)`, so tell the person how to turn it off.
@@ -126,7 +145,7 @@ Publish once in test mode and read the event: is every value where you meant it?
 - What is published is public, and deleting is only a request to relays. `visible` hides a field from view, not from the event.
 - An empty feed is often the filter: widen `kinds`, `tags` or the days before you call it broken.
 
-## 7. Looks
+## 8. Looks
 
 Every component takes its colours, font and roundness from CSS variables, `--str-*`; a `dark` class on `<html>` gives the dark theme.
 To follow the reader's system: `import { followColorScheme } from 'https://stufftr.org/kit/stufftr.js'; followColorScheme('system');`.

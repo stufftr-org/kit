@@ -37,16 +37,4 @@ React and Next.js: [`@stufftr/react`](https://github.com/stufftr-org/kit/blob/ma
 - [Components](/components/): every component a manifest can place, with a live example and its props
 - [Posts and feeds](/guide/posts), [post types and pages](/guide/post-types) and their [fields](/guide/fields); the [manifest reference](/reference/manifest), and the [whole format as one JSON Schema](https://stufftr.org/kit/manifest.schema.json) to check a manifest against
 - [Plugins](/guide/plugins) of your own
-
-## With an AI agent
-
-Give your agent the skill [build-with-stufftr](https://stufftr.org/kit/docs/skills/build-with-stufftr/SKILL.md): what to choose, how to load it, how to write a manifest and check it.
-For Claude Code, in your project's folder:
-
-```bash
-curl -fsSL --create-dirs -o .claude/skills/build-with-stufftr/SKILL.md \
-  https://stufftr.org/kit/docs/skills/build-with-stufftr/SKILL.md
-```
-
-Any other agent can read the same file, or [llms.txt](/llms.txt) (an index of these docs) and [llms-full.txt](/llms-full.txt) (all of them as one text).
-Every page here is also plain Markdown: add `.md` to its address.
+- [With an AI](/guide/with-ai): describe what you want in a chat, see a draft, and take it from there

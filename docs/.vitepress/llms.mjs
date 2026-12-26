@@ -214,7 +214,7 @@ export function markdownFiles(schema = loadSchema()) {
   );
   for (const path of examples) files.set(path, read(path));
   const linked = [
-    ...skill.matchAll(/https:\/\/stufftr\.org\/kit\/docs\/([^)\s#`<]+\.(?:md|json))/g),
+    ...skill.matchAll(/https:\/\/stufftr\.org\/kit\/docs\/([^)\s#`<]+\.(?:md|json|html))/g),
   ];
   const missing = linked.map(([, path]) => path).filter((path) => !files.has(path));
   if (missing.length > 0) throw new Error(`${SKILL} links to no page: ${missing.join(', ')}`);
