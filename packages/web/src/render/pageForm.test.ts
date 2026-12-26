@@ -8,6 +8,7 @@ import './dashboardElement';
 import type { StrDashboard } from './dashboardElement';
 import { setDefaultLookup } from './lookup';
 import './postElement';
+import type { StrDialogButton } from '@stufftr/ui/web/dialog-button';
 import type { StrPost } from './postElement';
 import { POST_PUBLISHED_EVENT } from './postEvents';
 import { postPublishing } from './postSettings';
@@ -41,7 +42,11 @@ const page = {
       spec: {
         root: 'page',
         elements: {
-          page: { type: 'StrSection', props: {}, children: ['form', 'typed', 'shown', 'list'] },
+          page: {
+            type: 'StrSection',
+            props: {},
+            children: ['form', 'typed', 'shown', 'list', 'add'],
+          },
           form: { type: 'StrPost', props: { title: 'Add a note' }, children: ['text'] },
           text: {
             type: 'StrTextarea',
@@ -55,6 +60,13 @@ const page = {
           },
           typed: { type: 'StrPost', props: { postType: 'some-type' }, children: [] },
           shown: { type: 'StrPost', props: { address }, children: [] },
+          add: { type: 'StrDialogButton', props: { label: 'Add' }, children: ['behind'] },
+          behind: { type: 'StrPost', props: {}, children: ['more'] },
+          more: {
+            type: 'StrText',
+            props: { label: 'More', type: 'string', mapTo: [{ kind: 1, target: 'content' }] },
+            children: [],
+          },
           list: { type: 'StrFeed', props: { kinds: [1] }, children: [] },
         },
       },
@@ -86,7 +98,7 @@ describe('a form on a page (#799)', () => {
   it('gives the page’s lists its forms, to draw their posts with', async () => {
     const { at } = await drawn();
     const { envelope } = at('list') as unknown as { envelope: { id: string }[] };
-    expect(envelope.map(({ id }) => id)).toEqual(['notes#form']);
+    expect(envelope.map(({ id }) => id)).toEqual(['notes#form', 'notes#behind']);
   });
 
   it('draws the post type inline in the page, with its fields and the page’s context', async () => {
@@ -131,5 +143,32 @@ describe('a form on a page (#799)', () => {
     expect(list.refresh).not.toHaveBeenCalled();
     at('form').dispatchEvent(published());
     expect(list.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the dialog its form published from, says so and empties the form (#930)', async () => {
+    const { at } = await drawn();
+    const button = at('add') as unknown as StrDialogButton;
+    const inner = await vi.waitFor(() => {
+      const found = at('add/behind')
+        ?.shadowRoot?.querySelector('str-render')
+        ?.shadowRoot?.querySelector('str-post');
+      expect(found).toBeTruthy();
+      return found as StrPost;
+    });
+    const render = at('add/behind').shadowRoot?.querySelector('str-render') as StrRender;
+    const text = () => (render.runtime?.state().post as { more?: string } | undefined)?.more;
+    button.open();
+    render.runtime?.set('/post/more', 'typed');
+    button.close();
+    button.open();
+    expect(text()).toBe('typed');
+    inner._status = { state: 'published' };
+    inner.dispatchEvent(
+      new CustomEvent(POST_PUBLISHED_EVENT, { bubbles: true, composed: true, detail: {} })
+    );
+    await button.updateComplete;
+    expect(button._dialog?.open).toBe(false);
+    expect(button.shadowRoot?.querySelector('[role=status]')?.textContent).toBe('Published.');
+    expect(text()).toBeFalsy();
   });
 });

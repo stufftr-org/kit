@@ -92,13 +92,36 @@ const PARTS = [
   'str-venue-wiki-publish',
   'str-wiki-article',
   'str-wiki-entity-publish',
+  // Of `@stufftr/ui`: what other elements are built from
+  'str-choice-list',
+  'str-confirm-dialog',
+  'str-copy',
+  'str-dialog',
+  'str-drop-zone',
+  'str-event-data',
+  'str-keep-prompt',
+  'str-kept-data',
+  'str-lightbox',
+  'str-menu-button',
+  'str-popover-panel',
+  'str-prompt-dialog',
+  'str-removable-chip',
+  'str-reorder',
+  'str-search-list',
+  'str-segmented',
+  'str-snackbar',
+  'str-split-button',
+  'str-tick-list',
+  'str-tree',
+  // Signing in is code by design
+  'str-account-switcher',
 ];
 
 const PACKAGES = new URL('../../', import.meta.url);
 
-/** The files with elements: `ui`'s are parts, `pwa`'s are code by design */
+/** The files with elements: `pwa`'s are code by design */
 const sources = readdirSync(PACKAGES)
-  .filter((name) => name !== 'ui' && name !== 'pwa')
+  .filter((name) => name !== 'pwa')
   .flatMap((name) => {
     const src = new URL(`${name}/src/`, PACKAGES);
     return (readdirSync(src, { recursive: true }) as string[])

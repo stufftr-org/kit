@@ -462,11 +462,11 @@ In templates of your own, use `<button class="str-button str-filled">`.
 </str-dialog-button>
 ```
 
-- `label`: the button's text; `heading`: the dialog's title (default: the label); `variant`: the button's look (`tonal` default, `filled`, `outlined`, `text`).
+- `label`: the button's text; `heading`: the dialog's title (default: the label); `variant`: the button's look (`tonal` default, `filled`, `outlined`, `text`); `note`: a line beside the button until it opens again.
 - The children are its content.
   They are in the page from the start, hidden while it's closed.
 - `open()`, `close()`; fires `str-open` and `close`.
-- Parts: `button`, `dialog`, `header`.
+- Parts: `button`, `dialog`, `header`, `hint` (the note).
 
 ### `<str-split-button>` (`@stufftr/ui/web/split-button`)
 

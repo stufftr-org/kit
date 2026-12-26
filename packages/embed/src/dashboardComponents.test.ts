@@ -28,6 +28,7 @@ describe('components for dashboards', () => {
         "str-combo",
         "str-dashboard",
         "str-date-picker",
+        "str-dialog-button",
         "str-disclosure",
         "str-drawer",
         "str-entities",
