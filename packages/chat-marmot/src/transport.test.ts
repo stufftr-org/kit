@@ -90,6 +90,30 @@ describe('Marmot chats', () => {
     b.stop();
   }, 60_000);
 
+  it('open a file first opened after the group changed many times', async () => {
+    const [alice, bob] = [testAccount(), testAccount()];
+    const [a, b] = [await start(alice), await start(bob)];
+    const devices = () =>
+      relay.filter((e) => e.kind === 30443 && [alice.pubkey, bob.pubkey].includes(e.pubkey));
+    await vi.waitFor(() => expect(devices()).toHaveLength(2), 10_000);
+    const { id } = unwrap(await a.create('marmot', { members: [bob.pubkey] }));
+    await vi.waitFor(() => expect(b.conversation(id)).toBeDefined(), 10_000);
+    const data = new TextEncoder().encode('a photo');
+    const file = unwrap(await a.prepareFile(id, { data, name: 'p.jpg', type: 'image/jpeg' }));
+    const sent = unwrap(await a.send(id, file.toMessage('https://blobs.example/y')));
+    await vi.waitFor(() => expect(b.messages(id)).toHaveLength(1), 10_000);
+    // MLS itself keeps the keys of 5 changes
+    for (let days = 1; days <= 8; days++) {
+      const after = days * 86_400;
+      unwrap(await a.setDisappearing(id, after));
+      await vi.waitFor(() => expect(b.conversation(id)?.disappearAfter).toBe(after), 10_000);
+    }
+    const opened = unwrap(await b.openFile(sent, file.data));
+    expect(new TextDecoder().decode(opened)).toBe('a photo');
+    a.stop();
+    b.stop();
+  }, 60_000);
+
   it("reach every device of the people in them, also the sender's own", async () => {
     const [alice, bob] = [testAccount(), testAccount()];
     const packages = () =>
