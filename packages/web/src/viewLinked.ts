@@ -89,7 +89,7 @@ const renderFieldRow = (
  * Render a single tag field from a linked event using its plugin view component.
  */
 const renderLinkedTagField = (tag: string[], field: PostField, ctx: FieldViewContext) => {
-  const rawValue = tag[1];
+  const [, rawValue = ''] = tag;
   const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
   let value: unknown = rawValue;
   if (plugin?.deserializeValue) {
@@ -120,10 +120,11 @@ const groupTagsByName = (
 ): Map<string, string[][]> => {
   const tagGroups = new Map<string, string[][]>();
   for (const tag of tags) {
-    if (!tag[1] || !fieldByTag.has(tag[0])) continue;
-    const existing = tagGroups.get(tag[0]) ?? [];
+    const [name = '', value] = tag;
+    if (!value || !fieldByTag.has(name)) continue;
+    const existing = tagGroups.get(name) ?? [];
     existing.push(tag);
-    tagGroups.set(tag[0], existing);
+    tagGroups.set(name, existing);
   }
   return tagGroups;
 };
@@ -139,7 +140,7 @@ const getLinkedTagGroupValue = (
   if (resolved !== undefined) return resolved;
 
   if (field.uiPlugin === 'geo' && group.length > 1) {
-    return group.map((tag) => tag[1]).reduce((a, b) => (a.length >= b.length ? a : b));
+    return group.map(([, value = '']) => value).reduce((a, b) => (a.length >= b.length ? a : b));
   }
 
   // A list field holds a list, also of one (#651)
@@ -171,7 +172,7 @@ const renderLinkedTagPlugins = (tags: string[][], fields: PostField[], ctx: Fiel
         continue;
       }
 
-      results.push(renderLinkedTagField(group[0], field, ctx));
+      results.push(...group.slice(0, 1).map((tag) => renderLinkedTagField(tag, field, ctx)));
     }
   }
   return results;

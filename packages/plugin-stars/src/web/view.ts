@@ -57,7 +57,7 @@ export class StrStarsView extends StrElement {
   @property({ type: Object })
   field: PostField | null = null;
 
-  render() {
+  override render() {
     const max = starsRange(this.field).max;
     const rating = typeof this.value === 'number' ? this.value : 0;
     const stars = [];

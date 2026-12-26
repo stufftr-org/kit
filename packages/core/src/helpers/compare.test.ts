@@ -15,7 +15,8 @@ describe('compare (#705)', () => {
       { created_at: 2, id: 'b' },
     ];
     expect([...events].sort(newestFirst).map((e) => e.id)).toEqual(['b', 'c', 'a']);
-    expect(newestFirst(events[0] ?? events[1], events[0] ?? events[1])).toBe(0);
+    const same = { created_at: 1, id: 'a' };
+    expect(newestFirst(same, { ...same })).toBe(0);
   });
 
   it('picks the same version whatever the order: the newest, then the lower id (#762)', () => {

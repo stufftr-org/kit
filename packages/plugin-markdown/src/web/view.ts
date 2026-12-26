@@ -139,7 +139,7 @@ export class StrMarkdownView extends StrElement {
   @property({ type: Object })
   field: PostField | null = null;
 
-  render() {
+  override render() {
     if (!this.value) {
       return html`<span class="empty">No content</span>`;
     }

@@ -61,7 +61,8 @@ describe('outdated components (Q32 on #698)', () => {
     const opened = page({ maximum: 5 });
     // Another element changed: still outdated
     const other = structuredClone(opened);
-    other.body[0].spec.elements.note.props.label = 'Changed';
+    const [part] = other.body;
+    if (part) part.spec.elements.note.props.label = 'Changed';
     expect(unchangedOutdated(opened, other, versions).map((o) => o.type)).toEqual(['StrTestGauge']);
     // Same props, other key order: unchanged
     expect(unchangedOutdated(opened, page({ maximum: 5 }), versions)).toHaveLength(1);

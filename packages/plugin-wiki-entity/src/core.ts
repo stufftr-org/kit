@@ -334,7 +334,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     const [entity] = entities as [WikiEntityData];
     const config = field.input as WikiEntityConfig | undefined;
     if (config?.emitExtraTags !== false) {
-      entity.externalIds = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1]);
+      entity.externalIds = ids;
     }
     return pickerValue(field, entity);
   },

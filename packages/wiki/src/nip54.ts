@@ -89,7 +89,7 @@ export const STANDARD_WIKI_ENVELOPE: Envelope = {
 export const STANDARD_WIKI_MANIFEST: NostrPostManifest = builtInPost(STANDARD_WIKI_ENVELOPE);
 
 function getAllTagValues(tags: string[][], name: string): string[] {
-  return tags.filter((t) => t[0] === name && t[1]).map((t) => t[1]);
+  return tags.flatMap(([tag, value]) => (tag === name && value ? [value] : []));
 }
 
 function castValue(raw: string, field: PostField): unknown {
@@ -304,7 +304,8 @@ function castValues(
   field: PostField,
   castArrayTypes: ReadonlyArray<PostField['type']>
 ): unknown {
-  if (values.length === 1) return castValue(values[0], field);
+  const [first] = values;
+  if (values.length === 1 && first !== undefined) return castValue(first, field);
   if (!castArrayTypes.includes(field.type)) return values;
   return values.map((v) => castValue(v, field)).filter(isPresent);
 }
@@ -315,10 +316,11 @@ function readTagTarget(event: WikiEvent, field: PostField, tagName: string): unk
   if (resolved !== undefined) return resolved;
 
   const tagValues = getAllTagValues(event.tags, tagName);
-  if (tagValues.length === 0) return undefined;
+  const [first] = tagValues;
+  if (first === undefined) return undefined;
   // Use deserializeValue for single-value fields when available
   if (plugin?.deserializeValue && tagValues.length === 1) {
-    const deserialized = plugin.deserializeValue(tagValues[0], field);
+    const deserialized = plugin.deserializeValue(first, field);
     if (deserialized !== undefined) return deserialized;
   }
   return castValues(tagValues, field, ['number']);

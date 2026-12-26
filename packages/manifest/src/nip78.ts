@@ -194,7 +194,9 @@ export const manifestFitsEvent = (
   event: { kind: number; tags: readonly string[][] }
 ): boolean => {
   if (!getManifestAvailableKinds(manifest).includes(event.kind)) return false;
-  const eventTagNames = new Set(event.tags.map((t) => t[0]).filter((n) => !GENERIC_TAGS.has(n)));
+  const eventTagNames = new Set(
+    event.tags.map(([name = '']) => name).filter((n) => !GENERIC_TAGS.has(n))
+  );
   if (eventTagNames.size === 0) return true;
   const mapped = manifest.fields.flatMap((f) =>
     getFieldTargets(f).flatMap((t) => (t.kind === event.kind && t.tagName ? [t.tagName] : []))

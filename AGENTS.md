@@ -100,8 +100,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 - TypeScript strict mode (`strict: true` in the root tsconfig).
   No `any`; type-check exhaustively.
-- `noUncheckedIndexedAccess` and `noImplicitOverride` are listed in the guide but not enabled yet.
-  Write code that would pass them: guard indexed access, mark overrides with `override`.
+- `noUncheckedIndexedAccess` and `noImplicitOverride` are on: guard indexed access, mark overrides with `override`.
 
 ### Tooling
 
