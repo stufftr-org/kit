@@ -12,10 +12,13 @@ import '@stufftr/web/standard-fields';
 const EXAMPLES = new URL('../../../skills/build-with-stufftr/examples/', import.meta.url);
 
 describe("the skill's example manifests", () => {
-  it.each(readdirSync(EXAMPLES))('%s has only warnings for tags of its own', async (file) => {
-    const { issues } = await checkManifest(
-      JSON.parse(readFileSync(new URL(file, EXAMPLES), 'utf8'))
-    );
-    expect(issues.filter(({ code }) => code !== 'standard-tag')).toEqual([]);
-  });
+  it.each(readdirSync(EXAMPLES).filter((file) => file.endsWith('.json')))(
+    '%s has only warnings for tags of its own',
+    async (file) => {
+      const { issues } = await checkManifest(
+        JSON.parse(readFileSync(new URL(file, EXAMPLES), 'utf8'))
+      );
+      expect(issues.filter(({ code }) => code !== 'standard-tag')).toEqual([]);
+    }
+  );
 });

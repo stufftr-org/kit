@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+How this page works, for whoever changes it next (an AI too). It shows a draft made with stufftr,
+Nostr components for any page. Its files:
+- manifest.json: WHAT is shown, as JSON: a page of components (feed, agenda, map, tabs, chat, ...) or
+  a form (its fields and the Nostr event they become). To add, remove or change parts, change this file.
+  A page can't hold a form yet: write the form as a manifest of its own beside it, e.g. form.json, and
+  name both in `MANIFESTS` in the script below; they are shown one under the other.
+- `samples` in the script: made-up events. The page reaches no relays, so a part that reads posts
+  needs samples with the kinds and tags it asks for, or it stays empty.
+- `theme` and `css` in the script: the look of the components. The CSS here styles only what is around them.
+- stufftr.js: the components, built. Don't edit it.
+- stufftr.md: READ THIS BEFORE A CHANGE: every component with its props, how manifests, fields and
+  themes work, examples. Also at https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md
+Don't build a part by hand that a component does. A wrong prop is no error, the part is only missing:
+`checkManifest` runs when the page loads and lists what is wrong under the draft.
+-->
+<!-- No other site is reached: only made-up posts show (a map has pins, no streets) -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+<title>Draft</title>
+<meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171b);--ink:light-dark(#1b1b1f,#f1f1ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0 auto;max-width:48rem;padding:1rem;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+a{color:inherit}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{font:inherit;min-height:44px;padding:0 1rem}
+textarea{box-sizing:border-box;width:100%;font:.8rem/1.4 monospace}
+</style>
+</head>
+<body>
+<h1>Draft</h1>
+<p>Made-up posts, in test mode: nothing is sent.</p>
+<p>To use it, copy the manifest and open the <a href="https://stufftr.org/kit/manifest-creator/">manifest creator</a>:
+choose “⋯” at the top of the form, then “JSON”, and paste it there.</p>
+<main id="drafts">Loading the components (6 MB)…</main>
+<h2 id="published" hidden>Your post, as others see it</h2>
+<div id="result"></div>
+<script type="module">
+// The components' look. The page's CSS can't reach inside them: to restyle them, fill this in, e.g.
+// { seeds: { primary: '#b8175c', surface: '#fff3d6' }, darkSeeds: { primary: '#ffb627', surface: '#2a1038' },
+//   font: 'Georgia, serif', roundness: 1 }   (0 square, 1 round)
+// All keys: https://stufftr.org/kit/docs/guide/styling.md
+const theme = {};
+// CSS inside every component, for what the theme doesn't reach (headings, tabs); colors by --str-* variables
+const css = '';
+
+// One file per draft: a page, a form, or a page and its forms
+const MANIFESTS = ['manifest.json'];
+
+const $ = (id) => document.getElementById(id);
+const now = Math.floor(Date.now() / 1000);
+const DAY = 86400;
+
+// Made-up events, in place of relays: give each the kind and tags the manifest's parts ask for.
+// - Posts of a post type (a feed with `manifests`): ['L', 'stufftr'], ['l', '<manifest id>', 'stufftr'] and the
+//   tags its fields' `mapTo` name. Surest: publish one in the draft, look at the event, copy its tags.
+// - A place on a map: `g` tags of every length, places(lat, lon) below; one short `g` puts all pins on one spot.
+const sample = (n, kind, tags, content) => ({
+  id: String(n).padStart(64, '0'), pubkey: String(n).padStart(64, 'a'), sig: '0'.repeat(128),
+  created_at: now - n * 3600, kind, tags, content,
+});
+// A calendar event needs a `D` tag, the day of its start, or an agenda doesn't find it
+const concert = (n, days, title, location, place) => {
+  const start = now + days * DAY;
+  return sample(n, 31923, [
+    ['d', `sample-${n}`], ['title', title], ['location', location],
+    ['start', String(start)], ['end', String(start + 3 * 3600)], ['D', String(Math.floor(start / DAY))],
+    ['t', 'punk'], ...place,
+  ], '');
+};
+const samplesWith = (places) => [
+  concert(1, 3, 'The Leaky Pipes + Tram 22', 'The Old Boiler Room', places(50.082, 14.451)),
+  concert(2, 9, 'Matinee for all ages', 'Courtyard Stage', places(50.101, 14.44)),
+  sample(3, 1, [['t', 'punk']], 'Looking for a drummer. We know three chords and two of them well. #punk'),
+  sample(4, 1, [['t', 'punk']], 'New demo is out on tape. Yes, tape. #punk'),
+];
+
+// A made-up account, so a form can be tried: it signs nothing real
+const pubkey = 'a'.repeat(64);
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
+window.nostr = {
+  getPublicKey: async () => pubkey,
+  signEvent: async (event) => ({ ...event, pubkey, id: randomId(), sig: '0'.repeat(128) }),
+};
+
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const root = document.documentElement;
+const followTheme = () => {
+  const chosen = root.dataset.theme;
+  root.classList.toggle('dark', chosen ? chosen === 'dark' : dark.matches);
+};
+followTheme();
+dark.addEventListener('change', followTheme);
+new MutationObserver(followTheme).observe(root, { attributeFilter: ['data-theme'] });
+
+/** A manifest's heading with its copy button; the text itself when the browser refuses to copy */
+const heading = (manifest) => {
+  const title = document.createElement('h2');
+  title.textContent = manifest.metadata.name;
+  const button = document.createElement('button');
+  button.textContent = 'Copy manifest';
+  const text = document.createElement('textarea');
+  Object.assign(text, { rows: 12, readOnly: true, hidden: true, ariaLabel: 'The manifest' });
+  text.value = JSON.stringify(manifest, null, 2);
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text.value);
+      button.textContent = 'Copied';
+    } catch {
+      text.hidden = false;
+      text.select();
+    }
+  });
+  return [title, button, text];
+};
+
+const isForm = ({ body: [{ spec }] }) => spec.elements[spec.root].type === 'StrPost';
+
+try {
+  const manifests = await Promise.all(MANIFESTS.map(async (file) => (await fetch(file)).json()));
+  const kit = await import('./stufftr.js');
+  kit.applyPageTheme(theme);
+  if (css) kit.registerStyles('*', css);
+  kit.setDryRun(true);
+  const places = (lat, lon) => [2, 3, 4, 5, 6, 7, 8, 9].map((length) => ['g', kit.encodeGeohash(lat, lon, length)]);
+  const samples = samplesWith(places);
+  kit.addReadSource({
+    name: 'samples',
+    query: async (filters) => samples.filter((event) => filters.some((filter) => kit.matchesFilter(event, filter))),
+  });
+
+  /** A page, drawn again after a form published, so its feeds have the new post */
+  const page = (manifest) => Object.assign(document.createElement('str-dashboard'), { manifest });
+  const form = (manifest) => Object.assign(document.createElement('str-post'), { mode: 'compose', manifest });
+
+  const drafts = manifests.map((manifest) => {
+    const section = document.createElement('section');
+    const element = isForm(manifest) ? form(manifest) : page(manifest);
+    section.append(...heading(manifest), element);
+    return { manifest, section, element };
+  });
+  for (const { manifest, element } of drafts.filter((draft) => isForm(draft.manifest))) {
+    element.addEventListener('str-post-published', ({ detail }) => {
+      const view = document.createElement('str-post');
+      Object.assign(view, { mode: 'view', manifest, event: detail.events[0] });
+      $('published').hidden = false;
+      $('result').replaceChildren(view);
+      for (const draft of drafts.filter((other) => !isForm(other.manifest))) {
+        const drawn = page(draft.manifest);
+        draft.element.replaceWith(drawn);
+        draft.element = drawn;
+      }
+    });
+  }
+  $('drafts').replaceChildren(...drafts.map((draft) => draft.section));
+
+  // Mistakes in a manifest; a tag of its own that isn't in the Nostr standard is none
+  for (const { manifest, section } of drafts) {
+    const { issues } = await kit.checkManifest(manifest);
+    const problems = issues.filter((issue) => issue.code !== 'standard-tag');
+    if (problems.length === 0) continue;
+    const list = document.createElement('pre');
+    list.textContent = JSON.stringify(problems, null, 2);
+    section.append(list);
+  }
+} catch (error) {
+  $('drafts').textContent = `The draft didn’t load: ${error.message}`;
+}
+</script>
+</body>
+</html>
