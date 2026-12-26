@@ -4,10 +4,11 @@ import { addToDatabase, type DatabaseRows, readDatabase } from './database';
 import type { MarmotStorage } from './storage';
 
 /**
- * In front of the JSON since marmot-ts 0.10. An app with 0.9 can't parse it, so it fails there and
- * the keys stay for a newer one, instead of being taken and lost; a text without it is from 0.9.
+ * In front of the JSON: the marmot-ts version this format came with. It changes only when the format
+ * does, not with each version. An app that doesn't know it can't parse the text, so it fails there
+ * and the keys stay for a newer one, instead of being taken and lost. A text without it is from 0.9.
  */
-const VERSION = 'v2:';
+const FORMAT = 'marmot-ts-0.10:';
 
 type Packed = { $bytes: string } | { $int: string };
 
@@ -35,7 +36,7 @@ const revive = (_key: string, value: unknown): unknown => {
   return typeof packed?.$int === 'string' ? BigInt(packed.$int) : value;
 };
 
-interface Packed2 {
+interface PackedDevice {
   stores: Stores;
   /** Missing from a device with marmot-ts 0.9: its groups are in `stores` */
   database?: DatabaseRows;
@@ -56,13 +57,13 @@ export async function packDevice(
       )
     );
   }
-  const packed: Packed2 = { stores, database: await readDatabase(storage.database) };
-  return VERSION + JSON.stringify(replace(packed));
+  const packed: PackedDevice = { stores, database: await readDatabase(storage.database) };
+  return FORMAT + JSON.stringify(replace(packed));
 }
 
-const parse = (text: string): Packed2 =>
-  text.startsWith(VERSION)
-    ? (JSON.parse(text.slice(VERSION.length), revive) as Packed2)
+const parse = (text: string): PackedDevice =>
+  text.startsWith(FORMAT)
+    ? (JSON.parse(text.slice(FORMAT.length), revive) as PackedDevice)
     : { stores: JSON.parse(text, revive) as Stores };
 
 /** Adds what isn't there yet: this device keeps its own keys */
