@@ -26,6 +26,10 @@
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
     "./web/relay-health": {
       "types": "./dist/web/relayHealth.d.ts",
       "import": "./dist/web/relayHealth.js"

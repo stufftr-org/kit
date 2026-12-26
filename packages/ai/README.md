@@ -49,6 +49,18 @@ Importing `/web` registers it as the `ai-fill` action at `composer-menu`, so a c
 `messages` overrides its text (`DEFAULT_AI_FILL_MESSAGES`).
 Parts: `input`, `button`, `primary`.
 
+## `/react`
+
+```tsx
+import { StrAiFill } from '@stufftr/ai/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrAiFill` | `<str-ai-fill>` | Fills a form’s fields from a text | `onFilled` |
+
 ## License
 
 MIT

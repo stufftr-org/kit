@@ -86,3 +86,17 @@ The composer and view load it for manifests with a `StrProfile` field (`uiPlugin
 - `<str-profile-view>`: avatars, names and roles.
 
 Both take `messages` (`Partial<ProfileMessages>`, defaults in `DEFAULT_PROFILE_MESSAGES`) for translations.
+
+## `/react`
+
+```tsx
+import { StrProfileInput } from '@stufftr/plugin-profile/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrProfileInput` | `<str-profile-input>` | The input of a `StrProfile` field | `onChange` |
+| `StrProfileView` | `<str-profile-view>` | A `StrProfile` field’s value |  |
+| `StrPeopleSearch` | `<str-people-search>` | Finds people by name, npub or address | `onPick` |

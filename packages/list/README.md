@@ -236,6 +236,20 @@ It lists the user's lists with the [field's presets](#the-list-field) first, tak
 All components take `messages` (`Partial<ListMessages>`; English defaults in `DEFAULT_LIST_MESSAGES`), e.g. for translations.
 They include the words of the logic's helpers (`ListTitleNames`, `MyListsMessages`), so one object serves both.
 
+## `/react`
+
+```tsx
+import { StrListView } from '@stufftr/list/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrListView` | `<str-list-view>` | A list with its items | `onChange`, `onSelect` |
+| `StrListSave` | `<str-list-save>` | Saves a post or page to the reader’s lists | `onChange` |
+| `StrListInput` | `<str-list-input>` | The input of a `StrList` field | `onChange` |
+
 ## License
 
 MIT

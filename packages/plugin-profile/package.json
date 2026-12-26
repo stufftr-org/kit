@@ -12,6 +12,10 @@
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
     "./web/people-search": {
       "types": "./dist/web/peopleSearch.d.ts",
       "import": "./dist/web/peopleSearch.js"

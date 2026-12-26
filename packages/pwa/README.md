@@ -108,6 +108,21 @@ dark):
 | `<str-post-offline>` | Offline, and how many of the user's posts wait in the outbox (`@stufftr/local`). Hidden online; `.outbox` for another outbox. `DEFAULT_OFFLINE_MESSAGES` | `container` |
 | `<str-share-chooser>` | Routes incoming shares (`onShare`) to registered actions (`registerShareAction`): auto-runs if one matches, or asks in a `<str-dialog>` with the last-used choice first. `DEFAULT_SHARE_CHOOSER_MESSAGES` | `card` (`dialog`, `header`) |
 
+## `/react`
+
+```tsx
+import { StrPostInstall } from '@stufftr/pwa/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrPostInstall` | `<str-post-install>` | Offers to install the app | `onInstalled` |
+| `StrPostOffline` | `<str-post-offline>` | Says when the device is offline |  |
+| `StrPostUpdate` | `<str-post-update>` | Offers a new version of the app |  |
+| `StrShareChooser` | `<str-share-chooser>` | What to do with something shared to the app |  |
+
 ## `/vite`
 
 ```ts

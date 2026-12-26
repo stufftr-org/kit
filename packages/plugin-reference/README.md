@@ -40,3 +40,16 @@ document.body.append(view);
 
 The composer and view load it for post types with a `StrReference` field once its stub is registered: `import '@stufftr/plugin-reference/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
 The `urlDedupeMode` prop is in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).
+
+## `/react`
+
+```tsx
+import { StrReferenceInput } from '@stufftr/plugin-reference/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrReferenceInput` | `<str-reference-input>` | The input of a `StrReference` field | `onChange` |
+| `StrReferenceView` | `<str-reference-view>` | A `StrReference` field’s value |  |

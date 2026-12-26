@@ -73,6 +73,20 @@ document.body.append(view);
 
 The composer and view load it for post types with a `StrMedia` field once its stub is registered: `import '@stufftr/plugin-media/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
 
+## `/react`
+
+```tsx
+import { StrMediaInput } from '@stufftr/plugin-media/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrMediaInput` | `<str-media-input>` | The input of a `StrMedia` field | `onChange` |
+| `StrMediaView` | `<str-media-view>` | A `StrMedia` field’s value |  |
+| `StrMediaGallery` | `<str-media-gallery>` | Photos and videos as a grid, a row or a feed |  |
+
 ## Photos and files in a post type (`StrMedia`)
 
 <!-- #region manifest -->

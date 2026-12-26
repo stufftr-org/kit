@@ -393,6 +393,23 @@ The rule is in the main entry: `entityListMatches(event, rule)`, `entityListFilt
 
 ## React
 
+```tsx
+import { StrWikiPage } from '@stufftr/wiki/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrWikiPage` | `<str-wiki-page>` | A wiki page: its article, infobox, versions and what links to it |  |
+| `StrWikiArticle` | `<str-wiki-article>` | A page’s text |  |
+| `StrWikiHeader` | `<str-wiki-header>` | A page’s title and actions |  |
+| `StrWikiInfobox` | `<str-wiki-infobox>` | A page’s facts |  |
+| `StrWikiLinks` | `<str-wiki-links>` | The pages and posts that link to a page |  |
+| `StrWikiSlug` | `<str-wiki-slug>` | A new page’s address, and whether it is taken |  |
+| `StrWikiVersions` | `<str-wiki-versions>` | A page’s versions by different authors |  |
+| `StrEntities` | `<str-entity-list>` | The wiki pages of a type, e.g. all venues |  |
+
 Use `StrPost` of `@stufftr/react` with the entity's post type, e.g. `<StrPost mode="compose" postType="beer-entity-v1" />`.
 
 ---

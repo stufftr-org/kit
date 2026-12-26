@@ -43,3 +43,17 @@ The composer and view load it for manifests with a `StrQr` field (`uiPlugin: 'qr
 - `<str-qr-view>`, `<str-qr-input>`: the `qr` field (`.value`, `.field`; `string[]`, several codes unless `maxItems` is 1).
   The input shows each code under its text box.
 - Messages (`QrMessages`, defaults `DEFAULT_QR_MESSAGES`): `qrCode`, `fullScreen`, `openInApp`, `openLink`, `tooLong`, `placeholder`, `add`, `remove`.
+
+## `/react`
+
+```tsx
+import { StrQrInput } from '@stufftr/plugin-qr/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrQrInput` | `<str-qr-input>` | The input of a `StrQr` field | `onChange` |
+| `StrQrView` | `<str-qr-view>` | A `StrQr` field’s value |  |
+| `StrQr` | `<str-qr>` | A QR code of any text |  |

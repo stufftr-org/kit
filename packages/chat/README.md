@@ -368,7 +368,18 @@ A transport calls `onChange` when the user's rights change.
 
 ## `/react`
 
-`NostrChat`, `NostrChatList` and `NostrChatPanel` take the same options as properties (`minSecurity`, `onOpen`, `onSelect`…).
+```tsx
+import { StrChat } from '@stufftr/chat/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrChat` | `<str-chat>` | One chat; `onThread` gets the id of the thread’s first message, or empty for the channel | `onOpen`, `onLeft`, `onThread` |
+| `StrChatList` | `<str-chat-list>` | The account’s chats | `onSelect`, `onThread`, `onMessage`, `onLeft` |
+| `StrChatPanel` | `<str-chat-panel>` | The list and the open chat |  |
+
 In plain HTML, use the [CDN bundle](../cdn/README.md#chat).
 
 ## Limits

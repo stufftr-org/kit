@@ -35,3 +35,16 @@ import "@stufftr/plugin-group/web"; // or "/stub": loads when a manifest uses a 
   `container`, `card`, `header`, `button`, and those of the fields inside.
 - `<str-group-view>`: a table for `object[]` (it scrolls sideways when narrow), label and value for
   `object`; each value in its field's own view. Part: `list`.
+
+## `/react`
+
+```tsx
+import { StrGroupInput } from '@stufftr/plugin-group/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrGroupInput` | `<str-group-input>` | The input of a `StrGroup` field | `onChange` |
+| `StrGroupView` | `<str-group-view>` | A `StrGroup` field’s value |  |

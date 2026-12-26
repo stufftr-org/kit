@@ -1,7 +1,8 @@
 import '@stufftr/chat-marmot/register';
-import { NostrChatPanel } from '@stufftr/chat/react';
+import { StrChatPanel } from '@stufftr/chat/react';
 import { NostrPostFeed, type NostrPostFeedRef, StrPost, useNostrAuth } from '@stufftr/react';
 import { useEffect, useRef, useState } from 'react';
+import { OtherPackages } from './OtherPackages';
 
 const styles = {
   container: {
@@ -121,10 +122,15 @@ export default function App() {
         <div style={styles.section}>
           <h2 style={styles.sectionTitle}>Your Chats</h2>
           <div style={styles.chat} className={isDark ? 'dark' : ''}>
-            <NostrChatPanel layout="stacked" />
+            <StrChatPanel layout="stacked" />
           </div>
         </div>
       )}
+
+      <div style={styles.section} className={isDark ? 'dark' : ''}>
+        <h2 style={styles.sectionTitle}>From other packages</h2>
+        <OtherPackages />
+      </div>
 
       {/* Feed - shows user's posts */}
       {pubkey && (

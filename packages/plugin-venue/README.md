@@ -50,6 +50,20 @@ document.body.append(input);
 The composer and view load it for post types with a `StrVenue` field once its stub is registered: `import '@stufftr/plugin-venue/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 `/components` registers `<str-place-detail>` for use in post types and pages.
 
+## `/react`
+
+```tsx
+import { StrVenueInput } from '@stufftr/plugin-venue/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrVenueInput` | `<str-venue-input>` | Picks a place, from Nostr and OpenStreetMap | `onChange` |
+| `StrVenueView` | `<str-venue-view>` | A picked place |  |
+| `StrPlaceDetail` | `<str-place-detail>` | Everything known of a place | `onReady` |
+
 ## `StrVenue` in a post type
 
 <!-- #region manifest -->

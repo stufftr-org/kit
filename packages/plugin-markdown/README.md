@@ -41,6 +41,21 @@ document.body.append(view);
 
 The composer and view load it for post types with a `StrMarkdown` field once its stub is registered: `import '@stufftr/plugin-markdown/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 
+## `/react`
+
+```tsx
+import { StrMarkdownInput } from '@stufftr/plugin-markdown/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrMarkdownInput` | `<str-markdown-input>` | The input of a `StrMarkdown` field | `onChange` |
+| `StrMarkdownView` | `<str-markdown-view>` | A `StrMarkdown` field’s value |  |
+| `StrMarkdownLive` | `<str-markdown-live>` | An editor that shows Markdown formatted while typing |  |
+| `StrMarkdownWysiwyg` | `<str-markdown-wysiwyg>` | An editor without Markdown signs |  |
+
 ## `StrMarkdown` in a post type
 
 <!-- #region manifest -->

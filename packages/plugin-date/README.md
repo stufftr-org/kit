@@ -66,3 +66,16 @@ The composer and view load it for manifests with a `StrDate` field (`uiPlugin: '
   A timed value reads in its own zone (an event's `start_tzid`: the venue's time for every reader), labelled with it, and "Your time: …" below when the viewer's zone is another; a zone guessed from the place is labelled "Europe/Berlin, guessed from the place"; a timed value without a zone (and no guess) reads in the viewer's, labelled "your time" (`dateDisplay`).
 
 Both take `messages` (`Partial<DateMessages>`, defaults in `DEFAULT_DATE_MESSAGES`) for translations.
+
+## `/react`
+
+```tsx
+import { StrDateInput } from '@stufftr/plugin-date/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrDateInput` | `<str-date-input>` | The input of a `StrDate` field | `onChange` |
+| `StrDateView` | `<str-date-view>` | A `StrDate` field’s value |  |

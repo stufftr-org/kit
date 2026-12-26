@@ -42,6 +42,19 @@ document.body.append(input);
 
 The composer and view load it for post types with a `StrStars` field once its stub is registered: `import '@stufftr/plugin-stars/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 
+## `/react`
+
+```tsx
+import { StrStarsInput } from '@stufftr/plugin-stars/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrStarsInput` | `<str-stars-input>` | The input of a `StrStars` field | `onChange` |
+| `StrStarsView` | `<str-stars-view>` | A `StrStars` field’s value |  |
+
 ## `StrStars` in a post type
 
 <!-- #region manifest -->

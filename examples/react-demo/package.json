@@ -9,8 +9,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@stufftr/calendar": "workspace:*",
     "@stufftr/chat": "workspace:*",
     "@stufftr/chat-marmot": "workspace:*",
+    "@stufftr/plugin-stars": "workspace:*",
     "@stufftr/react": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

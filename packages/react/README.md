@@ -34,7 +34,7 @@ In Next.js, put them in a file with `'use client'`.
 | `NostrPostFeed` | Posts from relays, by `kinds`, `authors`, `tagFilters`, … |
 | `NostrPostOutbox` | Posts waiting to be sent, and drafts |
 | `StrDashboard`, `StrAggregate`, `StrRender` | Pages and summaries made of post types |
-| `StrButton`, `StrTabs`, `StrGrid`, `StrMenu`, `StrDatePicker`, … | Pieces of [`@stufftr/ui`](https://github.com/stufftr-org/kit/blob/main/packages/ui/README.md) |
+| `StrButton`, `StrDialog`, `StrTabs`, `StrGrid`, `StrMenu`, `StrDatePicker`, … | Pieces of [`@stufftr/ui`](https://github.com/stufftr-org/kit/blob/main/packages/ui/README.md) |
 
 Each component's code loads when it is first shown, so a page downloads only what it uses.
 With Vite, webpack and Next.js the main entry is enough for that.
@@ -42,9 +42,9 @@ esbuild keeps more of it; there, use the entry each component has of its own: `@
 Importing the package doesn't register `<str-…>` elements for your own markup; import those from [`@stufftr/web`](https://github.com/stufftr-org/kit/blob/main/packages/web/README.md).
 
 They take the elements' properties as props and their events as `on…` props; `ref` is the element (its methods, such as a feed's `refresh`, are there once it has loaded).
-`strComponent()` makes such a component from any registered stufftr element.
 
-A field of another package (a map, stars, a date) loads when a post type uses it, once its stub is imported, e.g. `import '@stufftr/plugin-stars/stub'`.
+Other packages have theirs in a `/react` entry of their own, listed in their READMEs: `StrAgenda` in `@stufftr/calendar/react`, `StrChatPanel` in `@stufftr/chat/react`, `StrMap` in `@stufftr/map/react`, `StrWikiPage` in `@stufftr/wiki/react`, and each field's input and view, e.g. `StrStarsInput` and `StrStarsView` in `@stufftr/plugin-stars/react`.
+In a post you don't place fields yourself: a field loads when a post type uses it, once its stub is imported, e.g. `import '@stufftr/plugin-stars/stub'`.
 
 ### Wrappers
 
@@ -57,9 +57,61 @@ import { StrPost } from "@stufftr/react";
 <StrPost mode="view" event={event} interactionEvents={replies} editable />
 ```
 
-Every registered component has its wrapper in the same way: `StrDashboard` (`onStateChange`), `StrAggregate` (`onChange`), `StrRender` (`onStateChange`), `StrComposeLinked`, `StrSpecEditor` (`onSpecChange`), and the layout and controls `StrSplit` (`onResize`, `onCollapse`), `StrTabs` (`onSelect`), `StrMenu` (`onSelect`), `StrSection`, `StrGrid`, `StrDrawer` (`onToggle`, `onSelect`), `StrButton`, `StrCombo` (`onChange`), `StrDatePicker` (`onChange`) and `StrThemeEditor` (`onThemeChange`, `onKeepError`); `StrKeptData` is `@stufftr/ui`'s `<str-kept-data>` (where the user keeps their data: `items`, `onChange`), `StrKeptSettings` `@stufftr/local/web/keep`'s `<str-kept-settings>` (it with the user's choices).
-A wrapper loads its element on first use (by its component id, `loadComponent`), sets its props as the element's properties (objects and arrays too), and keeps `className`, `slot`, `id`, `style` and `children` as React's.
-`strComponent(tagName, componentIdOrLoader, events)` makes one for another element, e.g. a domain's.
+The others are made the same way.
+A wrapper loads its element on first use, sets its props as the element's properties (objects and arrays too), and keeps `className`, `slot`, `id`, `style` and `children` as React's.
+Where an element's event has data, it is in `event.detail`.
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrAccountSwitcher` | `<str-account-switcher>` | The active account, and a list to switch between them | `onSelect`, `onAdd`, `onRemove` |
+| `StrActivity` | `<str-activity>` | What is being signed, uploaded and published |  |
+| `StrAggregate` | `<str-aggregate>` | Numbers over posts, e.g. an average rating | `onChange` |
+| `StrAppNav` | `<str-app-nav>` | An app’s menu, made from its pages | `onOpen`, `onFold`, `onAction`, `onPin`, `onFound` |
+| `StrButton` | `<str-button>` | A button (`label`, `icon`, `variant`) | `onPress` |
+| `StrChoiceList` | `<str-choice-list>` | One of a few options, each with a description | `onChange` |
+| `StrCombo` | `<str-combo>` | A choice from a list, one or several | `onChange` |
+| `StrConfirmDialog` | `<str-confirm-dialog>` | Asks before an action | `onConfirm`, `onCancel` |
+| `StrCopy` | `<str-copy>` | A button that copies text and says so | `onCopied` |
+| `StrDashboard` | `<str-dashboard>` | A page made from a manifest | `onStateChange` |
+| `StrDatePicker` | `<str-date-picker>` | A date field with a calendar | `onChange` |
+| `StrDialog` | `<str-dialog>` | A dialog with a title, Close and its children | `onClose` |
+| `StrDialogButton` | `<str-dialog-button>` | A button that opens its children in a dialog | `onOpen`, `onClose` |
+| `StrDisclosure` | `<str-disclosure>` | Its children behind a header that opens and closes them | `onToggle` |
+| `StrDrawer` | `<str-drawer>` | A menu that slides in from a side | `onToggle`, `onSelect` |
+| `StrDropZone` | `<str-drop-zone>` | Takes files dropped on its children | `onFiles`, `onChoose` |
+| `StrDryRunPublish` | `<str-dry-run-publish>` | Publishes what test mode kept back | `onPublished` |
+| `StrEventData` | `<str-event-data>` | A Nostr event’s data: facts, tags and JSON |  |
+| `StrGallery` | `<str-post-gallery>` | A feed as its posts’ photos and videos |  |
+| `StrGrid` | `<str-grid>` | Its children side by side in responsive columns |  |
+| `StrKeepPrompt` | `<str-keep-prompt>` | Asks before values first leave this device | `onAnswer` |
+| `StrKeptData` | `<str-kept-data>` | Where the user keeps their data: `items`, a switch each; `onChange` gets `{ key, on }` | `onChange` |
+| `StrLightbox` | `<str-lightbox>` | Photos and videos large, one at a time |  |
+| `StrListFilters` | `<str-list-filters>` | A feed’s filters | `onChange` |
+| `StrMenu` | `<str-section-menu>` | Its `StrSection` children as a menu beside them, one shown at a time | `onSelect` |
+| `StrMenuButton` | `<str-menu-button>` | A ⋯ button that opens a menu of `items` or its children | `onOpen`, `onSelect` |
+| `StrPopoverPanel` | `<str-popover-panel>` | A panel beside its button | `onClose` |
+| `StrPost` | `<str-post>` | A post: composed, edited or shown, with its card in view mode. `onStateChange` gets its values as they're typed | `onPublished`, `onQueued`, `onStatus`, `onEditRequest`, `onSuggestions`, `onStateChange` |
+| `StrPostAddress` | `<str-post-address>` | One event by its address or id, shown by its kind |  |
+| `StrPostFields` | `<str-post-fields>` | A manifest’s fields as a form that doesn’t publish | `onChange` |
+| `StrPostMenu` | `<str-post-menu>` | A post’s ⋯ menu | `onDeleted` |
+| `StrPromptDialog` | `<str-prompt-dialog>` | Asks for one value | `onSubmit`, `onCancel` |
+| `StrRemovableChip` | `<str-removable-chip>` | A chip the reader can remove | `onRemove` |
+| `StrRender` | `<str-render>` | Draws a json-render spec with the registered components | `onStateChange` |
+| `StrReorder` | `<str-reorder>` | Moves one item of a list up or down, or removes it | `onMove`, `onRemove` |
+| `StrSearchList` | `<str-search-list>` | The results of a search, under its text field | `onPick`, `onClose` |
+| `StrSection` | `<str-section>` | A part of the page (`label`, `icon`; its `id` the anchor): a tab, a menu entry or a heading |  |
+| `StrSegmented` | `<str-segmented>` | One of a few options as a row of buttons | `onChange` |
+| `StrSnackbar` | `<str-snackbar>` | A short message at the bottom of the screen, with an action | `onAction`, `onDismiss` |
+| `StrSplit` | `<str-split>` | Two parts side by side, the user moves the border | `onResize`, `onCollapse` |
+| `StrSplitButton` | `<str-split-button>` | An action with its options in a menu | `onPress` |
+| `StrTabs` | `<str-tabs>` | Tabs: its `StrSection` children, one shown at a time | `onSelect` |
+| `StrThemeEditor` | `<str-theme-editor>` | Edits a theme (`StrTheme`; `mode`, `apply`, `keep`, `keepKey` as the element's); `onThemeChange` gets each change (`detail.theme`), `onKeepError` a failure to keep it (`detail.error`) | `onThemeChange`, `onKeepError` |
+| `StrTickList` | `<str-tick-list>` | Several of a few options | `onChange` |
+| `StrTree` | `<str-tree>` | Items in a tree, one picked | `onSelect`, `onFold`, `onAdd`, `onAction` |
+| `StrKeptPlace`, `StrKeptSettings` | | From [`@stufftr/local/react`](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md#react) | |
+| `StrSpecEditor` | | From [`@stufftr/plugin-spec/react`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-spec/README.md#react) | `onSpecChange` |
+
+For your own custom element, `strComponent(tagName, load, events)` (`@stufftr/ui/react`) makes one: `load` imports the module that defines it, `events` names its `on…` props.
 
 ### `NostrPostFeed`
 

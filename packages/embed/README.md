@@ -47,3 +47,15 @@ component, or on anything around it, leaves it out.
 - `messages` overrides `DEFAULT_EMBED_MESSAGES`. Parts: `container`, `content`, `input`, `label`,
   `button`, `primary`, `hint`, `error`.
 <!-- #endregion web -->
+
+## `/react`
+
+```tsx
+import { StrPostEmbed } from '@stufftr/embed/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrPostEmbed` | `<str-post-embed>` | The snippet, link and preview to put a component on another page |  |

@@ -101,3 +101,18 @@ The composer and view load it for manifests with a `StrPayment` field (`uiPlugin
 - Messages: `PaymentMessages` (defaults `DEFAULT_PAYMENT_MESSAGES`) includes Lightning's `LightningMessages`, and `methods` renames a method's name and line by id.
 
 Paying from a wallet connected with NWC (Nostr Wallet Connect) is #445.
+
+## `/react`
+
+```tsx
+import { StrPaymentInput } from '@stufftr/plugin-payment/react';
+```
+
+The elements as React components: their properties are props, their events `on…` props, and each loads when it is first shown ([how](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers)).
+
+| Component | Element | Does | Events |
+| --- | --- | --- | --- |
+| `StrPaymentInput` | `<str-payment-input>` | The input of a `StrPayment` field | `onChange` |
+| `StrPaymentView` | `<str-payment-view>` | A `StrPayment` field’s value |  |
+| `StrLightning` | `<str-lightning>` | Pays a Lightning address |  |
+| `StrPaymentQr` | `<str-payment-qr>` | A payment’s QR code |  |
