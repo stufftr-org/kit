@@ -641,7 +641,7 @@
     }
   },
   "venue-review-v1": {
-    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values)",
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values); and in #472: the data copy (kind 30078) has the venue's g tags too, so places find it",
     "values": {
       "review": "review value",
       "rating": 4,
@@ -691,6 +691,13 @@
           "kind": 30078,
           "tags": [
             ["d", "test-d"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
             [
               "alt",
               "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
@@ -726,6 +733,13 @@
           "kind": 30078,
           "tags": [
             ["d", "test-d"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
             [
               "alt",
               "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
@@ -870,7 +884,7 @@
     }
   },
   "coffee-in-cafe": {
-    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values)",
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values); and in #472: the data copy (kind 30078) has the venue's g tags too, so places find it",
     "values": {
       "review": "review value",
       "rating": 4,
@@ -926,6 +940,13 @@
           "kind": 30078,
           "tags": [
             ["d", "test-d"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
             [
               "alt",
               "Coffee-in-Cafe Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value; Coffee Origin: origin value; Roast Level: roast value; Brew Method: brew value"
@@ -964,6 +985,13 @@
           "kind": 30078,
           "tags": [
             ["d", "test-d"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
             [
               "alt",
               "Coffee-in-Cafe Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value; Coffee Origin: origin value; Roast Level: roast value; Brew Method: brew value"

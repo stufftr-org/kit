@@ -1,9 +1,10 @@
 /**
  * @stufftr/map - Places from Nostr events: reviews, venues, calendar events in the visible area
  *
- * Asked by the area's geohash cells (`areaFilter`), then checked against the area itself. Place
- * reviews of other apps (kind 30360, `placeReview.ts`) are asked on their own: their geohashes have
- * other lengths. Places without a name get OpenStreetMap's (`placeNames`).
+ * Asked by the area's geohash cells (`areaFilter`), then checked against the area itself. Of app
+ * data (kind 30078, a review published as "Only the review") only posts made with a post type.
+ * Place reviews of other apps (kind 30360, `placeReview.ts`) are asked on their own: their
+ * geohashes have other lengths. Places without a name get OpenStreetMap's (`placeNames`).
  */
 
 import {
@@ -16,6 +17,7 @@ import { decodeGeohash, geohashOfTags } from '@stufftr/core/helpers/geohash';
 import { fail } from '@stufftr/core/helpers/result';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { destinationOf } from '@stufftr/local/private';
+import { NAMESPACES } from '@stufftr/manifest/nip78';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { type MapItem, placeIds } from './mapItem';
 import type { MapSource } from './mapSource';
@@ -30,12 +32,15 @@ const PLACE_ID = /^(osm|gplace|gcid):/;
 
 /** The lengths of the `g` tags a place review has at least (a longest of 9 is required) */
 const REVIEW_GEOHASHES = [4, 6];
+const APP_DATA_KIND = 30078;
 
 const tagValue = (event: SignedEvent, name: string): string | undefined =>
   event.tags.find((t) => t[0] === name && t[1])?.[1];
 
-/** What an event says in words; none for a place review that can't be read */
+/** What an event says in words; none for app data or a place review that can't be read */
 function textOf(event: SignedEvent): string {
+  // App data is JSON: not something to read
+  if (event.kind === APP_DATA_KIND) return '';
   if (event.kind !== PLACE_REVIEW_KIND) return event.content;
   const review = readPlaceReview(event.content);
   return (review.success && review.data.text) || '';
@@ -88,7 +93,10 @@ async function named(items: MapItem[]): Promise<MapItem[]> {
 }
 
 export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'whole'>> {
-  /** Default 1, and 30360 (other apps' place reviews) unless `tags` ask for more than places (`i`) */
+  /**
+   * Default 1, 30078 (posts made with a post type), and 30360 (other apps' place reviews) unless
+   * `tags` ask for more than places (`i`)
+   */
   kinds?: number[];
   authors?: string[];
   /** Tag values the events must have, e.g. `{ a: '30078:…' }` for one post type */
@@ -108,7 +116,7 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
   const {
     authors,
     tags,
-    kinds = asksOnlyPlaces(tags) ? [1, PLACE_REVIEW_KIND] : [1],
+    kinds = [1, APP_DATA_KIND, ...(asksOnlyPlaces(tags) ? [PLACE_REVIEW_KIND] : [])],
     relays,
     limit = 200,
     toItem = eventToItem,
@@ -120,11 +128,14 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
       ...(authors?.length ? { authors } : {}),
       ...tagFiltersOf(tags),
     };
-    const others = kinds.filter((kind) => kind !== PLACE_REVIEW_KIND);
+    const others = kinds.filter((kind) => kind !== PLACE_REVIEW_KIND && kind !== APP_DATA_KIND);
     const cells = geohashesForBounds(bounds, { lengths: REVIEW_GEOHASHES });
     return [
       ...(others.length > 0 ? [areaFilter(bounds, { ...filter, kinds: others })] : []),
-      ...(others.length < kinds.length
+      ...(kinds.includes(APP_DATA_KIND)
+        ? [areaFilter(bounds, { '#L': [...NAMESPACES], ...filter, kinds: [APP_DATA_KIND] })]
+        : []),
+      ...(kinds.includes(PLACE_REVIEW_KIND)
         ? // A larger area: the newest ones, then checked against it
           [{ ...filter, kinds: [PLACE_REVIEW_KIND], ...(cells.length ? { '#g': cells } : {}) }]
         : []),

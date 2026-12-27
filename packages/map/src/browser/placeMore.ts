@@ -21,7 +21,7 @@ async function mountPlaceReviews(
   if (!feed?.tagName) return false;
   const element = document.createElement(feed.tagName);
   Object.assign(element, {
-    kinds: [1, PLACE_REVIEW_KIND],
+    kinds: [1, 30078, PLACE_REVIEW_KIND],
     tagFilters: { '#i': ids },
     limit: 20,
     reactionsEnabled: true,

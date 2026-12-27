@@ -35,6 +35,8 @@ describe('nostrSource', () => {
       ids: ['osm:node:12'],
       description: 'Great beer',
     });
+    const data = { ...inside, kind: 30078, content: '{"rating":4}' };
+    expect(eventToItem(data)).toMatchObject({ name: 'Bar', description: undefined });
     expect(eventToItem(review('2', [['t', 'x']]))).toBeUndefined();
   });
 
@@ -42,10 +44,11 @@ describe('nostrSource', () => {
     fetchEvents.mockResolvedValue([inside, review('far', [['g', 'u2fkzzz']])]);
     const source = nostrSource({ tags: { a: '30078:pk:x' }, relays: ['wss://r'] });
     const answer = await source.query(query());
-    const [[filter, ...others], relays] = fetchEvents.mock.calls[0] ?? [];
+    const [[filter, data, ...others], relays] = fetchEvents.mock.calls[0] ?? [];
     expect(others).toEqual([]);
     expect(filter).toMatchObject({ kinds: [1], '#a': ['30078:pk:x'], limit: 200 });
     expect(filter['#g'].length).toBeGreaterThan(0);
+    expect(data).toEqual({ ...filter, kinds: [30078], '#L': ['stufftr', 'nostr-post'] });
     expect(relays).toEqual(['wss://r']);
     expect(answer.success && answer.data.every((i) => i.lat <= 50.1 && i.lon <= 14.5)).toBe(true);
   });
@@ -78,7 +81,7 @@ describe('nostrSource', () => {
       fetchEvents.mockResolvedValue([other]);
       const answer = await nostrSource().query(query());
       vi.unstubAllGlobals();
-      const [ours, theirs] = fetchEvents.mock.calls[0]?.[0] ?? [];
+      const [ours, , theirs] = fetchEvents.mock.calls[0]?.[0] ?? [];
       expect(ours.kinds).toEqual([1]);
       expect(theirs.kinds).toEqual([30360]);
       expect(theirs['#g'].every((cell: string) => [4, 6].includes(cell.length))).toBe(true);
@@ -90,7 +93,7 @@ describe('nostrSource', () => {
       fetchEvents.mockResolvedValue([]);
       const world = { north: 80, south: -80, east: 170, west: -170 };
       await nostrSource().query(query({ bounds: world }));
-      expect(fetchEvents.mock.calls[0]?.[0][1]).toEqual({ kinds: [30360], limit: 200 });
+      expect(fetchEvents.mock.calls[0]?.[0][2]).toEqual({ kinds: [30360], limit: 200 });
     });
   });
 });

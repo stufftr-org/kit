@@ -40,8 +40,9 @@ const sources = [
 ];
 ```
 
-- `nostrSource`: `kinds` (default 1 and 30360, see below; only 1 when `tags` ask for more than `i`), `authors`, `tags`, `relays`, `limit`, `toItem`.
+- `nostrSource`: `kinds` (default 1, 30078 and 30360, see below; not 30360 when `tags` ask for more than `i`), `authors`, `tags`, `relays`, `limit`, `toItem`.
   It asks by the area's geohash cells (`areaFilter` of `@stufftr/core/helpers/geoArea`).
+  Of kind 30078 (a review published as data only) it takes posts made with a post type.
   Kind 30360 are place reviews of other apps, as [Marco](https://gitea.kosmos.org/raucao/marco) drafts them: `readPlaceReview(content)` reads the scores (1 to 10), text and visit, checked against the draft. They are only read; `@stufftr/plugin-venue/components` shows them as posts.
   Places whose posts give no name get OpenStreetMap's (`placeNames`), except those of private posts.
   Posts kept in the user's private spaces are included while a space is open (`addSpace` of `@stufftr/local/private`), as in every read.
