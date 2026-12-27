@@ -44,4 +44,4 @@ Small points stay in their issues.
 | [0028](0028-private-values.md) | Private values: a component marks a prop `x-private`; the rest of the manifest gets `true` instead of the value at that path, also when it is kept | Accepted |
 | [0029](0029-ai-draft-label.md) | Posts drafted with AI carry a NIP-32 label (`ai-draft` in `stufftr.ai`); the order of a wiki page's versions doesn't change | Accepted |
 | [0030](0030-suggested-changes.md) | Update comments write places, people, pages and dates as text with links (`nostr:`, OpenStreetMap, `geo:`), on the same `update:<field>:<value>` lines | Accepted |
-| [0031](0031-places-in-lists.md) | A place without a wiki page is a list item by one of its ids, as an `i` tag; items a wiki page says are one place are merged when read | Proposed |
+| [0031](0031-places-in-lists.md) | A place without a wiki page is a list item by one of its ids, as an `i` tag; items a wiki page says are one place are merged when read | Accepted |
