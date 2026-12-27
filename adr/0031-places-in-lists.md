@@ -33,7 +33,7 @@ Lists stay on relays, so their format is costly to change.
 
 ## Consequences
 
-- NIP-51's table names only `e` (notes) and `a` (articles) for bookmarks, and no list of it takes places or `i` items (checked 2026-12-27). Other apps may skip places saved by an id, and wiki pages too. Not checked in other apps; noted in [NOSTR_CONVENTIONS.md](../NOSTR_CONVENTIONS.md#lists-nip-51).
+- NIP-51's table names only `e` (notes) and `a` (articles) for bookmarks, and no list of it takes places or `i` items (checked 2026-12-27). Other apps may skip places saved by an id, and wiki pages too. Not checked in other apps; noted in `NOSTR_CONVENTIONS.md`.
 - The ids of a place that aren't saved are lost to the list unless a wiki page has them.
 - Anyone can write a wiki page: one that names two places' ids joins them in lists too.
 - A place known only by Google's CID has no name until it has a page.
