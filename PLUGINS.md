@@ -484,7 +484,7 @@ interface FieldPlugin {
   // A post's form data as JSON (see "A post's form data as JSON"): the JSON
   // Schema of the field's value (null: leave the field out; without the hook it's left out),
   // strict like structured outputs (every property required, optional ones nullable, no others)
-  jsonSchema?(field: PostField): Record<string, unknown> | null;
+  jsonSchema?(field: PostField): Record<string, unknown> | null | undefined;
   // Short texts that tell an entity apart from another with the same name (e.g. the embed field's
   // profile handles): a new wiki entity whose slug is taken tries them first as its qualifier
   qualifiers?(value: unknown, field: PostField): string[];
@@ -577,7 +577,7 @@ Both need the fields' plugins loaded: call `await loadFieldsFor(manifest)` (`@st
 It loads the fields registered as stubs; composers do it themselves, but a schema built before any composer is shown would leave their fields out.
 `StrPost` does too (also in `<str-wiki-page>`), so a page's Markdown text and hashtags show formatted.
 
-Fields get their schema from their plugin's `jsonSchema`; fields without a plugin (`text`, `textarea`, `number`, `select`) from their type (`string`, `number`, `boolean`, `enum`, or a list of them, `string[]`).
+Fields get their schema from their plugin's `jsonSchema`; fields without a plugin, or whose `jsonSchema` gives `undefined` (`text`, `textarea`, `number`, `select`, `checkbox`), from their type (`string`, `number`, `boolean`, `enum`, or a list of them, `string[]`).
 A plugin without `jsonSchema` is left out: its value's shape isn't known.
 With several user-selectable publish formats the schema adds `publishFormat`.
 The plugins that have it: `date` (`{ start, end, tzid }`), `hashtag`, `markdown`, `stars`, `identifier`, `embed` (profile links also as `i` tags), `media`, `venue` (a place as text, e.g. "JAM, Bangkok", read back as the first place OpenStreetMap finds at the field's levels; one exact place as `{ name, address }`, so a venue OpenStreetMap lacks is placed at its street address under its own name, without an OSM id), `profile` (`{ name, role }` per person; a name becomes a person only when exactly one profile has it, as tagging notifies them), and `entity`.
