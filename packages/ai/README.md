@@ -50,7 +50,20 @@ A provider with heavy dependencies gets a package of its own (`@stufftr/ai-routs
 
 `imageOfFile(file)` (an image for a request), `rememberedKey(providerId)`, `rememberKey(providerId, key | undefined)`: the user's keys on this device (`stufftr:ai-key:<provider id>`).
 `rememberedProvider()`, `rememberProvider(providerId)`: the AI picked last (`stufftr:ai-provider`).
-`setAiKeyStore({ get, set, getProvider?, setProvider? })` keeps them in the app's own store instead, e.g. synced settings.
+`setAiKeyStore({ get, set, getProvider?, setProvider? })` keeps them in the app's own store instead.
+
+To sync them between the user's devices with [`@stufftr/local`](../local/README.md), after importing the providers:
+
+```ts
+import { aiSyncPart, keepAiKeysIn } from '@stufftr/ai/browser';
+
+const sync = startEvolustrSync({ parts: { ...DEFAULT_SYNC_PARTS, ai: aiSyncPart() } });
+await keepAiKeysIn(sync.settings); // before the first form is drawn
+```
+
+- `aiSyncPart(names?)`: the registered AIs' settings as a `SyncPart`, their keys as secrets, so `<str-post-sync>` warns about them and lets the user keep each on one device.
+- `keepAiKeysIn(settings, names?)`: keeps the keys and the AI picked last in a `SettingsStore`, follows changes from other devices, and moves what this browser kept before under the same names. Returns what stops it.
+- `names` (`AiSettingNames`: `{ provider?, keys? }`): other setting names than `stufftr:ai-provider` and `stufftr:ai-key:<provider id>`.
 
 ## `/web`
 

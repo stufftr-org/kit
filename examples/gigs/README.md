@@ -18,7 +18,7 @@ NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players
   Edit opens a draft in Add a gig (`#/add?draft=<id>`, `openDraft`).
   The app runs the outbox on every page (`ensureOutboxRunner`).
   Below the queue: syncing drafts between the user's devices (`<str-post-sync>`, `src/lib/sync.ts`: `startEvolustrSync` from `@stufftr/local/evolustr`; on from the start, the user can turn it off; only drafts sync, a gig waiting for its poster stays on the device with the poster), the relays' health with "Check now" (`<str-post-relay-health show-status>`) and what is kept on this device, with limits to change (`<str-post-storage>`).
-- **Settings that sync** (`src/lib/sync.ts`, `src/lib/store.ts`): the AI, its API keys and the cities picked before sync with the drafts ("Settings (AI, cities)" on the Outbox page).
+- **Settings that sync** (`src/lib/sync.ts`, `src/lib/store.ts`): the AI and its API keys (`aiSyncPart` and `keepAiKeysIn` of `@stufftr/ai/browser`) and the cities picked before sync with the drafts ("Settings (AI, cities)" on the Outbox page).
   The keys are secrets: the Outbox page warns what syncing them means and lets the user keep each on one device.
   Test mode, the theme and the last filter stay on each device.
 - **Installable** (`src/lib/pwa.ts`, `@stufftr/pwa`): the Vite plugin writes the manifest and the service worker (the app starts offline); "Install app" in the header (`<str-post-install>`), "A new version is available" (`<str-post-update>`) and the offline notice (`<str-post-offline>`).
@@ -44,7 +44,7 @@ NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players
 The code is in `src/`:
 
 - `lib/`: the logic, without React.
-  The app's own data (the musician and gig manifests, genres) in `manifests.ts`; the gig manifest `extends` the calendar event of `@stufftr/calendar` (`calendar-event-v1`) and writes only what a gig changes; the AIs and where their keys are kept in `aiProviders.ts`; the browse filter and cities in `filter.ts`; sharing in `share.ts`; gigs that may be the same one in `draft.ts`; hash routes in `routes.ts`.
+  The app's own data (the musician and gig manifests, genres) in `manifests.ts`; the gig manifest `extends` the calendar event of `@stufftr/calendar` (`calendar-event-v1`) and writes only what a gig changes; the AIs, and what syncs, in `sync.ts`; the browse filter and cities in `filter.ts`; sharing in `share.ts`; gigs that may be the same one in `draft.ts`; hash routes in `routes.ts`.
 - `pages/`: a component per page, and the hints under the gig's form (`gigHints`).
 - `elements.d.ts`: the custom elements' JSX types, from the packages' own element types.
 - `gigs.css`: how an app brands stufftr.
