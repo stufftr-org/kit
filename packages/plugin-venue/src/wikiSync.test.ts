@@ -105,6 +105,28 @@ describe('syncVenueEntity', () => {
     ]);
   });
 
+  it('publishes a page someone wrote, only when the venue has none (#509)', async () => {
+    const written = {
+      values: { name: 'Louvre Café' },
+      title: 'Louvre',
+      dTag: 'louvre',
+      aiDraft: true,
+    };
+    const publish = async (event: object) => signEvent(event as never) as never;
+    await syncVenueEntity(venue, field, { sync: true, publish, written });
+    const tags = signedTags();
+    expect(tags).toContainEqual(['d', 'louvre']);
+    expect(tags).toContainEqual(['title', 'Louvre']);
+    expect(tags).toContainEqual(['i', 'osm:node:123']);
+    expect(tags).toContainEqual(['l', 'ai-draft', 'stufftr.ai']);
+    expect((signEvent as Mock).mock.calls[0]?.[0]?.content).toContain('Louvre Café');
+
+    vi.mocked(signEvent).mockClear();
+    (fetchEvents as Mock).mockResolvedValue([existing(4)]);
+    await syncVenueEntity(venue, field, { sync: true, publish, written });
+    expect(signEvent).not.toHaveBeenCalled();
+  });
+
   it('links the page at a taken slug when it is this venue (e.g. just created by another field)', async () => {
     (checkEntityDTag as Mock).mockResolvedValue('taken');
     (fetchEntityVersions as Mock).mockImplementation(async (dTag: string) =>

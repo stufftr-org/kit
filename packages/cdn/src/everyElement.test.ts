@@ -89,6 +89,7 @@ const PARTS = [
   'str-spec-editor',
   'str-unencrypted-files',
   'str-venue-entity-create',
+  'str-venue-page-draft',
   'str-venue-list',
   'str-venue-wiki-publish',
   'str-wiki-article',

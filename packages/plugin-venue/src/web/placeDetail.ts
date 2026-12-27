@@ -164,7 +164,13 @@ export class StrPlaceDetail extends StrElement {
       return html`<p class="str-hint no-page">${this._m.noPage}
         <button type="button" class="str-button str-small" part="button" @click=${() => {
           this._creating = true;
-        }}>${this._m.createPage}</button></p>`;
+        }}>${this._m.createPage}</button>
+        <str-venue-page-draft
+          .place=${venue}
+          .reference=${this.postType}
+          .relays=${this.relays}
+          @wiki-entity-created=${this._created}
+        ></str-venue-page-draft></p>`;
     return html`<str-venue-entity-create
       .place=${venue}
       .manifest=${this._manifest}
