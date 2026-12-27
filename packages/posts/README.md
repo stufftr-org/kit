@@ -172,10 +172,12 @@ Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_P
 | --- | --- |
 | `manifestForEvents(manifest, events)` | The manifest with its visibility rules answered for a post's values, to show it |
 | `extractPrefillFromEvent(event, manifest)` | An event's values as form data, to edit it in a composer; fields sharing a tag name (a note's `r`: photos and links) split its values: one taking only some media (`accept`, e.g. `image/*`) reads those (by `imeta`, else by extension), the others the rest (#691) |
-| `formatPrefillAsUpdateComment(manifest, kind, values, original)` | The update comment for the changed values |
-| `fieldsNotInUpdates(manifest, kind)` | The fields such a comment can't change (lists of places, people or pages, rows of a group, fields of other kinds), for a form to show them only |
+| `formatPrefillAsUpdateComment(manifest, kind, values, original)` | The update comment's lines for the changed values that are text; places, people, pages and dates change by its tags |
+| `fieldsNotInUpdates(manifest, kind)` | The fields such a comment can't change (rows of a group, places and pages kept as JSON, fields of other kinds), for a form to show them only |
 | `publishUpdateComment({ event, manifest, values, original, aiDraft? })` | Publishes it (`aiDraft`: with the label of a post drafted with AI); a `Result` with the comment, or nothing when no value changed |
 | `fetchLinkedEvents(event, manifest)` | The author's events of the manifest's other kinds that refer to the post |
-| `appliedUpdates(interactions, editors)` | The editors' updates, line by line, e.g. to list them under the post |
+| `appliedUpdates(interactions, editors, event?, manifest?, names?)` | The editors' updates by field, e.g. to list them under the post; the ones made with tags need the post as published and its manifest |
+| `fieldUpdates(comment, event?, manifest?, names?)` | What one update comment changes, by field: `{ fieldId, rawValue }`, read from what it does to the event; none when the event has changed since |
+| `loadUpdateNames(comments)` | The names of the pages and people the comments add, for the two above |
 
 Parsing and applying update comments is `@stufftr/manifest/eventUpdates`.

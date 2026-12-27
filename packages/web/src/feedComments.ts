@@ -1,4 +1,4 @@
-import { isUpdateComment } from '@stufftr/manifest/eventUpdates';
+import { isUpdateEvent } from '@stufftr/manifest/eventUpdates';
 import { loadProfilesForEvents, mergeUniqueEvents, type ReplyTarget } from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
@@ -36,7 +36,7 @@ export const renderReplies = (
   renderEventActions: (event: SignedEvent, rootEvent?: SignedEvent) => TemplateResult,
   menu: { hideMenu?: boolean; menuMessages?: Partial<PostMenuMessages> } = {}
 ): TemplateResult | '' => {
-  const visibleReplies = replies.filter((r) => !isUpdateComment(r.content));
+  const visibleReplies = replies.filter((r) => !isUpdateEvent(r));
   if (visibleReplies.length === 0) return '';
 
   return html`

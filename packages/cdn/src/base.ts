@@ -293,6 +293,7 @@ export {
   fetchFeedEvents,
   fetchReferences,
   fieldsNotInUpdates,
+  fieldUpdates,
   formatPrefillAsUpdateComment,
   getDefaultRelays,
   getUserRelays,

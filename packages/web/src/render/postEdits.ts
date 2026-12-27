@@ -8,7 +8,7 @@
 import { isAddressableKind } from '@stufftr/core/nostr/address';
 import { isCommentKind } from '@stufftr/core/nostr/comments';
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import { isUpdateComment } from '@stufftr/manifest/eventUpdates';
+import { isUpdateEvent } from '@stufftr/manifest/eventUpdates';
 import type { PostPage, PostPageInput } from '@stufftr/render/postPage';
 import type { SignedEvent } from '@stufftr/signer';
 import type { PostPublishedDetail } from './postEvents';
@@ -67,9 +67,7 @@ export function takeEdit(
 ): void {
   const version = events.find((event) => replaces(shown, event));
   if (version) versions.set(post, version);
-  const comments = events.filter(
-    (event) => isCommentKind(event.kind) && isUpdateComment(event.content)
-  );
+  const comments = events.filter((event) => isCommentKind(event.kind) && isUpdateEvent(event));
   if (comments.length > 0) edits.set(post, [...(edits.get(post) ?? []), ...comments]);
   post._showEdited();
 }

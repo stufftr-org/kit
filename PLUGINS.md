@@ -473,6 +473,9 @@ interface FieldPlugin {
   // Emit extra Nostr tags beyond the primary mapTo tag (e.g. venue emits geohash + NIP-73 tags)
   extraTags?(value: unknown, field: PostField): [string, ...string[]][];
 
+  /** The tags the field's actions add for a value (a venue's wiki page): an update comment that changes the value changes them too */
+  linkTags?(value: unknown, field: PostField): [string, ...string[]][];
+
   // Reconstruct a rich view value from all event tags (e.g. venue reconstructs from geohash + "i" + "location").
   // undefined: the plugin leaves the field to the default reading of its tag (e.g. media reads
   // `imeta` tags itself and `r` tags the default way); null: the field has no value

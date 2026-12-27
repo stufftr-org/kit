@@ -300,6 +300,15 @@ export const venuePlugin: FieldPlugin = {
   extraTags: (value: unknown, field: PostField): [string, ...string[]][] =>
     listValue(value).flatMap((venue) => venueTags(venue, field)),
 
+  /** The venues' wiki pages, linked by the `create-venue-page` action */
+  linkTags: (value: unknown, field: PostField): [string, ...string[]][] =>
+    isLinkOnly(field)
+      ? []
+      : listValue(value).flatMap((venue): [string, string][] => {
+          const page = pageAddress(venue as VenueData);
+          return page ? [['a', page]] : [];
+        }),
+
   /**
    * The venues from all event tags (for view rendering), as the field holds them: a list.
    * Reads "g", "i" (osm/gplace), and "location" tags.

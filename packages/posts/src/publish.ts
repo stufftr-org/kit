@@ -37,6 +37,7 @@ import {
   type SignedEvent,
   signAndPublish,
 } from '@stufftr/signer';
+import { pluginTags } from './fieldTags';
 import { parseExtraTags } from './formData';
 import type { PublishMessages } from './publishMessages';
 import { getUserRelays } from './relays';
@@ -172,14 +173,7 @@ export const validateAndCoordinate = (
     selectedFormatId: opts.selectedFormatId || undefined,
     manifestRef: opts.manifestRef,
     dTag: addressableDTag,
-    tagSerializer: (value, field) => {
-      const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-      return plugin?.serializeValue?.(value, field);
-    },
-    extraTagsFn: (value, field) => {
-      const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-      return plugin?.extraTags?.(value, field);
-    },
+    ...pluginTags,
   });
 
   if (!result.success) {

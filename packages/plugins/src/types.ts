@@ -287,6 +287,12 @@ export interface FieldPlugin {
   extraTags?: (value: unknown, field: PostField) => [string, ...string[]][];
 
   /**
+   * The tags of a value that the field's actions add when publishing, not `extraTags` (a venue's
+   * wiki page, `create-venue-page`): an update comment that changes the value changes them with it.
+   */
+  linkTags?: (value: unknown, field: PostField) => [string, ...string[]][];
+
+  /**
    * Resolve a rich view value from all event tags.
    * Called by view components when rendering; allows plugins to reconstruct
    * a structured object from multiple related tags (e.g. geohash + venue ID + address).

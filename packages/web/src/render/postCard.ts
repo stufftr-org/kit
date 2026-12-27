@@ -14,9 +14,19 @@
 import { pictureUrl } from '@stufftr/core/helpers/url';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import { eventEditors, suggestedUpdates } from '@stufftr/manifest/eventUpdates';
+import {
+  applyUpdateCommentsToEvent,
+  eventEditors,
+  isUpdateEvent,
+  suggestedUpdates,
+} from '@stufftr/manifest/eventUpdates';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { authorDisplayName, fetchLinkedEvents, truncatePubkey } from '@stufftr/posts';
+import {
+  authorDisplayName,
+  fetchLinkedEvents,
+  loadUpdateNames,
+  truncatePubkey,
+} from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -86,6 +96,7 @@ export class StrPostCard extends NostrPostElement {
 
   @state() _profile?: NostrProfile;
   @state() _fetchedLinked?: DisplayableEvent[];
+  @state() _names?: ReadonlyMap<string, string>;
   @state() _editing = false;
   @state() _editPubkey?: string;
   /** Its author deleted it from its menu (Q40.4 on #560) */
@@ -133,6 +144,8 @@ export class StrPostCard extends NostrPostElement {
       void this._loadProfile();
       if (!this.linkedEvents) void this._loadLinked();
     }
+    if (changed.has('interactionEvents') && this.interactionEvents?.some(isUpdateEvent))
+      void this._loadNames();
   }
 
   async _loadProfile(): Promise<void> {
@@ -152,6 +165,13 @@ export class StrPostCard extends NostrPostElement {
     const linked = await fetchLinkedEvents(event, post);
     if ((this.original ?? this.event) === event)
       this._fetchedLinked = linked.length > 0 ? linked : undefined;
+  }
+
+  /** The names of pages and people its update comments add */
+  async _loadNames(): Promise<void> {
+    const comments = this.interactionEvents;
+    const names = await loadUpdateNames(comments ?? []);
+    if (this.interactionEvents === comments) this._names = names;
   }
 
   _toggle(id: string): void {
@@ -244,17 +264,27 @@ export class StrPostCard extends NostrPostElement {
         ${shows('source') ? [renderSource(event.tags, m), renderAiDraft(event.tags, m)] : nothing}
       </div>
       ${this.post && shows('linked') ? renderLinkedEvents(linked, this.post) : nothing}
-      ${shows('updates') ? renderUpdateComments(this.interactionEvents, eventEditors(original, this.trustedEditors)) : nothing}
+      ${shows('updates') ? renderUpdateComments(this.interactionEvents, eventEditors(original, this.trustedEditors), this._context(original)) : nothing}
       ${shows('suggestions') ? this._suggestions(original) : nothing}
       ${(this.showKind || this.showTags) && shows('raw') ? renderRawData(event, m) : nothing}
       ${shows('edit') ? this._edit(event) : nothing}
     </div>`;
   }
 
+  _context = (event: DisplayableEvent) => ({ event, manifest: this.post, names: this._names });
+
   _suggestions(original: DisplayableEvent) {
+    // They were made for the post as its editors have it
+    const { post, interactionEvents: comments, trustedEditors } = this;
+    const edited = applyUpdateCommentsToEvent(original, post, comments, trustedEditors);
     return renderSuggestions(
       suggestedUpdates(original, this.interactionEvents, this.trustedEditors),
-      { accepted: this.accepted, onToggle: (id) => this._toggle(id), messages: this._m }
+      {
+        accepted: this.accepted,
+        onToggle: (id) => this._toggle(id),
+        messages: this._m,
+        context: this._context(edited),
+      }
     );
   }
 

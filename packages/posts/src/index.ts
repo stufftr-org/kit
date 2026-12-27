@@ -146,9 +146,12 @@ export {
   appliedUpdates,
   extractPrefillFromEvent,
   fieldsNotInUpdates,
+  type FieldUpdate,
+  fieldUpdates,
   manifestForEvents,
   formatPrefillAsUpdateComment,
 } from './updates';
+export { loadUpdateNames } from './updateNames';
 export { publishUpdateComment, type UpdateCommentInput } from './updatePublish';
 export { fetchLinkedEvents } from './linkedEvents';
 export { eventTitle, type RawEventData, rawEventData } from './rawEvent';
