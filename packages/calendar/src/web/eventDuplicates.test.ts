@@ -21,6 +21,8 @@ vi.mock('../duplicates', async (original) => ({
   ...(await original<typeof import('../duplicates')>()),
   findEventDuplicates: (drafts: EventFacts[]) => find(drafts),
 }));
+// The opened event's element loads the real `<str-render>`, which the stand-in below replaces
+vi.mock('./calendarEvent', () => ({}));
 await import('./eventDuplicates');
 
 /** A stand-in for the `<str-render>` drawing the post type */
