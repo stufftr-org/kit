@@ -1,6 +1,7 @@
 /**
  * @stufftr/ai/browser - Browser parts of AI fill without UI: an image file for a request, and
- * the user's keys remembered on this device (`localStorage`, `stufftr:ai-key:<provider id>`)
+ * the user's keys remembered on this device (`localStorage`, `stufftr:ai-key:<provider id>`), or in
+ * the app's own store (`setAiKeyStore`)
  */
 
 import type { AiImage } from './index';
@@ -26,13 +27,33 @@ export async function imageOfFile(file: File): Promise<AiImage> {
 
 const keyName = (providerId: string): string => `stufftr:ai-key:${providerId}`;
 
-/** The key remembered for a provider on this device */
-export const rememberedKey = (providerId: string): string =>
-  (typeof localStorage === 'undefined' ? null : localStorage.getItem(keyName(providerId))) ?? '';
-
-/** Remembers a key on this device, or forgets it (`undefined`) */
-export function rememberKey(providerId: string, key: string | undefined): void {
-  if (typeof localStorage === 'undefined') return;
-  if (key) localStorage.setItem(keyName(providerId), key);
-  else localStorage.removeItem(keyName(providerId));
+/** Where the user's keys are kept, by provider id */
+export interface AiKeyStore {
+  get: (providerId: string) => string | null | undefined;
+  /** `undefined` forgets the key */
+  set: (providerId: string, key: string | undefined) => void;
 }
+
+const deviceKeys: AiKeyStore = {
+  get: (id) => (typeof localStorage === 'undefined' ? null : localStorage.getItem(keyName(id))),
+  set: (id, key) => {
+    if (typeof localStorage === 'undefined') return;
+    if (key) localStorage.setItem(keyName(id), key);
+    else localStorage.removeItem(keyName(id));
+  },
+};
+
+// Module state: the app's store, once it set one
+let keyStore: AiKeyStore = deviceKeys;
+
+/** Keeps the keys in the app's own store, e.g. synced settings; without one, on this device */
+export const setAiKeyStore = (store: AiKeyStore = deviceKeys): void => {
+  keyStore = store;
+};
+
+/** The key remembered for a provider */
+export const rememberedKey = (providerId: string): string => keyStore.get(providerId) ?? '';
+
+/** Remembers a key, or forgets it (`undefined`) */
+export const rememberKey = (providerId: string, key: string | undefined): void =>
+  keyStore.set(providerId, key || undefined);

@@ -1,8 +1,9 @@
 /**
  * <str-ai-fill>: fills the composer's form from text (and an image) with an AI the user picks,
  * with their own key. Opened from the composer's "⋯" menu (the `ai-fill` action at
- * `composer-menu`); its `composer` gets the result as its form (`restart(prefill)`), for the user
- * to check before publishing. Logic: `fillWithAi` of `@stufftr/ai`.
+ * `composer-menu`); links the text doesn't have are shown to confirm first, then its `composer`
+ * gets the result as its form (`restart(prefill)`), for the user to check before publishing.
+ * Logic: `askFill`, `suggestedFillLinks` and `readFill` of `@stufftr/ai`.
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -12,12 +13,27 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from '../aiFillMessages';
 import { aiFillStyles } from '../aiFillStyles';
 import { imageOfFile, rememberedKey, rememberKey } from '../browser';
-import { type AiProvider, aiProvider, aiProviders, fillWithAi } from '../index';
+import {
+  type AiProvider,
+  aiProvider,
+  aiProviders,
+  askFill,
+  readFill,
+  type SuggestedLink,
+  suggestedFillLinks,
+} from '../index';
 
 /** The composer it fills (a composed `StrPost`'s menu gives this) */
 export interface FillableComposer {
   manifest?: unknown;
   restart: (prefill?: Record<string, unknown>) => void;
+}
+
+/** An answer whose links wait for the user */
+interface Answer {
+  text: string;
+  links: SuggestedLink[];
+  ticked: ReadonlySet<string>;
 }
 
 const inputValue = (e: Event): string => (e.target as HTMLInputElement).value;
@@ -41,6 +57,7 @@ export class StrAiFill extends StrElement {
   @state() _status = '';
   @state() _error = '';
   @state() _busy = false;
+  @state() _answer?: Answer;
 
   get _m(): AiFillMessages {
     return { ...DEFAULT_AI_FILL_MESSAGES, ...this.messages };
@@ -52,22 +69,43 @@ export class StrAiFill extends StrElement {
     this._remember = this._key !== '';
   }
 
-  async _fill(e: Event): Promise<void> {
+  get _form(): NostrPostManifest | undefined {
+    return (this.composer?.manifest as NostrPostManifest | undefined) ?? this.manifest;
+  }
+
+  /** What the answer is read with */
+  get _source() {
+    return { exclude: this.exclude, text: this._text, hasImage: this._image !== undefined };
+  }
+
+  /** Runs a step: the button waits, a failure shows */
+  async _step(status: string, run: () => Promise<void>): Promise<void> {
+    this._busy = true;
+    this._error = '';
+    this._status = status;
+    try {
+      await run();
+    } catch (error) {
+      this._error = error instanceof Error ? error.message : String(error);
+    } finally {
+      this._busy = false;
+      this._status = '';
+    }
+  }
+
+  async _ask(e: Event): Promise<void> {
     e.preventDefault();
     const provider = aiProvider(this._providerId);
-    const manifest = (this.composer?.manifest as NostrPostManifest | undefined) ?? this.manifest;
+    const manifest = this._form;
     if (!provider || !manifest) return;
     if (!this._key) {
       this._error = this._m.noKey;
       return;
     }
     rememberKey(provider.id, this._remember ? this._key : undefined);
-    this._busy = true;
-    this._error = '';
-    this._status = this._m.asking(provider.name);
-    try {
+    await this._step(this._m.asking(provider.name), async () => {
       const image = this._image ? await imageOfFile(this._image) : undefined;
-      const filled = await fillWithAi(manifest, {
+      const text = await askFill(manifest, {
         provider,
         apiKey: this._key,
         text: this._text,
@@ -77,17 +115,35 @@ export class StrAiFill extends StrElement {
         },
         ...(image ? { image } : {}),
       });
-      if (!filled.success) throw filled.error;
-      this.composer?.restart(filled.data.formData);
-      const done = { bubbles: true, composed: true };
-      this.dispatchEvent(new CustomEvent('str-ai-filled', { detail: filled.data, ...done }));
-      this.dispatchEvent(new CustomEvent('str-action-done', done));
-    } catch (error) {
-      this._error = error instanceof Error ? error.message : String(error);
-    } finally {
-      this._busy = false;
-      this._status = '';
-    }
+      this._status = this._m.checkingLinks;
+      const links = await suggestedFillLinks(manifest, text, this._source);
+      const ticked = new Set(links.filter((l) => l.checked).map((l) => l.link));
+      const answer = { text, links, ticked };
+      if (links.length > 0) this._answer = answer;
+      else await this._use(manifest, answer);
+    });
+  }
+
+  /** Fills the form with the answer and its ticked links */
+  async _use(manifest: NostrPostManifest, { text, ticked }: Answer): Promise<void> {
+    const filled = await readFill(manifest, text, { ...this._source, confirmed: [...ticked] });
+    if (!filled.success) throw filled.error;
+    this._answer = undefined;
+    this.composer?.restart(filled.data.formData);
+    const done = { bubbles: true, composed: true };
+    this.dispatchEvent(new CustomEvent('str-ai-filled', { detail: filled.data, ...done }));
+    this.dispatchEvent(new CustomEvent('str-action-done', done));
+  }
+
+  _confirm(e: Event, answer: Answer): void {
+    e.preventDefault();
+    const manifest = this._form;
+    if (manifest) void this._step('', () => this._use(manifest, answer));
+  }
+
+  _tick(answer: Answer, link: string, on: boolean): void {
+    const others = [...answer.ticked].filter((l) => l !== link);
+    this._answer = { ...answer, ticked: new Set(on ? [...others, link] : others) };
   }
 
   _renderProviders() {
@@ -122,11 +178,66 @@ export class StrAiFill extends StrElement {
     </details>`;
   }
 
+  /** The links the text doesn't have, each to open and tick */
+  _renderLinks(answer: Answer) {
+    const m = this._m;
+    return html`<form @submit=${(e: Event) => this._confirm(e, answer)}>
+      <h3 class="str-label">${m.linksHeading}</h3>
+      <p class="str-hint">${m.linksHint}</p>
+      ${answer.links.map(
+        ({ link, names, checked }) => html`<div class="link">
+          <label class="str-checkbox">
+            <input
+              type="checkbox"
+              aria-label=${link}
+              .checked=${answer.ticked.has(link)}
+              @change=${(e: Event) =>
+                this._tick(answer, link, (e.target as HTMLInputElement).checked)}
+            />
+          </label>
+          <span>
+            <a href=${link} target="_blank" rel="noopener noreferrer">${link}</a>
+            <span class="str-hint">${m.linkNote(names, checked)}</span>
+          </span>
+        </div>`
+      )}
+      ${this._renderEnd(html`<button
+        type="button"
+        class="str-button str-text"
+        part="button"
+        ?disabled=${this._busy}
+        @click=${() => {
+          this._answer = undefined;
+        }}
+      >
+        ${m.back}
+      </button>`)}
+    </form>`;
+  }
+
+  /** The button that goes on, what is going on, and what went wrong */
+  _renderEnd(before: unknown = nothing) {
+    return html`<div class="row">
+        ${before}
+        <button
+          type="submit"
+          class="str-button str-filled"
+          part="button primary"
+          ?disabled=${this._busy}
+        >
+          ${this._m.fill}
+        </button>
+        ${this._status ? html`<span class="str-hint" role="status">${this._status}</span>` : nothing}
+      </div>
+      ${this._error ? html`<p class="str-message str-error" role="alert">${this._error}</p>` : nothing}`;
+  }
+
   override render() {
     const m = this._m;
     const provider = aiProvider(this._providerId);
     if (!provider) return html`<p class="str-message">${m.noProvider}</p>`;
-    return html`<form @submit=${(e: Event) => void this._fill(e)}>
+    if (this._answer) return this._renderLinks(this._answer);
+    return html`<form @submit=${(e: Event) => void this._ask(e)}>
       ${this._renderProviders()}
       <label class="str-field">
         <span class="str-label">${provider.keyLabel}</span>
@@ -179,18 +290,7 @@ export class StrAiFill extends StrElement {
         />
       </label>
       <p class="str-hint">${m.privacy(provider.name)}</p>
-      <div class="row">
-        <button
-          type="submit"
-          class="str-button str-filled"
-          part="button primary"
-          ?disabled=${this._busy}
-        >
-          ${m.fill}
-        </button>
-        ${this._status ? html`<span class="str-hint" role="status">${this._status}</span>` : nothing}
-      </div>
-      ${this._error ? html`<p class="str-message str-error" role="alert">${this._error}</p>` : nothing}
+      ${this._renderEnd()}
     </form>`;
   }
 }

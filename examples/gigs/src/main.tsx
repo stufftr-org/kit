@@ -8,6 +8,8 @@ import '@stufftr/ui/ui.css';
 import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/segmented';
 import './gigs.css';
+// "Fill with AI" in the forms' menus (its AIs: lib/aiProviders.ts)
+import '@stufftr/ai/web';
 import '@stufftr/web';
 import '@stufftr/calendar/web';
 import '@stufftr/web/render';

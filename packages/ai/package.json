@@ -69,6 +69,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugin-links": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3"

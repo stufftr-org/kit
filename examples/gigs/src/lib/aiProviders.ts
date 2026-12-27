@@ -6,10 +6,11 @@
  */
 
 import type { AiRequest } from '@stufftr/ai';
-import { imageOfFile } from '@stufftr/ai/browser';
+import { imageOfFile, setAiKeyStore } from '@stufftr/ai/browser';
 import { claudeProvider } from '@stufftr/ai/claude';
 import { geminiProvider } from '@stufftr/ai/gemini';
 import { gigPrompt, gigSchema, loadGigPlugins } from './ai';
+import { store } from './store';
 
 /** What every provider is asked */
 interface AskOptions {
@@ -61,3 +62,17 @@ export const AI_PROVIDERS: AiProvider[] = [
 /** The provider with `id`, or the default */
 export const aiProvider = (id: string | null | undefined): AiProvider =>
   AI_PROVIDERS.find((p) => p.id === id) ?? (AI_PROVIDERS[0] as AiProvider);
+
+const storeKeyOf = (id: string) => AI_PROVIDERS.find((p) => p.id === id)?.storeKey;
+
+// "Fill with AI" in the other forms uses the same keys
+setAiKeyStore({
+  get: (id) => {
+    const key = storeKeyOf(id);
+    return key ? store.get(key) : undefined;
+  },
+  set: (id, value) => {
+    const key = storeKeyOf(id);
+    if (key) store.set(key, value ?? null);
+  },
+});

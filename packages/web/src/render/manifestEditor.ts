@@ -88,6 +88,8 @@ export async function editManifest(
     ]);
   // Asked again meanwhile (another manifest, or the post's event changed): the later one wins (#705)
   if (calls.get(post) !== call || (post as { event?: unknown }).event !== event) return;
+  // Not "Fill with AI" in its menu: that fills a post's fields, a manifest is a tree
+  post.setAttribute('no-ai-fill', '');
   const relays = options.relays ?? post.relays;
   const form = manifestForm(manifest, options.labels, relays);
   post.jsonCodec = manifestFormJson(form);

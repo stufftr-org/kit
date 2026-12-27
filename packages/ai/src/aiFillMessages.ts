@@ -13,6 +13,13 @@ export interface AiFillMessages {
   image: string;
   fill: string;
   asking: (provider: string) => string;
+  checkingLinks: string;
+  /** The links the AI gave that the text doesn't have */
+  linksHeading: string;
+  linksHint: string;
+  /** What a link's site calls it: by the name asked (`checked`), another, or none could be asked */
+  linkNote: (names: readonly string[], checked: boolean) => string;
+  back: string;
   noProvider: string;
   noKey: string;
   /** Said before sending: what leaves the device */
@@ -31,6 +38,15 @@ export const DEFAULT_AI_FILL_MESSAGES: AiFillMessages = {
   image: 'Image (optional)',
   fill: 'Fill the form',
   asking: (provider) => `Asking ${provider}…`,
+  checkingLinks: 'Checking the links…',
+  linksHeading: 'Links to confirm',
+  linksHint:
+    'The AI gave these, your text does not have them. Open each one and tick only the right ones; the others are left out.',
+  linkNote: (names, checked) => {
+    if (checked) return `checked: ${names.join(' · ')}`;
+    return names.length ? `its site calls it: ${names.join(' · ')}` : "couldn't be checked";
+  },
+  back: 'Back',
   noProvider: 'No AI is set up in this app',
   noKey: 'Enter your API key first',
   privacy: (provider) =>

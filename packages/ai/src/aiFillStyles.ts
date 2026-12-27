@@ -26,6 +26,19 @@ export const aiFillStyles = css`
   .key-help ol {
     padding-inline-start: var(--str-space-5);
   }
+  h3,
+  p {
+    margin: 0;
+  }
+  .link {
+    display: flex;
+    gap: var(--str-space-2);
+    align-items: start;
+    overflow-wrap: anywhere;
+  }
+  .link .str-hint {
+    display: block;
+  }
   .row {
     display: flex;
     gap: var(--str-space-2);

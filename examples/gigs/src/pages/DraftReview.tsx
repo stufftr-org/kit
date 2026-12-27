@@ -183,6 +183,8 @@ export function DraftReview({
       <h3>{draft ? '4. Correct and publish' : 'Fill in the gig'}</h3>
       <str-post
         ref={composer}
+        // This page has its own AI step, which also looks up the venue and the artists
+        no-ai-fill=""
         mode="compose"
         postType={GIG_MANIFEST.id}
         format={draft?.formatId}
