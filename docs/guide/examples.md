@@ -1,4 +1,4 @@
-# Examples
+# Code examples
 
 <div v-pre>
 

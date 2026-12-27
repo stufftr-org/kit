@@ -1,4 +1,4 @@
-# Integration
+# In a project of its own
 
 <div v-pre>
 

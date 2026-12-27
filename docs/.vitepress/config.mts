@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { GROUPS } from './componentGroups.mjs';
-import { GUIDE, REFERENCE_PAGES, USAGE, USERS } from './guidePages.mjs';
+import { GUIDE, GUIDE_GROUPS, REFERENCE_PAGES, USAGE, USERS } from './guidePages.mjs';
 import { llmsFull, llmsIndex, markdownFiles } from './llms.mjs';
 import { manifestExcerptsPlugin } from './manifestExcerpts.mjs';
 import { repoLinksPlugin } from './repoLinks.mjs';
@@ -84,12 +84,12 @@ export default defineConfig({
     ],
     sidebar: {
       '/guide/': [
+        ...GUIDE_GROUPS.map(({ title, pages }) => ({
+          text: title,
+          items: pages.map((page) => ({ text: page.title, link: `/${page.path}` })),
+        })),
         {
-          text: 'Guide',
-          items: GUIDE.map((page) => ({ text: page.title, link: `/${page.path}` })),
-        },
-        {
-          text: 'Usage guide',
+          text: 'Functions by package',
           collapsed: true,
           items: USAGE.map((page) => ({ text: page.title, link: `/${page.path}` })),
         },

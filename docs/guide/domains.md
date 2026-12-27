@@ -2,7 +2,7 @@
 
 Besides posts, the kit has packages for some NIPs and kinds of data.
 Each has its logic without UI and its own elements, and plugs into posts and pages: their post types work in `<str-post>`, their components in a page.
-The CDN bundle has them all; the [split build](https://github.com/stufftr-org/kit/blob/main/packages/cdn/README.md#split-build-smaller-pages-esm) has one file each.
+The CDN bundle has them all; the [split build](/reference/cdn#split-build-smaller-pages-esm) has one file each.
 
 | Package | What | Elements |
 | --- | --- | --- |
