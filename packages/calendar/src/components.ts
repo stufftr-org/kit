@@ -5,12 +5,22 @@
 
 import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { listElementFilters } from '@stufftr/manifest/listFilters';
+import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { listSourceInput, manifestRelays, texts } from '@stufftr/plugins/contractSchemas';
+import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { CALENDAR_EVENT_ENVELOPE } from './calendarManifest';
+import { similarEventsText } from './duplicates';
 
 // Calendar events (31922, 31923) without a post type of their own are drawn with it (#698)
 registerKindPostType(CALENDAR_EVENT_ENVELOPE);
+
+// Asked before a new event is published (#956)
+registerKindPublisher({
+  id: 'calendar',
+  kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND],
+  similar: similarEventsText(),
+});
 
 const load = () => import('./web');
 
@@ -71,5 +81,19 @@ registerComponent({
       manifestRelays,
     },
     { required: ['address'], description: 'One calendar event (NIP-52) by its address' }
+  ),
+});
+
+// While composing an event: events already there that may be the same one (#956)
+registerComponent({
+  id: 'str-event-duplicates',
+  tagName: 'str-event-duplicates',
+  load: () => import('./web/eventDuplicates'),
+  input: strictInput(
+    {},
+    {
+      description:
+        "In a calendar event's form: events already on Nostr that may be the same one, by day, place, links and title",
+    }
   ),
 });

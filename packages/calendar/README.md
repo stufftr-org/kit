@@ -76,11 +76,21 @@ A window is `{ from?, days?, tzid? }`: `days` days from `from` (`YYYY-MM-DD`, de
 
 | Export                                    | Does                                                                     |
 | ----------------------------------------- | ------------------------------------------------------------------------ |
-| `importedFilter(urls)`, `fromSource(events, url)`, `sameUrl(url)` | Events already imported from a page: a relay filter by `#r` (relays don't index `proxy`), then the newest version of each event whose proxy tag (NIP-48) or `r` link names it, URLs compared without `www.` or a trailing slash. Before importing an event, offer the existing one |
+| `importedFilter(urls)`, `fromSource(events, url)`, `sameUrl(url)` | Events already imported from a page: a relay filter by `#r` (relays don't index `proxy`; the URL also with or without `www.` and a last slash, as relays compare exactly), then the newest version of each event whose proxy tag (NIP-48) or `r` link names it, URLs compared without `www.` or a trailing slash. Before importing an event, offer the existing one |
 | `similarEvents(draft, events, options?)`  | Events sharing a day with a draft (`{ title, when }`) whose titles are alike (`minScore`, default 0.5), most alike first: before creating an event, offer the existing one |
 | `titleSimilarity(a, b)`                   | 0–1: shared words over the shorter title's (case, accents, punctuation and filler words ignored) |
 
-Ask relays for the candidates with `agendaFilter` for the draft's days, plus `#g` for its area.
+| `eventFacts(postType, values, self?)`     | What an event is compared by, read from a form's values by the post type's `mapTo`: title, days, places, links, the page it's from. `self` (`{ pubkey, d }`): the event itself, never its own duplicate |
+| `findEventDuplicates(facts[], { relays? })` | Asks relays for all drafts at once (one form, or an import's entries) and gives per draft the events that may be the same one, the surest first: `{ event, reasons }`. `reasons`: `page` (from the same page, any day), or on one of its days `link`, `title` (similar), `place` (within 150 m, or the same name). Relays get the days and pages, never the typed text |
+| `eventDuplicates(facts, events)`, `duplicateFilters(facts[])` | The two halves of it, for events you already have |
+| `isLikelyDuplicate(duplicate)`            | Enough to ask before publishing: any reason but the place alone (a venue can have several events in a day) |
+| `similarEventsText(messages?)`, `duplicateTitle(event, messages)`, `DEFAULT_EVENT_DUPLICATE_MESSAGES` | What the author is asked before publishing, and its wording |
+
+All-day events of apps that write no `D` day tags aren't found by day, only by page.
+
+The calendar event's form has `StrEventDuplicates`; a post type that extends it and lists its own `children` adds `'duplicates'` to them.
+Publishing a new event with any post type asks again ("This may be posted already. Publish anyway?").
+Both are on by default; `<str-post no-similar>` (property `noSimilar`), or the attribute on anything around it (`<body>` for a whole page), turns it off, e.g. to ask relays for less.
 
 ### RSVP (kind 31925)
 
@@ -191,6 +201,7 @@ On events made with manifests that publish calendar events (`publishesCalendarEv
   Loading the counts needs no signer.
   "Loading answers…" until they're loaded (the buttons disabled then, and while an answer is saved); then the signed-in user's own answer is marked, by the pubkey the app already knows (signer's `knownPublicKey()`: no signer prompt just to look; apps with their own sign-in call `setKnownPublicKey`).
   `Partial<RsvpMessages>` (`DEFAULT_RSVP_MESSAGES`).
+- `<str-event-duplicates>` (`StrEventDuplicates`): placed in a calendar event's form, says which events already on Nostr may be the same one, each with why; one opens in a dialog, with its RSVP. Shown while composing only, not for a post to a private space. Text: `.messages` (`EventDuplicateMessages`). Parts: `button`, `dialog`, `header`.
 - `<str-calendar-save>`: Add to calendar: `@stufftr/list`'s `<str-list-save>` with the user's calendars and calendar wording (`DEFAULT_CALENDAR_SAVE_MESSAGES` over `DEFAULT_LIST_MESSAGES`).
 - `<str-ics-download>`: `.ics`: loads the event and downloads it for calendar apps (`DEFAULT_ICS_MESSAGES`).
 
@@ -199,5 +210,6 @@ On events made with manifests that publish calendar events (`publishesCalendarEv
 - `StrAgenda` (`<str-calendar-agenda>`, `onWindowChange`): Calendar events by day, as a list or a month, filtered like a feed
 - `StrEvent` (`<str-calendar-event>`): One calendar event, with who goes
 - `StrRsvp` (`<str-rsvp>`): Going, maybe or not: answers an event
+- `StrEventDuplicates` (`<str-event-duplicates>`): In an event’s form: events already there that may be the same one
 - `StrCalendarSave` (`<str-calendar-save>`): Saves an event to the reader’s calendars
 - `StrIcsDownload` (`<str-ics-download>`): An event as an `.ics` file

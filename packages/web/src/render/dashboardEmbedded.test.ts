@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from 'vitest';
+import { loadComponent } from '@stufftr/plugins/components';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import '../components';
 import './dashboardElement';
 import type { StrDashboard } from './dashboardElement';
 import type { StrRender } from './renderElement';
 
+// The editor loads on demand: loaded first, its time isn't counted in the waits below
+beforeAll(() => loadComponent('str-theme-editor'), 30_000);
 afterEach(() => document.body.replaceChildren());
 
 const manifest = {

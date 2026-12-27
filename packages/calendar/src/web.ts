@@ -6,6 +6,7 @@
  * - <str-calendar-agenda>: events of a date window or a month, by day
  * - <str-calendar-event>: one event by address, also the kind view of 31922/31923: a post
  *   linking an event shows it
+ * - <str-event-duplicates>: in an event's form, events that may be the same one
  * - event actions on events made with calendar manifests: RSVP (<str-rsvp>), Add to calendar
  *   (<str-calendar-save>), `.ics` (<str-ics-download>)
  */
@@ -20,6 +21,7 @@ import './web/agenda';
 import './web/calendarEvent';
 import './web/rsvpButtons';
 import './web/calendarSave';
+import './web/eventDuplicates';
 import './web/icsDownload';
 // What a dashboard can place
 import './components';
@@ -56,6 +58,7 @@ export { type AgendaMessages, DEFAULT_AGENDA_MESSAGES } from './web/agendaMessag
 export { NostrCalendarEvent } from './web/calendarEvent';
 export { StrCalendarSave } from './web/calendarSave';
 export { DEFAULT_CALENDAR_SAVE_MESSAGES } from './web/calendarMessages';
+export { StrEventDuplicates } from './web/eventDuplicates';
 export { StrIcsDownload } from './web/icsDownload';
 export { DEFAULT_ICS_MESSAGES, type IcsMessages } from './web/icsMessages';
 export { StrRsvp } from './web/rsvpButtons';

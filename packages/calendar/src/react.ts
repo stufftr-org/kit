@@ -4,6 +4,7 @@ import { strComponent } from '@stufftr/ui/react';
 import type { NostrCalendarAgenda } from './web/agenda';
 import type { NostrCalendarEvent } from './web/calendarEvent';
 import type { StrCalendarSave as StrCalendarSaveElement } from './web/calendarSave';
+import type { StrEventDuplicates as StrEventDuplicatesElement } from './web/eventDuplicates';
 import type { StrIcsDownload as StrIcsDownloadElement } from './web/icsDownload';
 import type { StrRsvp as StrRsvpElement } from './web/rsvpButtons';
 
@@ -20,6 +21,12 @@ export const StrAgenda = /* @__PURE__ */ strComponent<NostrCalendarAgenda, typeo
 export const StrEvent = /* @__PURE__ */ strComponent<NostrCalendarEvent>(
   'str-calendar-event',
   () => import('./web/calendarEvent')
+);
+
+/** In an event’s form: events already there that may be the same one */
+export const StrEventDuplicates = /* @__PURE__ */ strComponent<StrEventDuplicatesElement>(
+  'str-event-duplicates',
+  () => import('./web/eventDuplicates')
 );
 
 /** Going, maybe or not: answers an event */

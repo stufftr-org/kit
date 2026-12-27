@@ -67,6 +67,7 @@ function build() {
       ['title', 'New Year gig'],
       ['start', String(T + 30 * DAY + 20 * 3600)],
       ['end', String(T + 30 * DAY + 23 * 3600)],
+      ['D', String(Math.floor((T + 30 * DAY + 20 * 3600) / DAY))],
       ['location', 'The Old Hall'],
       ['t', 'music'],
     ],

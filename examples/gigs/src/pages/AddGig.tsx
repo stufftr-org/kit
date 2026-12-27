@@ -4,21 +4,20 @@
  */
 
 import { AI_FILL_ACTION, DEFAULT_AI_FILL_MESSAGES } from '@stufftr/ai';
+import { addressOfEvent } from '@stufftr/core/nostr/address';
 import { browserOutbox } from '@stufftr/local/browser';
 import type { ParsedFormJson } from '@stufftr/plugins/formJson';
 import type { FormJsonSuggestion } from '@stufftr/plugins/types';
-import { type OpenedDraft, postValues } from '@stufftr/posts';
+import type { OpenedDraft } from '@stufftr/posts';
 import { isDryRun } from '@stufftr/signer';
 import { addFilesToComposer, openComposerItem, openDraft } from '@stufftr/web';
 import type { StrPost } from '@stufftr/web/post';
-import type { StateChangeDetail } from '@stufftr/web/render';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { addressOf } from '../lib/draft';
 import { GIG_MANIFEST } from '../lib/manifests';
 import { onGigShare } from '../lib/pwa';
 import { eventLink } from '../lib/routes';
 import { type AddGigMessages, DEFAULT_ADD_GIG_MESSAGES } from './addGigMessages';
-import { Duplicates, PageUpdates } from './gigHints';
+import { PageUpdates } from './gigHints';
 
 /** A draft from the outbox, opened for the composer */
 const useSavedDraft = (draftId: string | undefined) => {
@@ -49,7 +48,6 @@ export function AddGig({
   const m: AddGigMessages = { ...DEFAULT_ADD_GIG_MESSAGES, ...messages };
   const saved = useSavedDraft(draftId);
   const composer = useRef<StrPost>(null);
-  const [values, setValues] = useState<Record<string, unknown>>(EMPTY_FORM);
   const [updates, setUpdates] = useState<readonly FormJsonSuggestion[]>([]);
   const [published, setPublished] = useState<string>();
 
@@ -65,12 +63,6 @@ export function AddGig({
     []
   );
 
-  // Only the gig's own values: a page's form opened inside it fires the event too
-  const onStateChange = (e: CustomEvent<StateChangeDetail>) => {
-    const from = e.composedPath()[0] as Node | undefined;
-    if (e.detail.scope || from?.getRootNode() !== composer.current?.shadowRoot) return;
-    setValues(postValues(e.detail.state));
-  };
   const onFilled = ({ detail }: CustomEvent<ParsedFormJson>) => {
     setUpdates(detail.suggestions.performers ?? []);
     // With a time it's a timed event, whatever format the AI chose
@@ -79,7 +71,7 @@ export function AddGig({
   };
   const onPublished = ({ detail }: Published) => {
     const event = detail?.events[0];
-    setPublished(event && addressOf(event));
+    setPublished(event && addressOfEvent(event));
   };
 
   return (
@@ -109,12 +101,10 @@ export function AddGig({
           drafts
           schedule
           uploadLater
-          onstr-state-change={onStateChange}
           onstr-ai-filled={onFilled}
           onstr-post-published={onPublished}
         />
       </Fragment>
-      <Duplicates values={values} />
       <PageUpdates suggestions={updates} />
       {published && (
         <p className="str-hint" role="status">

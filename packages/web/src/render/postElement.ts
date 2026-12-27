@@ -196,6 +196,11 @@ export class StrPost extends StrElement {
    * for whoever writes the post type (the manifest creator's preview), off everywhere else
    */
   @property({ type: Boolean }) standards = false;
+  /**
+   * Doesn't look for posts that may be the same one, in its form and before publishing (#956).
+   * The attribute works on anything around it too, e.g. `<body>`
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'no-similar' }) noSimilar = false;
   /** Those warnings (set by `<str-render>` while `standards` is on) */
   @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
   /** A line above Publish saying what it will do (`editManifest`); the posts drawn inside show it */
