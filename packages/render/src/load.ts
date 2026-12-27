@@ -29,6 +29,7 @@ import { mergeEnvelope } from '@stufftr/manifest/envelopeMerge';
 import type { BuiltCatalog } from './catalog';
 import { catalogVersions, migrateEnvelope } from './componentVersions';
 import { hiddenRequiredIssues } from './hiddenChecks';
+import { previewIssues } from './postPreview';
 import { registeredCatalog } from './registry';
 import { RENDER_FORMAT, RENDER_VERSIONS } from './schema';
 import { loadSpecTypes } from './specLoading';
@@ -105,6 +106,10 @@ export async function loadForRender(
   return {
     ...loaded,
     spec,
-    issues: [...loaded.issues, ...hiddenRequiredIssues(spec, specPointer(loaded))],
+    issues: [
+      ...loaded.issues,
+      ...hiddenRequiredIssues(spec, specPointer(loaded)),
+      ...previewIssues(loaded.post),
+    ],
   };
 }

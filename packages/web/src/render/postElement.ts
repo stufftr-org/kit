@@ -190,6 +190,7 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) alt?: Template;
   @property({ attribute: false }) titleTemplate?: Template;
   @property({ attribute: false }) dTagTemplate?: Template;
+  @property({ attribute: false }) preview?: string[];
   @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
 
   /**

@@ -216,6 +216,7 @@ Its props:
 | `dTagTemplate`   | The `d` tag of its addressable events, filled and made a NIP-54 d-tag (`bitcoin-beer`); without it, the title's when `titleTemplate` is set |
 | `lists`, `listType` | Lists people save its events to, see [saving to lists](#saving-to-lists) (`@stufftr/list`'s part) |
 | `wikiConfig`     | Wiki entity types only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part) |
+| `preview`        | Field ids in the order a list shows them in a small box, most important first, see [previews](#lists-on-an-entity-page); default: the order of its fields |
 | `hideEmpty`      | Default `true`: in view mode, fields without a value aren't drawn; `false` shows every field ([empty fields](#showing-and-hiding)) |
 | `hideFields`     | Field ids not drawn in any mode, neither view nor input; still published with their value; a required one hidden with no value is a warning from the loader and refuses publishing ([hiding fields](#showing-and-hiding)) |
 | `hideParts`      | Parts of the post's card and form left out: `card` (the whole frame), `author`, `private`, `actions`, `menu`, `source`, `manifest-note`, `linked`, `updates`, `suggestions`, `raw`, `edit`, `comments`, `header`, `format`, `reply`; the page's list wins ([hiding parts](#showing-and-hiding)) |
@@ -664,6 +665,10 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 
 **How they show.**
 - `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the page shows already; `manifestRelays: false`: its posts don't read their post types from the relays those name (also set when the page turns its relays off).
+  With `itemHeight` (px) each post is a **preview** in a box that high, and `itemWidth` puts boxes at least that wide beside each other (never wider than the screen), e.g. `"itemHeight": 340, "itemWidth": 280`.
+  A box shows the post's fields in the order of its post type's `preview`, as text, as many as fit; what doesn't fit is left out whole, and only long text is shortened.
+  Its first picture is at the top of a tall box and at the side of a wide one, with how many more there are ("+2"); a box lower than 48 px has none.
+  A press opens the post in full, with its comments.
 - `StrGallery`: the photos and videos of the posts (`<str-media-gallery>`, `@stufftr/plugin-media`), wherever each kind keeps them: `imeta` tags (NIP-92; NIP-68 pictures, kind 20; NIP-71 videos, kinds 21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in JSON content.
   The same file shows once (by its hash); `self` (an address or id) puts that post's own media first, e.g. a page's own photo.
 - `StrAgenda`: calendar events from today (`@stufftr/calendar`).

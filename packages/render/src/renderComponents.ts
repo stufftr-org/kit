@@ -59,6 +59,12 @@ registerComponent({
         ...texts,
         description: 'Field ids not drawn in any mode; still published with their value',
       },
+      // What lists show of it in a small box, most important first (#801)
+      preview: {
+        ...texts,
+        description:
+          'Field ids in the order a list shows them in a small box (`itemHeight`); what does not fit is left out. Default: the order of its fields',
+      },
       // Parts of the card and the composer left out (Q18, Q19 on #698); the page's list wins
       hideParts: {
         type: 'array',
