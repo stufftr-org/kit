@@ -42,4 +42,4 @@ Small points stay in their issues.
 | [0026](0026-map-package.md) | One map: `@stufftr/map` on Leaflet, vector tiles by MapLibre, clusters by supercluster; no keys by default, the user's servers over the page's, Google by key only | Accepted |
 | [0027](0027-json-render-lit.md) | The generic json-render renderer is its own package, `@stufftr/json-render-lit`; changes which packages of 0023 may depend on json-render | Accepted |
 | [0028](0028-private-values.md) | Private values: a component marks a prop `x-private`; the rest of the manifest gets `true` instead of the value at that path, also when it is kept | Accepted |
-| [0029](0029-ai-draft-label.md) | Posts drafted with AI carry a NIP-32 label (`ai-draft` in `stufftr.ai`); the order of a wiki page's versions doesn't change | Proposed |
+| [0029](0029-ai-draft-label.md) | Posts drafted with AI carry a NIP-32 label (`ai-draft` in `stufftr.ai`); the order of a wiki page's versions doesn't change | Accepted |

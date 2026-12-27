@@ -1,6 +1,6 @@
 # ADR-0029: Posts drafted with AI say so, with a label
 
-- **Status:** Proposed
+- **Status:** Accepted (Jan, 2026-12-27)
 - **Date:** 2026-12-27
 - **Issues:** #509, #347
 
