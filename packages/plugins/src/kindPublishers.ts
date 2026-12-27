@@ -55,8 +55,8 @@ export interface KindPublisher {
     context: KindCheckContext
   ) => KindCheckResult | Promise<KindCheckResult>;
   /**
-   * What to ask the author when posts that may be the same one are already there (a new post whose
-   * type sets `askIfSimilar`, #956); none: nothing found, or it couldn't tell
+   * What to ask the author when posts that may be the same one are already there (a new post, #956);
+   * none: nothing found, or it couldn't tell
    */
   similar?: (
     event: UnsignedNostrEvent,

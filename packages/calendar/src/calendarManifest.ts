@@ -29,7 +29,6 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
           post: {
             type: 'StrPost',
             props: {
-              askIfSimilar: true,
               publishFormats: [
                 {
                   id: 'all-day',

@@ -253,11 +253,6 @@ export interface NostrPostManifest {
    */
   linkManifest?: boolean;
   /**
-   * Before a new post is published, its kind's publisher looks for posts that may be the same one,
-   * and the author is asked whether to publish anyway (calendar events: `@stufftr/calendar`)
-   */
-  askIfSimilar?: boolean;
-  /**
    * Lists people save events made with this manifest to (e.g. a venue type's "Want to go",
    * a movie review's "Watchlist"), offered first by the list plugin
    */

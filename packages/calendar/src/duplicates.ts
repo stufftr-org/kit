@@ -188,8 +188,7 @@ export const duplicateTitle = (event: CalendarEventLike, m: EventDuplicateMessag
   tagValues(event, 'title')[0] ?? m.untitled;
 
 /**
- * What the author is asked before a new event is published (`askIfSimilar` of the post type): the
- * likely duplicates, or none. The calendar's kind publisher registers it; an app registers
+ * What the author is asked before a new event is published: the likely duplicates, or none. The calendar's kind publisher registers it; an app registers
  * `similarEventsText(messages)` again to translate it
  */
 export const similarEventsText =

@@ -193,6 +193,25 @@ describe('<str-post> in <str-render>', () => {
     expect(el.shadowRoot?.querySelector('str-confirm-dialog')).toBeNull();
   });
 
+  it('asks about posts that may be the same one, unless the page turned it off (#956)', async () => {
+    const asks: boolean[] = [];
+    const publisher = async (request: PublishRequest): Promise<PublishOutcome> => {
+      asks.push(!!request.confirmSimilar);
+      return { events: [], afterPublishErrors: [] };
+    };
+    for (const off of [false, true]) {
+      document.body.toggleAttribute('no-similar', off);
+      const el = await draw(reviewManifest, publisher);
+      fieldOf(el, 'venue')?.type(['30818:x:garage']);
+      fieldOf(el, 'rating')?.type(4);
+      await el.updateComplete;
+      await press(el);
+      await settle();
+    }
+    document.body.removeAttribute('no-similar');
+    expect(asks).toEqual([true, false]);
+  });
+
   it('signs what the publish question showed: changed meanwhile, it asks again (review on #705)', async () => {
     const requests: PublishRequest[] = [];
     const el = await draw(reviewManifest, async (request) => {

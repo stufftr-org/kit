@@ -26,6 +26,7 @@ import {
 import type { Confirmation, RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
 import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
+import { isWithin } from '@stufftr/ui/web';
 import { type ConsentPost, postConsent } from './postConsent';
 import {
   POST_PUBLISHED_EVENT,
@@ -249,13 +250,17 @@ export async function runPublish(run: PublishRun): Promise<void> {
           message: messages.join(' '),
           confirmLabel: m.publishAnyway,
         }),
-      // Posts that may be the same one are already there (#956)
-      confirmSimilar: (messages) =>
-        run.confirm({
-          title: m.similarTitle,
-          message: messages.join(' '),
-          confirmLabel: m.publishAnyway,
-        }),
+      // Posts that may be the same one are already there (#956), unless the page turned it off
+      ...(element && isWithin(element, 'no-similar')
+        ? {}
+        : {
+            confirmSimilar: (messages: string[]) =>
+              run.confirm({
+                title: m.similarTitle,
+                message: messages.join(' '),
+                confirmLabel: m.publishAnyway,
+              }),
+          }),
       onStep,
       isSigning: signing.isSigning,
     });

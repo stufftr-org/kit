@@ -102,9 +102,8 @@ export interface PublishRequest {
    */
   confirmUnchecked?: (messages: string[]) => Promise<boolean>;
   /**
-   * Asked before a new post whose type sets `askIfSimilar` is published, when its kind's publisher
-   * found posts that may be the same one; resolves to whether to publish anyway. None: relays
-   * aren't searched
+   * Asked before a new post is published, when its kind's publisher found posts that may be the
+   * same one; resolves to whether to publish anyway. None: relays aren't searched
    */
   confirmSimilar?: (messages: string[]) => Promise<boolean>;
   /** The manifest's address, for the `a` tag of the post's events */
@@ -219,7 +218,7 @@ async function kindChecks(
   const { unknown } = checked;
   if (unknown.length > 0 && request.confirmUnchecked && !(await request.confirmUnchecked(unknown)))
     return { refused: { errors: {}, message: unknown.join(' ') } };
-  if (request.confirmSimilar && request.post.askIfSimilar && !request.editing) {
+  if (request.confirmSimilar && !request.editing) {
     const similar = await similarByKind(bundle.events, context);
     if (similar.length > 0 && !(await request.confirmSimilar(similar)))
       return { refused: { errors: {}, message: similar.join(' ') } };

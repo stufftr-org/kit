@@ -3,14 +3,14 @@
  * already on Nostr that may be the one being added, each with why (`findEventDuplicates`); one
  * opens in a dialog, to answer there instead. Drawn while composing only, and only when something
  * was found. A post for a private space isn't searched: its day and pages would go to relays.
- * Publishing asks again when the post type sets `askIfSimilar`. Parts: `button`, and the dialog's.
+ * Publishing asks again; `no-similar` on the post or around it turns both off. Parts: `button`, and the dialog's.
  */
 
 import { debounced } from '@stufftr/core/helpers/debounced';
 import { addressOfEvent } from '@stufftr/core/nostr/address';
 import { knownPublicKey, type SignedEvent } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
-import { StrElement, strStyles } from '@stufftr/ui/web';
+import { isWithin, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
 import { drawnMode, followDrawing, postsAround, postValuesOf } from '@stufftr/web/posts-around';
 import { css, html, nothing } from 'lit';
@@ -90,6 +90,7 @@ export class StrEventDuplicates extends StrElement {
   _facts(): EventFacts | undefined {
     const post = this._render?.post;
     if (!post || drawnMode(this._render) !== 'compose') return undefined;
+    if (isWithin(this, 'no-similar')) return undefined;
     const around = postsAround<Element & { space?: string; dTag?: string }>(this);
     if (around.some((p) => p.space)) return undefined;
     // An import again of the user's own event replaces it

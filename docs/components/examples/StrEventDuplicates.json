@@ -3,7 +3,7 @@
   "elements": {
     "post": {
       "type": "StrPost",
-      "props": { "askIfSimilar": true },
+      "props": {},
       "children": ["title", "when", "duplicates"]
     },
     "title": {

@@ -68,7 +68,6 @@ describe('asking about posts that may be the same one (#956)', () => {
     remove();
     published.mockClear();
   });
-  const asking = { ...post, askIfSimilar: true };
   const registered = () => {
     const similar = vi.fn(() => 'Maybe there: “X”.');
     remove = registerKindPublisher({ id: 't', kinds: [30078], similar });
@@ -78,23 +77,22 @@ describe('asking about posts that may be the same one (#956)', () => {
   it('publishes only when the author says so', async () => {
     registered();
     const no = vi.fn(async () => false);
-    expect(await publishPost({ post: asking, values, confirmSimilar: no })).toEqual({
+    expect(await publishPost({ post, values, confirmSimilar: no })).toEqual({
       refused: { errors: {}, message: 'Maybe there: “X”.' },
     });
     expect(no).toHaveBeenCalledWith(['Maybe there: “X”.']);
     expect(published).not.toHaveBeenCalled();
-    await publishPost({ post: asking, values, confirmSimilar: async () => true });
+    await publishPost({ post, values, confirmSimilar: async () => true });
     expect(published).toHaveBeenCalledTimes(1);
   });
 
-  it('searches only for a new post, of a type that asks, with someone to ask', async () => {
+  it('searches only for a new post, with someone to ask', async () => {
     const similar = registered();
     const confirmSimilar = async () => false;
-    await publishPost({ post, values, confirmSimilar });
-    await publishPost({ post: asking, values });
-    await publishPost({ post: asking, values, editing: true, confirmSimilar });
+    await publishPost({ post, values });
+    await publishPost({ post, values, editing: true, confirmSimilar });
     expect(similar).not.toHaveBeenCalled();
-    expect(published).toHaveBeenCalledTimes(3);
+    expect(published).toHaveBeenCalledTimes(2);
   });
 });
 

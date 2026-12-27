@@ -33,12 +33,13 @@ class FakeRender extends HTMLElement {
 }
 customElements.define('str-render', FakeRender);
 
-async function drawn(mode: string, space = '') {
+async function drawn(mode: string, space = '', attribute = 'x') {
   find.mockClear();
   const render = new FakeRender();
   render.host = { mode };
   const post = Object.assign(document.createElement('str-post'), { space });
   const element = document.createElement('str-event-duplicates') as StrEventDuplicates;
+  post.setAttribute(attribute, '');
   post.append(element);
   render.attachShadow({ mode: 'open' }).append(post);
   document.body.append(render);
@@ -55,11 +56,13 @@ describe('StrEventDuplicates (#956)', () => {
     expect(element.hidden).toBe(false);
   });
 
-  it('searches nothing in an edit, a view, or for a private space', async () => {
-    for (const [mode, space] of [['edit'], ['view'], ['compose', 'g1']] as const) {
-      const element = await drawn(mode, space);
-      expect(find).not.toHaveBeenCalled();
-      expect(element.hidden).toBe(true);
-    }
+  it('searches nothing in an edit, a view, for a private space, or when turned off', async () => {
+    const cases = [['edit'], ['view'], ['compose', 'g1'], ['compose', '', 'no-similar']] as const;
+    // At once: each waits for its values to rest
+    const elements = await Promise.all(
+      cases.map(([mode, space, attribute]) => drawn(mode, space, attribute))
+    );
+    expect(find).not.toHaveBeenCalled();
+    expect(elements.map((element) => element.hidden)).toEqual(cases.map(() => true));
   });
 });

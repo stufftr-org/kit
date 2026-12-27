@@ -86,7 +86,6 @@ const POST_PROPS = [
   'publishFormats',
   'actions',
   'linkManifest',
-  'askIfSimilar',
   'lists',
   'listType',
   'wikiConfig',

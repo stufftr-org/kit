@@ -37,7 +37,6 @@ export const NOT_PRESET_OPTIONS: ReadonlySet<string> = new Set([
   'showTags',
   'showKind',
   'linkManifest',
-  'askIfSimilar',
   'listType',
   // The reply context is part of `replyTo` and the `reply` part (Q21 on #698)
   'replyTo',

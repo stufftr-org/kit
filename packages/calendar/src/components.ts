@@ -15,7 +15,7 @@ import { similarEventsText } from './duplicates';
 // Calendar events (31922, 31923) without a post type of their own are drawn with it (#698)
 registerKindPostType(CALENDAR_EVENT_ENVELOPE);
 
-// Asked before a new event is published, when its post type says so (`askIfSimilar`, #956)
+// Asked before a new event is published (#956)
 registerKindPublisher({
   id: 'calendar',
   kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND],
