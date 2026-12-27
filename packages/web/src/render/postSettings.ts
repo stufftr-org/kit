@@ -224,6 +224,10 @@ async function queuePublish(
     : result.published;
 }
 
+/** Relays aren't searched for posts like a private one: its values would show there (#956) */
+const notSearched = ({ confirmSimilar: _search, ...request }: PublishRequest): PublishRequest =>
+  request;
+
 /**
  * The publisher for a `StrPost`: queued in the outbox when it is timed or its files upload later;
  * else in its private space, if any, its files uploaded encrypted before (#790); else the app's
@@ -235,7 +239,8 @@ export function postPublisher(post: PostPublishing | undefined, fallback: Publis
     space: post?.space,
     replyToEventId: post?.replyTo?.replyToEventId,
   });
-  return async (asked) => {
+  return async (given) => {
+    const asked = space ? notSearched(given) : given;
     // Refused before anything is uploaded: a space that isn't open, a set time, or test mode
     const open = space ? spaceById(space) : undefined;
     if (open && isDryRun()) return publishToSpace(open, () => publisher(asked));

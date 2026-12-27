@@ -57,6 +57,7 @@ export const POST_OPTION_LABELS: Readonly<Record<string, { label: string; descri
     schedule: { label: 'Offer “Publish at”' },
     uploadLater: { label: 'Offer “Upload later” for photos' },
     format: { label: 'Publish format', description: 'Its id, chosen first' },
+    noSimilar: { label: 'Don’t look for posts that may be the same one' },
     readonlyFields: { label: 'Fixed' },
     hideFields: { label: 'Hidden' },
     hideParts: { label: 'Hide' },

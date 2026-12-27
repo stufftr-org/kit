@@ -121,6 +121,20 @@ async function waiting(content: string, atPublish = true) {
   return { url, request: request as unknown as PublishRequest };
 }
 
+describe('posts like a private one (#956)', () => {
+  it('aren’t searched for on relays', async () => {
+    const asked: PublishRequest[] = [];
+    const publisher = async (request: PublishRequest) => {
+      asked.push(request);
+      return { events: [], afterPublishErrors: [] };
+    };
+    const request = { values: {}, confirmSimilar: async () => true };
+    await postPublisher({ space: 'g1' }, publisher)(request as unknown as PublishRequest);
+    await postPublisher({ space: '' }, publisher)(request as unknown as PublishRequest);
+    expect(asked.map((r) => !!r.confirmSimilar)).toEqual([false, true]);
+  });
+});
+
 describe("a private space's photos (#790)", () => {
   it('upload encrypted when the post is published there, the key in the post only', async () => {
     const { url, request } = await waiting('in private');

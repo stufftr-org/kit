@@ -45,7 +45,7 @@ export const titleSimilarity = (a: string, b: string): number => {
 };
 
 /** The calendar dates of a draft's date value (start to end, `YYYY-MM-DD`) */
-const draftDates = (when: DateValue): Set<string> => {
+export const draftDates = (when: DateValue): Set<string> => {
   const first = dayNumberOfDate(when.start.slice(0, 10));
   if (first === undefined) return new Set();
   const last = when.end ? (dayNumberOfDate(when.end.slice(0, 10)) ?? first) : first;
@@ -54,6 +54,17 @@ const draftDates = (when: DateValue): Set<string> => {
     dates.add(dateOfDayNumber(day));
   }
   return dates;
+};
+
+/** Whether an event takes place on one of the draft's days, in the draft's time zone */
+export const sharesDay = (
+  when: DateValue,
+  event: CalendarEventLike,
+  tzid = when.tzid ?? defaultTimeZone()
+): boolean => {
+  const timing = eventTiming(event);
+  const days = draftDates(when);
+  return !!timing && eventDates(timing, tzid).some((date) => days.has(date));
 };
 
 /**
@@ -65,13 +76,10 @@ export const similarEvents = <T extends CalendarEventLike>(
   events: T[],
   options: { tzid?: string; minScore?: number } = {}
 ): SimilarEvent<T>[] => {
-  const days = draftDates(draft.when);
-  const tzid = options.tzid ?? draft.when.tzid ?? defaultTimeZone();
   const minScore = options.minScore ?? 0.5;
   return latestByAddress(events)
     .flatMap((event) => {
-      const timing = eventTiming(event);
-      if (!timing || !eventDates(timing, tzid).some((date) => days.has(date))) return [];
+      if (!sharesDay(draft.when, event, options.tzid)) return [];
       const title = event.tags.find((tag) => tag[0] === 'title')?.[1] ?? '';
       const score = titleSimilarity(draft.title, title);
       return score >= minScore ? [{ event, score }] : [];
