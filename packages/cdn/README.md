@@ -1,5 +1,7 @@
 # @stufftr/cdn
 
+<!-- #region body -->
+
 A single-file CDN bundle that includes **all** stufftr web components and plugins — no npm install, no bundler required — and the same split into modules for smaller pages ([split build](#split-build-smaller-pages-esm)).
 Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.nostr.js](https://github.com/fiatjaf/window.nostr.js/): add one `<script>` tag and start using components.
 
@@ -569,6 +571,8 @@ pnpm build            # outputs dist/stufftr.js + dist/stufftr.iife.js
 Serve the whole `dist/` folder from any static host (`stufftr.js` loads parts of `<str-tabs>` and the like from `ignite/` beside it).
 For sync, it must send `.wasm` files as `application/wasm`, and CORS headers if pages on other sites use it.
 The GitHub Actions workflow (`.github/workflows/cdn.yml`) deploys automatically to GitHub Pages on every push to `main`.
+
+<!-- #endregion body -->
 
 ## Local Pages Preview (Regression Check)
 

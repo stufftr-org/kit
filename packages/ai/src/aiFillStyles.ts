@@ -32,6 +32,20 @@ export const aiFillStyles = css`
   p {
     margin: 0;
   }
+  .suggestion {
+    display: grid;
+    gap: var(--str-space-1);
+    margin: 0;
+    padding: var(--str-space-2) 0;
+    border-bottom: 1px solid var(--str-color-border);
+  }
+  .suggestion p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .suggestion .value {
+    white-space: pre-line;
+  }
   .any-ai[open] {
     display: grid;
     gap: var(--str-space-2);

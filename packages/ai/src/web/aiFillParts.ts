@@ -3,7 +3,10 @@
 import { html, nothing } from 'lit';
 import '@stufftr/ui/web/copy';
 import type { AiFillMessages } from '../aiFillMessages';
+import { valueText } from '../improve';
 import type { AiProvider, SuggestedLink, UnusedAnswer } from '../index';
+
+import { inputValue, type Offered, withTick } from './fillable';
 
 const checkedOf = (e: Event): boolean => (e.target as HTMLInputElement).checked;
 const textOf = (e: Event): string => (e.target as HTMLInputElement).value;
@@ -15,7 +18,7 @@ export const renderCheckbox = (label: string, on: boolean, onChange: (on: boolea
   </label>`;
 
 /** "How do I get a key?", folded: the provider's steps and what the key is */
-export const renderKeyHelp = (provider: AiProvider, m: AiFillMessages) =>
+const renderKeyHelp = (provider: AiProvider, m: AiFillMessages) =>
   html`<details class="key-help">
     <summary>${m.keyHelp}</summary>
     ${
@@ -29,6 +32,30 @@ export const renderKeyHelp = (provider: AiProvider, m: AiFillMessages) =>
     }
     <p>${m.keyHelpSafety(provider.name)}</p>
   </details>`;
+
+/** The user's key for the AI, with where and how to get one */
+export const renderKey = (
+  provider: AiProvider,
+  key: string,
+  onKey: (key: string) => void,
+  m: AiFillMessages
+) =>
+  html`<label class="str-field">
+      <span class="str-label">${provider.keyLabel}</span>
+      <input
+        class="str-input"
+        part="input"
+        type="password"
+        autocomplete="off"
+        .value=${key}
+        @input=${(e: Event) => onKey(inputValue(e))}
+      />
+      <span class="str-hint">
+        <a href=${provider.keyUrl} target="_blank" rel="noreferrer">${provider.keyUrl}</a>
+        ${provider.note ?? ''}
+      </span>
+    </label>
+    ${renderKeyHelp(provider, m)}`;
 
 /** The links to confirm, each to open and tick, with whose it is when they are of several */
 export function renderLinks(
@@ -58,6 +85,47 @@ export function renderLinks(
       </div>`
     )}`;
 }
+
+const renderValue = (label: string, value: string) =>
+  html`<p class="str-hint">${label}</p>
+    <p class="value">${value}</p>`;
+
+/** Better values, each with what the form has, to compare and tick */
+export const renderSuggestions = (
+  offered: Offered | undefined,
+  text: { heading: string; hint: string },
+  on: { change: (offered?: Offered) => void; take: (offered: Offered) => void },
+  m: AiFillMessages
+) => {
+  if (!offered) return nothing;
+  const { suggestions, ticked } = offered;
+  const tick = (id: string, isOn: boolean) =>
+    on.change({ suggestions, ticked: withTick(ticked, id, isOn) });
+  return html`<section class="suggestions">
+    <h3 class="str-label">${text.heading}</h3>
+    <p class="str-hint">${text.hint}</p>
+    ${suggestions.map(({ id, label, current, suggested, pubkey }) => {
+      const now = valueText(current);
+      return html`<div class="suggestion">
+        ${renderCheckbox(label, ticked.has(id), (isOn) => tick(id, isOn))}
+        ${now ? renderValue(m.now, now) : nothing}
+        ${renderValue(pubkey ? m.suggestedBy(`${pubkey.slice(0, 8)}…`) : m.suggested, valueText(suggested))}
+      </div>`;
+    })}
+    <button
+      type="button"
+      class="str-button str-tonal"
+      part="button"
+      ?disabled=${ticked.size === 0}
+      @click=${() => {
+        on.take(offered);
+        on.change(undefined);
+      }}
+    >
+      ${m.useTicked}
+    </button>
+  </section>`;
+};
 
 /** Another AI, without a key: the prompt to copy, and its answer to paste */
 export const renderAnyAi = (

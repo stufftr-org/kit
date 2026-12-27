@@ -64,6 +64,8 @@ export interface OutboxDraft {
    * is sent there and never to relays (`itemSpace`), its files encrypted (#790)
    */
   space?: string;
+  /** An AI filled in parts of it: published with the label (ADR-0029) */
+  aiDraft?: boolean;
   /** How to publish it (a sign-later item): the composer's options, e.g. format and reply target */
   publish?: Record<string, unknown>;
   /** Where to publish it */

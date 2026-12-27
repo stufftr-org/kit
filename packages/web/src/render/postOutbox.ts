@@ -18,6 +18,7 @@ import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerO
 import { composerSpace } from '../composerSpace';
 import { renderSendAt } from '../composerSubmit';
 import './unencryptedFiles';
+import { otherVersions } from './otherVersions';
 import { postFormat } from './postFormat';
 import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
@@ -38,6 +39,7 @@ export interface OutboxPost extends HTMLElement {
   space?: string;
   postType?: string;
   dTag?: string;
+  aiDraft?: boolean | undefined;
   _m: PostMessages;
   _busy: boolean;
 }
@@ -53,7 +55,7 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
   // An edit of an addressable post stays one: the draft keeps its d-tag (review on #705), and
   // where it goes: its private space, or everyone on a page with a group (#785)
   const publishing = postPublishing(post);
-  const { dTag } = postSettings(publishing);
+  const { dTag, aiDraft } = postSettings(publishing);
   const space = publishing?.space;
   // Who is signed in, found as publishing finds it: the signer is asked (#691)
   const item = await saveComposerDraft({
@@ -62,6 +64,7 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
     draftId,
     ...(dTag !== undefined ? { dTag } : {}),
     ...(space !== undefined ? { space } : {}),
+    ...(aiDraft ? { aiDraft } : {}),
     autoPublish: true,
   });
   if (!item) return post._m.signInToSave;
@@ -78,6 +81,7 @@ export function publishedFromDraft(post: OutboxPost): void {
   for (const p of around) {
     p.draftId = undefined;
     p.sendAt = undefined;
+    p.aiDraft = undefined;
   }
 }
 
@@ -158,6 +162,13 @@ function menuComposer(post: OutboxPost) {
       const [last] = around.slice(-1) as (OutboxPost & { format?: string })[];
       if (last) last.format = id;
     },
+    get aiDraft() {
+      return around.some((p) => p.aiDraft);
+    },
+    set aiDraft(on: boolean | undefined) {
+      for (const p of around) p.aiDraft = on;
+    },
+    otherVersions: () => otherVersions(postPublishing(post), drawingRender(post)?.post),
     addFiles: (files: File[]) => addFilesToComposer(post, files),
     fileOf: (url: string) => deferredUpload(url)?.file,
     restart: (values?: Record<string, unknown>) => restartPost(post, values),

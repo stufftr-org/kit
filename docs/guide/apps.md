@@ -1,4 +1,4 @@
-# Examples
+# Apps built on the kit
 
 Apps built on the kit, each running online and with its code in the repository.
 They are thin: they put the packages together, so their code shows what an app needs.

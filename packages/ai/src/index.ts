@@ -25,6 +25,7 @@ import { givenFields, givenValues, labelOf } from './given';
 export { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from './aiFillMessages';
 export type { SuggestedLink };
 export { givenFields, givenImage, givenValues, labelOf } from './given';
+export { fromVersions, type PageVersion, rewritten, type Suggestion, thinFields } from './improve';
 
 /** An image sent with the text (a poster), as base64 without its data-URL prefix */
 export interface AiImage {
@@ -113,13 +114,18 @@ export const fillSchema = (manifest: NostrPostManifest, exclude?: readonly strin
 export interface FormValues {
   /** The form's values: facts for the AI, which fills only the fields that are empty */
   values?: Readonly<Record<string, unknown>>;
+  /** Fields to write better though they have a value (`thinFields`) */
+  improve?: readonly string[];
 }
 
 /** The fields not to fill: those left out, and those the user filled in */
 const taken = (
   manifest: NostrPostManifest,
-  { exclude = [], values }: FormValues & { exclude?: readonly string[] }
-): string[] => [...exclude, ...Object.keys(givenValues(manifest, values))];
+  { exclude = [], values, improve = [] }: FormValues & { exclude?: readonly string[] }
+): string[] => [
+  ...exclude,
+  ...Object.keys(givenValues(manifest, values)).filter((id) => !improve.includes(id)),
+];
 
 /** The empty fields the AI is asked for; none: there is nothing to fill */
 export const fieldsToFill = (
@@ -158,12 +164,16 @@ export function fillPrompt(
   const known = facts.length
     ? `\nThe user filled in these fields already. They are right: use them to understand the rest.\n${facts.join('\n')}\n`
     : '';
+  const thin = (options.improve ?? []).filter((id) => Object.hasOwn(given, id));
+  const better = thin.length
+    ? `\nWrite these better, keeping everything they say: ${thin.join(', ')}. Null when you know nothing to add.\n`
+    : '';
   const onlyForm = !text.trim() && !hasImage && facts.length > 0;
   return `Fill in a "${kind}" form from ${onlyForm ? 'what the user filled in' : 'this text'}. Today is ${today}: a date without a year is the
 next one. ${onlyForm ? WHAT_YOU_KNOW : ONLY_THE_TEXT}${instructions ? `\n${instructions}` : ''}
 Answer with JSON only, no other text, valid against this JSON Schema:
 ${JSON.stringify(fillSchema(manifest, taken(manifest, options)))}
-${known}${onlyForm ? '' : `\nText:\n${text || '(see the image)'}`}`;
+${known}${better}${onlyForm ? '' : `\nText:\n${text || '(see the image)'}`}`;
 }
 
 /** How an answer is read: what it was asked with, and the links the user confirmed */

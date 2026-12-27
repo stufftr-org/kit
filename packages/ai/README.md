@@ -30,7 +30,11 @@ if (filled.success) composer.restart(filled.data.formData);
   - `unusedAnswers(manifest, answer, formData, { exclude?, values? })`: what the AI gave that isn't in `formData`, e.g. a place that wasn't found (`{ label, text }[]`).
   - `values` is what the form has: the AI gets it as facts and is asked only for the empty fields, so put the result over it. Defaults the user didn't change count as empty.
     Without a text and an image, the AI uses what it knows for certain about those facts, e.g. a band's name.
-  - `givenValues(manifest, values)`, `givenFields(manifest, given)`, `givenImage(manifest, given)`, `labelOf(field)`, `fieldsToFill(manifest, { exclude?, values? })`: what the user filled in, its picture to send as the image, and what is left to fill, for an app with its own UI.
+  - To make a page better, not only fill it: `improve: string[]` (of `askFill` and `fillPrompt`) names fields that have a text the AI may write better.
+  - `thinFields(manifest, values)`: the form's short texts, worth improving.
+  - `fromVersions(manifest, values, versions)`: what other people's versions of the page (`{ pubkey, values }[]`, newest first) have and the form doesn't, or only shorter. No AI needed.
+  - `rewritten(manifest, values, formData, improve)`: what the AI wrote for texts the form has. Both give `Suggestion[]` (`{ id, label, current, suggested, pubkey? }`), to be compared and picked by the user.
+- `givenValues(manifest, values)`, `givenFields(manifest, given)`, `givenImage(manifest, given)`, `labelOf(field)`, `fieldsToFill(manifest, { exclude?, values? })`: what the user filled in, its picture to send as the image, and what is left to fill, for an app with its own UI.
 - `DEFAULT_AI_FILL_MESSAGES`, `AiFillMessages`: the dialog's text (its "How do I get a key?" included), also for apps with their own UI.
 - `AI_FILL_ACTION` (`ai-fill`), `AI_FILL_INPUT`: a manifest declares `{ id, action: "ai-fill", place: "composer-menu", input: { exclude: ["field-id"] } }` to keep fields out of it (`excludedFields`, `fillManifest`).
   How to write a field's `description` so it instructs the AI: [MANIFEST.md](../../MANIFEST.md#descriptions-that-instruct-the-ai).
@@ -71,6 +75,8 @@ await keepAiKeysIn(sync.settings); // before the first form is drawn
 What the form has is sent as facts, its picture as the image unless the user chose another or unticked it, and stays as typed. An image chosen in the dialog also goes into the form's picture field when that is empty (a checkbox); a date the AI read sets the format it chose, e.g. a timed event.
 "No key? Use any AI" has the prompt to copy and takes the answer pasted; it's all there is when no provider is registered.
 What the AI gave that wasn't found is listed at the end. `text` and `image` are what it opens with, e.g. a post shared from another app: `openComposerItem(post, 'ai-fill', { text, image })` of `@stufftr/web` opens it from the app's own button.
+With `improve` it also makes a page better: it first offers what other people's versions have (`composer.otherVersions`), and "Also suggest a better text for: …" asks the AI for the thin texts. Each suggestion is shown next to the text there is, and only the ticked ones replace it.
+It sets `composer.aiDraft` when the AI filled something in, so the post is published with the label of [ADR-0029](../../adr/0029-ai-draft-label.md) and shown as "Drafted with AI, checked by the author". What comes from others' versions doesn't count.
 It fires `str-ai-filled` (detail: the parsed form data) and `str-action-done`.
 Importing `/web` registers it as the `ai-fill` action at `composer-menu`, so a composed `StrPost`'s "⋯" menu offers "Fill with AI" (`no-ai-fill` on the post or around it leaves it out).
 `messages` overrides its text (`DEFAULT_AI_FILL_MESSAGES`).

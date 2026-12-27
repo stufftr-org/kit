@@ -34,5 +34,6 @@ export async function openDraftIn(post: StrPost, item: OutboxItem): Promise<void
   if (draft.manifestRef) post.postType = draft.manifestRef;
   post.dTag = draft.dTag;
   post.draftId = draft.draftId;
+  post.aiDraft = draft.aiDraft;
   post.values = { ...draft.prefill };
 }

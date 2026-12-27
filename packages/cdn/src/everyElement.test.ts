@@ -91,6 +91,7 @@ const PARTS = [
   'str-venue-list',
   'str-venue-wiki-publish',
   'str-wiki-article',
+  'str-wiki-enhance',
   'str-wiki-entity-publish',
   // Of `@stufftr/ui`: what other elements are built from
   'str-choice-list',

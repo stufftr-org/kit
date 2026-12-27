@@ -113,6 +113,8 @@ export class StrPost extends StrElement {
   @property({ type: Array, attribute: 'readonly-fields' }) readonlyFields?: string[];
   /** Tags added to every event published, `tagname:value` comma separated */
   @property({ attribute: 'extra-tags' }) extraTags?: string;
+  /** An AI filled in parts of it (set by AI fill): published with the label of ADR-0029 */
+  @property({ attribute: false }) aiDraft?: boolean;
   /** The d-tag of the addressable event published (default: the edited event's; else new) */
   @property({ attribute: 'd-tag' }) dTag?: string;
   /** The events' title instead of the title template's (set by `<str-wiki-slug>`) */

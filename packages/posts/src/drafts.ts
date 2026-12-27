@@ -36,6 +36,8 @@ export interface SaveDraftOptions {
   dTag?: string;
   /** The private space it goes to ('' for everyone): reopened with it (#785) */
   space?: string;
+  /** An AI filled in parts of it (ADR-0029) */
+  aiDraft?: boolean;
   /** The draft to replace, when editing one */
   draftId?: string;
 }
@@ -43,7 +45,7 @@ export interface SaveDraftOptions {
 /** Saves a form as a draft in `outbox`, with its photos to upload later */
 export async function saveDraftItem(
   outbox: Outbox,
-  { pubkey, manifest, formData, dTag, space, draftId }: SaveDraftOptions
+  { pubkey, manifest, formData, dTag, space, aiDraft, draftId }: SaveDraftOptions
 ): Promise<OutboxItem> {
   const deferred = deferredUploadsIn(formData);
   const previous = draftId ? (await outbox.list(pubkey)).find((i) => i.id === draftId) : undefined;
@@ -54,6 +56,7 @@ export async function saveDraftItem(
       formData: { ...formData },
       ...(dTag ? { dTag } : {}),
       ...(space !== undefined ? { space } : {}),
+      ...(aiDraft ? { aiDraft } : {}),
     },
     title: draftTitle(formData),
     ...(previous ? { id: previous.id, now: previous.createdAt } : {}),
@@ -74,13 +77,15 @@ export interface OpenedDraft {
   dTag?: string;
   /** The private space it goes to ('' for everyone), when it was saved with one */
   space?: string;
+  /** An AI filled in parts of it (ADR-0029) */
+  aiDraft?: boolean;
   draftId: string;
   /** Its photos that are on another device (the draft synced from there): publish it there */
   missingFiles: OutboxUpload[];
 }
 
 /**
- * A draft for a composer (`manifest` or `manifestRef`, `prefill`, `dTag`, `space`, `draftId`); its photos
+ * A draft for a composer (`manifest` or `manifestRef`, `prefill`, `dTag`, `space`, `aiDraft`, `draftId`); its photos
  * to upload later are deferred again, so publishing queues them
  */
 export async function draftForComposer(outbox: Outbox, item: OutboxItem): Promise<OpenedDraft> {
@@ -101,6 +106,7 @@ export async function draftForComposer(outbox: Outbox, item: OutboxItem): Promis
     prefill: { ...(item.draft?.formData ?? {}) },
     ...(item.draft?.dTag ? { dTag: item.draft.dTag } : {}),
     ...(item.draft?.space !== undefined ? { space: item.draft.space } : {}),
+    ...(item.draft?.aiDraft ? { aiDraft: true } : {}),
     draftId: item.id,
     missingFiles,
   };

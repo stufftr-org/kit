@@ -10,7 +10,8 @@ import { AI_FILL_ACTION, AI_FILL_INPUT } from './index';
 import './web/aiFill';
 
 export { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from './aiFillMessages';
-export { type FillableComposer, StrAiFill } from './web/aiFill';
+export { StrAiFill } from './web/aiFill';
+export type { FillableComposer } from './web/fillable';
 
 registerAction({
   id: AI_FILL_ACTION,
