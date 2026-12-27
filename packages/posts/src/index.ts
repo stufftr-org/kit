@@ -145,6 +145,7 @@ export { loadPageNames } from './pageNames';
 export {
   appliedUpdates,
   extractPrefillFromEvent,
+  fieldsNotInUpdates,
   manifestForEvents,
   formatPrefillAsUpdateComment,
 } from './updates';

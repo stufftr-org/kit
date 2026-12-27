@@ -204,6 +204,7 @@ On events made with manifests that publish calendar events (`publishesCalendarEv
 - `<str-event-duplicates>` (`StrEventDuplicates`): placed in a calendar event's form, says which events already on Nostr may be the same one, each with why; one opens in a dialog, with its RSVP. Shown while composing only, not for a post to a private space. Text: `.messages` (`EventDuplicateMessages`). Parts: `button`, `dialog`, `header`.
 - `<str-calendar-save>`: Add to calendar: `@stufftr/list`'s `<str-list-save>` with the user's calendars and calendar wording (`DEFAULT_CALENDAR_SAVE_MESSAGES` over `DEFAULT_LIST_MESSAGES`).
 - `<str-ics-download>`: `.ics`: loads the event and downloads it for calendar apps (`DEFAULT_ICS_MESSAGES`).
+- `<str-event-enhance>`: Enhance with AI, on an `editable` card in an app with `@stufftr/ai/web`: opens the card's editor with AI fill over it. The author publishes a new version, anyone else suggests the changes as an update comment (`DEFAULT_EVENT_ENHANCE_MESSAGES`).
 
 ## `/react`
 
@@ -213,3 +214,4 @@ On events made with manifests that publish calendar events (`publishesCalendarEv
 - `StrEventDuplicates` (`<str-event-duplicates>`): In an event’s form: events already there that may be the same one
 - `StrCalendarSave` (`<str-calendar-save>`): Saves an event to the reader’s calendars
 - `StrIcsDownload` (`<str-ics-download>`): An event as an `.ics` file
+- `StrEventEnhance` (`<str-event-enhance>`): “Enhance with AI” on an event’s card, in apps with AI fill

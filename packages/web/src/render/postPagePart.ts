@@ -166,6 +166,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     .event=${page.shown}
     .original=${loaded.shown}
     .post=${page.post}
+    .postType=${post.postType}
     .linkedEvents=${post.linkedEvents}
     .interactionEvents=${interactionEvents}
     .trustedEditors=${post.trustedEditors}

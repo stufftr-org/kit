@@ -19,7 +19,7 @@ import { valueAtPath } from '@stufftr/manifest/objectPath';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
 import { entityFromAddress, refAddresses } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
-import { isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { baseType, isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { hasVisibilityRules, visibleManifest } from '@stufftr/manifest/visibility';
 import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
@@ -44,6 +44,24 @@ export const appliedUpdates = (
   return updates;
 };
 
+// Types whose lists hold objects: places, pages, people, rows
+const OBJECT_TYPES = new Set(['geo', 'ref', 'profile', 'object']);
+
+/** Whether one line of text can say the field's value: not rows, or a list of places or pages */
+const fitsOneLine = (field: PostField): boolean =>
+  !isGroupField(field) && !(isListField(field) && OBJECT_TYPES.has(baseType(field.type)));
+
+/** The fields an update comment for an event of `kind` can't change, by id (#509) */
+export function fieldsNotInUpdates(manifest: NostrPostManifest, kind: number): string[] {
+  const said = new Set(
+    getFieldsByKind(manifest, kind, [kind])
+      .filter(fitsOneLine)
+      .map((field) => field.id)
+  );
+  // An attached field's value comes from the field it is attached to
+  return manifest.fields.filter((f) => !f.attachTo && !said.has(f.id)).map((f) => f.id);
+}
+
 /**
  * Serialize a single field value to a scalar string for update-comment diff lines.
  * Plugins that store objects as JSON strings go through the object path so their
@@ -51,7 +69,7 @@ export const appliedUpdates = (
  */
 function serializeFieldValue(field: PostField, value: unknown): string | undefined {
   const v = typeof value === 'string' ? tryParseJsonObject(value) : value;
-  if (typeof v === 'string') return v.replace(/\n/g, ' ');
+  if (typeof v === 'string') return v.replace(/\s*\n\s*/g, ' ');
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
   if (Array.isArray(v)) return v.map(String).join(',');
   if (typeof v === 'object' && v !== null) {
@@ -76,22 +94,22 @@ export function formatPrefillAsUpdateComment(
   newValues: Record<string, unknown>,
   originalValues: Record<string, unknown>
 ): string {
-  const lines: string[] = [];
+  // By field: one with several mappings is said once
+  const lines = new Map<string, string>();
 
   for (const field of getFieldsByKind(manifest, eventKind, [eventKind])) {
     // Skip enrichment/attachment fields — their values are derived from other fields
     // and should not be independently diffed or emitted as update lines.
     if (field.attachTo) continue;
-    // A group's rows have no one-line form
-    if (isGroupField(field)) continue;
+    if (!fitsOneLine(field)) continue;
     const newSerialized = serializeFieldValue(field, newValues[field.id]);
     if (!newSerialized) continue;
     const origSerialized = serializeFieldValue(field, originalValues[field.id]) ?? '';
     if (newSerialized === origSerialized) continue;
-    lines.push(`update:${field.id}:${newSerialized}`);
+    lines.set(field.id, `update:${field.id}:${newSerialized}`);
   }
 
-  return lines.join('\n');
+  return [...lines.values()].join('\n');
 }
 
 /** Structured content kinds (30078/30079): the JSON object keyed by field id */
@@ -111,7 +129,8 @@ const contentValue = (
   parsedContent: Record<string, unknown> | undefined,
   text: string
 ): unknown => {
-  if (!parsedContent) return text;
+  // A post's text isn't a place, page or person, also where the field writes its links into it
+  if (!parsedContent) return OBJECT_TYPES.has(baseType(field.type)) ? undefined : text;
   const stored = target.path ? valueAtPath(parsedContent, target.path) : parsedContent[field.id];
   // A field that only links a venue's page stores its address (`structuredContentValue`)
   if (field.input?.linkOnly === true && stored !== undefined) {

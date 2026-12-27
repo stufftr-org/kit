@@ -381,6 +381,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 - `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g. shared from another app); false when its manifest has none
 - `openComposerItem(composer, id, properties?)`: opens an item of the composer's "⋯" menu from the page's own button, e.g. `openComposerItem(post, 'ai-fill', { text })`; false when the menu doesn't have it
+- `hasComposerItem(id)`: whether the page has that item
 - `post.restart(values?)` (`<str-post>`): starts the form again from `values` (another preset, a new share); a plain `prefill` change keeps what the user typed
 - Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and `StrPost`'s properties under a name.
   `presetOptions`: the `StrPost` properties a preset may set.
@@ -423,7 +424,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`: a switch's text and the warning to show before turning it on
 - `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`, `buildReactionEvent`, `publishReaction`: replies, threads, reactions
 - `buildFeedFilters`, `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
-- `formatPrefillAsUpdateComment`, `appliedUpdates`: editing with update comments
+- `formatPrefillAsUpdateComment`, `fieldsNotInUpdates`, `appliedUpdates`: editing with update comments
 
 **Design system**: see [packages/ui](../ui/README.md)
 

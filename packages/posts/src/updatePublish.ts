@@ -1,6 +1,7 @@
 /** Publishing an update comment: changes to a post by someone who can't republish it */
 
 import { asError, type Result } from '@stufftr/core/helpers/result';
+import { AI_DRAFT_TAGS } from '@stufftr/core/nostr/aiDraft';
 import { commentTags } from '@stufftr/core/nostr/comments';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { publishBeside } from '@stufftr/local/private';
@@ -17,6 +18,8 @@ export interface UpdateCommentInput {
   /** The new values by field id, and the ones the post has now */
   values: Record<string, unknown>;
   original: Record<string, unknown>;
+  /** An AI wrote parts of the changes: labelled so (ADR-0029) */
+  aiDraft?: boolean;
 }
 
 /**
@@ -29,6 +32,7 @@ export async function publishUpdateComment({
   manifest,
   values,
   original,
+  aiDraft,
 }: UpdateCommentInput): Promise<Result<SignedEvent | undefined>> {
   const content = formatPrefillAsUpdateComment(manifest, event.kind, values, original);
   if (!event.id || !content.trim()) return { success: true, data: undefined };
@@ -40,7 +44,8 @@ export async function publishUpdateComment({
   });
   const created_at = Math.floor(Date.now() / 1000);
   try {
-    const comment = { kind, tags, content, created_at, pubkey: '' };
+    const labelled = [...tags, ...(aiDraft ? AI_DRAFT_TAGS : [])];
+    const comment = { kind, tags: labelled, content, created_at, pubkey: '' };
     const relays = await getUserRelays();
     const { signedEvent } = await publishBeside(event, () => signAndPublish(comment, relays));
     return { success: true, data: signedEvent };

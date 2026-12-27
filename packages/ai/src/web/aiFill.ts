@@ -112,10 +112,14 @@ export class StrAiFill extends StrElement {
     return (this.composer?.manifest as NostrPostManifest | undefined) ?? this.manifest;
   }
 
+  get _out(): string[] {
+    return [...this.exclude, ...(this.composer?.fixedFields ?? [])];
+  }
+
   /** What the answer is read with */
   get _source() {
     return {
-      exclude: this.exclude,
+      exclude: this._out,
       text: this.text,
       hasImage: Boolean(this.image ?? this._formImage),
       values: this.composer?.values,
@@ -126,7 +130,7 @@ export class StrAiFill extends StrElement {
   /** The short texts of the form, which an AI may write better */
   get _thin() {
     const manifest = this._form;
-    const out = manifest ? excludedFields(manifest, this.exclude) : [];
+    const out = manifest ? excludedFields(manifest, this._out) : [];
     return manifest
       ? thinFields(manifest, this.composer?.values).filter((f) => !out.includes(f.id))
       : [];
@@ -236,7 +240,7 @@ export class StrAiFill extends StrElement {
         provider,
         apiKey: this._key,
         text: this.text,
-        exclude: this.exclude,
+        exclude: this._out,
         values: this.composer?.values,
         improve: this._improve,
         onStatus: (status) => {

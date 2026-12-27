@@ -285,4 +285,32 @@ describe('the thread’s post type (review 6482859972)', () => {
     });
     unregister();
   });
+
+  it('opens its editor for a plugin’s action, unless the app edits it itself (#509)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, card } = await shown({ event: review, editable: true });
+    card.addEventListener('str-post-edit-request', (e) => e.preventDefault(), { once: true });
+    expect(await card.openEditor()).toBe(false);
+    expect(await card.openEditor()).toBe(true);
+    expect(card.shadowRoot?.querySelector('.view-inline-composer str-post')).not.toBeNull();
+    el.remove();
+    unregister();
+  });
+
+  it('edits with the post type it is shown with, and says what the button does (#509)', async () => {
+    const unregister = registerManifestAt('app-type', reviewManifest);
+    const note: SignedEvent = { ...review, tags: [['d', 'review-1']] };
+    const { el, card } = await shown({ event: note, postType: 'app-type', editable: true });
+    await card.openEditor();
+    const form = card.shadowRoot?.querySelector('.view-inline-composer str-post') as StrPost;
+    expect(form.postType).toBe('app-type');
+    await vi.waitFor(() => {
+      const inner = form.shadowRoot?.querySelector('str-render')?.shadowRoot;
+      expect(inner?.querySelector('str-post')?.shadowRoot?.textContent).toContain(
+        'Suggest the changes'
+      );
+    });
+    el.remove();
+    unregister();
+  });
 });
