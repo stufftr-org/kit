@@ -23,6 +23,7 @@ Every module is its own subpath (there is no root entry):
 | `nip50` | Search (NIP-50) over any fetch function |
 | `nip54` | `WIKI_KIND` (30818), the kind of wiki pages |
 | `nip73` | The `k` tag next to external content ids (`i` tags); `subjectIds(tags)`: the ids that say what an event is about, without those of the country it only names |
+| `aiDraft` | `isAiDraft(event)`: an AI filled in parts of it, the author checked them; `AI_DRAFT_TAGS`, its NIP-32 label ([ADR-0029](../../adr/0029-ai-draft-label.md)) |
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload and delete auth (BUD-01/02/03/12) |
 | `encryptedFile` | Files encrypted before upload (AES-GCM, a key each): `encryptFile`, `decryptFile`; the key in tags (`fileSecretTags`, `fileSecretOf`, NIP-17 kind 15) or behind the file's URL (`encryptedFileUrl`, `readEncryptedFileUrl`, posts in a private space, #790) |

@@ -106,6 +106,7 @@ export function AddGig({
           postType={GIG_MANIFEST.id}
           values={saved?.prefill ?? EMPTY_FORM}
           draftId={saved?.draftId}
+          aiDraft={saved?.aiDraft}
           drafts
           schedule
           uploadLater

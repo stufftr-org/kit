@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { AI_DRAFT_TAGS } from '@stufftr/core/nostr/aiDraft';
 import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { memoryStore } from '@stufftr/local';
 import { addSpace } from '@stufftr/local/private';
@@ -30,6 +31,18 @@ describe("a post's destination (#721)", () => {
     expect(postPublishing(postOnPage({ id: 'g2', name: 'Brno jazz' }))?.space).toBeUndefined();
     expect(postPublishing(postOnPage())?.space).toBeUndefined();
     stop();
+  });
+});
+
+describe('a post an AI filled in parts of (#509)', () => {
+  it('is labelled, also in later versions', () => {
+    const labelled = (props: object) =>
+      postSettings(Object.assign(document.createElement('str-post'), props)).aiDraft;
+    const event = { id: '1', kind: 30818, pubkey: 'a', content: '', created_at: 1, sig: '' };
+    expect(labelled({ mode: 'create' })).toBeUndefined();
+    expect(labelled({ mode: 'create', aiDraft: true })).toBe(true);
+    expect(labelled({ mode: 'edit', event: { ...event, tags: AI_DRAFT_TAGS } })).toBe(true);
+    expect(labelled({ mode: 'edit', event: { ...event, tags: [] } })).toBeUndefined();
   });
 });
 

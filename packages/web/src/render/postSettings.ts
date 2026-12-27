@@ -7,6 +7,7 @@
  */
 
 import { formatAddress, isAddressableKind, parseAddress } from '@stufftr/core/nostr/address';
+import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
 import { publishToSpace, spaceById, spaces } from '@stufftr/local/private';
@@ -65,6 +66,8 @@ export interface PostPublishing {
   eventTitle?: string;
   /** Tags added to every event, `tagname:value` comma separated (a preset's) */
   extraTags?: string;
+  /** An AI filled in parts of it: published with the label (ADR-0029) */
+  aiDraft?: boolean;
   /** The post type drawn: linked from its events when it is a published manifest's address */
   postType?: string;
   /** Its element id in the spec drawing it (`<dashboard address>#<part>` when inline, #701) */
@@ -81,6 +84,7 @@ const PUBLISHING_KEYS = [
   'dTag',
   'eventTitle',
   'extraTags',
+  'aiDraft',
   'postType',
 ] as const;
 
@@ -143,6 +147,10 @@ function publishedManifest(ref: string | undefined): string | undefined {
 const manifestRefOf = (post: PostPublishing): string | undefined =>
   publishedManifest(post.postType) ?? manifestAddressOf(post);
 
+/** An AI filled in parts of it, now or in the version edited: the new one still has what it wrote */
+const hasAiParts = (post: PostPublishing, edited: SignedEvent | undefined): boolean =>
+  post.aiDraft === true || (edited !== undefined && isAiDraft(edited));
+
 /** A `StrPost`'s own settings for publishing */
 export function postSettings(post: PostPublishing | undefined): PublishSettings {
   if (!post) return {};
@@ -156,6 +164,7 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
     // A new version of the post (the kind publishers' checks, Q23)
     ...(edited ? { editing: true } : {}),
     ...(post.extraTags ? { extraTags: post.extraTags } : {}),
+    ...(hasAiParts(post, edited) ? { aiDraft: true } : {}),
     // A published post type is linked (`a`); an app's own ids (previews, built-ins) aren't
     ...(manifestRefOf(post) ? { manifestRef: manifestRefOf(post) } : {}),
     // The device's advanced mode (any kind), as the composer read it
@@ -164,9 +173,17 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
 }
 
 /** How a post signed later is built (its manifest aside) */
-const signLaterOptions = ({ replyTo, format, manifestRef, dTag, extraTags }: PublishRequest) => ({
+const signLaterOptions = ({
+  replyTo,
+  format,
+  manifestRef,
+  dTag,
+  extraTags,
+  aiDraft,
+}: PublishRequest) => ({
   selectedFormatId: format ?? '',
   ...(extraTags ? { extraTags } : {}),
+  ...(aiDraft ? { aiDraft } : {}),
   ...(manifestRef ? { manifestRef } : {}),
   ...(dTag ? { dTag } : {}),
   ...replyTo,

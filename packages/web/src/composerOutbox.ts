@@ -99,7 +99,7 @@ export async function saveComposerDraft(
 ): Promise<OutboxItem | undefined> {
   const pubkey = await signedInPubkey(composer.pubkey, composer.autoPublish ?? false);
   if (!pubkey) return undefined;
-  const { manifest, formData, dTag, space, draftId } = composer;
+  const { manifest, formData, dTag, space, aiDraft, draftId } = composer;
   return saveDraft({
     pubkey,
     manifest,
@@ -107,6 +107,7 @@ export async function saveComposerDraft(
     dTag,
     draftId,
     ...(space !== undefined ? { space } : {}),
+    ...(aiDraft ? { aiDraft } : {}),
   });
 }
 
@@ -115,7 +116,13 @@ const editHere = async (composer: MenuComposer, item: OutboxItem): Promise<void>
   const { missingFiles: _, ...draft } = await openDraft(item);
   Object.assign(
     composer,
-    { manifest: undefined, manifestRef: undefined, dTag: undefined, space: undefined },
+    {
+      manifest: undefined,
+      manifestRef: undefined,
+      dTag: undefined,
+      space: undefined,
+      aiDraft: undefined,
+    },
     draft
   );
 };

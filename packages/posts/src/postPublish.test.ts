@@ -1,9 +1,11 @@
+import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import {
+  buildPostEvents,
   outputRefusal,
   postValues,
   standardsWarnings,
@@ -13,6 +15,23 @@ import {
 
 const post = loadEnvelope(JSON.parse(JSON.stringify(reviewManifest))).post as NostrPostManifest;
 const venue = `30818:${'b'.repeat(64)}:the-garage`;
+
+describe('a post an AI filled in parts of (#509)', () => {
+  it('is published with the label, any other without', () => {
+    const labelled = (aiDraft?: boolean) => {
+      const values = { venue: [venue], rating: 4, text: 'Good sound.' };
+      const built = buildPostEvents(post, values, {
+        pubkey: 'a'.repeat(64),
+        selectedFormatId: '',
+        ...(aiDraft ? { aiDraft } : {}),
+      });
+      if (!('bundle' in built)) throw new Error('not built');
+      return built.bundle.events.map(isAiDraft);
+    };
+    expect(labelled(true)).toEqual([true]);
+    expect(labelled()).toEqual([false]);
+  });
+});
 
 describe('a post’s values', () => {
   it('leaves out unset fields', () => {
