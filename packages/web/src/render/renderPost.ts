@@ -237,6 +237,13 @@ export async function runPublish(run: PublishRun): Promise<void> {
           message: messages.join(' '),
           confirmLabel: m.publishAnyway,
         }),
+      // Posts that may be the same one are already there (#956)
+      confirmSimilar: (messages) =>
+        run.confirm({
+          title: m.similarTitle,
+          message: messages.join(' '),
+          confirmLabel: m.publishAnyway,
+        }),
       onStep,
       isSigning: signing.isSigning,
     });

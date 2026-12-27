@@ -10,6 +10,8 @@
  * (`unknown`: a relay didn't answer), which never refuses on its own: `StrPost` asks the author,
  * headless publishing goes ahead with a warning. A domain's own UI calls the same check early.
  *
+ * `similar` finds posts that may be the one being published; the author decides (#956).
+ *
  * A later registration wins: an app can replace a domain's publisher. One with `load` is a stub
  * whose module registers the full publisher.
  */
@@ -52,6 +54,14 @@ export interface KindPublisher {
     event: UnsignedNostrEvent,
     context: KindCheckContext
   ) => KindCheckResult | Promise<KindCheckResult>;
+  /**
+   * What to ask the author when posts that may be the same one are already there (a new post whose
+   * type sets `askIfSimilar`, #956); none: nothing found, or it couldn't tell
+   */
+  similar?: (
+    event: UnsignedNostrEvent,
+    context: KindCheckContext
+  ) => string | undefined | Promise<string | undefined>;
   load?: () => Promise<unknown>;
 }
 
@@ -65,7 +75,9 @@ export const registerKindPublisher = (publisher: KindPublisher): (() => void) =>
 /** The newest publisher registered for a kind, loaded */
 export async function publisherForKind(kind: number): Promise<KindPublisher | undefined> {
   const found = [...publishers.list()].reverse().find((p) => p.kinds.includes(kind));
-  return found?.adjust || found?.check || !found ? found : publishers.load(found.id);
+  return found?.adjust || found?.check || found?.similar || !found
+    ? found
+    : publishers.load(found.id);
 }
 
 /** The events as published: each adjusted by its kind's publisher, if there is one */
@@ -94,4 +106,17 @@ export async function checkByKind(
     if (result) unknown.push(result.unknown);
   }
   return { unknown };
+}
+
+/** What the events' publishers say of posts that may be the same ones, already there (#956) */
+export async function similarByKind(
+  events: readonly UnsignedNostrEvent[],
+  context: KindCheckContext
+): Promise<string[]> {
+  const found: string[] = [];
+  for (const event of events) {
+    const message = await (await publisherForKind(event.kind))?.similar?.(event, context);
+    if (message) found.push(message);
+  }
+  return found;
 }

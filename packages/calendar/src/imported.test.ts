@@ -11,10 +11,21 @@ const event = (pubkey: string, d: string, created_at: number, tags: string[][]) 
 describe('events imported from a page', () => {
   it('asks relays by the pages as links (#r: relays index single-letter tags only)', () => {
     expect(
-      importedFilter(['https://fb.com/events/1', null, 'not a url', 'https://fb.com/events/1'])
+      importedFilter([
+        'https://www.fb.com/events/1/#x',
+        null,
+        'not a url',
+        'https://fb.com/events/1',
+      ])
     ).toEqual({
       kinds: [31922, 31923],
-      '#r': ['https://fb.com/events/1'],
+      '#r': [
+        'https://www.fb.com/events/1/#x',
+        'https://fb.com/events/1',
+        'https://fb.com/events/1/',
+        'https://www.fb.com/events/1',
+        'https://www.fb.com/events/1/',
+      ],
     });
     expect(importedFilter([undefined])).toBeUndefined();
   });

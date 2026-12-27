@@ -69,6 +69,22 @@ export {
   withAnswer,
 } from './rsvp';
 export { fetchRsvps, fetchRsvpsBy, publishRsvp, type RsvpRelayOptions } from './rsvpRelays';
+export {
+  DEFAULT_EVENT_DUPLICATE_MESSAGES,
+  type EventDuplicateMessages,
+} from './duplicateMessages';
+export {
+  type DuplicateReason,
+  duplicateFilters,
+  duplicateTitle,
+  type EventDuplicate,
+  type EventFacts,
+  eventDuplicates,
+  eventFacts,
+  findEventDuplicates,
+  isLikelyDuplicate,
+  similarEventsText,
+} from './duplicates';
 export { fromSource, importedFilter, sameUrl } from './imported';
 export {
   type EventDraft,

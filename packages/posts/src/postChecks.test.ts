@@ -62,6 +62,42 @@ describe('the kind publishers’ checks in publishPost (Q23 on #698)', () => {
   });
 });
 
+describe('asking about posts that may be the same one (#956)', () => {
+  let remove: () => void = () => undefined;
+  afterEach(() => {
+    remove();
+    published.mockClear();
+  });
+  const asking = { ...post, askIfSimilar: true };
+  const registered = () => {
+    const similar = vi.fn(() => 'Maybe there: “X”.');
+    remove = registerKindPublisher({ id: 't', kinds: [30078], similar });
+    return similar;
+  };
+
+  it('publishes only when the author says so', async () => {
+    registered();
+    const no = vi.fn(async () => false);
+    expect(await publishPost({ post: asking, values, confirmSimilar: no })).toEqual({
+      refused: { errors: {}, message: 'Maybe there: “X”.' },
+    });
+    expect(no).toHaveBeenCalledWith(['Maybe there: “X”.']);
+    expect(published).not.toHaveBeenCalled();
+    await publishPost({ post: asking, values, confirmSimilar: async () => true });
+    expect(published).toHaveBeenCalledTimes(1);
+  });
+
+  it('searches only for a new post, of a type that asks, with someone to ask', async () => {
+    const similar = registered();
+    const confirmSimilar = async () => false;
+    await publishPost({ post, values, confirmSimilar });
+    await publishPost({ post: asking, values });
+    await publishPost({ post: asking, values, editing: true, confirmSimilar });
+    expect(similar).not.toHaveBeenCalled();
+    expect(published).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe('publishPost with an empty required field (#691, round 7)', () => {
   it('says it’s required, by its label, before a signer is asked', async () => {
     signedIn.mockClear();

@@ -1,0 +1,36 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": { "askIfSimilar": true },
+      "children": ["title", "when", "duplicates"]
+    },
+    "title": {
+      "type": "StrText",
+      "props": {
+        "label": "Title",
+        "description": "Type New Year gig: the docs have one with that title on 31 January 2026",
+        "type": "string",
+        "required": true,
+        "mapTo": [{ "kind": 31923, "target": "tag", "tagName": "title" }]
+      },
+      "children": []
+    },
+    "when": {
+      "type": "StrDate",
+      "props": {
+        "label": "When",
+        "type": "date",
+        "required": true,
+        "mapTo": [{ "kind": 31923, "target": "tag", "tagName": "start" }]
+      },
+      "children": []
+    },
+    "duplicates": {
+      "type": "StrEventDuplicates",
+      "props": {},
+      "children": []
+    }
+  }
+}

@@ -284,7 +284,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`, `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`; `rsvpsByFilter(pubkey)`, `fetchRsvpsBy(pubkey)`, `answersByAddress(events)`: one person's answers by event address
 - Calendars (kind 31924): `fetchCalendarItems(address)` (a calendar's event addresses), `calendarEventFilters(addresses)`; edited with the list functions and `{ listKind: CALENDAR_LISTS }`
 - iCalendar: `eventsToIcs(events, name?)`, `icsToDrafts(text)` (an `.ics` file as drafts for CALENDAR_EVENT_MANIFEST, d-tag `ics:<UID>`), `icsDTag(uid)`, `fetchEventsAsIcs(addresses)` (linked pages, e.g. performers, as names), `fetchIcsRefs(addresses)`
-- Duplicates: `similarEvents(draft, events)`, `titleSimilarity(a, b)`; events imported from the same page: `importedFilter(urls)` (relays by `#r`), `fromSource(events, url)` (NIP-48 proxy or link)
+- Duplicates: `similarEvents(draft, events)`, `titleSimilarity(a, b)`; events imported from the same page: `importedFilter(urls)` (relays by `#r`), `fromSource(events, url)` (NIP-48 proxy or link); both, with places, for a form's values or an import: `eventFacts(postType, values)`, `findEventDuplicates(facts[])`, `eventDuplicates`, `isLikelyDuplicate`; in forms `<str-event-duplicates>`
 - Sharing: `agendaWindowFor(from, days, tzid, view)` (an agenda element's window), `agendaSummary(events, window)`, `agendaText(events, window, { title, link })` (a message), `agendaImage(summary, { title, footer, dark })` (a PNG), `drawAgendaImage` (the canvas)
 
 **NIP-19**

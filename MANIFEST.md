@@ -208,6 +208,7 @@ Its props:
 | `publishFormats` | Choices of event kinds (`kinds`), the `default` one, and whether the author can pick (`userSelectable`). Without it, kinds come from the fields' `mapTo`. `kinds: []` publishes no event of its own, only what its [publish actions](#actions) do, e.g. [save a place to lists](#saving-to-lists). `select: { field, media, portrait? }` chooses a format by the files picked in `field` (all photos, all videos; `portrait`: all taller than wide), until the author picks one: e.g. photos a picture post (kind 20), a portrait video a short video (kind 22), another video a video (kind 21). `alt`: the [alt text](#alt-text) of its kinds |
 | `output`         | `{ events: [{ kind, requiredTags }] }`: what publishing may produce, narrowing the kinds above (#598) |
 | `linkManifest`   | Default `true`: events made with it carry its [label and address](#which-manifest-an-event-was-made-with). `false` for post types that only preset the editor (e.g. hashtags) and need no custom view, like the standard post and wiki types |
+| `askIfSimilar`   | `true`: before a new post is published, looks for posts that may be the same one, and asks the author whether to publish anyway. Kinds whose package can compare them: calendar events (`@stufftr/calendar`, whose event manifest sets it) |
 | `rules`          | Names of the envelope's rules, or rules written whole, see [rules](#rules) |
 | `constants`      | Named values rules and formulas read (`{ "var": "constants.maxScore" }`) |
 | `actions`        | What runs besides publishing the post, e.g. creating a venue's wiki page, see [actions](#actions) |
@@ -667,6 +668,7 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 - `StrGallery`: the photos and videos of the posts (`<str-media-gallery>`, `@stufftr/plugin-media`), wherever each kind keeps them: `imeta` tags (NIP-92; NIP-68 pictures, kind 20; NIP-71 videos, kinds 21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in JSON content.
   The same file shows once (by its hash); `self` (an address or id) puts that post's own media first, e.g. a page's own photo.
 - `StrAgenda`: calendar events from today (`@stufftr/calendar`).
+- `StrEventDuplicates`: in a calendar event's form, events already on Nostr that may be the same one (same page; same day and link, similar title or place), to open and answer there instead; the calendar event's post type places it.
 - `StrEntities` (`@stufftr/wiki`): wiki entities in their newest version, opening their page on demand: `kind` (default 30818), `dTagSuffix` (entities of one type, by the end of their d-tag, e.g. `-beer`), `role` (only entities whose [role row](#references-with-a-role), this field id, links the viewed page), e.g. a brewery's beers.
 - `StrAggregate`: numbers about the posts, see [aggregations](#aggregations).
 

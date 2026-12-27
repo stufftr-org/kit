@@ -96,6 +96,11 @@ registerComponent({
         ...flag,
         description: 'Default true: events made with it carry its label and address',
       },
+      askIfSimilar: {
+        ...flag,
+        description:
+          'true: before a new post is published, looks for posts that may be the same one and asks (calendar events)',
+      },
       lists: {
         type: 'array',
         items: { type: 'object' },

@@ -21,6 +21,8 @@ export interface RenderMessages {
   checkFields: string;
   /** The dialog when a check before publishing couldn't tell (Q23 on #698): heading and button */
   uncheckedTitle: string;
+  /** The dialog when posts that may be the same one are already there (#956) */
+  similarTitle: string;
   publishAnyway: string;
   /** Required fields the page or preset hides with no value (Q22 on #698), by label */
   hiddenRequired: (labels: string[]) => string;
@@ -67,6 +69,7 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   cancel: 'Cancel',
   checkFields: 'Check the marked fields.',
   uncheckedTitle: 'Couldn’t check this post. Publish anyway?',
+  similarTitle: 'This may be posted already. Publish anyway?',
   publishAnyway: 'Publish anyway',
   hiddenRequired: (labels) =>
     `${labels.join(', ')} ${labels.length > 1 ? 'are' : 'is'} required but hidden and ${labels.length > 1 ? 'have' : 'has'} no value.`,

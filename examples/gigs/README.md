@@ -36,7 +36,7 @@ NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players
   Venues are looked up on OpenStreetMap and performers matched to their pages by the fields themselves.
   Links the text doesn't have are shown first, to open and tick.
   Performers without a page get one when the gig is published, with their links (a checkbox each next to the publish button: ticked with links, unticked for a name alone); unticked, they stay as text and their profile links still tag the gig.
-  Under the form: gigs that may be the same one ("Already on Nostr from the same page", "Maybe already on Nostr"), and artist pages that lack links the AI found, with "add them to the page" (its edit form with the links added).
+  In the form: gigs already on Nostr that may be the same one, with why (`<str-event-duplicates>` of `@stufftr/calendar`; asked again before publishing). Under it: artist pages that lack links the AI found, with "add them to the page" (its edit form with the links added).
 - **Import** (`#/import`): an `.ics` file (e.g. Facebook's export of your events) → review each event in the composer.
   Its d-tag comes from the event's UID, so importing again updates.
 - **Test mode** (on by default): events are signed and shown but never sent to relays (the signer's dry run).

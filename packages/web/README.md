@@ -151,7 +151,7 @@ document.querySelector('str-post[mode=compose]').replyTo = {
 ```
 
 `@stufftr/web/post` defines `<str-post>` alone, for pages that only show or compose posts: the renderer (json-render and Zod) loads when the first post draws.
-`@stufftr/web/posts-around`: `postsAround(element)`, the `StrPost`s an element is drawn in across shadow roots, innermost first, for a part that reads their settings (`hideFields`, `readonlyFields`, …); `drawingRender(element)`, the `<str-render>` drawing it (`DrawingRender`: its `post`, `host` and `runtime`), and `postValuesOf(render)`, the post's values in it as published; it defines no element.
+`@stufftr/web/posts-around`: `postsAround(element)`, the `StrPost`s an element is drawn in across shadow roots, innermost first, for a part that reads their settings (`hideFields`, `readonlyFields`, …); `drawingRender(element)`, the `<str-render>` drawing it (`DrawingRender`: its `post`, `host` and `runtime`), `drawnMode(render)` (`compose`, `edit` or `view`), `followDrawing(element, onChange)` (that drawing for a Lit element, `onChange` called when it is placed and when the values change), and `postValuesOf(render)`, the post's values in it as published; it defines no element.
 
 `@stufftr/web/row-visibility`: `hiddenInRow(element, fields, row, index, values?)`, the ids of a group's fields their `visible` hides in one row, for an element that draws rows itself (`$item` is the row); it defines no element.
 

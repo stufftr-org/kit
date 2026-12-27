@@ -1,48 +1,7 @@
-/** What is said under the gig's form: gigs that may be the same one, and artist pages to add to */
+/** What is said under the gig's form: artist pages that lack links the AI found */
 
 import type { FormJsonSuggestion } from '@stufftr/plugins/types';
-import { useEffect, useState } from 'react';
-import { addressOf, type Duplicate, findDuplicates } from '../lib/draft';
-import { artistEditLink, artistLink, eventLink } from '../lib/routes';
-
-/** How long the form rests before relays are asked */
-const REST_MS = 1200;
-
-/** Gigs that may be this one: RSVP there instead of adding it again */
-export function Duplicates({ values }: { values: Record<string, unknown> }) {
-  const [duplicates, setDuplicates] = useState<Duplicate[]>([]);
-  // Asked again only when what they're found by changed
-  const { title, when, link, source } = values;
-  const asked = JSON.stringify({ title, when, link, source });
-  useEffect(() => {
-    let current = true;
-    const timer = setTimeout(() => {
-      void findDuplicates(JSON.parse(asked)).then((found) => current && setDuplicates(found));
-    }, REST_MS);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [asked]);
-  if (!duplicates.length) return null;
-  const samePage = duplicates.some((d) => d.samePage);
-  return (
-    <div className="str-message str-warning" role="status">
-      {samePage ? 'Already on Nostr from the same page: ' : 'Maybe already on Nostr: '}
-      {duplicates.map(({ event }, i) => {
-        const address = addressOf(event) ?? '';
-        const name = event.tags.find((t) => t[0] === 'title')?.[1] ?? address;
-        return (
-          <span key={address}>
-            {i > 0 && ', '}
-            <a href={eventLink(address)}>{name}</a>
-          </span>
-        );
-      })}
-      . RSVP there instead of adding it again?
-    </div>
-  );
-}
+import { artistEditLink, artistLink } from '../lib/routes';
 
 /** Artist pages that lack links the AI found: each can get them */
 export function PageUpdates({ suggestions }: { suggestions: readonly FormJsonSuggestion[] }) {
