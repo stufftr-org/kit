@@ -431,7 +431,8 @@ interface WikiEventConfig {
 
 Parses a `kind:30818` event back into a plain object keyed by field IDs.
 Each field is read from its canonical location — `target: 'tag'` fields from the event tags, `target: 'table'` fields from the Djot table in `content`, `target: 'content'` fields from prose.
-Also returns `__dTag` for building `a` tags.
+The page's `d` isn't among them (it's no field): read it with `dTagOf(event)` of `@stufftr/core/nostr/tags`, e.g. for
+`buildWikiATag`.
 
 ```typescript
 function wikiEventToManifestData(
