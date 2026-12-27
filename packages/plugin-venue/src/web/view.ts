@@ -26,6 +26,8 @@ import { fitGoogleCard } from '@stufftr/map/browser';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import type { PostField } from '@stufftr/plugins/types';
 import { icon, StrElement, strStyles } from '@stufftr/ui/web';
+import { drawingRender, postsAround } from '@stufftr/web/posts-around';
+import type { CreatedEntity } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
@@ -36,6 +38,7 @@ import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
 import { findVenuePage } from '../wikiSync';
 import { whenOnScreen } from './onScreen';
+import { canDraftPages } from './pageDraft';
 import { DEFAULT_VENUE_VIEW_MESSAGES, type VenueViewMessages } from './venueMessages';
 import { venueViewStyles } from './viewStyles';
 
@@ -87,6 +90,12 @@ export class StrVenueView extends StrElement {
     if (!changed.has('value')) return;
     // A list of one venue shows as that venue
     if (Array.isArray(this.value) && this.value.length <= 1) this.value = this.value[0] ?? null;
+    // The card drew the same place again: what was found of it stays
+    const before = changed.get('value') as typeof this.value;
+    if (before && JSON.stringify(before) === JSON.stringify(this.value)) {
+      this.value = before;
+      return;
+    }
     this._fromPage = undefined;
     this._foundPage = undefined;
     const value = this.value;
@@ -132,6 +141,7 @@ export class StrVenueView extends StrElement {
         ${this.renderVenueLinks(v)}
         ${this._renderDetails(v)}
         ${this.renderWikiPage(v)}
+        ${this._renderDraft(v)}
         ${this._renderGoogleCard(v)}
       </div>
     `;
@@ -245,6 +255,33 @@ export class StrVenueView extends StrElement {
         ${this.wikiOpen ? body : nothing}
       </details>
     `;
+  }
+
+  /**
+   * On a card its reader may edit (`editable`), in an app with AI fill: a page for a place that has
+   * none. Not of a private post: its page would tell of the place
+   */
+  private _renderDraft(v: VenueData) {
+    const reference = this.field?.input?.wikiEntity as ManifestReference | undefined;
+    const isOffered =
+      reference &&
+      this.isPublic &&
+      this._foundPage === null &&
+      canDraftPages() &&
+      drawingRender(this)?.host?.mode === 'view' &&
+      postsAround<Element & { editable?: boolean }>(this).some((post) => post.editable);
+    if (!isOffered) return nothing;
+    return html`<div class="venue-draft">
+      <span class="str-hint">${this.m.wikiPageNone}</span>
+      <str-venue-page-draft
+        .place=${v}
+        .reference=${reference}
+        @wiki-entity-created=${(e: CustomEvent<CreatedEntity>) => {
+          e.stopPropagation();
+          this._foundPage = e.detail;
+        }}
+      ></str-venue-page-draft>
+    </div>`;
   }
 
   private _renderDetails(v: VenueData) {
