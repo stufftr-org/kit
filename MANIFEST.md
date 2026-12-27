@@ -940,6 +940,7 @@ So a field's `description` is the help text and the AI's instruction in one; the
 - What to write and how long: "One or two neutral sentences: what kind of place it is, where, and what it is known for. No marketing text."
 - The form of the value, with an example: "The years they have been playing, e.g. 1981–1997, 2001–2019".
 - The AI uses only what the pasted text says. Where it may add what it knows, say so: "For a well-known brewery the AI may name what it knows for certain."
+- What the user typed into the form is sent as facts and never changed; only empty fields are filled. When there is only that, no text or image, the AI may use what it knows for certain in every field.
 - Fields it must never fill are left out in the action's input: places and links to other pages (their pickers find those), ids, and what comes from OpenStreetMap:
 
 ```json

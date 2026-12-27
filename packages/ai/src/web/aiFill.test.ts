@@ -27,7 +27,7 @@ const settle = async (el: StrAiFill): Promise<void> => {
   }
 };
 
-const draw = async (answer: object) => {
+const draw = async (answer: object, values?: Record<string, unknown>) => {
   const off = registerAiProvider({
     id: 'fake',
     name: 'Fake',
@@ -38,18 +38,18 @@ const draw = async (answer: object) => {
   rememberKey('fake', 'k');
   const el = document.createElement('str-ai-fill') as StrAiFill;
   const restart = vi.fn();
-  el.composer = { manifest, restart };
+  el.composer = { manifest, restart, ...(values ? { values } : {}) };
   document.body.append(el);
   await el.updateComplete;
   const root = el.shadowRoot as ShadowRoot;
   const text = root.querySelector('textarea') as HTMLTextAreaElement;
-  text.value = `The Band, ${SITE}`;
+  text.value = values ? '' : `The Band, ${SITE}`;
   text.dispatchEvent(new Event('input'));
   const submit = async () => {
     root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
     await settle(el);
   };
-  return { root, restart, submit, settle: () => settle(el), off };
+  return { el, root, restart, submit, settle: () => settle(el), off };
 };
 
 afterEach(() => {
@@ -68,7 +68,7 @@ describe('<str-ai-fill> (#347)', () => {
 
   it('asks about a link the text doesn’t have, and fills it in only when ticked', async () => {
     const answer = { title: 'The Band', site: SITE, shop: MADE_UP };
-    const { root, restart, submit, settle: drawn, off } = await draw(answer);
+    const { root, restart, submit, settle: drawn, el, off } = await draw(answer);
     await submit();
     expect(restart).not.toHaveBeenCalled();
     expect([...root.querySelectorAll('.link a')].map((a) => a.getAttribute('href'))).toEqual([
@@ -76,6 +76,8 @@ describe('<str-ai-fill> (#347)', () => {
     ]);
     await submit();
     expect(restart).toHaveBeenLastCalledWith({ title: 'The Band', site: SITE });
+    el._done();
+    await drawn();
     await submit();
     const tick = root.querySelector('.link input') as HTMLInputElement;
     tick.checked = true;
@@ -83,6 +85,37 @@ describe('<str-ai-fill> (#347)', () => {
     await drawn();
     await submit();
     expect(restart).toHaveBeenLastCalledWith(answer);
+    off();
+  });
+
+  it('fills only what is empty, from the form alone, and lists it (#935)', async () => {
+    const values = { title: 'My Band' };
+    const { el, root, restart, submit, off } = await draw({ title: 'Other', site: SITE }, values);
+    const done = vi.fn();
+    el.addEventListener('str-action-done', done);
+    expect(root.querySelector('.given')?.textContent).toContain('title');
+    await submit();
+    await submit(); // the site is the AI's: not ticked
+    expect(restart).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('nothing for the empty fields');
+    root.querySelector('button')?.click();
+    expect(done).toHaveBeenCalled();
+    await el.updateComplete;
+    await submit();
+    const tick = root.querySelector('.link input') as HTMLInputElement;
+    tick.checked = true;
+    tick.dispatchEvent(new Event('change'));
+    await el.updateComplete;
+    await submit();
+    expect(restart).toHaveBeenCalledWith({ title: 'My Band', site: SITE });
+    expect([...root.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['site']);
+    off();
+  });
+
+  it('asks for something to read first', async () => {
+    const { root, submit, off } = await draw({}, {});
+    await submit();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Fill in a field');
     off();
   });
 

@@ -18,12 +18,19 @@ const base64Of = (file: Blob): Promise<string> =>
   });
 
 /** An image file for a request; throws for a type the AIs don't read */
-export async function imageOfFile(file: File): Promise<AiImage> {
+export async function imageOfFile(file: Blob): Promise<AiImage> {
   if (!IMAGE_TYPES.includes(file.type)) {
     throw new Error('The image must be a JPEG, PNG, GIF or WebP image');
   }
   return { type: file.type as AiImage['type'], data: await base64Of(file) };
 }
+
+/** A picture in the form, by its address: fetched, so its server must allow that */
+export const imageOfUrl = async (url: string): Promise<AiImage> => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  return imageOfFile(await response.blob());
+};
 
 const keyName = (providerId: string): string => `stufftr:ai-key:${providerId}`;
 

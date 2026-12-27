@@ -18,10 +18,12 @@ import { findJsonObject } from '@stufftr/manifest/formJson';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { checkSuggestedLinks, keepKnownLinks, type SuggestedLink } from '@stufftr/plugin-links';
 import { formJsonSchema, type ParsedFormJson, parseFormJson } from '@stufftr/plugins/formJson';
+import { givenFields, givenValues, labelOf } from './given';
 
 /** The dialog's text, for apps with their own UI too (its "How do I get a key?") */
 export { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from './aiFillMessages';
 export type { SuggestedLink };
+export { givenFields, givenImage, givenValues, labelOf } from './given';
 
 /** An image sent with the text (a poster), as base64 without its data-URL prefix */
 export interface AiImage {
@@ -106,33 +108,65 @@ export const fillManifest = (
 export const fillSchema = (manifest: NostrPostManifest, exclude?: readonly string[]): JsonSchema =>
   formJsonSchema(fillManifest(manifest, exclude));
 
-export interface FillPromptOptions {
+/** What the form has already */
+export interface FormValues {
+  /** The form's values: facts for the AI, which fills only the fields that are empty */
+  values?: Readonly<Record<string, unknown>>;
+}
+
+/** The fields not to fill: those left out, and those the user filled in */
+const taken = (
+  manifest: NostrPostManifest,
+  { exclude = [], values }: FormValues & { exclude?: readonly string[] }
+): string[] => [...exclude, ...Object.keys(givenValues(manifest, values))];
+
+/** The empty fields the AI is asked for; none: there is nothing to fill */
+export const fieldsToFill = (
+  manifest: NostrPostManifest,
+  options: FormValues & { exclude?: readonly string[] } = {}
+): NostrPostManifest['fields'] => fillManifest(manifest, taken(manifest, options)).fields;
+
+export interface FillPromptOptions extends FormValues {
   exclude?: readonly string[];
+  /** An image is sent beside the text */
+  hasImage?: boolean;
   /** Today, for dates without a year (default: now) */
   today?: string;
   /** More instructions for this kind of post */
   instructions?: string;
 }
 
-/** The prompt for `text` (an image is sent beside it) */
+const ONLY_THE_TEXT = `Use only what the text says; null when it doesn't say. Only where a field's description
+allows it, use what you know for certain about what the text names.`;
+/** Without a text or an image there is nothing to read: the user asks for what the AI knows */
+const WHAT_YOU_KNOW = `Use what you know for certain about what the user filled in; null when you are not
+certain, or when it could be about several things of that name. Don't guess.`;
+
+/** The prompt for `text` (an image is sent beside it) and the values the form has */
 export function fillPrompt(
   manifest: NostrPostManifest,
   text: string,
-  { exclude, today = new Date().toISOString().slice(0, 10), instructions }: FillPromptOptions = {}
+  options: FillPromptOptions = {}
 ): string {
+  const { today = new Date().toISOString().slice(0, 10), instructions, values, hasImage } = options;
   const kind = manifest.metadata?.name ?? manifest.id;
-  return `Fill in a "${kind}" form from this text. Today is ${today}: a date without a year is the
-next one. Use only what the text says; null when it doesn't say. Only where a field's description
-allows it, use what you know for certain about what the text names.${instructions ? `\n${instructions}` : ''}
+  const given = givenValues(manifest, values);
+  const facts = givenFields(manifest, given).map(
+    (field) => `- ${labelOf(field)}: ${JSON.stringify(given[field.id])}`
+  );
+  const known = facts.length
+    ? `\nThe user filled in these fields already. They are right: use them to understand the rest.\n${facts.join('\n')}\n`
+    : '';
+  const onlyForm = !text.trim() && !hasImage && facts.length > 0;
+  return `Fill in a "${kind}" form from ${onlyForm ? 'what the user filled in' : 'this text'}. Today is ${today}: a date without a year is the
+next one. ${onlyForm ? WHAT_YOU_KNOW : ONLY_THE_TEXT}${instructions ? `\n${instructions}` : ''}
 Answer with JSON only, no other text, valid against this JSON Schema:
-${JSON.stringify(fillSchema(manifest, exclude))}
-
-Text:
-${text || '(see the image)'}`;
+${JSON.stringify(fillSchema(manifest, taken(manifest, options)))}
+${known}${onlyForm ? '' : `\nText:\n${text || '(see the image)'}`}`;
 }
 
 /** How an answer is read: what it was asked with, and the links the user confirmed */
-export interface ReadFillOptions {
+export interface ReadFillOptions extends FormValues {
   exclude?: readonly string[];
   /** The text the AI was given: a link it doesn't have isn't filled in unless `confirmed` */
   text?: string;
@@ -142,20 +176,31 @@ export interface ReadFillOptions {
   confirmed?: string[];
 }
 
+/** The text and the links the user typed into the form: links the AI didn't make up */
+const knownText = (
+  manifest: NostrPostManifest,
+  text: string,
+  values: FormValues['values']
+): string => [text, ...linksIn(givenValues(manifest, values))].join('\n');
+
 /**
  * The form data from an answer (JSON, possibly in prose), each field's `resolve` action applied.
- * An AI makes links up: with the `text` it was given, only links that has, or the user confirmed
+ * An AI makes links up: with the `text` it was given, only links that has, or the user confirmed.
+ * With `values`, only fields that were empty: put it over them
  */
 export async function readFill(
   manifest: NostrPostManifest,
   answer: string,
-  { exclude, text, hasImage, confirmed }: ReadFillOptions = {}
+  options: ReadFillOptions = {}
 ): Promise<Result<ParsedFormJson>> {
+  const { text, hasImage, confirmed, values } = options;
   const json = findJsonObject(answer);
   if (!json.success) return json;
   const value =
-    text === undefined ? json.data : keepKnownLinks(json.data, text, { hasImage, confirmed }).value;
-  return parseFormJson(fillManifest(manifest, exclude), value);
+    text === undefined
+      ? json.data
+      : keepKnownLinks(json.data, knownText(manifest, text, values), { hasImage, confirmed }).value;
+  return parseFormJson(fillManifest(manifest, taken(manifest, options)), value);
 }
 
 const LINK = /^https?:\/\//i;
@@ -175,18 +220,19 @@ const linksIn = (value: unknown): string[] => {
 export async function suggestedFillLinks(
   manifest: NostrPostManifest,
   answer: string,
-  { exclude, text = '', hasImage = false }: Omit<ReadFillOptions, 'confirmed'> = {}
+  options: Omit<ReadFillOptions, 'confirmed'> = {}
 ): Promise<SuggestedLink[]> {
   const json = findJsonObject(answer);
   if (!json.success) return [];
-  const { fields } = fillManifest(manifest, exclude);
-  const given = (json.data ?? {}) as Record<string, unknown>;
-  const named = fields.find((f) => f.required && typeof given[f.id] === 'string');
-  const name = named ? String(given[named.id]) : '';
-  const links = linksIn(fields.map((field) => given[field.id]));
+  const { text = '', hasImage = false, values } = options;
+  const answered = (json.data ?? {}) as Record<string, unknown>;
+  const all = { ...answered, ...givenValues(manifest, values) };
+  const named = manifest.fields.find((f) => f.required && typeof all[f.id] === 'string');
+  const name = named ? String(all[named.id]) : '';
+  const links = linksIn(fieldsToFill(manifest, options).map((field) => answered[field.id]));
   return checkSuggestedLinks(
     links.map((link) => ({ name, link })),
-    text,
+    knownText(manifest, text, values),
     { hasImage }
   );
 }
@@ -203,8 +249,8 @@ export function askFill(
   const { provider, apiKey, text, image, onStatus, ...options } = request;
   return provider.ask({
     apiKey,
-    prompt: fillPrompt(manifest, text, options),
-    schema: fillSchema(manifest, options.exclude),
+    prompt: fillPrompt(manifest, text, { ...options, hasImage: Boolean(image) }),
+    schema: fillSchema(manifest, taken(manifest, options)),
     ...(image ? { image } : {}),
     ...(onStatus ? { onStatus } : {}),
   });
@@ -218,5 +264,6 @@ export const fillWithAi = async (
   readFill(manifest, await askFill(manifest, request), {
     exclude: request.exclude,
     text: request.text,
+    values: request.values,
     hasImage: Boolean(request.image),
   });

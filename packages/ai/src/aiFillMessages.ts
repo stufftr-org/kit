@@ -11,6 +11,11 @@ export interface AiFillMessages {
   text: string;
   textHint: string;
   image: string;
+  /** Sends the picture that is in the form */
+  formImage: string;
+  formImageUnread: string;
+  /** The fields the user filled in, which are sent and stay */
+  given: (labels: readonly string[]) => string;
   fill: string;
   asking: (provider: string) => string;
   checkingLinks: string;
@@ -22,6 +27,15 @@ export interface AiFillMessages {
   back: string;
   noProvider: string;
   noKey: string;
+  /** Nothing typed, no text, no image */
+  nothingToRead: string;
+  /** Every field it may fill has a value */
+  nothingToFill: string;
+  /** Said after: the fields the AI filled */
+  filled: string;
+  filledHint: string;
+  filledNone: string;
+  done: string;
   /** Said before sending: what leaves the device */
   privacy: (provider: string) => string;
 }
@@ -34,8 +48,13 @@ export const DEFAULT_AI_FILL_MESSAGES: AiFillMessages = {
   keyHelpSafety: (provider) =>
     `The key is like a password to your ${provider} account: it is sent only to ${provider}, from this browser. Use it only in apps you trust, set a spending limit there, and delete the key there when you stop using it.`,
   text: 'Text to fill the form from',
-  textHint: 'A post, an announcement, notes: the AI fills in what it says, for you to check',
+  textHint:
+    'A post, an announcement, notes: the AI fills in what it says, for you to check. Without a text or an image it uses what it knows about what you filled in, and may be wrong.',
   image: 'Image (optional)',
+  formImage: 'Send the picture in the form',
+  formImageUnread:
+    "The picture in the form couldn't be read. Choose it below, or untick “Send the picture in the form”.",
+  given: (labels) => `Sent as facts, and kept as you wrote them: ${labels.join(', ')}`,
   fill: 'Fill the form',
   asking: (provider) => `Asking ${provider}…`,
   checkingLinks: 'Checking the links…',
@@ -49,6 +68,12 @@ export const DEFAULT_AI_FILL_MESSAGES: AiFillMessages = {
   back: 'Back',
   noProvider: 'No AI is set up in this app',
   noKey: 'Enter your API key first',
+  nothingToRead: 'Fill in a field of the form first, or add a text or an image',
+  nothingToFill: 'Every field the AI may fill has a value. Empty one to have it filled',
+  filled: 'Filled by the AI',
+  filledHint: 'Check these before you publish: an AI makes mistakes.',
+  filledNone: 'The AI found nothing for the empty fields',
+  done: 'Done',
   privacy: (provider) =>
-    `The text, the image and your key go to ${provider} from this browser. Nothing is published: you check the form first.`,
+    `What you filled in, the text, the image and your key go to ${provider} from this browser. Nothing is published: you check the form first.`,
 };
