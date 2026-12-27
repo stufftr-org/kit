@@ -1,11 +1,12 @@
 /**
- * The app's settings. Those that sync (`SYNCED_SETTINGS`: the AI and its keys, cities) go
+ * The app's settings. Those that sync (`SYNCED_SETTINGS`: the cities) go
  * through sync's settings, read once at start (`loadStore`) and kept here for the pages, which
  * read them as they render; the others stay in this browser (localStorage, which can be missing
- * or blocked in private windows).
+ * or blocked in private windows). The AI's are kept in sync's settings by `@stufftr/ai`.
  */
 
-import { SYNCED_SETTINGS, sync } from './sync';
+import { keepAiKeysIn } from '@stufftr/ai/browser';
+import { AI_SETTINGS, SYNCED_SETTINGS, sync } from './sync';
 
 const synced = new Map<string, string>();
 
@@ -48,6 +49,7 @@ export async function loadStore(): Promise<void> {
     local.set(key, null);
   }
   await readSynced().catch(() => {});
+  await keepAiKeysIn(sync.settings, AI_SETTINGS);
   sync.settings.subscribe(() => void readSynced().catch(() => {}));
 }
 

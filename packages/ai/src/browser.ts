@@ -1,10 +1,10 @@
 /**
  * @stufftr/ai/browser - Browser parts of AI fill without UI: an image file for a request, and
  * the user's keys remembered on this device (`localStorage`, `stufftr:ai-key:<provider id>`), or in
- * the app's own store (`setAiKeyStore`)
+ * the app's own store (`setAiKeyStore`) or its synced settings (`aiSyncPart`, `keepAiKeysIn`)
  */
 
-import type { AiImage } from './index';
+import { type AiImage, aiProviders } from './index';
 
 const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
@@ -80,3 +80,84 @@ export const rememberedKey = (providerId: string): string => keyStore.get(provid
 /** Remembers a key, or forgets it (`undefined`) */
 export const rememberKey = (providerId: string, key: string | undefined): void =>
   keyStore.set(providerId, key || undefined);
+
+/** Settings by name, as `@stufftr/local`'s `SettingsStore` (a sync's `settings`) */
+export interface AiSettings {
+  get: (name: string) => Promise<unknown>;
+  set: (name: string, value: string) => Promise<unknown>;
+  remove: (name: string) => Promise<void>;
+  /** Tells of changes, also from another device */
+  subscribe: (listener: () => void) => () => void;
+}
+
+/** Other setting names than `stufftr:ai-provider` and `stufftr:ai-key:<provider id>`, for an app that has its own */
+export interface AiSettingNames {
+  provider?: string;
+  /** By provider id */
+  keys?: Readonly<Record<string, string>>;
+}
+
+const settingNames = ({ provider = PROVIDER_NAME, keys = {} }: AiSettingNames) => ({
+  provider,
+  key: (id: string): string => keys[id] ?? keyName(id),
+});
+
+/** The registered AIs' settings as a part of what syncs, the keys as secrets with their label */
+export function aiSyncPart(names: AiSettingNames = {}) {
+  const { provider, key } = settingNames(names);
+  const secrets: Readonly<Record<string, string>> = Object.fromEntries(
+    aiProviders().map(({ id, keyLabel }) => [key(id), keyLabel])
+  );
+  return {
+    label: 'AI and its keys',
+    settings: (name: string): boolean => name === provider || Object.hasOwn(secrets, name),
+    secrets,
+  };
+}
+
+/** Moves a setting this browser kept under the same name before the app synced it, once */
+async function moveFromDevice(settings: AiSettings, name: string): Promise<void> {
+  const old = globalThis.localStorage?.getItem(name);
+  if (!old) return;
+  if ((await settings.get(name)) === undefined) await settings.set(name, old);
+  localStorage.removeItem(name);
+}
+
+/**
+ * Keeps the registered AIs' keys and the AI picked last in `settings`. Wait for it before the
+ * first form is drawn: they are read once here, then as they change. Returns what stops it
+ */
+export async function keepAiKeysIn(
+  settings: AiSettings,
+  names: AiSettingNames = {}
+): Promise<() => void> {
+  const { provider, key } = settingNames(names);
+  const all = [provider, ...aiProviders().map(({ id }) => key(id))];
+  const values = new Map<string, string>();
+  const read = async () => {
+    for (const name of all) {
+      const value = await settings.get(name);
+      if (typeof value === 'string') values.set(name, value);
+      else values.delete(name);
+    }
+  };
+  const write = (name: string, value: string | undefined) => {
+    if (value) values.set(name, value);
+    else values.delete(name);
+    void (value ? settings.set(name, value) : settings.remove(name));
+  };
+  const store: AiKeyStore = {
+    get: (id) => values.get(key(id)),
+    set: (id, value) => write(key(id), value),
+    getProvider: () => values.get(provider),
+    setProvider: (id) => write(provider, id),
+  };
+  setAiKeyStore(store);
+  for (const name of all) await moveFromDevice(settings, name).catch(() => {});
+  await read().catch(() => {});
+  const unsubscribe = settings.subscribe(() => void read().catch(() => {}));
+  return () => {
+    unsubscribe();
+    setAiKeyStore();
+  };
+}

@@ -4,7 +4,6 @@
  */
 
 import { AI_FILL_ACTION, DEFAULT_AI_FILL_MESSAGES } from '@stufftr/ai';
-import '../lib/aiProviders';
 import { browserOutbox } from '@stufftr/local/browser';
 import type { ParsedFormJson } from '@stufftr/plugins/formJson';
 import type { FormJsonSuggestion } from '@stufftr/plugins/types';
