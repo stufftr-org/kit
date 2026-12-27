@@ -13,6 +13,7 @@ import { fieldLabel } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import {
   DEFAULT_PUBLISH_MESSAGES,
+  type PublishRefusal,
   postValues,
   standardsWarnings,
   waitForUploads,
@@ -143,12 +144,23 @@ async function agreedValues(
   }
 }
 
+/** A refusal in words: its message, else its errors of ids that aren't fields (nothing marks them) */
+function refusedText(
+  { post, messages: m }: PublishRun,
+  { errors, message }: PublishRefusal
+): string {
+  if (message) return message;
+  const unmarked = Object.keys(errors).filter((id) => !loadedField(post, id));
+  if (unmarked.length > 0) return unmarked.map((id) => errors[id]).join(' ');
+  return Object.keys(errors).length > 0 ? m.checkFields : m.notPublished;
+}
+
 /** Says how publishing ended (refused, queued, published) and fires the element's event */
 function tellOutcome(run: PublishRun, outcome: PublisherOutcome): void {
   const { element, messages: m } = run;
   if ('refused' in outcome) {
     run.showErrors(outcome.refused.errors);
-    tell(element, { state: 'refused', message: outcome.refused.message ?? m.checkFields });
+    tell(element, { state: 'refused', message: refusedText(run, outcome.refused) });
     return;
   }
   if ('queued' in outcome) {

@@ -30,9 +30,6 @@ import {
  */
 const KNOWN: Record<string, string> = {
   'wiki-beer-entity': '#747: an empty kind 1 note is published next to the wiki page',
-  'wiki-brewery-entity': '#830: saving an edit is refused, no field marked',
-  'wiki-venue-entity': '#830: saving an edit is refused, no field marked',
-  'wiki-beer-venue-entity': '#830: saving an edit is refused, no field marked',
   'wiki-beer-review': '#831: saving an edit is refused, the venues get the beer’s `a` tag',
 };
 
