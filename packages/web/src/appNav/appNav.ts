@@ -91,8 +91,7 @@ export class StrAppNav extends StrElement {
 
   @state() _menus: ReadonlyMap<string, PageMenu> = new Map();
   @state() _query = '';
-  /** Found in "New" on this visit: a phone's Back closes one before it could be added */
-  _found: readonly NavPage[] = [];
+  _found: readonly NavPage[] = []; // In "New" on this visit: a phone's Back may close one before it is added
   /** Raised when a component's entries changed */
   @state() _changes = 0;
   /** Where components' own entries come from, by their place */
