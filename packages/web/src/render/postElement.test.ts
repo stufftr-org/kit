@@ -209,7 +209,16 @@ describe('<str-post> in <str-render>', () => {
       await settle();
     }
     document.body.removeAttribute('no-similar');
-    expect(asks).toEqual([true, false]);
+    // The post's own property
+    const el = await draw(reviewManifest, publisher);
+    const post = el.shadowRoot?.querySelector('str-post');
+    Object.assign(post as object, { noSimilar: true });
+    fieldOf(el, 'venue')?.type(['30818:x:garage']);
+    fieldOf(el, 'rating')?.type(4);
+    await el.updateComplete;
+    await press(el);
+    await settle();
+    expect(asks).toEqual([true, false, false]);
   });
 
   it('signs what the publish question showed: changed meanwhile, it asks again (review on #705)', async () => {

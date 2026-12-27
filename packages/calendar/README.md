@@ -90,7 +90,7 @@ All-day events of apps that write no `D` day tags aren't found by day, only by p
 
 The calendar event's form has `StrEventDuplicates`; a post type that extends it and lists its own `children` adds `'duplicates'` to them.
 Publishing a new event with any post type asks again ("This may be posted already. Publish anyway?").
-Both are on by default; the attribute `no-similar` on the post or anything around it (`<body>` for a whole page) turns it off, e.g. to ask relays for less.
+Both are on by default; `<str-post no-similar>` (property `noSimilar`), or the attribute on anything around it (`<body>` for a whole page), turns it off, e.g. to ask relays for less.
 
 ### RSVP (kind 31925)
 
