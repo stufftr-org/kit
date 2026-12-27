@@ -623,6 +623,10 @@ It returns nothing (fine), `{ refused: message }`, or `{ unknown: message }` whe
 `unknown` never refuses on its own: `StrPost` asks the author ("Publish anyway?", the request's `confirmUnchecked`), headless publishing goes ahead and returns the messages in `warnings`.
 A domain's own UI can call the same check earlier, while the author types.
 The wiki's refuses a new page (not an edit) whose `d` another entity already uses (`wikiPageCheck`).
+
+`similar(event, { post, values, pubkey, relays? })` finds posts already there that may be the one being published, and returns what to ask the author, naming them, or nothing.
+`publishPost` runs it for a new post when the request has `confirmSimilar` to ask with: `StrPost` does ("This may be posted already. Publish anyway?"), except for a post to a private space, which isn't searched for, or with `no-similar` on the post or around it.
+The calendar's looks for events of the same page, or that day with the same link or a similar title (`similarEventsText`).
 The newest registration for a kind wins (`publisherForKind(kind)`); a stub with `load` loads the module that registers the full one.
 
 ## Actions

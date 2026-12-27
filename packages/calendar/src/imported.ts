@@ -21,11 +21,27 @@ const pages = (urls: readonly unknown[]): string[] => [
   ...new Set(urls.flatMap((url) => webUrl(url) ?? [])),
 ];
 
-/** Relay filter for calendar events linking any of the pages (`r` tags) */
+/** A page's URL as others may have written it: relays compare exactly, `sameUrl` doesn't */
+const spellings = (page: string): string[] => {
+  const url = new URL(page);
+  const host = url.hostname.replace(/^www\./, '');
+  const path = url.pathname.replace(/\/+$/, '');
+  // `www.` only before a plain domain: tickets.example.com has none
+  const hosts = host.split('.').length === 2 ? [host, `www.${host}`] : [url.hostname];
+  const port = url.port && `:${url.port}`;
+  return hosts.flatMap((name) =>
+    [path, `${path}/`].map((p) => `${url.protocol}//${name}${port}${p}${url.search}`)
+  );
+};
+
+/**
+ * Relay filter for calendar events linking any of the pages (`r` tags), also written with or
+ * without `www.` and a slash at the end
+ */
 export const importedFilter = (
   urls: readonly unknown[]
 ): { kinds: number[]; '#r': string[] } | undefined => {
-  const found = pages(urls);
+  const found = [...new Set(pages(urls).flatMap((page) => [page, ...spellings(page)]))];
   return found.length ? { kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND], '#r': found } : undefined;
 };
 

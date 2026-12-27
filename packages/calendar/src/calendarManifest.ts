@@ -59,8 +59,10 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
               'description',
               'summaryDisclosure',
               'tags',
+              'duplicates',
             ],
           },
+          duplicates: { type: 'StrEventDuplicates', props: {}, children: [] },
           title: {
             type: 'StrText',
             props: {

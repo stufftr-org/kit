@@ -37,6 +37,7 @@ export const GIG_ENVELOPE: Envelope = {
               'image',
               'tags',
               'performers',
+              'duplicates',
               'media',
               'media-add',
             ],
