@@ -1,10 +1,19 @@
 /**
  * @stufftr/plugin-venue/components - `StrPlaceDetail` for dashboards and maps, registered as a
- * stub: its element (`/web`) loads when one is placed.
+ * stub: its element (`/web`) loads when one is placed. Also how place reviews of other apps (kind
+ * 30360) are shown wherever posts are.
  */
 
+import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { text, texts } from '@stufftr/plugins/contractSchemas';
+import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
+import { registerKindReader } from '@stufftr/plugins/kindReaders';
+import { PLACE_REVIEW_ENVELOPE, placeReviewPublisher, placeReviewReader } from './placeReviewType';
+
+registerKindPostType(PLACE_REVIEW_ENVELOPE);
+registerKindReader(placeReviewReader);
+registerKindPublisher(placeReviewPublisher);
 
 registerComponent({
   id: 'str-place-detail',

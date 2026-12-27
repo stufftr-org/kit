@@ -47,6 +47,10 @@ Tags in the example manifests (`tools/manifest-creator/lib/examples.ts`) that no
 | `title` on kind 1           | text                         | NIP-23/NIP-52 define `title`; kind-1 clients ignore it      |
 | `location` on kind 1, 30818 | place name                   | NIP-52's tag, used on other kinds by the venue field        |
 
+## Place reviews of other apps
+
+Reviews here are kind 1 posts (and 30078 data copies) of a manifest. Kind 30360, one JSON review per author and OpenStreetMap place, is [a draft of the Marco maps app](https://gitea.kosmos.org/raucao/marco): maps and place cards read it, nothing here writes it (#473).
+
 ## External IDs (`i` tags)
 
 NIP-73 defines URLs, `isbn:`, `geo:`, `iso3166:`, `isan:`, `doi:`, `#`, `podcast:…` and blockchain IDs.

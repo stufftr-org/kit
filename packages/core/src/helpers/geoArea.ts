@@ -119,6 +119,11 @@ export interface AreaCellOptions {
   maxCells?: number;
   /** The finest cells to use; default 6 (~1 km), what posts here carry at least */
   maxPrecision?: number;
+  /**
+   * The only lengths the events carry, e.g. `[4, 6]` of another app's; an area too large for the
+   * shortest gives no cells
+   */
+  lengths?: readonly number[];
 }
 
 /**
@@ -127,10 +132,11 @@ export interface AreaCellOptions {
  */
 export const geohashesForBounds = (
   bounds: GeoBounds,
-  { maxCells = MAX_CELLS, maxPrecision = 6 }: AreaCellOptions = {}
+  { maxCells = MAX_CELLS, maxPrecision = 6, lengths }: AreaCellOptions = {}
 ): string[] => {
   const area = normalizeBounds(bounds);
   for (let precision = maxPrecision; precision >= 1; precision--) {
+    if (lengths && !lengths.includes(precision)) continue;
     const size = cellSize(precision);
     const count =
       (Math.floor((area.north - area.south) / size.lat) + 1) *

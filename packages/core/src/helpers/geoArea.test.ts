@@ -40,6 +40,8 @@ describe('geohashesForBounds', () => {
     expect(geohashesForBounds(prague)[0]?.length).toBe(5);
     expect(geohashesForBounds(prague, { maxCells: 4 }).length).toBeLessThanOrEqual(4);
     expect(geohashesForBounds(prague, { maxPrecision: 4 })[0]?.length).toBe(4);
+    expect(geohashesForBounds(prague, { lengths: [4, 6] })[0]?.length).toBe(4);
+    expect(geohashesForBounds(prague, { lengths: [6] })).toEqual([]);
   });
 
   it('covers both sides of the antimeridian', () => {

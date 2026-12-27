@@ -352,3 +352,28 @@ it('<str-field-frame> shows the placeholder in its text and number inputs (#910)
     await shown('number', ''),
   ]).toEqual(['E.g. this', 'E.g. this', 'E.g. this']);
 });
+
+it('<str-field-frame> in view: a choice by its label, a part of JSON content with its label (#473)', async () => {
+  const shown = async (mapTo: PostField['mapTo']) => {
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    const options = [{ value: 'low', label: 'First visit' }];
+    const metadata = { label: 'Knows it' };
+    frame.field = {
+      id: 'known',
+      type: 'enum',
+      uiPlugin: 'select',
+      mapTo,
+      metadata,
+      input: { options },
+    };
+    frame.value = 'low';
+    frame.mode = 'view';
+    document.body.append(frame);
+    await frame.updateComplete;
+    const text = (part: string) => frame.shadowRoot?.querySelector(part)?.textContent;
+    return [text('[part=label]'), text('.value')];
+  };
+  const part = { kind: 30078, target: 'content', path: 'known' } as const;
+  expect(await shown([part])).toEqual(['Knows it', 'First visit']);
+  expect(await shown([{ kind: 1, target: 'content' }, part])).toEqual([undefined, 'First visit']);
+});

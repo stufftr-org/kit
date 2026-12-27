@@ -34,6 +34,7 @@ export {
   ownProvider,
   paramsForView,
   queryOverpass,
+  readPlaceReview,
   setUserMapConfig,
   venueOf,
 } from '@stufftr/map';

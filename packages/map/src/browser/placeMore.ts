@@ -8,6 +8,7 @@
 
 import { loadComponent } from '@stufftr/plugins/components';
 import { type MapItem, placeIds, placeRelays, venueOf, wikiPageOf } from '../mapItem';
+import { PLACE_REVIEW_KIND } from '../placeReview';
 
 /** Puts the feed in `container`; false when the app has none or the place no ids */
 async function mountPlaceReviews(
@@ -20,7 +21,7 @@ async function mountPlaceReviews(
   if (!feed?.tagName) return false;
   const element = document.createElement(feed.tagName);
   Object.assign(element, {
-    kinds: [1],
+    kinds: [1, PLACE_REVIEW_KIND],
     tagFilters: { '#i': ids },
     limit: 20,
     reactionsEnabled: true,
