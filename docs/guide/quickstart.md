@@ -1,4 +1,4 @@
-# Quick start
+# Install from npm
 
 <div v-pre>
 
