@@ -376,7 +376,7 @@ registerComponent({
       apply: {
         anyOf: [{ enum: ['preview', 'page'] }, { type: 'boolean' }],
         description:
-          '`preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the editor leaves',
+          '`preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the editor leaves. Drawn inside an app or another page, the editor with it does not show: the look is theirs',
       },
       hideCode: { ...flag, description: 'Leaves out the theme as JSON and CSS' },
     },
@@ -384,6 +384,7 @@ registerComponent({
   ),
   output: object({ theme }),
   events: { theme: 'str-theme-change' },
+  wholePage: 'apply',
 });
 
 // ── Posts ────────────────────────────────────────────────────────────

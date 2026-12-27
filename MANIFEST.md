@@ -239,7 +239,7 @@ An empty `()` is dropped and extra spaces collapse (`@stufftr/manifest/template`
 A template written as a plain string, or without `mode`, is rejected.
 
 **State.** Each `StrPost` has a state of its own; its fields bind to it by id, at `/post/<id>` (no `value` binding is written).
-`/host` is the host app's context, read-only: `mode` (`compose`, `edit` or `view`), `user` (`pubkey`), `signedIn`, `screen` (`width`, `height`), `event` (on an entity page, the post viewed: its `address`, `id` and `links`), `space` (the group space the page runs in: its `id` and `name`; where [`community`](#keeping-state-persist) values are kept), `lockFilters`.
+`/host` is the host app's context, read-only: `mode` (`compose`, `edit` or `view`), `user` (`pubkey`), `signedIn`, `screen` (`width`, `height`), `embedded` (`true`: drawn inside an app or another manifest, not as the page itself), `event` (on an entity page, the post viewed: its `address`, `id` and `links`), `space` (the group space the page runs in: its `id` and `name`; where [`community`](#keeping-state-persist) values are kept), `lockFilters`.
 
 **Publishing** is the `publish` action, which `StrPost` runs on submit unless its `on.submit` names another.
 It checks the fields' schemas, `required` and the rules, maps the values with `mapTo` and `attachTo`, checks the `output` and the kinds allowlist, runs the declared actions, and asks the signer.
