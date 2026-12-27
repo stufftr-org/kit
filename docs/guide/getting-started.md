@@ -2,14 +2,7 @@
 
 One script tag and an element are enough: a form for a note, and a feed, on any HTML page.
 
-```html
-<!doctype html>
-<meta charset="utf-8" />
-<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
-
-<str-post></str-post>
-<str-post-feed kinds="[1]" limit="20"></str-post-feed>
-```
+<!--@include: ../index.md#snippet-->
 
 - `<str-post>` with no post type composes a kind 1 note; with `post-type` (a manifest's address) it composes that type.
 - `<str-post-feed>` reads notes from relays; `authors`, `kinds`, `tags` and `limit` choose which.
