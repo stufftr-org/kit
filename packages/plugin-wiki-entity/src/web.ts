@@ -305,7 +305,7 @@ export class StrEntity extends StrElement {
           : nothing
       }
       ${exists ? html`<div class="status-row">${m.alreadyExists(dTag)}</div>` : nothing}
-      <button class="create-btn" type="button" @click=${this._onCreateRequest}>
+      <button class="create-btn" type="button" @click=${() => this._onCreateRequest()}>
         ${exists ? m.createAnother(this._query) : m.create(this._query)}
         ${exists ? html`<span class="create-dtag">${m.distinctSlug}</span>` : this._createDTagHint()}
       </button>
