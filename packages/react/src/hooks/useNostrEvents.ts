@@ -4,8 +4,18 @@
  * Fetches and manages Nostr events
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '../signer';
+
+/**
+ * Returns the list with the identity of its content: a new array with the same
+ * items on each render (defaults, inline literals) gives the same array back,
+ * so effects depending on it don't re-run every render.
+ */
+function useStableList<T>(list: T[]): T[] {
+  const key = JSON.stringify(list);
+  return useMemo(() => JSON.parse(key) as T[], [key]);
+}
 
 export interface UseNostrEventsOptions {
   kinds?: number[];
@@ -44,7 +54,10 @@ export interface UseNostrEventsReturn {
  * ```
  */
 export function useNostrEvents(options: UseNostrEventsOptions = {}): UseNostrEventsReturn {
-  const { kinds = [1], authors, limit = 20, relays = DEFAULT_RELAYS, enabled = true } = options;
+  const { limit = 20, enabled = true } = options;
+  const kinds = useStableList(options.kinds ?? [1]);
+  const authors = useStableList(options.authors ?? []);
+  const relays = useStableList(options.relays ?? DEFAULT_RELAYS);
 
   const [events, setEvents] = useState<SignedEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -83,7 +96,6 @@ export function useNostrEvents(options: UseNostrEventsOptions = {}): UseNostrEve
       setIsLoading(false);
     }
   }, [kinds, authors, limit, relays, enabled, options.progressive, options.waitForAll]);
-
   const addEvent = useCallback((event: SignedEvent) => {
     setEvents((prev) => {
       // Don't add duplicates
