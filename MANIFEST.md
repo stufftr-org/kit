@@ -659,6 +659,7 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 | `postType`   | A post type's address: posts carrying its label, shown with it                                     |
 | `tags`       | Only posts with these tag values, e.g. `{ "t": "punk" }`                                           |
 | `authors`    | Pubkeys or lists of people                                                                         |
+| `from`       | `StrFeed`, `StrGallery`: where the posts come from, any of `private` (what the reader saved, or published only for themselves), `community` (their groups' spaces) and `nostr` (the relays); default all. Without `nostr` no relay is asked, e.g. the reader's saved manifests: `{ "kinds": [30078], "tags": { "L": "stufftr.type", "l": ["manifest", "dashboard"] }, "from": ["private"] }` |
 | `limit`      | Shown at first; "Show more" shows more                                                             |
 | `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (`authors`, the area `#g`, the topic `t`, `calendar`); `true` (or their names) keeps them. Never the structural ones (`links`, `postType`, `manifests`, `kinds`) |
 

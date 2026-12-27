@@ -19,6 +19,12 @@ export interface NavPage {
   /** Instead of the manifest's name */
   label?: string;
   icon?: string;
+  /** Beside its name, e.g. the group that shares it */
+  note?: string;
+  /** Open, but not one of the app's or the user's: the menu offers to save it */
+  isFound?: boolean;
+  /** In the user's own space: the menu offers to remove it */
+  isSaved?: boolean;
   /** The app's own items in its "⋯" menu, e.g. "Remove" (`str-menu-action`) */
   actions?: readonly MenuItem[];
   /** The sections it really has once it is open (`str-sections` of `<str-dashboard>`) */
@@ -130,6 +136,7 @@ export const pageItem = (entry: NavEntry, context: NavItemsContext): TreeItem =>
   return {
     id: key,
     label: pageLabel(entry),
+    ...(page.note ? { note: page.note } : {}),
     ...(page.icon ? { icon: page.icon } : {}),
     folded: context.isFolded(key, true),
     actions: [pinAction(key, context), ...(page.actions ?? [])],

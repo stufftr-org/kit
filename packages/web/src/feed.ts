@@ -2,6 +2,7 @@
  * @stufftr/web - <str-post-feed>: a list of Nostr events, with removable filters (#700)
  */
 
+import { onSpaceEventsChange, type ReadPlace } from '@stufftr/local/private';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import type { ScopeOverride } from '@stufftr/manifest/listScope';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
@@ -32,6 +33,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from './baseComponent';
 import { renderEventActions } from './feedActions';
 import { handleCommentPublished as handleCommentPublishedDetail } from './feedComments';
+import { FEED_LOAD_PROPERTIES } from './feedLoadProperties';
 import { DEFAULT_FEED_MESSAGES, type FeedMessages } from './feedMessages';
 import { reactInFeed } from './feedReactions';
 import { feedStyle } from './feedStyle';
@@ -42,25 +44,6 @@ import { effectiveScope, listLabel, scopeBar, scopedEvents } from './listScopeBa
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 import './render/postElement';
-
-/** <str-post-feed> properties that change what it loads */
-export const FEED_LOAD_PROPERTIES = [
-  'authors',
-  'kinds',
-  'ids',
-  'limit',
-  'since',
-  'until',
-  'search',
-  'relays',
-  'manifest',
-  'filterTags',
-  'tagFilters',
-  'linkFilters',
-  'filters',
-  'commentsEnabled',
-  'reactionsEnabled',
-];
 
 @customElement('str-post-feed')
 export class NostrPostFeed extends NostrPostElement {
@@ -83,6 +66,9 @@ export class NostrPostFeed extends NostrPostElement {
 
   /** Relay URLs to read from. Default: the authors' NIP-65 relays (up to 10 authors) plus defaults */
   @property({ type: Array }) relays?: string[];
+
+  /** Which places it reads: `private` (what the user saved), `community`, `nostr`; default all */
+  @property({ type: Array }) from?: ReadPlace[];
 
   @property({ type: Object }) manifest?: NostrPostManifest;
 
@@ -131,6 +117,7 @@ export class NostrPostFeed extends NostrPostElement {
 
   /** Counts loads, so a slower earlier load doesn't overwrite a later one */
   private _loadCount = 0;
+  private _stopSpaces?: () => void;
 
   @property({ type: Object })
   tagFilters?: Record<string, string[]>;
@@ -211,11 +198,17 @@ export class NostrPostFeed extends NostrPostElement {
 
   override async connectedCallback() {
     super.connectedCallback();
+    this._stopSpaces = onSpaceEventsChange(() => this.from && void this.refresh());
     // Wait for initial render, then check if we should load
     await this.updateComplete;
     if (this.shouldLoad()) {
       this.loadEvents();
     }
+  }
+
+  override disconnectedCallback(): void {
+    this._stopSpaces?.();
+    super.disconnectedCallback();
   }
 
   override updated(changedProperties: Map<string, unknown>) {
@@ -327,6 +320,7 @@ export class NostrPostFeed extends NostrPostElement {
       };
       const { events, readRelays } = await fetchFeedEvents(filters, {
         relays: this.relays,
+        from: this.from,
         authors,
         onUpdate,
       });

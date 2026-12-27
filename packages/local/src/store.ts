@@ -62,6 +62,8 @@ export interface EventStore {
   has?: (id: string) => boolean;
   /** Calls `onEvent` with each new matching event until the returned function is called */
   subscribe: (filters: FetchFilter[], onEvent: (event: SignedEvent) => void) => () => void;
+  /** Calls `listener` when anything in it may have changed, also what was removed */
+  onChange?: (listener: () => void) => () => void;
   /** Keeps or sends a signed event */
   publish: (event: SignedEvent, options?: StorePublishOptions) => Promise<Result<StorePublished>>;
 }

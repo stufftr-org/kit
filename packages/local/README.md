@@ -244,7 +244,7 @@ Components write through the user's choices (`writeKeptValue`): nothing goes to 
 Needs `@evolustr/client`, `@evolustr/core`, `@evolu/common` and `@evolu/web` (optional peer dependencies, installed by apps that sync).
 They load only when the user turns sync on.
 
-- `startEvolustrSync({ parts?, autoStart?, appSchema?, appId?, gateways?, relayUrls?, passkeyName?, outbox?, keepSettings?, keptLabel?, signer?, relays?, cache?, evolu? })`: call it at app start, before the outbox is first used.
+- `startEvolustrSync({ parts?, autoStart?, appSchema?, appId?, gateways?, relayUrls?, passkeyName?, outbox?, keepSettings?, keptLabel?, ownSpace?, ownSpaceName?, savedLabel?, signer?, relays?, cache?, evolu? })`: call it at app start, before the outbox is first used.
   - `autoStart`: sync from the start, without the user turning it on (once signed in, the signer is asked to open the synced data, or the first time anywhere to create it); default off until the user turns it on (`turnOn()`, `<str-post-sync>`).
     The user's choice, on or off, is remembered on the device and wins over `autoStart`; once unlocked, later starts don't prompt (the database secret is cached there).
     Sync follows who is signed in (`watchSignIn`): the key the app reports (`setKnownPublicKey` of `@stufftr/signer`), else the nostr-shard-signer widget's own state (`NostrBridge`: its `window.nostr` exists before anyone signs in, so it alone doesn't count), else any `window.nostr` (an extension); nostr-login's `nlAuth` is heard too.
@@ -295,6 +295,16 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 
 - `addSpace({ id, name, store, readonly?, keys? })` makes a store a place to publish to and read from; `spaces()`, `onSpacesChange`, `spaceOf(eventId)`.
   With its `keys` (`groupSpace` of `@stufftr/chat` passes them), pages that run in it keep their `community` values there (below).
+- `openOwnSpace(settings, name?)`: the user's own space, with only them in it ([#943](https://github.com/stufftr-org/kit/issues/943)).
+  `startEvolustrSync()` opens it over its synced settings (part "Saved posts and manifests", `ownSpace: false` for none), so an app with sync has it; without sync, call it with `localStorageSettings()`.
+  Composers then offer "Only me", and lists read it (`"from": ["private"]`).
+  - `savePost(event)` keeps a copy of anybody's post there as its author signed it, e.g. a published manifest; `savedPost(event)` finds the saved version, by address when it has one; `removeSavedPost(event)` takes it out, on all the user's devices.
+    `<str-saved-post .event>` (`/web/saved-post`) does the same with a button, "Save for me…" in every post's menu.
+  - A deletion of the user's own post there removes it; nothing is kept of either.
+  - Comments and reactions to a saved public post are public, as without saving it.
+  - A newer version found on relays is what's shown; the saved copy stays as it was saved.
+  - Each account has its own: another account's saved posts neither show nor sync.
+- `fetchSpaceEvents(filters, places)` reads only the spaces: `private` (the user's own), `community` (the groups'); `onSpaceEventsChange(listener)` hears of changes in them.
 - `publishToSpace(space, publish)` runs any publish.
   Everything it signs, plugins' events included, gets the `-` tag (NIP-70) and goes to the space, nothing to relays.
   Not in test mode.
@@ -556,5 +566,6 @@ If signing fails, the uploaded files stay uploaded and a retry signs again.
 - `StrPostRelayHealth` (`<str-post-relay-health>`, `onOther`): Which relays answer
 - `StrPostDestination` (`<str-post-destination>`, `onChange`): Where a post goes: public, or a private space
 - `StrPostPrivate` (`<str-post-private>`, `onMadePublic`): Who sees a private post, and making it public
+- `StrSavedPost` (`<str-saved-post>`, `onDone`): Saves a post for the user, or takes it out again
 - `StrKeptPlace` (`<str-kept-place>`, `onChange`): Where a page's community values go: "Shared with: <group> ▾" (`value`)
 - `StrKeptSettings` (`<str-kept-settings>`): `StrKeptData` with the user's choices; a switch moves the value (`setKeepChoice`)

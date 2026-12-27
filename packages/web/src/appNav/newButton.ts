@@ -3,7 +3,13 @@
  * with entries in it (the chats find people) and by the page's searches (manifests)
  */
 
-import { listMenuSearches, MANIFEST_SEARCH, type MenuSearch } from '@stufftr/plugins/menu';
+import {
+  listMenuSearches,
+  MANIFEST_SEARCH,
+  type MenuResult,
+  type MenuSearch,
+  type MenuSource,
+} from '@stufftr/plugins/menu';
 import '@stufftr/ui/web/dialog-button';
 import type { StrDialogButton } from '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/search-box';
@@ -17,6 +23,29 @@ export interface NewSearch {
   /** What else can be started, without finding something first */
   other?: { label: string; start: () => void };
 }
+
+/** The element that starts something new for a component, e.g. a chat with who was found */
+export type Starter = HTMLElement & { show?: (result?: MenuResult) => void };
+
+/** The searches of components with entries in the menu, each once */
+export const ownSearches = (
+  places: readonly { source: MenuSource; hasHeader: boolean; starter: () => Starter }[]
+): NewSearch[] =>
+  places
+    .flatMap(({ source, hasHeader, starter: starterOf }) => {
+      const search = hasHeader ? source.search?.() : undefined;
+      if (!search) return [];
+      const starter = starterOf();
+      const label = source.starts?.();
+      return [
+        {
+          search,
+          pick: (result: MenuResult) => starter.show?.(result),
+          ...(label ? { other: { label, start: () => starter.show?.() } } : {}),
+        },
+      ];
+    })
+    .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
 
 /** The page's searches (`registerMenuSearch`): the page hears what was picked, a manifest opens */
 export const pageSearches = (tell: (name: string, detail: unknown) => void): NewSearch[] =>

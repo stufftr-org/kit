@@ -3,11 +3,14 @@
  * and feeds read them like the relays (`addReadSource`); nothing here sends a private event to one.
  */
 
+import { newestFirst, newestPerAddress } from '@stufftr/core/helpers/compare';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import {
   addReadSource,
+  type FetchFilter,
   getPublicKey,
   isDryRun,
+  knownPublicKey,
   type SignedEntry,
   type SignedEvent,
   type SignedPublishResult,
@@ -26,6 +29,8 @@ export interface Space {
   name: string;
   store: EventStore;
   readonly?: boolean;
+  /** The user's own (`openOwnSpace`): nobody else reads it, and it holds copies of public posts too */
+  own?: boolean;
   /**
    * The group's keys (`groupStore`'s): with them, values a page keeps in the community it runs in
    * go to this space (`@stufftr/local/browser`'s `registerCommunityKeepers`)
@@ -62,6 +67,50 @@ export function addSpace(space: Space): () => void {
 
 export const spaces = (): readonly Space[] => current;
 
+/** Where posts are read from: the user's own space, the groups' spaces, the relays */
+export type ReadPlace = 'private' | 'community' | 'nostr';
+
+/** What the spaces of these places hold, newest first; relays aren't asked */
+export async function fetchSpaceEvents(
+  filters: FetchFilter | FetchFilter[],
+  places: readonly ReadPlace[]
+): Promise<SignedEvent[]> {
+  const wanted = current.filter((s) => places.includes(s.own ? 'private' : 'community'));
+  const found = await Promise.all(
+    wanted.map(async (space) => {
+      const result = await space.store.query([filters].flat());
+      const events = result.success ? result.data : [];
+      if (!space.own) for (const event of events) written.set(event.id, space.id);
+      return events;
+    })
+  );
+  const events = found.flat();
+  return newestPerAddress(new Map(events.map((event) => [event.id, event])).values()).sort(
+    newestFirst
+  );
+}
+
+/** Calls `listener` when what the spaces hold may have changed, or a space opens or closes */
+export function onSpaceEventsChange(listener: () => void): () => void {
+  let stops: (() => void)[] = [];
+  const stop = () => {
+    for (const end of stops) end();
+  };
+  const follow = () => {
+    stop();
+    stops = current.map((s) => s.store.onChange?.(listener) ?? s.store.subscribe([{}], listener));
+  };
+  follow();
+  const unfollow = onSpacesChange(() => {
+    follow();
+    listener();
+  });
+  return () => {
+    unfollow();
+    stop();
+  };
+}
+
 export function onSpacesChange(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -69,17 +118,19 @@ export function onSpacesChange(listener: () => void): () => void {
   };
 }
 
-// Module state: what was written where in this session
+// Module state: what was written to, or read from, a group's space in this session
 const written = new Map<string, string>();
 
 /** The space an event was read from or written to in this session */
 export const spaceOf = (eventId: string | undefined): Space | undefined => {
   if (!eventId) return undefined;
   const sources = sourcesFoundIn(eventId);
-  return current.find(
+  const holding = current.filter(
     (s) =>
       s.store.has?.(eventId) || written.get(eventId) === s.id || sources.includes(sourceName(s))
   );
+  // A group's post the user also saved is still the group's
+  return holding.find((s) => !s.own) ?? holding[0];
 };
 
 async function keepInSpace(space: Space, event: SignedEvent): Promise<void> {
@@ -141,16 +192,29 @@ export function spaceSender(
   };
 }
 
+const UNKNOWN = 'unknown';
+const isPrivate = (event: { tags: string[][] }): boolean => event.tags.some((t) => t[0] === '-');
+
 /**
  * The id of the space to publish changes of an event to, '' for the relays. A private event whose
  * space isn't open gives an id `spaceById` refuses.
  */
-export const destinationOf = (event: { id?: string; tags: string[][] }): string =>
-  spaceOf(event.id)?.id ?? (event.tags.some((t) => t[0] === '-') ? 'unknown' : '');
+export const destinationOf = (event: {
+  id?: string;
+  tags: string[][];
+  pubkey?: string;
+}): string => {
+  const space = spaceOf(event.id);
+  if (!space) return isPrivate(event) ? UNKNOWN : '';
+  if (!space.own) return space.id;
+  // A saved copy: of a public post, or of a group's whose space isn't open here
+  if (!isPrivate(event)) return '';
+  return event.pubkey === undefined || event.pubkey === knownPublicKey() ? space.id : UNKNOWN;
+};
 
 /** Publishes something about an event (a reaction, a comment) where the event is */
 export const publishBeside = async <T>(
-  event: { id?: string; tags: string[][] },
+  event: { id?: string; tags: string[][]; pubkey?: string },
   publish: () => Promise<T>
 ): Promise<T> => {
   const id = destinationOf(event);

@@ -657,7 +657,7 @@ Places:
   `StrPost`'s card (in its header), the wiki page's `StrWikiHeader` (next to the title) and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save button, for manifests with `lists`, is one.
 - `event-menu`: an item in posts' and the composer's "⋯" menu (`label`, `tagName`, `load?`, `attributes?`, `count?`) that opens a dialog with the element.
   From a post it gets the post as `event`; from a composer, `component: 'composer'` and `initial` (its post type).
-  `count` shows a number after the label.
+  `count` shows a number after the label; with `needsEvent` it isn't in a composer's menu.
   `load` loads the element when it's first chosen.
   `no-<id>` on the component, or on anything around it, leaves the item out.
 - `message-menu`: an action on chat messages (`MessageAction` of `@stufftr/chat`).

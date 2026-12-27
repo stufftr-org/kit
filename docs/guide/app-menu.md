@@ -34,6 +34,26 @@ The whole app can be a manifest: the menu writes what is open to the state, and 
 On a phone (`/host/screen/width`) one side shows at a time: the menu, or what is open with a Back button.
 Which chat or manifest is open is [private](/reference/manifest.md#private-values): the rest of the manifest only sees that something is.
 
+## Saved manifests
+
+`StrAppNav` also lists the manifests the reader saved, and those their groups share, with the group's name.
+One that was found in "New" stays in the menu until the page is left; "Save for me" in its "⋯" menu keeps it there, "Remove" takes it out.
+They are in the reader's own private space: on this device, and on all of theirs once sync is on (`startEvolustrSync`, or `openOwnSpace` without it; see [`@stufftr/local`](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md#private-spaces)).
+`"saved": false` leaves them out; for `<str-app-nav>` itself set `saved`.
+
+A list shows the same with `from`, e.g. what the reader saved:
+
+```json
+{
+  "type": "StrFeed",
+  "props": {
+    "kinds": [30078],
+    "tags": { "L": "stufftr.type", "l": ["manifest", "dashboard"] },
+    "from": ["private"]
+  }
+}
+```
+
 ## Chats in the menu
 
 Load `split/chat.js` too, and add a page whose section places the chat list (`StrChatList`).

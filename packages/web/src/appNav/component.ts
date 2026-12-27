@@ -27,6 +27,10 @@ registerComponent({
   input: strictInput(
     {
       chats: { ...flag, description: "false: without the reader's chats" },
+      saved: {
+        ...flag,
+        description: 'false: without the manifests the reader saved and their groups share',
+      },
       manifests: {
         type: 'array',
         items: object(

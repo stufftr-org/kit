@@ -7,13 +7,14 @@
 
 import type { ConnectResult, Evolustr } from '@evolustr/client';
 import type { Nip07 } from '@evolustr/core';
-import { DEFAULT_RELAYS } from '@stufftr/signer';
+import { DEFAULT_RELAYS, knownPublicKey } from '@stufftr/signer';
 import { deviceId, notifyOutboxChanged } from '../browser/device';
 import { indexedDbStorage } from '../browser/indexedDb';
 import { registerSettingsKeeper } from '../browser/keepers';
 import { setBrowserOutboxItems } from '../browser/runner';
 import { setRunningParts } from '../browser/running';
 import { KEPT_SETTING_PREFIX } from '../keepers';
+import { isSavedPost, mayGoTo, openOwnSpace } from '../private/ownSpace';
 import { type SyncsSetting, splitSettings } from '../settings';
 import type { OutboxItemStore } from '../storage';
 import { localStorageSettings, moveLocalSettings } from '../storageSettings';
@@ -22,7 +23,13 @@ import { DEFAULT_SYNC_PARTS, isPartOn, partList, secretLabel, syncRules } from '
 import type { ConnectStep } from './connectSteps';
 import { deferredSettings } from './deferredSettings';
 import type { evoluItemStore, SyncEvolu } from './evoluStores';
-import { askToMoveKept, isKeptSetting, KEPT_SYNC_PART, withKeptPart } from './keptSettings';
+import {
+  askToMoveKept,
+  isKeptSetting,
+  KEPT_SYNC_PART,
+  withKeptPart,
+  withSavedPart,
+} from './keptSettings';
 import type { Opened } from './open';
 import { type SignedIn, watchSignIn } from './signIn';
 import {
@@ -58,7 +65,9 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const device = deviceId();
   const keep = options.keepSettings !== false;
   const appParts = options.parts ?? DEFAULT_SYNC_PARTS;
-  const parts = keep ? withKeptPart(appParts, options.keptLabel) : appParts;
+  const saves = options.ownSpace !== false;
+  const allParts = saves ? withSavedPart(appParts, options.savedLabel) : appParts;
+  const parts = keep ? withKeptPart(allParts, options.keptLabel) : allParts;
   let choices = readChoices();
   let localOnly = readLocalOnly();
   /** The user didn't say whether kept settings move: they stay on this device this page */
@@ -107,6 +116,8 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
   // What components keep in `private` (its keepers): these settings
   if (keep) registerSettingsKeeper(combinedSettings, undefined, KEPT_SETTING_PREFIX);
+  // What the user saves (#943)
+  if (saves) openOwnSpace(combinedSettings, options.ownSpaceName);
 
   let opened: Extract<Opened, { ok: true }> | undefined;
   let stopOpened = () => {};
@@ -137,7 +148,10 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     synced.onChange(notifyOutboxChanged);
     notifyOutboxChanged();
     if (keep) await moveKept();
-    await settingsBridge.attach(stores.evoluSettingsStore(evolu), syncsSetting);
+    await settingsBridge.attach(
+      stores.evoluSettingsStore(evolu),
+      (name) => syncsSetting(name) && mayGoTo(name, owner ?? knownPublicKey())
+    );
     remember(true);
     return put({ state: 'ready', status: client?.status() ?? null });
   };
@@ -384,6 +398,14 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       // The synced items stay on this device, now local only
       for (const item of (await synced?.items().catch(() => [])) ?? []) {
         await indexedDbStorage().putItem(item);
+      }
+      // So do the saved posts
+      if (synced) {
+        const kept = await settingsBridge.store.all().catch(() => ({}));
+        settingsBridge.detach();
+        for (const [name, value] of Object.entries(kept)) {
+          if (isSavedPost(name)) await waitingSettings.set(name, value);
+        }
       }
       synced = undefined;
       await client?.logout({ deleteLocalData });

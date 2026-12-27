@@ -4,6 +4,7 @@
  * relay list lookup doesn't hold up the first events.
  */
 
+import { fetchSpaceEvents, isProtected, type ReadPlace, spaceOf } from '@stufftr/local/private';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,
@@ -22,6 +23,8 @@ export interface FeedFetchOptions {
   /** Explicit relays: only these are read */
   relays?: string[];
   authors?: string[];
+  /** Which places it reads; default all. Without `nostr` no relay is asked */
+  from?: readonly ReadPlace[];
   onUpdate: (events: SignedEvent[]) => void;
 }
 
@@ -31,16 +34,29 @@ const lookUpAuthorRelays = (authors: string[] = []): Promise<string[] | undefine
     ? Promise.resolve(undefined)
     : fetchUserRelays(authors).catch(() => undefined);
 
+/** Whether a post is from one of these places; a public one is from the relays */
+const isFrom = (event: SignedEvent, places: readonly ReadPlace[]): boolean =>
+  !isProtected(event) || places.includes(spaceOf(event.id)?.own ? 'private' : 'community');
+
 /**
  * The feed's events, newest first, reported through `onUpdate` as they arrive;
  * `readRelays` are the relays to read related events (comments, profiles) from.
  */
 export async function fetchFeedEvents(
   filters: FetchFilter | FetchFilter[],
-  { relays, authors, onUpdate }: FeedFetchOptions
+  options: FeedFetchOptions
 ): Promise<{ events: SignedEvent[]; readRelays?: string[] }> {
+  const { relays, authors, from } = options;
+  if (from && !from.includes('nostr')) {
+    return { events: await fetchSpaceEvents(filters, from), readRelays: relays };
+  }
+  // Read sources answer beside the relays: what is private, and not asked for, is left out
+  const allowed = (events: SignedEvent[]) =>
+    !from ? events : events.filter((event) => isFrom(event, from));
+  const onUpdate = (events: SignedEvent[]) => options.onUpdate(allowed(events));
   if (relays) {
-    return { events: await fetchEvents(filters, relays, { onUpdate }), readRelays: relays };
+    const events = await fetchEvents(filters, relays, { onUpdate });
+    return { events: allowed(events), readRelays: relays };
   }
   let merged: SignedEvent[] = [];
   const merge = (batch: SignedEvent[]): SignedEvent[] => {
@@ -60,7 +76,7 @@ export async function fetchFeedEvents(
     authorRelays,
   ]);
   merge(fromDefaults);
-  return { events: merge(fromAuthorRelays), readRelays };
+  return { events: allowed(merge(fromAuthorRelays)), readRelays };
 }
 
 export interface FeedInteractionsOptions {

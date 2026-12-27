@@ -72,6 +72,14 @@ export interface EvolustrSyncOptions {
    * `false`: no `private` keeper is registered (the app may register its own)
    */
   keepSettings?: boolean;
+  /**
+   * Opens the user's own private space over the synced settings (`openOwnSpace`), with the part
+   * "Saved posts and manifests" the user can turn off; default true
+   */
+  ownSpace?: boolean;
+  /** What the own space and its part are called (e.g. translated) */
+  ownSpaceName?: string;
+  savedLabel?: string;
   /** The label of the "Kept settings" part (e.g. translated) */
   keptLabel?: string;
 }

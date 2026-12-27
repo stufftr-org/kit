@@ -10,6 +10,11 @@ export interface AppNavMessages {
   pinned: string;
   pin: string;
   unpin: string;
+  /** An open manifest that isn't in the menu for good, and one that is */
+  save: string;
+  remove: string;
+  /** Saving or removing didn't work */
+  failed: (problem: string) => string;
   /** The arrow beside a page's name */
   show: (name: string) => string;
   hide: (name: string) => string;
@@ -28,6 +33,9 @@ export const DEFAULT_APP_NAV_MESSAGES: AppNavMessages = {
   pinned: 'Pinned',
   pin: 'Pin',
   unpin: 'Unpin',
+  save: 'Save for me',
+  remove: 'Remove',
+  failed: (problem) => `It didn’t work: ${problem}`,
   show: (name) => `Show ${name}`,
   hide: (name) => `Hide ${name}`,
   actionsOf: (name) => `Options for ${name}`,

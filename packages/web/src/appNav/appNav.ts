@@ -17,7 +17,6 @@ import {
   listMenuEntries,
   loadMenuEntries,
   type MenuEntries,
-  type MenuResult,
   type MenuSource,
   onMenuChange,
 } from '@stufftr/plugins/menu';
@@ -28,7 +27,7 @@ import type { TreeItem } from '@stufftr/ui/web/tree';
 import '@stufftr/ui/web/tree';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { countOf, matchingEntries, pinnedEntries, pinnedFirst } from './entries';
+import { countOf, entryPlaces, matchingEntries, pinnedEntries, pinnedFirst } from './entries';
 import {
   flattened,
   hasEntries,
@@ -48,8 +47,11 @@ import {
 } from './items';
 import { selectedValues } from './manifest';
 import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './messages';
-import { type NewSearch, newButton, pageSearches } from './newButton';
+import { type NewSearch, newButton, ownSearches, pageSearches, type Starter } from './newButton';
 import { entryRows, groupLine, noEntries, type RowsContext } from './rows';
+import { foundPages, REMOVE_ACTION, SAVE_ACTION, withFound, withSavedPages } from './savedMerge';
+import type { SavedPages } from './savedPages';
+import { problemLine, searchField } from './searchField';
 import { appNavStyles } from './styles';
 
 export { type NavPage, type NavTarget, navKey } from './items';
@@ -68,6 +70,8 @@ export class StrAppNav extends StrElement {
    * below it, nothing to fold or pin (`<str-chat-list>` is one)
    */
   @property({ type: Boolean }) flat = false;
+  /** Also the manifests the user saved, and their groups share (`savedPages.ts`) */
+  @property({ type: Boolean }) saved = false;
   /** What is open */
   @property({ attribute: false }) selected?: NavTarget;
   /** Pinned entries (`navKey(page, section?)`), in their order */
@@ -83,6 +87,11 @@ export class StrAppNav extends StrElement {
 
   @state() _menus: ReadonlyMap<string, PageMenu> = new Map();
   @state() _query = '';
+  @state() _savedPages: readonly NavPage[] = [];
+  /** Opened from "New" on this page: they stay until it is left, to be saved (a phone's Back closes them) */
+  @state() _found: readonly NavPage[] = [];
+  @state() _problem = '';
+  _saving?: SavedPages;
   /** Raised when a component's entries changed */
   @state() _changes = 0;
   /** Where components' own entries come from, by their place */
@@ -100,6 +109,28 @@ export class StrAppNav extends StrElement {
     return { ...DEFAULT_APP_NAV_MESSAGES, ...this.messages };
   }
 
+  get _pagesNow(): readonly NavPage[] {
+    if (!this.saved) return this.pages;
+    const canSave = this._saving?.canSave() ?? false;
+    return withSavedPages(withFound(this.pages, this._found), this._savedPages, {
+      canSave,
+      messages: this._m,
+    });
+  }
+
+  /** Follows what is saved, while the menu shows it */
+  async _follow(): Promise<void> {
+    this._saving?.stop();
+    this._saving = undefined;
+    if (!this.saved || !this.isConnected) return;
+    const { followSavedPages } = await import('./savedPages');
+    if (!this.saved || !this.isConnected || this._saving) return;
+    this._saving = followSavedPages((pages) => {
+      this._savedPages = pages;
+      void this._load();
+    });
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this._stop = onMenuChange(() => {
@@ -107,12 +138,15 @@ export class StrAppNav extends StrElement {
       void this._load();
     });
     if (!this.hasUpdated) return;
+    void this._follow();
     void this._load();
     this.requestUpdate();
   }
 
   override disconnectedCallback(): void {
     this._stop?.();
+    this._saving?.stop();
+    this._saving = undefined;
     // Made again when it is back on the page
     for (const source of this._sources.values()) source.stop?.();
     this._sources.clear();
@@ -120,6 +154,8 @@ export class StrAppNav extends StrElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
+    if (changed.has('saved')) void this._follow();
+    if (changed.has('pages')) this._found = foundPages(this.pages, this._found);
     if (changed.has('pages') || changed.has('relays')) void this._load();
     if (changed.has('entryProps')) {
       for (const [place, source] of this._sources) {
@@ -138,7 +174,7 @@ export class StrAppNav extends StrElement {
       return !!last && last.manifest === manifest && last.src === src && last.key === key;
     };
     await Promise.all(
-      this.pages.map(async (page) => {
+      this._pagesNow.map(async (page) => {
         if (isKnown(page) || (page.manifest === undefined && !page.src)) return;
         // A page that can't be read keeps its line, with the name the app gave it
         const menu = await import('./pages')
@@ -159,7 +195,7 @@ export class StrAppNav extends StrElement {
 
   _open(target: NavTarget): void {
     this._tell('str-menu-open', target);
-    this._tell('str-menu-select', selectedValues(target, this.pages));
+    this._tell('str-menu-select', selectedValues(target, this._pagesNow));
   }
 
   _isFolded(key: string, fallback: boolean): boolean {
@@ -175,7 +211,13 @@ export class StrAppNav extends StrElement {
 
   _act(key: string, action: string): void {
     if (action !== PIN_ACTION) {
-      this._tell('str-menu-action', { page: navTarget(key)?.page, action });
+      const page = navTarget(key)?.page;
+      if (page && this._saving && [SAVE_ACTION, REMOVE_ACTION].includes(action)) {
+        if (action === REMOVE_ACTION) this._found = this._found.filter(({ id }) => id !== page);
+        void this._saving.change(page, action === SAVE_ACTION, this.relays).then((problem) => {
+          this._problem = problem ?? '';
+        });
+      } else this._tell('str-menu-action', { page, action });
       return;
     }
     this.pinned = this.pinned.includes(key)
@@ -194,7 +236,7 @@ export class StrAppNav extends StrElement {
   }
 
   _entries(): NavEntry[] {
-    return this.pages.map((page) => ({
+    return this._pagesNow.map((page) => ({
       page,
       menu: flattened(withOpenSections(this._menus.get(page.id) ?? plainMenu(page), page.sections)),
     }));
@@ -305,24 +347,6 @@ export class StrAppNav extends StrElement {
     ${shown.length === 0 ? noEntries(source.empty?.() ?? []) : nothing}`;
   }
 
-  /** The places of components' own entries in a page and its sections */
-  _places(
-    page: string,
-    at: Pick<PageMenu, 'entries' | 'sections'>,
-    section?: string
-  ): Array<{ at: NavTarget; own: MenuEntries }> {
-    const target: NavTarget = { page, ...(section ? { section } : {}) };
-    return [
-      ...at.entries.flatMap((id) => {
-        const own = getMenuEntries(id);
-        return own ? [{ at: target, own }] : [];
-      }),
-      ...at.sections.flatMap((s) =>
-        this._places(page, { entries: s.entries, sections: s.children }, s.id)
-      ),
-    ];
-  }
-
   /** A page or a section with components' own entries: a line of its own, and what is in it */
   _group(
     page: NavPage,
@@ -335,7 +359,7 @@ export class StrAppNav extends StrElement {
     const folded = !this._query.trim() && this._isFolded(key, false);
     const owns = at.entries.flatMap((id) => getMenuEntries(id) ?? []);
     for (const own of owns) void loadMenuEntries(own.id).catch(() => undefined);
-    const inside = this._places(page.id, { entries: at.entries, sections: at.children }, at.id);
+    const inside = entryPlaces(page.id, { entries: at.entries, sections: at.children }, at.id);
     const count = folded
       ? inside.reduce((all, i) => all + countOf(this._source(i.at, i.own).entries()), 0)
       : 0;
@@ -402,7 +426,7 @@ export class StrAppNav extends StrElement {
     if (this._query.trim()) return nothing;
     const items = pinnedItems(this.pinned, entries, this._context);
     const own = entries
-      .flatMap(({ page, menu }) => this._places(page.id, menu))
+      .flatMap(({ page, menu }) => entryPlaces(page.id, menu))
       .map(({ at, own }) => ({ at, own, pins: pinnedEntries(this._source(at, own).entries()) }))
       .filter(({ pins }) => pins.length > 0);
     if (items.length + own.length === 0) return nothing;
@@ -414,40 +438,19 @@ export class StrAppNav extends StrElement {
   /** What "New" finds: the components' own first, each once, then the page's searches */
   _newSearches(entries: readonly NavEntry[]): NewSearch[] {
     const own = entries
-      .flatMap(({ page, menu }) => this._places(page.id, menu))
-      .flatMap(({ at, own }) => {
-        const source = this._source(at, own);
-        const search = own.header ? source.search?.() : undefined;
-        if (!search || !own.header) return [];
-        const starter = this._header(at, own) as HTMLElement & {
-          show?: (result?: MenuResult) => void;
-        };
-        const label = source.starts?.();
-        return [
-          {
-            search,
-            pick: (result: MenuResult) => starter.show?.(result),
-            ...(label ? { other: { label, start: () => starter.show?.() } } : {}),
-          },
-        ];
-      })
-      .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
-    return [...own, ...pageSearches((name, detail) => this._tell(name, detail))];
+      .flatMap(({ page, menu }) => entryPlaces(page.id, menu))
+      .map(({ at, own }) => ({
+        source: this._source(at, own),
+        starter: () => (own.header ? this._header(at, own) : nothing) as Starter,
+        hasHeader: !!own.header,
+      }));
+    return [...ownSearches(own), ...pageSearches((name, detail) => this._tell(name, detail))];
   }
 
   _searchBox(): TemplateResult {
-    const { search } = this._m;
-    return html`<input
-      class="str-input grow"
-      part="input"
-      type="search"
-      aria-label=${search}
-      placeholder=${search}
-      .value=${this._query}
-      @input=${(e: Event) => {
-        this._query = (e.target as HTMLInputElement).value;
-      }}
-    />`;
+    return searchField(this._m.search, this._query, (query) => {
+      this._query = query;
+    });
   }
 
   /** `flat`: the first page's entries as a plain list */
@@ -479,10 +482,11 @@ export class StrAppNav extends StrElement {
         <slot name="end"></slot>
       </div>
       <nav class="content" part="content" aria-label=${this._m.label}>
-        ${this._pinned(entries)} ${this._pages(entries)}
+        ${problemLine(this._problem && this._m.failed(this._problem))} ${this._pinned(entries)}
+        ${this._pages(entries)}
       </nav>
       ${entries.flatMap(({ page, menu }) =>
-        this._places(page.id, menu).map(({ at, own }) => this._panel(at, own))
+        entryPlaces(page.id, menu).map(({ at, own }) => this._panel(at, own))
       )}`;
   }
 }

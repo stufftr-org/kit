@@ -27,6 +27,7 @@ import '@stufftr/ui/web/menu-button';
 import '@stufftr/ui/web/confirm-dialog';
 import './dryRunPublish';
 import './localMenuItem';
+import './savedMenuItem';
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import type { DryRunPublishMessages } from './dryRunPublishMessages';
 import { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from './postMenuMessages';
@@ -191,7 +192,7 @@ export class NostrPostMenu extends StrElement {
   /** Packages' items: `event-menu`, and in a composer also `composer-menu` (`no-<id>` hides one) */
   _items(): Action[] {
     const items = [
-      ...actionsAt('event-menu'),
+      ...actionsAt('event-menu').filter((item) => this.event || !item.needsEvent),
       ...(this.composer ? actionsAt('composer-menu') : []),
     ];
     return items.filter((item) => !isWithin(this, `no-${item.id}`));

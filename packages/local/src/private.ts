@@ -32,15 +32,29 @@ export {
   type SpaceKeyProvider,
 } from './private/keys';
 export { countsInGeneration, replacedAt } from './private/oldGenerations';
+export {
+  isSavedPost,
+  OWN_SPACE,
+  type OwnStore,
+  openOwnSpace,
+  ownSpace,
+  ownStore,
+  removeSavedPost,
+  savedPost,
+  savePost,
+} from './private/ownSpace';
 export { isProtected } from './private/protected';
 export {
   addSpace,
   destinationOf,
+  fetchSpaceEvents,
   makePublic,
+  onSpaceEventsChange,
   onSpacesChange,
   openSpaceIds,
   publishBeside,
   publishToSpace,
+  type ReadPlace,
   type Space,
   spaceById,
   spaceOf,

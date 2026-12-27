@@ -58,6 +58,15 @@ export const lockFilters: SchemaObject = {
     'Filters the reader may not remove or change: true for all, or names of authors, area, topic, calendar',
 };
 
+/** Which places a list reads (#943) */
+export const readFrom: SchemaObject = {
+  type: 'array',
+  items: { type: 'string', enum: ['private', 'community', 'nostr'] },
+  uniqueItems: true,
+  description:
+    "Where its posts come from: private (what the reader saved or keeps for themselves), community (their groups' spaces), nostr (the relays); default all",
+};
+
 /** The inputs of a list's source and heading, as a feed, a gallery and an agenda take them */
 export const listSourceInput = {
   label: { type: 'string', description: "The list's heading" },

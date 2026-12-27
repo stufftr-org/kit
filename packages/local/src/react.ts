@@ -7,6 +7,7 @@ import type { StrKeptPlace as StrKeptPlaceElement } from './web/keptPlace';
 import type { NostrPostLocal } from './web/localElement';
 import type { NostrPostPrivate } from './web/privateElement';
 import type { NostrPostRelayHealth } from './web/relayHealthElement';
+import type { StrSavedPost as StrSavedPostElement } from './web/savedPostElement';
 import type { NostrPostStorage } from './web/storageElement';
 import type { NostrPostSync } from './web/syncElement';
 
@@ -51,6 +52,14 @@ export const StrPostPrivate = /* @__PURE__ */ strComponent<
   NostrPostPrivate,
   typeof POST_PRIVATE_EVENTS
 >('str-post-private', () => import('./web/privateElement'), POST_PRIVATE_EVENTS);
+
+const SAVED_POST_EVENTS = { onDone: 'str-action-done' } as const;
+
+/** Saves a post for the user, or takes it out again */
+export const StrSavedPost = /* @__PURE__ */ strComponent<
+  StrSavedPostElement,
+  typeof SAVED_POST_EVENTS
+>('str-saved-post', () => import('./web/savedPostElement'), SAVED_POST_EVENTS);
 
 const KEPT_PLACE_EVENTS = { onChange: 'str-kept-place-change' } as const;
 

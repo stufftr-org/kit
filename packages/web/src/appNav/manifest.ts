@@ -26,25 +26,28 @@ interface ListedManifest {
   src: string;
   label?: string;
   icon?: string;
+  isFound?: boolean;
 }
 
 /** `<str-app-nav>`'s properties for the props of a `StrAppNav` */
 export function menuProperties(input: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const { chat, manifest, section, manifests, chats = true, ...rest } = input;
+  const { chat, manifest, section, manifests, chats = true, saved = true, ...rest } = input;
   const listed = (Array.isArray(manifests) ? manifests : []) as ListedManifest[];
   // One that was found shows in the menu while it is open
   const isNew = !!manifest && !listed.some(({ src }) => src === manifest);
-  const all = [...listed, ...(isNew ? [{ src: String(manifest), icon: '📄' }] : [])];
+  const all = [...listed, ...(isNew ? [{ src: String(manifest), icon: '📄', isFound: true }] : [])];
   const page = manifest || (chat ? CHATS.id : '');
   return {
     ...rest,
+    saved,
     pages: [
       ...(chats ? [CHATS] : []),
-      ...all.map(({ src, label = '', icon }) => ({
+      ...all.map(({ src, label = '', icon, isFound }) => ({
         id: src,
         src,
         label,
         ...(icon ? { icon } : {}),
+        ...(isFound ? { isFound } : {}),
       })),
     ],
     selected: page

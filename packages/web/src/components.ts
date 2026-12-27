@@ -12,6 +12,7 @@ import {
   listSourceInput,
   manifestRelays,
   schemaObject as object,
+  readFrom,
   text,
   texts,
 } from '@stufftr/plugins/contractSchemas';
@@ -413,6 +414,7 @@ const feedProperties = ({
 /** A feed's and a gallery's inputs: a list's source, and posts by id, text and time */
 const listInput = {
   ...listSourceInput,
+  from: readFrom,
   ids: { ...texts, description: 'Event ids: only these posts' },
   search: { ...text, description: 'Posts with this text (NIP-50 search, on relays that offer it)' },
   since: { type: 'integer', description: 'Posts from this time on (Unix seconds)' },

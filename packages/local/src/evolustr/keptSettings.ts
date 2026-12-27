@@ -8,6 +8,7 @@
 
 import { KEPT_SETTING_PREFIX } from '../keepers';
 import { askKeep, type KeepAnswer } from '../keepQuestion';
+import { isSavedPost } from '../private/ownSpace';
 import type { SyncPart, SyncParts } from '../syncParts';
 
 /** The name of the built-in part of kept settings */
@@ -23,6 +24,16 @@ export const isKeptSetting = (name: string): boolean => name.startsWith(KEPT_SET
 export const keptSyncPart = (label = KEPT_SYNC_LABEL): SyncPart => ({
   label,
   settings: isKeptSetting,
+});
+
+/** The name of the built-in part of saved posts, and its label unless the app names one (#943) */
+const SAVED_SYNC_PART = 'saved';
+const SAVED_SYNC_LABEL = 'Saved posts and manifests';
+
+/** The app's parts with the saved posts' (an app's own part of that name wins) */
+export const withSavedPart = (parts: SyncParts, label = SAVED_SYNC_LABEL): SyncParts => ({
+  ...parts,
+  [SAVED_SYNC_PART]: parts[SAVED_SYNC_PART] ?? { label, settings: isSavedPost },
 });
 
 /** The app's parts with the kept settings' (an app's own part of that name wins) */
