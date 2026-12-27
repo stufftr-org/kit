@@ -1,6 +1,7 @@
 /** The app's pages and the saved ones as one list, with "Save for me" and "Remove" */
 
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { listMenuPages, type MenuPages } from '@stufftr/plugins/menu';
 import type { NavPage } from './items';
 import type { AppNavMessages } from './messages';
 
@@ -12,6 +13,29 @@ const addressOf = ({ id, src = id }: NavPage): string => {
   const at = parseAddress(src);
   return at ? formatAddress(at) : src;
 };
+
+/** What a menu needs to follow and change what is saved */
+export type SavedPages = Pick<MenuPages, 'canSave' | 'change'> & { stop: () => void };
+
+/** Follows the registered saved manifests, as pages; undefined while none are registered */
+export function followSavedPages(
+  listener: (pages: readonly NavPage[]) => void
+): SavedPages | undefined {
+  const [source] = listMenuPages();
+  if (!source) return undefined;
+  const stop = source.follow((pages) =>
+    listener(
+      pages.map(({ src, note, isMine }) => ({
+        id: src,
+        src,
+        icon: '📄',
+        ...(note ? { note } : {}),
+        ...(isMine ? { isSaved: true } : {}),
+      }))
+    )
+  );
+  return { canSave: source.canSave, change: source.change, stop };
+}
 
 /** The pages found so far, with those found now */
 export function foundPages(pages: readonly NavPage[], before: readonly NavPage[]): NavPage[] {

@@ -11,6 +11,7 @@
  * Dispatches 'str-list-change' with { detail: { list } } after a list was published.
  */
 
+import type { Space } from '@stufftr/local/private';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/popover-panel';
@@ -20,6 +21,7 @@ import { hasItem, itemFor, listWithTitle, manifestListPresets } from '../core';
 import { addToList, createList, removeFromList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
 import { loadMyLists, type MyListsState, NOT_LOADED, shownLists } from '../myLists';
+import { listPlaces, placeName } from '../places';
 import { BOOKMARK_LISTS, type BookmarkList, type ListKind } from '../types';
 import { DEFAULT_LIST_MESSAGES, type ListMessages } from './listMessages';
 import { renderLoadState } from './loadState';
@@ -47,6 +49,8 @@ export class StrListSave extends StrElement {
   @state() _busy = '';
   @state() _error = '';
   @state() _newTitle = '';
+  /** The space of a new list; '' for everyone, undefined until chosen: the user's own first */
+  @state() _newPlace?: string;
 
   get _m(): ListMessages {
     return { ...DEFAULT_LIST_MESSAGES, ...this.messages };
@@ -54,6 +58,13 @@ export class StrListSave extends StrElement {
 
   get _item() {
     return itemFor(this.target, this.relay);
+  }
+
+  get _place(): Space | undefined {
+    const [first, ...others] = listPlaces();
+    if (this.listKind !== BOOKMARK_LISTS || this._newPlace === '') return undefined;
+    if (this._newPlace === undefined) return first?.own ? first : undefined;
+    return [...(first ? [first] : []), ...others].find((space) => space.id === this._newPlace);
   }
 
   get _lists(): BookmarkList[] {
@@ -128,10 +139,11 @@ export class StrListSave extends StrElement {
       if (!hasItem(existing, this._item)) await this._toggle(existing);
       return;
     }
+    const space = this._place;
     this._busy = 'new';
     this._error = '';
     const result = await createList(
-      { title, items: [this._item] },
+      { title, items: [this._item], ...(space ? { space } : {}) },
       { relays: this.relays, listKind: this.listKind }
     );
     this._busy = '';
@@ -143,11 +155,31 @@ export class StrListSave extends StrElement {
     }
   }
 
+  /** Who sees a new list, when there is a choice */
+  _renderPlaces(m: ListMessages) {
+    const places = this.listKind === BOOKMARK_LISTS ? listPlaces() : [];
+    if (places.length === 0) return nothing;
+    const at = this._place?.id ?? '';
+    return html`<select
+      class="str-input"
+      part="input"
+      aria-label=${m.whoSees}
+      @change=${(e: Event) => {
+        this._newPlace = (e.target as HTMLSelectElement).value;
+      }}
+    >
+      ${[...places, { id: '', name: m.everyone }].map(
+        ({ id, name }) => html`<option value=${id} ?selected=${id === at}>${name}</option>`
+      )}
+    </select>`;
+  }
+
   _renderPanel() {
     const m = this._m;
     const item = this._item;
     const lists = this._lists;
     const titles = listTitles(lists, m);
+    const hasPlaces = listPlaces().length > 0;
     return html`
       <str-popover-panel
         class="panel str-menu"
@@ -168,6 +200,7 @@ export class StrListSave extends StrElement {
                 @change=${() => this._toggle(list)}
               />
               <span>${titles.get(list.address)}</span>
+              <span class="str-hint">${placeName(list) ?? (hasPlaces ? m.everyone : '')}</span>
               <span class="count str-badge" part="badge">${m.itemCount(list.items.length)}</span>
             </label>
           `
@@ -186,6 +219,7 @@ export class StrListSave extends StrElement {
                     this._newTitle = (e.target as HTMLInputElement).value;
                   }}
                 />
+                ${this._renderPlaces(m)}
                 <button type="submit" class="str-button str-small" part="button" ?disabled=${this._busy !== '' || !this._newTitle.trim()}>
                   ${this._busy === 'new' ? m.creating : m.createList}
                 </button>

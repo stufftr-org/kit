@@ -10,6 +10,7 @@ import { formatAddress, linkAddressOf, parseAddress } from '@stufftr/core/nostr/
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
+import { MANIFEST_LISTING, MANIFESTS_LIST } from './manifestsList';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
 import {
   BOOKMARK_LISTS,
@@ -243,9 +244,15 @@ export interface ListPreset {
 export const listPresets = (lists: ManifestList[], type: string): ListPreset[] =>
   lists.map((l) => ({ dTag: l.dTag ?? `${NAMESPACE}:${type}:${l.id}`, label: l.label }));
 
-/** A manifest's lists (`lists`), their d-tags typed by its `listType`, else its id */
-export const manifestListPresets = (manifest: NostrPostManifest | undefined): ListPreset[] =>
-  manifest ? listPresets(manifest.lists ?? [], manifest.listType ?? manifest.id) : [];
+/**
+ * A manifest's lists (`lists`), their d-tags typed by its `listType`, else its id; for a list of
+ * manifests the private list an app's menu shows
+ */
+export const manifestListPresets = (manifest: NostrPostManifest | undefined): ListPreset[] => {
+  if (!manifest) return [];
+  if (manifest.id === MANIFEST_LISTING) return [MANIFESTS_LIST];
+  return listPresets(manifest.lists ?? [], manifest.listType ?? manifest.id);
+};
 
 /** An unpublished list at `address` (createdAt 0), for one the user may not have yet */
 export function listAtAddress(address: string, title?: string): BookmarkList | null {

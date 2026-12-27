@@ -36,10 +36,11 @@ Which chat or manifest is open is [private](/reference/manifest.md#private-value
 
 ## Saved manifests
 
-`StrAppNav` also lists the manifests the reader saved, and those their groups share, with the group's name.
-One that was found in "New" stays in the menu until the page is left; "Save for me" in its "⋯" menu keeps it there, "Remove" takes it out.
-They are in the reader's own private space: on this device, and on all of theirs once sync is on (`startEvolustrSync`, or `openOwnSpace` without it; see [`@stufftr/local`](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md#private-spaces)).
-`"saved": false` leaves them out; for `<str-app-nav>` itself set `saved`.
+`StrAppNav` also shows the manifests in the reader's private lists, and those their groups share, with the group's name.
+One that was found in "New" stays in the menu until the page is left; "Save for me" in its "⋯" menu adds it to the private list "My manifests", "Remove" takes it out.
+Private lists are only on the reader's devices, synced once sync is on (`startEvolustrSync`, or `openOwnSpace` without it; see [lists](https://github.com/stufftr-org/kit/blob/main/packages/list/README.md#who-sees-a-list)).
+A list holds the manifest's address, so its author's updates arrive, and it is gone when they delete it.
+`"saved": false` leaves them out; for `<str-app-nav>` itself set `saved` and load `@stufftr/list/components` (in `split/dashboard.js` already).
 
 A list shows the same with `from`, e.g. what the reader saved:
 
@@ -48,7 +49,7 @@ A list shows the same with `from`, e.g. what the reader saved:
   "type": "StrFeed",
   "props": {
     "kinds": [30078],
-    "tags": { "L": "stufftr.type", "l": ["manifest", "dashboard"] },
+    "tags": { "l": ["manifest", "dashboard"] },
     "from": ["private"]
   }
 }

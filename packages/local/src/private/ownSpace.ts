@@ -1,54 +1,54 @@
 /**
- * The user's own private space (#943): a space with only them in it, over their settings
- * (`startEvolustrSync` opens it over the synced ones), so it is on this device until sync runs and
- * then on all of theirs. Their own private posts go there ("Publish to: Only me"), and copies of
- * others' posts they save, a published manifest for example, as the author signed them. One
- * setting per post, by its address, so a newer version replaces the older one, and removing it
- * removes it. Each account sees its own.
+ * The user's own private space (#943): what only they have, read by lists and menus like a group's
+ * space, e.g. their private lists (`@stufftr/list`). It is over their settings
+ * (`startEvolustrSync` opens it over the synced ones), so on this device until sync runs and then
+ * on all of theirs. Nobody else reads it, so nothing in it is signed and the signer is never
+ * asked. One setting per event, by its address; removing it removes it. Each account has its own.
+ * Posts the user hasn't published are drafts (the outbox), not this.
  */
 
 import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
-import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { DELETION_KIND, type UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { knownPublicKey, onKnownPublicKeyChange, type SignedEvent } from '@stufftr/signer';
+import { getEventHash } from 'nostr-tools/pure';
 import { withoutDeleted } from '../deletions';
 import { isEphemeral, isNewerVersion, versionKey } from '../memoryStore';
 import type { SettingsStore, SettingValue } from '../settings';
 import { type EventStore, selectEvents } from '../store';
+import { isProtected } from './protected';
 import { addSpace, type Space, spaces } from './spaces';
 
 /** Its id among the spaces */
 export const OWN_SPACE = 'own';
 
-/** Settings with a saved post start with this, then whose it is */
-const PREFIX = 'post:';
+/** Settings with one of its events start with this, then whose it is */
+const PREFIX = 'own:';
 
-/** Whether a setting is a saved post */
-export const isSavedPost = (name: string): boolean => name.startsWith(PREFIX);
+/** Whether a setting is an event of an own space */
+export const isOwnEvent = (name: string): boolean => name.startsWith(PREFIX);
+
+const NOT_SIGNED_IN = 'Sign in to keep this';
 
 /** Settings' names are short (100 characters): the start of the key tells accounts apart */
 const prefixOf = (pubkey: string): string => `${PREFIX}${pubkey.slice(0, 16)}:`;
 
-/** Whether a setting may go to `pubkey`'s devices: any but another account's saved post (#789) */
+/** Whether a setting may go to `pubkey`'s devices: any but another account's own events (#789) */
 export const mayGoTo = (name: string, pubkey: string | undefined): boolean =>
-  !isSavedPost(name) || (!!pubkey && name.startsWith(prefixOf(pubkey)));
+  !isOwnEvent(name) || (!!pubkey && name.startsWith(prefixOf(pubkey)));
 
 export interface OwnStore extends EventStore {
   has: (id: string) => boolean;
-  /** Its version of an event: the same one, or another version of the same address */
-  saved: (event: SignedEvent) => Promise<SignedEvent | undefined>;
-  /** Takes events out by id: they are gone from the user's other devices too */
-  remove: (ids: readonly string[]) => Promise<void>;
   /** Calls `listener` when what it holds may have changed, here or on another device */
   onChange: (listener: () => void) => () => void;
 }
 
 const isEvent = (value: unknown): value is SignedEvent => {
   const event = value as Partial<SignedEvent> | null;
-  return typeof event?.id === 'string' && typeof event.sig === 'string' && !!event.tags;
+  return typeof event?.id === 'string' && !!event.tags;
 };
 
-/** The signed-in user's saved posts in `settings`, as an event store */
+/** The signed-in user's own events in `settings`, as an event store */
 export function ownStore(
   settings: SettingsStore,
   user: () => string | undefined = knownPublicKey
@@ -65,7 +65,7 @@ export function ownStore(
     return mine;
   };
   const events = async () => (await entries()).map(([, event]) => event);
-  const saved = async (event: SignedEvent) => {
+  const heldVersion = async (event: SignedEvent) => {
     const key = versionKey(event);
     return (await events()).find((held) => versionKey(held) === key);
   };
@@ -111,17 +111,17 @@ export function ownStore(
     },
     publish: async (event) => {
       const pubkey = user();
-      if (!pubkey) return fail('Sign in to save this');
+      if (!pubkey) return fail(NOT_SIGNED_IN);
       if (isEphemeral(event.kind)) return ok({ store: OWN_SPACE });
       try {
-        // Its author's deletion: what it names goes, nothing needs to be told
+        // What a deletion names goes; nobody needs to be told
         if (event.kind === DELETION_KIND) {
           const all = await events();
           const left = new Set(withoutDeleted(all, [event]));
           await remove(all.filter((held) => !left.has(held)).map(({ id }) => id));
           return ok({ store: OWN_SPACE });
         }
-        const held = await saved(event);
+        const held = await heldVersion(event);
         if (held && !isNewerVersion(event, held)) return ok({ store: OWN_SPACE });
         const key = await sha256Hex(new TextEncoder().encode(versionKey(event)));
         const { id, kind, tags, content, created_at, sig, pubkey: author } = event;
@@ -134,8 +134,6 @@ export function ownStore(
         return fail(asError(error));
       }
     },
-    saved,
-    remove,
     onChange,
   };
 }
@@ -145,35 +143,25 @@ export const ownSpace = (): (Space & { store: OwnStore }) | undefined =>
   spaces().find((space) => space.own) as (Space & { store: OwnStore }) | undefined;
 
 /**
- * Opens the user's own space over `settings`: composers offer it, views read it. `name` is what
+ * Opens the user's own space over `settings`: lists and views read it. `name` is what
  * the user sees; returns the function that closes it
  */
 export const openOwnSpace = (settings: SettingsStore, name = 'Only me'): (() => void) =>
   addSpace({ id: OWN_SPACE, name, store: ownStore(settings), own: true });
 
-const NOT_OPEN = "Saving posts isn't set up on this page";
-
-/** Saves a post as it is, signed by its author, in the user's own space */
-export async function savePost(event: SignedEvent): Promise<Result<void>> {
+/**
+ * Keeps an event of the user's own: with the `-` tag and an id, not signed. An addressable one
+ * replaces the version before it, a deletion (kind 5) removes what it names
+ */
+export async function keepOwn(event: UnsignedNostrEvent): Promise<Result<SignedEvent>> {
   const space = ownSpace();
-  if (!space) return fail(NOT_OPEN);
-  const kept = await space.store.publish(event);
-  return kept.success ? ok(undefined) : kept;
-}
-
-/** The saved version of a post, if the user saved it */
-export const savedPost = async (event: SignedEvent): Promise<SignedEvent | undefined> =>
-  ownSpace()?.store.saved(event);
-
-/** Takes a post out of the user's own space, on all their devices; where else it is, it stays */
-export async function removeSavedPost(event: SignedEvent): Promise<Result<void>> {
-  const space = ownSpace();
-  if (!space) return fail(NOT_OPEN);
-  try {
-    const held = await space.store.saved(event);
-    if (held) await space.store.remove([held.id]);
-    return ok(undefined);
-  } catch (error) {
-    return fail(asError(error));
-  }
+  if (!space) return fail("Keeping something only for you isn't set up on this page");
+  const pubkey = knownPublicKey();
+  if (!pubkey) return fail(NOT_SIGNED_IN);
+  const { kind, content, created_at } = event;
+  const tags = isProtected(event) ? event.tags : [...event.tags, ['-'] as [string]];
+  const unsigned = { kind, content, created_at, tags, pubkey };
+  const kept = { ...unsigned, id: getEventHash(unsigned), sig: '' } as SignedEvent;
+  const done = await space.store.publish(kept);
+  return done.success ? ok(kept) : done;
 }

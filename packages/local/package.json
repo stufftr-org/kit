@@ -54,10 +54,6 @@
       "types": "./dist/web/spaces.d.ts",
       "import": "./dist/web/spaces.js"
     },
-    "./web/saved-post": {
-      "types": "./dist/web/savedPost.d.ts",
-      "import": "./dist/web/savedPost.js"
-    },
     "./web/local": {
       "types": "./dist/web/local.d.ts",
       "import": "./dist/web/local.js"

@@ -175,10 +175,7 @@ export {
   makePublic,
   openOwnSpace,
   publishToSpace,
-  removeSavedPost,
   type Space,
-  savedPost,
-  savePost,
   spaceOf,
   spaces,
 } from '@stufftr/local/private';

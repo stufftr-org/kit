@@ -26,6 +26,9 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
   /** Number of items in a list */
   itemCount: (count: number) => string;
   newListPlaceholder: string;
+  /** Who sees a new list: the choice's name, and its answer for a public one */
+  whoSees: string;
+  everyone: string;
   createList: string;
   creating: string;
   close: string;
@@ -66,6 +69,8 @@ export const DEFAULT_LIST_MESSAGES: ListMessages = {
   noSigner: 'Sign in with a Nostr signer to use lists.',
   itemCount: (count) => (count === 1 ? '1 item' : `${count} items`),
   newListPlaceholder: 'New list',
+  whoSees: 'Who sees the list',
+  everyone: 'Everyone',
   createList: 'Create',
   creating: 'Creating…',
   close: 'Close',

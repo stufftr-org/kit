@@ -35,7 +35,6 @@ const PARTS = [
   'str-community-preview',
   // On a private post
   'str-post-private',
-  'str-saved-post',
   'str-ai-fill',
   'str-calendar-days',
   'str-calendar-save',

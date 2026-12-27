@@ -69,8 +69,6 @@ export interface Action {
   tagName?: string;
   /** Attributes set on the element */
   attributes?: Readonly<Record<string, string>>;
-  /** Only for a post that is there: not offered in a composer's menu */
-  needsEvent?: boolean;
   /** A number shown after the label when it isn't 0, e.g. how many posts wait */
   count?: () => Promise<number>;
   /** Runs it; each trigger has its own context (`ExtractAction`, `PublishStepAction`, …) */

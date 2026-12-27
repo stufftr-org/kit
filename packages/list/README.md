@@ -26,7 +26,30 @@ Using only the logic, you never import `/web`.
   The bookmarks list can't be deleted, only emptied
 - **Publishing** goes through `@stufftr/signer` (`signAndPublish`) to the user's relays (signer and NIP-65) plus `relays`, so test mode (dry run) applies
 
-Private (encrypted) items aren't read or written yet.
+NIP-51's encrypted items in public lists aren't read or written yet; a private list is its own (below).
+
+## Who sees a list
+
+Where a list lives decides who sees it ([#943](https://github.com/stufftr-org/kit/issues/943)). `<str-list-save>` shows it beside each list, and asks for a new one:
+
+| Place | Who | How |
+| --- | --- | --- |
+| Everyone | Anybody, in any Nostr app | Signed, on relays |
+| Only me | The user, on their devices | In their own space ([`openOwnSpace`](../local/README.md#private-spaces)), not signed; the first choice where the page has one |
+| A group | Its members | Signed, in the group's space |
+
+```typescript
+import { createList, listPlaces } from "@stufftr/list";
+
+const [onlyMe] = listPlaces(); // the places besides everyone, as spaces
+await createList({ title: "My manifests", items: [item], space: onlyMe });
+```
+
+- The d-tag says where: `stufftr:private:<name>`, `stufftr:in-<group>:<name>`. Two lists of one name in two places are two lists.
+- Changes go where the list is. If that space isn't open, they fail; a private list is never published.
+- A list names posts, it doesn't copy them: updates arrive, and a post its author deleted is gone.
+- `placeName(list)`: the place's name, to show; `isPrivateDTag(dTag)`, `privateDTag(name)`: a manifest's `lists` with such a `dTag` is a private list.
+- `@stufftr/list/components` gives an app's menu the manifests in private and group lists (`registerMenuPages` of `@stufftr/plugins/menu`).
 
 ## Installation
 

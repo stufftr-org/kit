@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto';
-import { type SignedEvent, setKnownPublicKey } from '@stufftr/signer';
+import { setKnownPublicKey } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keeperOf, registerKeeper, writeKept } from '../keep';
 import { clearKeepChoices } from '../keepChoices';
 import { type KeepQuestion, setKeepPrompt } from '../keepQuestion';
-import { savePost } from '../private/ownSpace';
+import { keepOwn } from '../private/ownSpace';
 import { fetchSpaceEvents } from '../private/spaces';
 import { memorySettings } from '../settings';
 
@@ -68,7 +68,7 @@ describe('kept settings in sync (#713, Q29)', () => {
     stops.push(registerKeeper('private', mine));
     const sync = startEvolustrSync({ outbox: false, keepSettings: false });
     expect(keeperOf('private')).toBe(mine);
-    expect(sync.parts().map((p) => p.name)).toEqual(['drafts', 'saved']);
+    expect(sync.parts().map((p) => p.name)).toEqual(['drafts', 'own']);
   });
 
   it('keeps private on this device until sync is active, then asks to move it', async () => {
@@ -124,17 +124,9 @@ describe('kept settings in sync (#713, Q29)', () => {
   });
 });
 
-describe('saved posts in sync (#943)', () => {
+describe('the own space in sync (#943)', () => {
   const [me, ann] = ['a'.repeat(64), 'b'.repeat(64)];
-  const post = (id: string): SignedEvent => ({
-    id: id.padStart(64, '0'),
-    pubkey: ann,
-    kind: 1,
-    created_at: 1,
-    tags: [],
-    content: id,
-    sig: 's',
-  });
+  const post = (id: string) => ({ pubkey: '', kind: 1, created_at: 1, tags: [], content: id });
   const saved = async () =>
     (await fetchSpaceEvents({ kinds: [1] }, ['private'])).map((e) => e.content).sort();
 
@@ -142,13 +134,13 @@ describe('saved posts in sync (#943)', () => {
     stops.push(() => setKnownPublicKey(undefined));
     const sync = startEvolustrSync({ outbox: false });
     setKnownPublicKey(ann);
-    await savePost(post('1'));
+    await keepOwn(post('1'));
     setKnownPublicKey(me);
-    await savePost(post('2'));
+    await keepOwn(post('2'));
     expect(await syncedStore().all()).toEqual({});
 
     await sync.turnOn();
-    await savePost(post('3'));
+    await keepOwn(post('3'));
     expect(Object.keys(await syncedStore().all())).toHaveLength(2);
     expect(await saved()).toEqual(['2', '3']);
 

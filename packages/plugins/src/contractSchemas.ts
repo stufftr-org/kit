@@ -64,7 +64,7 @@ export const readFrom: SchemaObject = {
   items: { type: 'string', enum: ['private', 'community', 'nostr'] },
   uniqueItems: true,
   description:
-    "Where its posts come from: private (what the reader saved or keeps for themselves), community (their groups' spaces), nostr (the relays); default all",
+    "Where its posts come from: private (what the reader's private lists name), community (their groups' spaces and lists), nostr (the relays); default all",
 };
 
 /** The inputs of a list's source and heading, as a feed, a gallery and an agenda take them */

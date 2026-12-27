@@ -9,6 +9,7 @@ import { newestOf } from '@stufftr/core/helpers/compare';
 import { fail, type Result } from '@stufftr/core/helpers/result';
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { fetchSpaceEvents, keepOwn, publishToSpace, type Space } from '@stufftr/local/private';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,
@@ -16,6 +17,7 @@ import {
   fetchUserRelays,
   getPublicKey,
   getPublishRelays,
+  isDryRun,
   signAndPublish,
 } from '@stufftr/signer';
 import {
@@ -28,6 +30,7 @@ import {
   withItem,
   withoutItem,
 } from './core';
+import { dTagIn, placeOf } from './places';
 import {
   BOOKMARK_LISTS,
   type BookmarkList,
@@ -70,21 +73,40 @@ export async function fetchMyLists(options: ListRelayOptions = {}): Promise<Book
 
 /** The newest copy of `list` on relays, so an edit doesn't undo one made elsewhere */
 async function latestEvent(list: BookmarkList, options: ListRelayOptions): Promise<ListEvent> {
+  const place = placeOf(list.event, list.dTag);
   const filter: FetchFilter =
     list.dTag !== ''
       ? { kinds: [list.kind], authors: [list.pubkey], '#d': [list.dTag] }
       : { kinds: [list.kind], authors: [list.pubkey] };
-  const events = await fetchEvents(filter, await readRelays(list.pubkey, options), {
-    waitForAll: true,
-    complete: true,
-  });
+  // Relays aren't asked for a list that isn't there: they would learn its name
+  const events = place
+    ? await fetchSpaceEvents(filter, [place.own ? 'private' : 'community'])
+    : await fetchEvents(filter, await readRelays(list.pubkey, options), {
+        waitForAll: true,
+        complete: true,
+      });
   return newestOf<ListEvent>([list.event, ...events]) ?? list.event;
 }
 
+/** Into the user's own space unsigned, or signed into a group's; nothing goes to a relay */
+async function keepInPlace(event: ListEvent, tags: NostrTag[], place: Space) {
+  const { kind, pubkey, content, created_at } = event;
+  const unsigned = { kind, pubkey, content, created_at, tags };
+  if (isDryRun()) return fail('Test mode keeps nothing in private lists');
+  if (place.own) return (await keepOwn(unsigned)) as Result<ListEvent>;
+  const { signedEvent } = await publishToSpace(place, () => signAndPublish(unsigned));
+  return { success: true, data: signedEvent } as Result<ListEvent>;
+}
+
 /** Sign and publish to the user's relays; fails when no relay accepted it */
-async function publish(event: ListEvent, options: ListRelayOptions): Promise<Result<ListEvent>> {
+async function publish(
+  event: ListEvent,
+  options: ListRelayOptions,
+  place?: Space
+): Promise<Result<ListEvent>> {
   try {
     const tags = event.tags.filter((t): t is NostrTag => t.length > 0);
+    if (place) return await keepInPlace(event, tags, place);
     if (options.publish) {
       const published = await options.publish({ ...event, tags }, options.relays ?? DEFAULT_RELAYS);
       return { success: true, data: published as ListEvent };
@@ -113,7 +135,8 @@ async function publishList(
   event: ListEvent,
   options: ListRelayOptions
 ): Promise<Result<BookmarkList>> {
-  const published = await publish(event, options);
+  const at = parseList(event);
+  const published = await publish(event, options, at ? placeOf(event, at.dTag) : undefined);
   if (!published.success) return published;
   const list = parseList(published.data);
   if (!list) return fail('Not a list event');
@@ -165,17 +188,20 @@ export async function removeFromList(
  * Create a set (bookmark set, or of `options.listKind`, e.g. a calendar) for the signed-in
  * user, optionally with its first items. Its d-tag
  * comes from the title (newSetDTag): when the user has that list already, the items are
- * added to it (it keeps its title).
+ * added to it (it keeps its title). `space`: one of `listPlaces()`, instead of everyone
  */
 export async function createList(
-  params: { title: string; description?: string; items?: ListItem[] },
+  params: { title: string; description?: string; items?: ListItem[]; space?: Space },
   options: ListRelayOptions = {}
 ): Promise<Result<BookmarkList>> {
   try {
     const pubkey = await getPublicKey();
-    const dTag = newSetDTag(params.title, Math.random().toString(36).slice(2, 8));
+    const { space, ...named } = params;
+    const shared = newSetDTag(params.title, Math.random().toString(36).slice(2, 8));
+    const dTag = space ? dTagIn(space, shared.slice(shared.indexOf(':') + 1)) : shared;
     const kind = (options.listKind ?? BOOKMARK_LISTS).set;
-    const list = parseList(newSetEvent({ ...params, pubkey, dTag, kind }, 0));
+    const made = newSetEvent({ ...named, pubkey, dTag, kind }, 0);
+    const list = parseList(space ? { ...made, tags: [...made.tags, ['-']] } : made);
     if (!list) return fail('Not a list event');
     // Unpublished (createdAt 0): addItemsToList starts from the user's copy if there is one
     return addItemsToList(list, params.items ?? [], options);
@@ -192,6 +218,11 @@ export async function deleteList(
   if (list.dTag === '') {
     return fail('Only sets can be deleted');
   }
-  const published = await publish(deletionEvent(list, now()), options);
-  return published.success ? { success: true, data: undefined } : published;
+  try {
+    const place = placeOf(list.event, list.dTag);
+    const published = await publish(deletionEvent(list, now()), options, place);
+    return published.success ? { success: true, data: undefined } : published;
+  } catch (error) {
+    return fail(error);
+  }
 }

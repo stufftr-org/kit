@@ -7,9 +7,11 @@
  * can any other UI.
  */
 
+import { ownSpace } from '@stufftr/local/private';
 import { clearPublicKeyCache, getPublicKey, hasNostrSigner } from '@stufftr/signer';
 import { type ListPreset, withBookmarks, withPresets } from './core';
 import { fetchLists } from './lists';
+import { isPrivateDTag } from './places';
 import { BOOKMARK_LISTS, type BookmarkList, type ListKind } from './types';
 /** The words loading needs (error messages) */
 export interface MyListsMessages {
@@ -120,7 +122,8 @@ export const shownLists = (
   state.pubkey
     ? withPresets(
         state.lists ?? withBookmarks([], state.pubkey, listKind),
-        presets,
+        // A private list needs a place on this page
+        presets.filter(({ dTag }) => !isPrivateDTag(dTag) || ownSpace() !== undefined),
         state.pubkey,
         listKind
       )

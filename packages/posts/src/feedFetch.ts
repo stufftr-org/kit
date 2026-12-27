@@ -4,17 +4,20 @@
  * relay list lookup doesn't hold up the first events.
  */
 
+import { newestFirst, newestPerAddress } from '@stufftr/core/helpers/compare';
 import { fetchSpaceEvents, isProtected, type ReadPlace, spaceOf } from '@stufftr/local/private';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,
   fetchEvents,
   fetchUserRelays,
+  matchesFilter,
   type NostrProfile,
   type SignedEvent,
 } from '@stufftr/signer';
 import { interactionFilters, mergeUniqueEventsById } from './feedFilters';
 import { loadProfilesForEvents } from './profiles';
+import { targetFilters } from './references';
 
 /** Above this many authors, the feed skips per-author relay list lookups */
 export const MAX_AUTHOR_RELAY_LOOKUPS = 10;
@@ -23,7 +26,7 @@ export interface FeedFetchOptions {
   /** Explicit relays: only these are read */
   relays?: string[];
   authors?: string[];
-  /** Which places it reads; default all. Without `nostr` no relay is asked */
+  /** Which places it reads (`fetchPlaceEvents`); default all */
   from?: readonly ReadPlace[];
   onUpdate: (events: SignedEvent[]) => void;
 }
@@ -33,6 +36,33 @@ const lookUpAuthorRelays = (authors: string[] = []): Promise<string[] | undefine
   authors.length === 0 || authors.length > MAX_AUTHOR_RELAY_LOOKUPS
     ? Promise.resolve(undefined)
     : fetchUserRelays(authors).catch(() => undefined);
+
+/** Lists of saved posts (NIP-51): the bookmarks and the named sets */
+const LIST_KINDS = [10003, 30003];
+
+/**
+ * The posts of these places' spaces: those kept there, and those their lists name, wherever they
+ * are (only these are asked for)
+ */
+async function fetchPlaceEvents(
+  filters: FetchFilter | FetchFilter[],
+  places: readonly ReadPlace[],
+  relays?: string[]
+): Promise<SignedEvent[]> {
+  const [held, lists] = await Promise.all([
+    fetchSpaceEvents(filters, places),
+    fetchSpaceEvents({ kinds: LIST_KINDS }, places),
+  ]);
+  const named = lists.flatMap(({ tags }) =>
+    tags.flatMap(([name, value]) => (value && (name === 'a' || name === 'e') ? [value] : []))
+  );
+  const asked = targetFilters([...new Set(named)]);
+  const found = asked.length > 0 ? await fetchEvents(asked, relays, { waitForAll: true }) : [];
+  const wanted = newestPerAddress(found).filter((event) =>
+    [filters].flat().some((filter) => matchesFilter(event, filter))
+  );
+  return mergeUniqueEventsById(held, wanted).sort(newestFirst);
+}
 
 /** Whether a post is from one of these places; a public one is from the relays */
 const isFrom = (event: SignedEvent, places: readonly ReadPlace[]): boolean =>
@@ -48,7 +78,7 @@ export async function fetchFeedEvents(
 ): Promise<{ events: SignedEvent[]; readRelays?: string[] }> {
   const { relays, authors, from } = options;
   if (from && !from.includes('nostr')) {
-    return { events: await fetchSpaceEvents(filters, from), readRelays: relays };
+    return { events: await fetchPlaceEvents(filters, from, relays), readRelays: relays };
   }
   // Read sources answer beside the relays: what is private, and not asked for, is left out
   const allowed = (events: SignedEvent[]) =>

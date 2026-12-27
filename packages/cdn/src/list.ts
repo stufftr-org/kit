@@ -18,7 +18,9 @@ export {
   itemsToSave,
   type ListKind,
   listField,
+  listPlaces,
   onListPublished,
+  placeName,
   removeFromList,
   // The list field (uiPlugin "list"): what it saves after publishing
   saveToChoices,

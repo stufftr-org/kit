@@ -10,7 +10,6 @@ import {
   type FetchFilter,
   getPublicKey,
   isDryRun,
-  knownPublicKey,
   type SignedEntry,
   type SignedEvent,
   type SignedPublishResult,
@@ -29,7 +28,7 @@ export interface Space {
   name: string;
   store: EventStore;
   readonly?: boolean;
-  /** The user's own (`openOwnSpace`): nobody else reads it, and it holds copies of public posts too */
+  /** The user's own (`openOwnSpace`): nobody else reads it, and nothing in it is signed */
   own?: boolean;
   /**
    * The group's keys (`groupStore`'s): with them, values a page keeps in the community it runs in
@@ -125,12 +124,10 @@ const written = new Map<string, string>();
 export const spaceOf = (eventId: string | undefined): Space | undefined => {
   if (!eventId) return undefined;
   const sources = sourcesFoundIn(eventId);
-  const holding = current.filter(
+  return current.find(
     (s) =>
       s.store.has?.(eventId) || written.get(eventId) === s.id || sources.includes(sourceName(s))
   );
-  // A group's post the user also saved is still the group's
-  return holding.find((s) => !s.own) ?? holding[0];
 };
 
 async function keepInSpace(space: Space, event: SignedEvent): Promise<void> {
@@ -152,9 +149,11 @@ export async function publishToSpace<T>(space: Space, publish: () => Promise<T>)
   return result;
 }
 
-/** The spaces a post can be sent to now, by id: open here and writable; none in test mode */
-export const openSpaceIds = (): string[] =>
-  isDryRun() ? [] : current.filter((space) => !space.readonly).map((space) => space.id);
+/** The spaces a post can be sent to: writable, and shared (what is only for the user is a draft) */
+export const postSpaces = (): readonly Space[] => current.filter((s) => !s.readonly && !s.own);
+
+/** Their ids, for sending now; none in test mode */
+export const openSpaceIds = (): string[] => (isDryRun() ? [] : postSpaces().map(({ id }) => id));
 
 const NOT_IN_TEST_MODE = "Test mode can't publish to a private space";
 const NOT_OPEN = "This post's private space isn't open here";
@@ -162,7 +161,7 @@ const NOT_OPEN = "This post's private space isn't open here";
 /** The space with this id; throws when it isn't open, so nothing meant for it goes public */
 export function spaceById(id: string): Space {
   const space = current.find((s) => s.id === id);
-  if (!space) throw new Error(NOT_OPEN);
+  if (!space || space.own) throw new Error(NOT_OPEN);
   return space;
 }
 
@@ -192,29 +191,19 @@ export function spaceSender(
   };
 }
 
-const UNKNOWN = 'unknown';
-const isPrivate = (event: { tags: string[][] }): boolean => event.tags.some((t) => t[0] === '-');
-
 /**
  * The id of the space to publish changes of an event to, '' for the relays. A private event whose
- * space isn't open gives an id `spaceById` refuses.
+ * space isn't open, or that only the user has, gives an id `spaceById` refuses.
  */
-export const destinationOf = (event: {
-  id?: string;
-  tags: string[][];
-  pubkey?: string;
-}): string => {
+export const destinationOf = (event: { id?: string; tags: string[][] }): string => {
   const space = spaceOf(event.id);
-  if (!space) return isPrivate(event) ? UNKNOWN : '';
-  if (!space.own) return space.id;
-  // A saved copy: of a public post, or of a group's whose space isn't open here
-  if (!isPrivate(event)) return '';
-  return event.pubkey === undefined || event.pubkey === knownPublicKey() ? space.id : UNKNOWN;
+  if (space && !space.own) return space.id;
+  return space || event.tags.some((t) => t[0] === '-') ? 'unknown' : '';
 };
 
 /** Publishes something about an event (a reaction, a comment) where the event is */
 export const publishBeside = async <T>(
-  event: { id?: string; tags: string[][]; pubkey?: string },
+  event: { id?: string; tags: string[][] },
   publish: () => Promise<T>
 ): Promise<T> => {
   const id = destinationOf(event);

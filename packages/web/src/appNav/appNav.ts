@@ -49,8 +49,15 @@ import { selectedValues } from './manifest';
 import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './messages';
 import { type NewSearch, newButton, ownSearches, pageSearches, type Starter } from './newButton';
 import { entryRows, groupLine, noEntries, type RowsContext } from './rows';
-import { foundPages, REMOVE_ACTION, SAVE_ACTION, withFound, withSavedPages } from './savedMerge';
-import type { SavedPages } from './savedPages';
+import {
+  followSavedPages,
+  foundPages,
+  REMOVE_ACTION,
+  SAVE_ACTION,
+  type SavedPages,
+  withFound,
+  withSavedPages,
+} from './savedMerge';
 import { problemLine, searchField } from './searchField';
 import { appNavStyles } from './styles';
 
@@ -70,7 +77,7 @@ export class StrAppNav extends StrElement {
    * below it, nothing to fold or pin (`<str-chat-list>` is one)
    */
   @property({ type: Boolean }) flat = false;
-  /** Also the manifests the user saved, and their groups share (`savedPages.ts`) */
+  /** Also the manifests the user saved, and their groups share (`registerMenuPages`) */
   @property({ type: Boolean }) saved = false;
   /** What is open */
   @property({ attribute: false }) selected?: NavTarget;
@@ -119,12 +126,10 @@ export class StrAppNav extends StrElement {
   }
 
   /** Follows what is saved, while the menu shows it */
-  async _follow(): Promise<void> {
+  _follow(): void {
     this._saving?.stop();
     this._saving = undefined;
     if (!this.saved || !this.isConnected) return;
-    const { followSavedPages } = await import('./savedPages');
-    if (!this.saved || !this.isConnected || this._saving) return;
     this._saving = followSavedPages((pages) => {
       this._savedPages = pages;
       void this._load();
@@ -134,11 +139,12 @@ export class StrAppNav extends StrElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this._stop = onMenuChange(() => {
+      if (!this._saving) this._follow();
       this.requestUpdate();
       void this._load();
     });
     if (!this.hasUpdated) return;
-    void this._follow();
+    this._follow();
     void this._load();
     this.requestUpdate();
   }
@@ -154,7 +160,7 @@ export class StrAppNav extends StrElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
-    if (changed.has('saved')) void this._follow();
+    if (changed.has('saved')) this._follow();
     if (changed.has('pages')) this._found = foundPages(this.pages, this._found);
     if (changed.has('pages') || changed.has('relays')) void this._load();
     if (changed.has('entryProps')) {
@@ -214,7 +220,7 @@ export class StrAppNav extends StrElement {
       const page = navTarget(key)?.page;
       if (page && this._saving && [SAVE_ACTION, REMOVE_ACTION].includes(action)) {
         if (action === REMOVE_ACTION) this._found = this._found.filter(({ id }) => id !== page);
-        void this._saving.change(page, action === SAVE_ACTION, this.relays).then((problem) => {
+        void this._saving.change(page, action === SAVE_ACTION).then((problem) => {
           this._problem = problem ?? '';
         });
       } else this._tell('str-menu-action', { page, action });

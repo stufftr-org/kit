@@ -67,7 +67,7 @@ export class NostrPostFeed extends NostrPostElement {
   /** Relay URLs to read from. Default: the authors' NIP-65 relays (up to 10 authors) plus defaults */
   @property({ type: Array }) relays?: string[];
 
-  /** Which places it reads: `private` (what the user saved), `community`, `nostr`; default all */
+  /** Which places it reads: `private` (their private lists), `community`, `nostr`; default all */
   @property({ type: Array }) from?: ReadPlace[];
 
   @property({ type: Object }) manifest?: NostrPostManifest;

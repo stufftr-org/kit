@@ -16,10 +16,14 @@ import {
   text,
   texts,
 } from '@stufftr/plugins/contractSchemas';
+import { registerManifestListing } from '@stufftr/render/manifestListing';
 import './appNav/component';
 import './builtInFields';
 // The renderer's own components (StrPost, StrDashboard, StrAggregate) with their elements' loads
 import './render/renderLoaders';
+
+// How a list draws published manifests
+registerManifestListing();
 
 /** An entry of tabs or a drawer */
 const entries = {

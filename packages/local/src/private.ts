@@ -33,15 +33,13 @@ export {
 } from './private/keys';
 export { countsInGeneration, replacedAt } from './private/oldGenerations';
 export {
-  isSavedPost,
+  isOwnEvent,
+  keepOwn,
   OWN_SPACE,
   type OwnStore,
   openOwnSpace,
   ownSpace,
   ownStore,
-  removeSavedPost,
-  savedPost,
-  savePost,
 } from './private/ownSpace';
 export { isProtected } from './private/protected';
 export {
@@ -52,6 +50,7 @@ export {
   onSpaceEventsChange,
   onSpacesChange,
   openSpaceIds,
+  postSpaces,
   publishBeside,
   publishToSpace,
   type ReadPlace,

@@ -116,6 +116,27 @@ export interface MenuSearch {
   search: (query: string) => Promise<readonly MenuResult[]>;
 }
 
+/** A manifest the user has in the menu besides the app's own (`MenuPages`) */
+export interface MenuPage {
+  /** Its address */
+  src: string;
+  /** Where it comes from, when not the user's own private list: a group's name */
+  note?: string;
+  /** In the user's own private list: they can take it out */
+  isMine?: boolean;
+}
+
+/** The manifests a user saved or their groups share, and how to change that (`@stufftr/list`) */
+export interface MenuPages {
+  id: string;
+  /** Gives the pages now and after each change; returns the stop */
+  follow: (listener: (pages: readonly MenuPage[]) => void) => () => void;
+  /** Whether one can be saved here now */
+  canSave: () => boolean;
+  /** Saves or removes an address: why it didn't work, else undefined */
+  change: (src: string, save: boolean) => Promise<string | undefined>;
+}
+
 /** The detail of `str-menu-found`: the user picked something a search found */
 export interface MenuFound {
   /** The search's id */
@@ -129,6 +150,7 @@ export const MANIFEST_SEARCH = 'manifests';
 // Module state: what is registered on this page
 const entries = createRegistry<MenuEntries>();
 const searches = createRegistry<MenuSearch>();
+const pages = createRegistry<MenuPages>();
 
 /** Registers a component's entries; returns the function that removes them */
 export const registerMenuEntries = (item: MenuEntries): (() => void) => entries.register(item);
@@ -148,9 +170,15 @@ export const registerMenuSearch = (item: MenuSearch): (() => void) => searches.r
 /** Every registered search */
 export const listMenuSearches = (): readonly MenuSearch[] => searches.list();
 
-/** Calls `listener` whenever entries or searches are registered or removed */
+/** Registers where saved manifests come from; returns the function that removes it */
+export const registerMenuPages = (item: MenuPages): (() => void) => pages.register(item);
+
+/** Every registered one */
+export const listMenuPages = (): readonly MenuPages[] => pages.list();
+
+/** Calls `listener` whenever entries, searches or saved pages are registered or removed */
 export function onMenuChange(listener: () => void): () => void {
-  const stops = [entries.onChange(listener), searches.onChange(listener)];
+  const stops = [entries, searches, pages].map((registry) => registry.onChange(listener));
   return () => {
     for (const stop of stops) stop();
   };

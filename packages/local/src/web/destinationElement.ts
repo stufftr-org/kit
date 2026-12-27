@@ -7,7 +7,7 @@
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { onSpacesChange, spaces } from '../private/spaces';
+import { onSpacesChange, postSpaces } from '../private/spaces';
 import { DEFAULT_SPACES_MESSAGES, type SpacesMessages } from './spacesMessages';
 
 @customElement('str-post-destination')
@@ -37,7 +37,7 @@ export class NostrPostDestination extends StrElement {
 
   override render() {
     const m = { ...DEFAULT_SPACES_MESSAGES, ...this.messages };
-    const writable = spaces().filter((s) => !s.readonly);
+    const writable = postSpaces();
     if (writable.length === 0) return nothing;
     return html`<label class="str-field" part="container">
       <span class="str-label" part="label">${m.publishTo}</span>

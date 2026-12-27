@@ -319,7 +319,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
   Returns `{ store, budget, setBudget, precache, stop }`.
   Also `cacheStore`, `indexedDbCache`, `precacheOwnEvents`, `KeepPlan` (see `@stufftr/local`)
 - Sync between the user's devices, in `split/sync.js` only ([Sync from the CDN](#sync-from-the-cdn)): `startEvolustrSync(options?)`, `watchSignIn`, `whoIsSignedIn`, `DEFAULT_SYNC_PARTS`, `evoluItemStore`, `evoluSettingsStore`, `localSyncSchema` and `<str-post-sync>` (see `@stufftr/local/evolustr`)
-- Private spaces, posts only a group can read: `addSpace`, `spaces`, `spaceOf`, `publishToSpace`, `makePublic`; the user's own: `openOwnSpace`, `savePost`, `savedPost`, `removeSavedPost`; `evoluRows`, `openSpaceDatabase` and `spaceRows` in `split/sync.js` (see [@stufftr/local](../local/README.md#private-spaces))
+- Private spaces, posts only a group can read: `addSpace`, `spaces`, `spaceOf`, `publishToSpace`, `makePublic`, `openOwnSpace` (the user's own, for private lists); `evoluRows`, `openSpaceDatabase` and `spaceRows` in `split/sync.js` (see [@stufftr/local](../local/README.md#private-spaces))
 - Storage budget: `applyBudget(store, budget)`, `budgetFromQuota(quota)` (the default: a share of the browser's quota) (`startOfflineCache({ budget })` applies it; `<str-post-storage>` shows it and lets the user change it)
 - Relay health: `runRelayHealth(store, pubkey)`, `healthCheckDue`, `planReupload(report, { relays? })`, `reupload(plan)` (shown by `<str-post-relay-health>`)
 - `getUserRelays`, `getDefaultRelays`
@@ -480,7 +480,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `itemFor(addressOrId)`, `hasItem(list, item)`: wiki entities count as one item whichever author's version was saved
 - `BOOKMARK_LISTS` (default), `CALENDAR_LISTS`, `ListKind`: pass `{ listKind }` to the functions above for another kind of list, e.g. NIP-52 calendars (31924)
 - `listField({ saveField, label })`: a `list` field for a manifest
-- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook); `unsavable(field, value, formData)`: ticked lists it can't save to yet (no page); `onListPublished(listener)`: lists this page publishes
+- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook); `unsavable(field, value, formData)`: ticked lists it can't save to yet (no page); `onListPublished(listener)`: lists this page publishes; `listPlaces()` and `placeName(list)`: who sees a list
 
 **Manifest helpers (preload & cache)**
 

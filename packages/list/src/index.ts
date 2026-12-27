@@ -56,6 +56,7 @@ export {
   onListPublished,
   removeFromList,
 } from './lists';
+export { isPrivateDTag, listPlaces, placeName, privateDTag } from './places';
 export { loadViewedLists, type ViewedLists } from './viewLists';
 export {
   BOOKMARK_LISTS,
