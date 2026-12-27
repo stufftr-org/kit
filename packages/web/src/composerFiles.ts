@@ -5,6 +5,7 @@
  * items of its menu, opened from outside it
  */
 
+import { actionsAt } from '@stufftr/plugins/actions';
 import type { NostrPostMenu } from './postMenu';
 
 type FileTaker = Element & { addFiles: (files: File[]) => Promise<void> | void };
@@ -65,6 +66,10 @@ export async function addFilesToComposer(
   await taker?.addFiles(files);
   return !!taker;
 }
+
+/** Whether the app has this item for composers' "⋯" menus, e.g. `ai-fill` */
+export const hasComposerItem = (id: string): boolean =>
+  actionsAt('composer-menu').some((action) => action.id === id);
 
 /**
  * Opens an item of the composer's "⋯" menu (a package's action, e.g. `ai-fill`) from the page's

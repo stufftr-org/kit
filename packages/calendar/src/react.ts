@@ -4,6 +4,7 @@ import { strComponent } from '@stufftr/ui/react';
 import type { NostrCalendarAgenda } from './web/agenda';
 import type { NostrCalendarEvent } from './web/calendarEvent';
 import type { StrCalendarSave as StrCalendarSaveElement } from './web/calendarSave';
+import type { StrEventEnhance as StrEventEnhanceElement } from './web/eventEnhance';
 import type { StrIcsDownload as StrIcsDownloadElement } from './web/icsDownload';
 import type { StrRsvp as StrRsvpElement } from './web/rsvpButtons';
 
@@ -38,4 +39,10 @@ export const StrCalendarSave = /* @__PURE__ */ strComponent<StrCalendarSaveEleme
 export const StrIcsDownload = /* @__PURE__ */ strComponent<StrIcsDownloadElement>(
   'str-ics-download',
   () => import('./web/icsDownload')
+);
+
+/** “Enhance with AI” on an event’s card, in apps with AI fill */
+export const StrEventEnhance = /* @__PURE__ */ strComponent<StrEventEnhanceElement>(
+  'str-event-enhance',
+  () => import('./web/eventEnhance')
 );

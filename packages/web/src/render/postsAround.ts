@@ -47,6 +47,13 @@ const hostOf = (node: Node): Element | null => {
   return root instanceof ShadowRoot ? root.host : null;
 };
 
+/** The `<str-post postType>` that draws this one as its post type, in its own `<str-render>` */
+export function drawnFor<T extends Element = Element>(post: Element): T | undefined {
+  const render = hostOf(post);
+  const around = render?.localName === 'str-render' ? hostOf(render) : null;
+  return around?.localName === 'str-post' ? (around as T) : undefined;
+}
+
 /**
  * The `<str-render>` drawing an element, across shadow roots. A `<str-post>` that draws its own
  * post type (top level, not placed by a spec) has it in its own shadow root (review 6472229869)

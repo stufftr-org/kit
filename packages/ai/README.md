@@ -71,7 +71,7 @@ await keepAiKeysIn(sync.settings); // before the first form is drawn
 
 ## `/web`
 
-`<str-ai-fill>`: the provider, the key (remembered on request) with a folded "How do I get a key?" (the provider's `keySteps` and what the key is), the text and an image; shows the links the text doesn't have to confirm; fills the empty fields of `composer` (`{ manifest, values, restart(prefill), addFiles?, fileOf?, format? }`) and lists them.
+`<str-ai-fill>`: the provider, the key (remembered on request) with a folded "How do I get a key?" (the provider's `keySteps` and what the key is), the text and an image; shows the links the text doesn't have to confirm; fills the empty fields of `composer` (`{ manifest, values, restart(prefill), addFiles?, fileOf?, format?, fixedFields? }`, `fixedFields`: ids it leaves alone, e.g. a post's `readonlyFields`) and lists them.
 What the form has is sent as facts, its picture as the image unless the user chose another or unticked it, and stays as typed. An image chosen in the dialog also goes into the form's picture field when that is empty (a checkbox); a date the AI read sets the format it chose, e.g. a timed event.
 "No key? Use any AI" has the prompt to copy and takes the answer pasted; it's all there is when no provider is registered.
 What the AI gave that wasn't found is listed at the end. `text` and `image` are what it opens with, e.g. a post shared from another app: `openComposerItem(post, 'ai-fill', { text, image })` of `@stufftr/web` opens it from the app's own button.

@@ -14,6 +14,8 @@ export interface FillableComposer {
   fileOf?: (url: string) => Blob | undefined;
   /** The publish format, e.g. a timed event */
   format?: string | undefined;
+  /** Fields the user can't change here: not filled */
+  readonly fixedFields?: string[];
   /** Set when an AI filled in parts: published with the label of ADR-0029 */
   aiDraft?: boolean | undefined;
   /** Other people's versions of the page being edited */

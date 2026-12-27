@@ -14,3 +14,10 @@ export const DEFAULT_CALENDAR_SAVE_MESSAGES: Partial<ListMessages> = {
   newListPlaceholder: 'New calendar',
   noLists: 'No calendars yet',
 };
+
+/** User-facing text of <str-event-enhance>, overridden with its `messages` property */
+export interface EventEnhanceMessages {
+  enhance: string;
+}
+
+export const DEFAULT_EVENT_ENHANCE_MESSAGES: EventEnhanceMessages = { enhance: 'Enhance with AI' };
