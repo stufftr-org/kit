@@ -23,7 +23,7 @@
  * (`.pubkey`). The fields attached to a text field (`attachTo`) show as a toolbar above it (their
  * plugins' buttons), with their completions and paste or drop handling; an attached field draws
  * no input of its own while composing, unless its plugin has its own buttons and it has a value
- * (the photos added) or it sits in a disclosure (`StrDisclosure`). Part `toolbar` too.
+ * (the photos added). Part `toolbar` too.
  */
 
 import { isWebUrl } from '@stufftr/core/helpers/url';

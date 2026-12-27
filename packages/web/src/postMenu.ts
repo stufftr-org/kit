@@ -45,6 +45,12 @@ export interface MenuComposer {
   manifestRef?: string;
   /** The form's values now */
   readonly values?: Record<string, unknown>;
+  /** The publish format its picker shows */
+  format?: string | undefined;
+  /** Files into its first field that takes them (`addFilesToComposer`) */
+  addFiles?: (files: File[]) => Promise<boolean>;
+  /** A file of the form that isn't uploaded yet, by its URL */
+  fileOf?: (url: string) => Blob | undefined;
   /** The Form / JSON switch of a composed post (#560) */
   json?: { readonly on: boolean; toggle: () => void };
   /** The events the composed post would publish, unsigned, or why it can't yet (#560) */
@@ -79,14 +85,14 @@ const itemProperties = (item: Action, event?: SignedEvent, composer?: MenuCompos
   return { noEdit: false, component: 'composer', initial };
 };
 
-/** An item's element, with its attributes and properties */
-const renderItem = (item: Action, properties: object) => {
+/** An item's element, with its attributes and properties; `given`: those it only starts with */
+const renderItem = (item: Action, properties: object, given: () => object) => {
   if (!item.tagName) return nothing;
   const attributes = Object.entries(item.attributes ?? {}).map(([k, v]) => `${k}="${v}"`);
   const tag = unsafeStatic(item.tagName);
   return staticHtml`<${tag}
     ${unsafeStatic(attributes.join(' '))}
-    ${ref((element) => void (element && Object.assign(element, properties)))}
+    ${ref((element) => void (element && Object.assign(element, properties, given())))}
   ></${tag}>`;
 };
 
@@ -124,6 +130,8 @@ export class NostrPostMenu extends StrElement {
   @state() _rawOpen = false;
   /** The package's item whose dialog is open */
   @state() _item?: Action;
+  /** What `openItem` gave its element */
+  _itemProperties: object = {};
   @state() _counts: Record<string, number> = {};
   /** The reader wrote the post (known when the menu opens) */
   @state() _own = false;
@@ -183,8 +191,23 @@ export class NostrPostMenu extends StrElement {
     }
   }
 
-  async _showItem(item: Action): Promise<void> {
+  /** `openItem`'s properties, once: the user may change what the element started with */
+  _takeProperties(): object {
+    const given = this._itemProperties;
+    this._itemProperties = {};
+    return given;
+  }
+
+  /** Opens a package's item by its id, with more properties for its element; false: not here */
+  async openItem(id: string, properties: object = {}): Promise<boolean> {
+    const item = this._items().find((i) => i.id === id);
+    if (item) await this._showItem(item, properties);
+    return !!item;
+  }
+
+  async _showItem(item: Action, properties: object = {}): Promise<void> {
     await item.load?.();
+    this._itemProperties = properties;
     this._item = item;
   }
 
@@ -312,7 +335,7 @@ export class NostrPostMenu extends StrElement {
           this._item = undefined;
         }}
       >
-        ${this._item ? renderItem(this._item, itemProperties(this._item, event, composer)) : nothing}
+        ${this._item ? renderItem(this._item, itemProperties(this._item, event, composer), () => this._takeProperties()) : nothing}
       </str-dialog>
       <str-confirm-dialog
         exportparts="dialog, header, button"

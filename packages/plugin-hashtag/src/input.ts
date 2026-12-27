@@ -25,5 +25,10 @@ export const hashtagInput: JsonSchema = {
       description: 'Default true: #hashtags in the `attachTo` text field are added',
       type: 'boolean',
     },
+    extractFrom: {
+      description:
+        'Id of the text field whose #hashtags are added, for a field shown with its own input (without `attachTo`)',
+      type: 'string',
+    },
   },
 };

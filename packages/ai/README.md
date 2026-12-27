@@ -27,6 +27,7 @@ if (filled.success) composer.restart(filled.data.formData);
   - `askFill(manifest, { provider, apiKey, text, image?, exclude?, values?, onStatus? })`: the AI's answer (`fillPrompt(manifest, text, { exclude?, values?, hasImage?, today?, instructions? })` with `fillSchema(manifest, exclude?)`, the form as JSON Schema from the field plugins' `jsonSchema`).
   - `suggestedFillLinks(manifest, answer, { text, hasImage?, exclude?, values? })`: the links in it that the text doesn't have, checked with their site where that can be asked (`checkSuggestedLinks` of `@stufftr/plugin-links`).
   - `readFill(manifest, answer, { text?, hasImage?, confirmed?, exclude?, values? })`: the answer as form data, each field's `resolve` action applied. With `text`, a link it doesn't have is left out unless it's in `confirmed`, as AIs make links up.
+  - `unusedAnswers(manifest, answer, formData, { exclude?, values? })`: what the AI gave that isn't in `formData`, e.g. a place that wasn't found (`{ label, text }[]`).
   - `values` is what the form has: the AI gets it as facts and is asked only for the empty fields, so put the result over it. Defaults the user didn't change count as empty.
     Without a text and an image, the AI uses what it knows for certain about those facts, e.g. a band's name.
   - `givenValues(manifest, values)`, `givenFields(manifest, given)`, `givenImage(manifest, given)`, `labelOf(field)`, `fieldsToFill(manifest, { exclude?, values? })`: what the user filled in, its picture to send as the image, and what is left to fill, for an app with its own UI.
@@ -48,12 +49,29 @@ A provider with heavy dependencies gets a package of its own (`@stufftr/ai-routs
 ## `/browser`
 
 `imageOfFile(file)` (an image for a request), `rememberedKey(providerId)`, `rememberKey(providerId, key | undefined)`: the user's keys on this device (`stufftr:ai-key:<provider id>`).
-`setAiKeyStore({ get, set })` keeps them in the app's own store instead, e.g. synced settings.
+`rememberedProvider()`, `rememberProvider(providerId)`: the AI picked last (`stufftr:ai-provider`).
+`setAiKeyStore({ get, set, getProvider?, setProvider? })` keeps them in the app's own store instead.
+
+To sync them between the user's devices with [`@stufftr/local`](../local/README.md), after importing the providers:
+
+```ts
+import { aiSyncPart, keepAiKeysIn } from '@stufftr/ai/browser';
+
+const sync = startEvolustrSync({ parts: { ...DEFAULT_SYNC_PARTS, ai: aiSyncPart() } });
+await keepAiKeysIn(sync.settings); // before the first form is drawn
+```
+
+- `aiSyncPart(names?)`: the registered AIs' settings as a `SyncPart`, their keys as secrets, so `<str-post-sync>` warns about them and lets the user keep each on one device.
+- `keepAiKeysIn(settings, names?)`: keeps the keys and the AI picked last in a `SettingsStore`, follows changes from other devices, and moves what this browser kept before under the same names. Returns what stops it.
+- `names` (`AiSettingNames`: `{ provider?, keys? }`): other setting names than `stufftr:ai-provider` and `stufftr:ai-key:<provider id>`.
 
 ## `/web`
 
-`<str-ai-fill>`: the provider, the key (remembered on request) with a folded "How do I get a key?" (the provider's `keySteps` and what the key is), the text and an image; shows the links the text doesn't have to confirm; fills the empty fields of `composer` (`{ manifest, values, restart(prefill) }`) and lists them.
-What the form has is sent as facts, its picture as the image unless the user chose another or unticked it, and stays as typed. It, fires `str-ai-filled` (detail: the parsed form data) and `str-action-done`.
+`<str-ai-fill>`: the provider, the key (remembered on request) with a folded "How do I get a key?" (the provider's `keySteps` and what the key is), the text and an image; shows the links the text doesn't have to confirm; fills the empty fields of `composer` (`{ manifest, values, restart(prefill), addFiles?, fileOf?, format? }`) and lists them.
+What the form has is sent as facts, its picture as the image unless the user chose another or unticked it, and stays as typed. An image chosen in the dialog also goes into the form's picture field when that is empty (a checkbox); a date the AI read sets the format it chose, e.g. a timed event.
+"No key? Use any AI" has the prompt to copy and takes the answer pasted; it's all there is when no provider is registered.
+What the AI gave that wasn't found is listed at the end. `text` and `image` are what it opens with, e.g. a post shared from another app: `openComposerItem(post, 'ai-fill', { text, image })` of `@stufftr/web` opens it from the app's own button.
+It fires `str-ai-filled` (detail: the parsed form data) and `str-action-done`.
 Importing `/web` registers it as the `ai-fill` action at `composer-menu`, so a composed `StrPost`'s "⋯" menu offers "Fill with AI" (`no-ai-fill` on the post or around it leaves it out).
 `messages` overrides its text (`DEFAULT_AI_FILL_MESSAGES`).
 Parts: `input`, `button`, `primary`.

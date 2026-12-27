@@ -95,7 +95,7 @@ export const ARTIST_ENVELOPE: Envelope = {
             props: {
               label: 'Listen',
               description:
-                'Bandcamp, Spotify, SoundCloud, YouTube (players), Instagram or Facebook profiles, or any link',
+                'Bandcamp, Spotify, SoundCloud, YouTube (players), Instagram or Facebook profiles, their website or any link; for a known artist also pages known for certain, beyond what the text has',
               type: 'string[]',
               mapTo: [
                 {

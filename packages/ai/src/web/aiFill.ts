@@ -14,7 +14,14 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from '../aiFillMessages';
 import { aiFillStyles } from '../aiFillStyles';
-import { imageOfFile, imageOfUrl, rememberedKey, rememberKey } from '../browser';
+import {
+  imageOfFile,
+  imageOfUrl,
+  rememberedKey,
+  rememberedProvider,
+  rememberKey,
+  rememberProvider,
+} from '../browser';
 import {
   type AiImage,
   type AiProvider,
@@ -22,6 +29,7 @@ import {
   aiProviders,
   askFill,
   fieldsToFill,
+  fillPrompt,
   givenFields,
   givenImage,
   givenValues,
@@ -29,7 +37,16 @@ import {
   readFill,
   type SuggestedLink,
   suggestedFillLinks,
+  type UnusedAnswer,
+  unusedAnswers,
 } from '../index';
+import {
+  renderAnyAi,
+  renderCheckbox,
+  renderFilled,
+  renderKeyHelp,
+  renderLinks,
+} from './aiFillParts';
 
 /** The composer it fills (a composed `StrPost`'s menu gives this) */
 export interface FillableComposer {
@@ -37,6 +54,12 @@ export interface FillableComposer {
   /** The form's values now */
   readonly values?: Record<string, unknown>;
   restart: (prefill?: Record<string, unknown>) => void;
+  /** Puts files into the form's first field that takes them */
+  addFiles?: (files: File[]) => Promise<boolean>;
+  /** A picture in the form that isn't on a server yet */
+  fileOf?: (url: string) => Blob | undefined;
+  /** The publish format, e.g. a timed event */
+  format?: string | undefined;
 }
 
 /** An answer whose links wait for the user */
@@ -59,11 +82,12 @@ export class StrAiFill extends StrElement {
   @property({ attribute: false }) exclude: string[] = [];
   @property({ attribute: false }) messages: Partial<AiFillMessages> = {};
 
-  @state() _providerId = aiProvider()?.id ?? '';
+  @state() _providerId = aiProvider(rememberedProvider())?.id ?? '';
   @state() _key = rememberedKey(this._providerId);
   @state() _remember = this._key !== '';
-  @state() _text = '';
-  @state() _image?: File;
+  /** The text and the image it opens with, e.g. a post shared from another app */
+  @property({ attribute: false }) text = '';
+  @property({ attribute: false }) image?: File;
   @state() _status = '';
   @state() _error = '';
   @state() _busy = false;
@@ -71,6 +95,13 @@ export class StrAiFill extends StrElement {
   @state() _sendFormImage = true;
   /** The names of the fields it filled, once it did */
   @state() _filled?: readonly string[];
+  /** What the AI gave that isn't in the form */
+  @state() _unused: readonly UnusedAnswer[] = [];
+  /** The chosen image goes into the form too */
+  @state() _keepImage = true;
+  /** Another AI's answer, pasted; its prompt is made once that part was opened */
+  @state() _pasted = '';
+  @state() _anyAi = false;
 
   get _m(): AiFillMessages {
     return { ...DEFAULT_AI_FILL_MESSAGES, ...this.messages };
@@ -78,6 +109,7 @@ export class StrAiFill extends StrElement {
 
   _pick(id: string): void {
     this._providerId = id;
+    rememberProvider(id);
     this._key = rememberedKey(id);
     this._remember = this._key !== '';
   }
@@ -90,8 +122,8 @@ export class StrAiFill extends StrElement {
   get _source() {
     return {
       exclude: this.exclude,
-      text: this._text,
-      hasImage: Boolean(this._image ?? this._formImage),
+      text: this.text,
+      hasImage: Boolean(this.image ?? this._formImage),
       values: this.composer?.values,
     };
   }
@@ -106,6 +138,12 @@ export class StrAiFill extends StrElement {
     return manifest && givenImage(manifest, givenValues(manifest, this.composer?.values));
   }
 
+  /** Whether the form has room for the chosen image as its picture */
+  get _mayKeepImage(): boolean {
+    const hasField = this._form?.fields.some((f) => f.uiPlugin === 'media');
+    return Boolean(this.image && hasField && !this._imageInForm && this.composer?.addFiles);
+  }
+
   /** The names of the fields the user filled in, sent as facts */
   get _given(): string[] {
     const manifest = this._form;
@@ -115,10 +153,11 @@ export class StrAiFill extends StrElement {
 
   /** The image to send: the chosen file, else the form's picture */
   async _imageToSend(): Promise<AiImage | undefined> {
-    if (this._image) return imageOfFile(this._image);
+    if (this.image) return imageOfFile(this.image);
     const url = this._formImage;
     if (!url) return undefined;
-    return imageOfUrl(url).catch(() => {
+    const file = this.composer?.fileOf?.(url);
+    return (file ? imageOfFile(file) : imageOfUrl(url)).catch(() => {
       throw new Error(this._m.formImageUnread);
     });
   }
@@ -162,7 +201,7 @@ export class StrAiFill extends StrElement {
       const text = await askFill(manifest, {
         provider,
         apiKey: this._key,
-        text: this._text,
+        text: this.text,
         exclude: this.exclude,
         values: this.composer?.values,
         onStatus: (status) => {
@@ -171,12 +210,17 @@ export class StrAiFill extends StrElement {
         ...(image ? { image } : {}),
       });
       this._status = this._m.checkingLinks;
-      const links = await suggestedFillLinks(manifest, text, this._source);
-      const ticked = new Set(links.filter((l) => l.checked).map((l) => l.link));
-      const answer = { text, links, ticked };
-      if (links.length > 0) this._answer = answer;
-      else await this._use(manifest, answer);
+      await this._read(manifest, text);
     });
+  }
+
+  /** Reads an answer: its links are asked about first, else the form is filled */
+  async _read(manifest: NostrPostManifest, text: string): Promise<void> {
+    const links = await suggestedFillLinks(manifest, text, this._source);
+    const ticked = new Set(links.filter((l) => l.checked).map((l) => l.link));
+    const answer = { text, links, ticked };
+    if (links.length > 0) this._answer = answer;
+    else await this._use(manifest, answer);
   }
 
   /** Fills the form with the answer and its ticked links */
@@ -184,9 +228,18 @@ export class StrAiFill extends StrElement {
     const filled = await readFill(manifest, text, { ...this._source, confirmed: [...ticked] });
     if (!filled.success) throw filled.error;
     this._answer = undefined;
-    const { formData } = filled.data;
-    this._filled = manifest.fields.filter((f) => !isEmptyValue(formData[f.id])).map(labelOf);
-    if (this._filled.length > 0) this.composer?.restart({ ...this.composer.values, ...formData });
+    const { formData, formatId } = filled.data;
+    const fields = manifest.fields.filter((f) => !isEmptyValue(formData[f.id]));
+    this._unused = unusedAnswers(manifest, text, formData, this._source);
+    const { composer } = this;
+    const picture = this._mayKeepImage && this._keepImage ? this.image : undefined;
+    if (composer && fields.length > 0) {
+      // A date the AI read decides between all-day and timed; the user's own date did already
+      if (formatId && fields.some((f) => f.type === 'date')) composer.format = formatId;
+      composer.restart({ ...composer.values, ...formData });
+    }
+    this._filled = fields.map(labelOf);
+    if (picture) void composer?.addFiles?.([picture]);
     this.dispatchEvent(
       new CustomEvent('str-ai-filled', { detail: filled.data, bubbles: true, composed: true })
     );
@@ -195,32 +248,6 @@ export class StrAiFill extends StrElement {
   _done(): void {
     this._filled = undefined;
     this.dispatchEvent(new CustomEvent('str-action-done', { bubbles: true, composed: true }));
-  }
-
-  /** The fields it filled, for the user to check */
-  _renderFilled(labels: readonly string[]) {
-    const m = this._m;
-    return html`<div role="status">
-        ${
-          labels.length
-            ? html`<h3 class="str-label">${m.filled}</h3>
-              <ul>
-                ${labels.map((label) => html`<li>${label}</li>`)}
-              </ul>
-              <p class="str-hint">${m.filledHint}</p>`
-            : html`<p class="str-message">${m.filledNone}</p>`
-        }
-      </div>
-      <div class="row">
-        <button
-          type="button"
-          class="str-button str-filled"
-          part="button primary"
-          @click=${() => this._done()}
-        >
-          ${m.done}
-        </button>
-      </div>`;
   }
 
   _confirm(e: Event, answer: Answer): void {
@@ -248,61 +275,12 @@ export class StrAiFill extends StrElement {
     </label>`;
   }
 
-  /** "How do I get a key?", folded: the provider's steps and what the key is */
-  _renderKeyHelp(provider: AiProvider) {
-    const m = this._m;
-    return html`<details class="key-help">
-      <summary>${m.keyHelp}</summary>
-      ${
-        provider.keySteps?.length
-          ? html`<ol>
-              ${provider.keySteps.map((step) => html`<li>${step}</li>`)}
-            </ol>`
-          : html`<p>
-              <a href=${provider.keyUrl} target="_blank" rel="noreferrer">${provider.keyUrl}</a>
-            </p>`
-      }
-      <p>${m.keyHelpSafety(provider.name)}</p>
-    </details>`;
-  }
-
-  _renderFormImage() {
-    return html`<label class="str-checkbox">
-      <input
-        type="checkbox"
-        .checked=${this._sendFormImage}
-        ?disabled=${this._image !== undefined}
-        @change=${(e: Event) => {
-          this._sendFormImage = (e.target as HTMLInputElement).checked;
-        }}
-      />
-      ${this._m.formImage}
-    </label>`;
-  }
-
   /** The links the text doesn't have, each to open and tick */
   _renderLinks(answer: Answer) {
     const m = this._m;
+    const tick = (link: string, on: boolean) => this._tick(answer, link, on);
     return html`<form @submit=${(e: Event) => this._confirm(e, answer)}>
-      <h3 class="str-label">${m.linksHeading}</h3>
-      <p class="str-hint">${m.linksHint}</p>
-      ${answer.links.map(
-        ({ link, names, checked }) => html`<div class="link">
-          <label class="str-checkbox">
-            <input
-              type="checkbox"
-              aria-label=${link}
-              .checked=${answer.ticked.has(link)}
-              @change=${(e: Event) =>
-                this._tick(answer, link, (e.target as HTMLInputElement).checked)}
-            />
-          </label>
-          <span>
-            <a href=${link} target="_blank" rel="noopener noreferrer">${link}</a>
-            <span class="str-hint">${m.linkNote(names, checked)}</span>
-          </span>
-        </div>`
-      )}
+      ${renderLinks(answer.links, answer.ticked, tick, m)}
       ${this._renderEnd(html`<button
         type="button"
         class="str-button str-text"
@@ -315,6 +293,55 @@ export class StrAiFill extends StrElement {
         ${m.back}
       </button>`)}
     </form>`;
+  }
+
+  /** The image: the form's own picture, or another file, kept in the form if the user wants */
+  _renderImage() {
+    const m = this._m;
+    return html`${
+      this._imageInForm && !this.image
+        ? renderCheckbox(m.formImage, this._sendFormImage, (on) => {
+            this._sendFormImage = on;
+          })
+        : nothing
+    }
+      <label class="str-field">
+        <span class="str-label">${m.image}</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/gif,image/webp"
+          @change=${(e: Event) => {
+            this.image = (e.target as HTMLInputElement).files?.[0];
+          }}
+        />
+        ${this.image ? html`<span class="str-hint">${this.image.name}</span>` : nothing}
+      </label>
+      ${
+        this._mayKeepImage
+          ? renderCheckbox(m.keepImage, this._keepImage, (on) => {
+              this._keepImage = on;
+            })
+          : nothing
+      }`;
+  }
+
+  _renderAnyAi() {
+    const manifest = this._form;
+    if (!manifest) return nothing;
+    const prompt = this._anyAi ? fillPrompt(manifest, this.text, this._source) : '';
+    return renderAnyAi(
+      { prompt, answer: this._pasted, isBusy: this._busy },
+      {
+        open: () => {
+          this._anyAi = true;
+        },
+        answer: (text) => {
+          this._pasted = text;
+        },
+        use: () => void this._step(this._m.checkingLinks, () => this._read(manifest, this._pasted)),
+      },
+      this._m
+    );
   }
 
   /** The button that goes on, what is going on, and what went wrong */
@@ -337,12 +364,21 @@ export class StrAiFill extends StrElement {
   override render() {
     const m = this._m;
     const provider = aiProvider(this._providerId);
-    if (!provider) return html`<p class="str-message">${m.noProvider}</p>`;
-    if (this._filled) return this._renderFilled(this._filled);
+    if (this._filled) {
+      return renderFilled(this._filled, this._unused, () => this._done(), m);
+    }
     if (this._answer) return this._renderLinks(this._answer);
-    const given = this._given;
     return html`<form @submit=${(e: Event) => void this._ask(e)}>
-      ${this._renderProviders()}
+      ${this._renderSource()}
+      ${provider ? this._renderProvider(provider) : html`<p class="str-message">${m.noProvider}</p>`}
+      ${this._renderAnyAi()}
+    </form>`;
+  }
+
+  /** Which AI, with its key, and the button that asks it */
+  _renderProvider(provider: AiProvider) {
+    const m = this._m;
+    return html`${this._renderProviders()}
       <label class="str-field">
         <span class="str-label">${provider.keyLabel}</span>
         <input
@@ -360,44 +396,32 @@ export class StrAiFill extends StrElement {
           ${provider.note ?? ''}
         </span>
       </label>
-      ${this._renderKeyHelp(provider)}
-      <label class="str-checkbox">
-        <input
-          type="checkbox"
-          .checked=${this._remember}
-          @change=${(e: Event) => {
-            this._remember = (e.target as HTMLInputElement).checked;
-          }}
-        />
-        ${m.remember}
-      </label>
-      ${given.length ? html`<p class="str-hint given">${m.given(given)}</p>` : nothing}
+      ${renderKeyHelp(provider, m)}
+      ${renderCheckbox(m.remember, this._remember, (on) => {
+        this._remember = on;
+      })}
+      <p class="str-hint">${m.privacy(provider.name)}</p>
+      ${this._renderEnd()}`;
+  }
+
+  /** What it reads: the form's values, a text, an image */
+  _renderSource() {
+    const m = this._m;
+    const given = this._given;
+    return html`      ${given.length ? html`<p class="str-hint given">${m.given(given)}</p>` : nothing}
       <label class="str-field">
         <span class="str-label">${m.text}</span>
         <textarea
           class="str-input"
           part="input"
-          .value=${this._text}
+          .value=${this.text}
           @input=${(e: Event) => {
-            this._text = inputValue(e);
+            this.text = inputValue(e);
           }}
         ></textarea>
         <span class="str-hint">${m.textHint}</span>
       </label>
-      ${this._imageInForm ? this._renderFormImage() : nothing}
-      <label class="str-field">
-        <span class="str-label">${m.image}</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/gif,image/webp"
-          @change=${(e: Event) => {
-            this._image = (e.target as HTMLInputElement).files?.[0];
-          }}
-        />
-      </label>
-      <p class="str-hint">${m.privacy(provider.name)}</p>
-      ${this._renderEnd()}
-    </form>`;
+      ${this._renderImage()}`;
   }
 }
 
