@@ -7,15 +7,18 @@
  * them on the `StrPost` that draws a post type.
  */
 
+import { deferredUpload } from '@stufftr/local';
 import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser';
 import '@stufftr/ui/web/split-button';
 import { spaces } from '@stufftr/local/private';
 import { unencryptedFilesIn, withoutFile } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
+import { addFilesToComposer } from '../composerFiles';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
 import { renderSendAt } from '../composerSubmit';
 import './unencryptedFiles';
+import { postFormat } from './postFormat';
 import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
 import { lastingPostType } from './postManifest';
@@ -146,6 +149,17 @@ function menuComposer(post: OutboxPost) {
     get values() {
       return postValuesOf(drawingRender(post));
     },
+    get format() {
+      return postFormat(post);
+    },
+    // On the app's own `StrPost`, over what its picker had: the app may set it again
+    set format(id: string | undefined) {
+      for (const p of around as (OutboxPost & { format?: string })[]) p.format = undefined;
+      const [last] = around.slice(-1) as (OutboxPost & { format?: string })[];
+      if (last) last.format = id;
+    },
+    addFiles: (files: File[]) => addFilesToComposer(post, files),
+    fileOf: (url: string) => deferredUpload(url)?.file,
     restart: (values?: Record<string, unknown>) => restartPost(post, values),
     // An open draft: "Delete draft…" removes it from the outbox and starts the post anew (Q40.4)
     get deleteDraft() {

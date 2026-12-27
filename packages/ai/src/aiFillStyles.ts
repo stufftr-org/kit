@@ -11,11 +11,13 @@ export const aiFillStyles = css`
   textarea {
     min-height: 8em;
   }
-  .key-help {
+  .key-help,
+  .any-ai {
     font-size: var(--str-text-sm);
     color: var(--str-color-on-surface-variant);
   }
-  .key-help summary {
+  .key-help summary,
+  .any-ai summary {
     cursor: pointer;
     color: var(--str-color-primary);
   }
@@ -29,6 +31,17 @@ export const aiFillStyles = css`
   h3,
   p {
     margin: 0;
+  }
+  .any-ai[open] {
+    display: grid;
+    gap: var(--str-space-2);
+    justify-items: start;
+  }
+  .any-ai .str-field {
+    width: 100%;
+  }
+  .pasted {
+    min-height: 4em;
   }
   .link {
     display: flex;

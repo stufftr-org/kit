@@ -64,7 +64,7 @@ A `StrHashtag` element; its value is a list of hashtags:
 ```
 
 Each hashtag is a `["t", "beer"]` tag.
-The input adds a hashtag on Enter or a comma, in lower case and without `#`, and with `autoExtract` (default) the #hashtags typed in the post's text (the field's `attachTo`).
+The input adds a hashtag on Enter or a comma, in lower case and without `#`, and with `autoExtract` (default) the #hashtags typed in the post's text (the field's `attachTo`; or `extractFrom`, for a field with an input of its own).
 <!-- #endregion manifest -->
 
-The props of `StrHashtag` (`suggestions`, `autoExtract`) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).
+The props of `StrHashtag` (`suggestions`, `autoExtract`, `extractFrom`) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

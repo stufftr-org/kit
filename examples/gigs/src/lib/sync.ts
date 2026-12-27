@@ -14,7 +14,6 @@ export const SYNCED_SETTINGS: ReadonlySet<string> = new Set([
   'gigs:ai-provider',
   'gigs:api-key',
   'gigs:gemini-key',
-  'gigs:suggest-links',
   'gigs:cities',
 ]);
 

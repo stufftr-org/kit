@@ -129,4 +129,51 @@ describe('<str-ai-fill> (#347)', () => {
     expect(keys.get('fake')).toBeUndefined();
     expect(localStorage.length).toBe(0);
   });
+
+  it('fills the form from another AI’s pasted answer, without a key (#951)', async () => {
+    const { root, restart, settle: drawn, off } = await draw({});
+    off();
+    const details = root.querySelector('.any-ai') as HTMLDetailsElement;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    await drawn();
+    expect((root.querySelector('str-copy') as HTMLElement & { text: string }).text).toContain(SITE);
+    const pasted = root.querySelector('.pasted') as HTMLTextAreaElement;
+    pasted.value = `Here you go: {"title":"The Band","site":"${SITE}"}`;
+    pasted.dispatchEvent(new Event('input'));
+    await drawn();
+    root.querySelector<HTMLButtonElement>('.any-ai > button')?.click();
+    await drawn();
+    expect(restart).toHaveBeenCalledWith({ title: 'The Band', site: SITE });
+  });
+
+  it('keeps the chosen image as the form’s picture, and sets the format of a date it read', async () => {
+    const withDate = {
+      ...manifest,
+      publishFormats: [
+        { id: 'day', label: 'All-day', kinds: [1] },
+        { id: 'timed', label: 'Timed', kinds: [30023] },
+      ],
+      fields: [
+        ...manifest.fields,
+        { id: 'when', type: 'date', uiPlugin: 'text', mapTo: [] },
+        { id: 'poster', type: 'media', uiPlugin: 'media', mapTo: [] },
+      ],
+    } as unknown as NostrPostManifest;
+    const { el, root, restart, off } = await draw({});
+    const addFiles = vi.fn(async () => true);
+    const composer = { manifest: withDate, restart, addFiles, format: 'day' };
+    el.composer = composer;
+    el.image = new File(['x'], 'poster.png', { type: 'image/png' });
+    await el.updateComplete;
+    expect(root.textContent).toContain('Use it as the picture in the form too');
+    await el._use(withDate, {
+      text: '{"publishFormat":"timed","when":"2027-03-05T20:00"}',
+      links: [],
+      ticked: new Set(),
+    });
+    expect(composer.format).toBe('timed');
+    expect(addFiles).toHaveBeenCalledWith([el.image]);
+    off();
+  });
 });

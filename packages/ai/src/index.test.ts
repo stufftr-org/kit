@@ -14,6 +14,8 @@ import {
   givenValues,
   readFill,
   registerAiProvider,
+  suggestedFillLinks,
+  unusedAnswers,
 } from './index';
 
 const manifest: NostrPostManifest = {
@@ -113,5 +115,22 @@ describe('AI fill (#598)', () => {
     expect(aiProvider('missing')?.id).toBe(aiProviders()[0]?.id);
     off();
     expect(aiProvider('one')).toBeUndefined();
+  });
+
+  it('says what the AI gave that isn’t in the form (#951)', () => {
+    const answer = '{"title":"Gig","notes":"JAM, Bangkok","secret":"x"}';
+    expect(unusedAnswers(manifest, answer, { title: 'Gig' })).toEqual([
+      { label: 'notes', text: 'JAM, Bangkok' },
+    ]);
+  });
+
+  it('names a found link after the object it is in, e.g. a performer', async () => {
+    const answer = JSON.stringify({
+      title: 'Gig',
+      notes: [{ title: 'The Band', media: ['https://band.example/'] }],
+    });
+    expect(await suggestedFillLinks(manifest, answer, { text: '' })).toMatchObject([
+      { name: 'The Band', link: 'https://band.example/' },
+    ]);
   });
 });

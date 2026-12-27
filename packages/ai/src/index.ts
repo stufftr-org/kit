@@ -10,6 +10,7 @@
  * `composer-menu`; a manifest leaves fields out with the action's input `exclude`.
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import type { Result } from '@stufftr/core/helpers/result';
@@ -212,10 +213,52 @@ const linksIn = (value: unknown): string[] => {
   return [...new Set(Object.values(value).flatMap(linksIn))];
 };
 
+/** A text in an object that isn't a link: what the links beside it belong to, e.g. an artist's name */
+const nameIn = (value: object): string | undefined =>
+  Object.values(value).find((v): v is string => typeof v === 'string' && !LINK.test(v.trim()));
+
+/** The links in a value with whose they are: the nearest object's name, else `name` */
+const namedLinks = (value: unknown, name: string): { name: string; link: string }[] => {
+  if (typeof value === 'string') return linksIn(value).map((link) => ({ name, link }));
+  if (Array.isArray(value)) return value.flatMap((item) => namedLinks(item, name));
+  if (!value || typeof value !== 'object') return [];
+  const own = nameIn(value) ?? name;
+  return Object.values(value).flatMap((item) => namedLinks(item, own));
+};
+
+/** Something the AI gave that isn't in the form, e.g. a place that wasn't found */
+export interface UnusedAnswer {
+  /** The field's name */
+  label: string;
+  text: string;
+}
+
+const textIn = (value: unknown): string[] => {
+  if (typeof value === 'string')
+    return value.trim() && !LINK.test(value.trim()) ? [value.trim()] : [];
+  return value && typeof value === 'object' ? Object.values(value).flatMap(textIn) : [];
+};
+
+/** What the answer has for fields that `formData` (read from it by `readFill`) has nothing for */
+export function unusedAnswers(
+  manifest: NostrPostManifest,
+  answer: string,
+  formData: Readonly<Record<string, unknown>>,
+  options: FormValues & { exclude?: readonly string[] } = {}
+): UnusedAnswer[] {
+  const json = findJsonObject(answer);
+  if (!json.success) return [];
+  const given = (json.data ?? {}) as Record<string, unknown>;
+  return fieldsToFill(manifest, options).flatMap((field) => {
+    const text = isEmptyValue(formData[field.id]) ? textIn(given[field.id]).join(', ') : '';
+    return text ? [{ label: labelOf(field), text }] : [];
+  });
+}
+
 /**
  * The links in an answer that `text` doesn't have, for the user to confirm: checked with their
- * site where it can be asked (`checkSuggestedLinks`) by the name the form's first required text
- * field got, e.g. an artist's. Contacts those sites
+ * site where it can be asked (`checkSuggestedLinks`) by the name beside them (a performer's), else
+ * the one the form's first required text field got. Contacts those sites
  */
 export async function suggestedFillLinks(
   manifest: NostrPostManifest,
@@ -229,9 +272,9 @@ export async function suggestedFillLinks(
   const all = { ...answered, ...givenValues(manifest, values) };
   const named = manifest.fields.find((f) => f.required && typeof all[f.id] === 'string');
   const name = named ? String(all[named.id]) : '';
-  const links = linksIn(fieldsToFill(manifest, options).map((field) => answered[field.id]));
+  const links = fieldsToFill(manifest, options).flatMap((f) => namedLinks(answered[f.id], name));
   return checkSuggestedLinks(
-    links.map((link) => ({ name, link })),
+    links.filter(({ link }, i) => links.findIndex((l) => l.link === link) === i),
     knownText(manifest, text, values),
     { hasImage }
   );

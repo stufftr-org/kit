@@ -39,7 +39,12 @@ export interface AiKeyStore {
   get: (providerId: string) => string | null | undefined;
   /** `undefined` forgets the key */
   set: (providerId: string, key: string | undefined) => void;
+  /** The provider picked last */
+  getProvider?: () => string | null | undefined;
+  setProvider?: (providerId: string) => void;
 }
+
+const PROVIDER_NAME = 'stufftr:ai-provider';
 
 const deviceKeys: AiKeyStore = {
   get: (id) => (typeof localStorage === 'undefined' ? null : localStorage.getItem(keyName(id))),
@@ -47,6 +52,11 @@ const deviceKeys: AiKeyStore = {
     if (typeof localStorage === 'undefined') return;
     if (key) localStorage.setItem(keyName(id), key);
     else localStorage.removeItem(keyName(id));
+  },
+  getProvider: () =>
+    typeof localStorage === 'undefined' ? null : localStorage.getItem(PROVIDER_NAME),
+  setProvider: (id) => {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(PROVIDER_NAME, id);
   },
 };
 
@@ -57,6 +67,12 @@ let keyStore: AiKeyStore = deviceKeys;
 export const setAiKeyStore = (store: AiKeyStore = deviceKeys): void => {
   keyStore = store;
 };
+
+/** The provider the user picked last */
+export const rememberedProvider = (): string | undefined => keyStore.getProvider?.() ?? undefined;
+
+/** Remembers the provider the user picked */
+export const rememberProvider = (providerId: string): void => keyStore.setProvider?.(providerId);
 
 /** The key remembered for a provider */
 export const rememberedKey = (providerId: string): string => keyStore.get(providerId) ?? '';

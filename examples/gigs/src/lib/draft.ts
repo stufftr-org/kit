@@ -1,29 +1,9 @@
-/** A gig draft before publishing: as an event to preview, and gigs that may be the same one */
+/** Gigs already on Nostr that may be the one being added */
 
 import { agendaFilter, fromSource, importedFilter, similarEvents } from '@stufftr/calendar';
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import { coordinateEvents } from '@stufftr/manifest/coordinator';
-import type { PostField } from '@stufftr/manifest/types';
 import type { DateValue } from '@stufftr/plugin-date';
-import { getField } from '@stufftr/plugins/fields';
 import { fetchEvents, type SignedEvent } from '@stufftr/signer';
-import { GIG_MANIFEST } from './manifests';
-
-/** What the draft would publish, as an event to preview (unsigned, not sent anywhere) */
-export const previewEvent = (formData: Record<string, unknown>, formatId: string): SignedEvent => {
-  const plugin = (field: PostField) => getField(field.uiPlugin);
-  const result = coordinateEvents(GIG_MANIFEST, formData, {
-    pubkey: '0'.repeat(64),
-    selectedFormatId: formatId,
-    dTag: 'preview',
-    tagSerializer: (value, field) => plugin(field)?.serializeValue?.(value, field),
-    extraTagsFn: (value, field) => plugin(field)?.extraTags?.(value, field),
-  });
-  if (!result.success) throw new Error(result.error.map((e) => e.message).join('; '));
-  const [event] = result.data.events;
-  if (!event) throw new Error('Nothing to publish');
-  return { ...event, id: '0'.repeat(64), sig: '' } as SignedEvent;
-};
 
 /** A gig that may be the draft's: from the same page (its source or link), or alike that day */
 export interface Duplicate {

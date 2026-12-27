@@ -437,6 +437,7 @@ export {
   type EditMessages,
   type FeedMessages,
   NOT_PRESET_OPTIONS,
+  openComposerItem,
   openDraft,
   POST_OPTION_LABELS,
   PRESET_PARTS,

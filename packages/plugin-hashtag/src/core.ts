@@ -26,6 +26,8 @@ export interface HashtagPluginConfig {
    * and merge them in. Default: true
    */
   autoExtract?: boolean;
+  /** The text field to scan, for a field with its own input (not attached with `attachTo`) */
+  extractFrom?: string;
 }
 
 /** Normalise a single hashtag: lowercase, strip leading #, trim. */
@@ -46,13 +48,14 @@ export const extractHashtags = (text: string): string[] => {
   return [...new Set(matches.map(normalizeTag).filter((tag) => tag && !isNumber(tag)))];
 };
 
-/** The hashtags of the text the field is attached to, merged into its value */
+/** The hashtags of the text the field is attached to (or its `extractFrom`), merged into its value */
 export function extractFromText(
   formData: Record<string, unknown>,
   field: PostField,
-  from?: string
+  attachedTo?: string
 ): Record<string, unknown> {
   const config = (field.input as HashtagPluginConfig) ?? {};
+  const from = config.extractFrom ?? attachedTo;
   if (config.autoExtract === false || !from) return {};
   const content = typeof formData[from] === 'string' ? (formData[from] as string) : '';
   if (!content) return {};

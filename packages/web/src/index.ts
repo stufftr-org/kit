@@ -8,7 +8,7 @@
 import './standardFields';
 
 // Components
-export { addFilesToComposer } from './composerFiles';
+export { addFilesToComposer, openComposerItem } from './composerFiles';
 export {
   applyPreset,
   NOT_PRESET_OPTIONS,

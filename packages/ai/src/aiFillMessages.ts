@@ -14,6 +14,14 @@ export interface AiFillMessages {
   /** Sends the picture that is in the form */
   formImage: string;
   formImageUnread: string;
+  /** Puts the chosen image in the form too */
+  keepImage: string;
+  /** Without a key: the prompt for another AI, and its answer */
+  anyAi: string;
+  anyAiHint: string;
+  copyPrompt: string;
+  pastedAnswer: string;
+  useAnswer: string;
   /** The fields the user filled in, which are sent and stay */
   given: (labels: readonly string[]) => string;
   fill: string;
@@ -35,6 +43,8 @@ export interface AiFillMessages {
   filled: string;
   filledHint: string;
   filledNone: string;
+  /** What the AI gave that isn't in the form, e.g. a place that wasn't found */
+  unused: (answers: readonly string[]) => string;
   done: string;
   /** Said before sending: what leaves the device */
   privacy: (provider: string) => string;
@@ -54,6 +64,13 @@ export const DEFAULT_AI_FILL_MESSAGES: AiFillMessages = {
   formImage: 'Send the picture in the form',
   formImageUnread:
     "The picture in the form couldn't be read. Choose it below, or untick “Send the picture in the form”.",
+  keepImage: 'Use it as the picture in the form too',
+  anyAi: 'No key? Use any AI',
+  anyAiHint:
+    'Copy the prompt into any AI, with the image if you have one, then paste its answer here. It is checked the same way.',
+  copyPrompt: 'Copy the prompt',
+  pastedAnswer: "The AI's answer",
+  useAnswer: 'Use this answer',
   given: (labels) => `Sent as facts, and kept as you wrote them: ${labels.join(', ')}`,
   fill: 'Fill the form',
   asking: (provider) => `Asking ${provider}…`,
@@ -73,6 +90,7 @@ export const DEFAULT_AI_FILL_MESSAGES: AiFillMessages = {
   filled: 'Filled by the AI',
   filledHint: 'Check these before you publish: an AI makes mistakes.',
   filledNone: 'The AI found nothing for the empty fields',
+  unused: (answers) => `Not found, add it yourself: ${answers.join('; ')}`,
   done: 'Done',
   privacy: (provider) =>
     `What you filled in, the text, the image and your key go to ${provider} from this browser. Nothing is published: you check the form first.`,

@@ -212,3 +212,12 @@ describe('hashtag-extract (field action)', () => {
     });
   });
 });
+
+describe('extractFrom (#951)', () => {
+  it('reads the text it names, for a field with its own input', () => {
+    const field = { id: 'tags', input: { extractFrom: 'about' } } as unknown as PostField;
+    expect(extractFromText({ about: 'Loud #doom', tags: ['metal'] }, field)).toEqual({
+      tags: ['metal', 'doom'],
+    });
+  });
+});
