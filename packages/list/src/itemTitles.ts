@@ -9,9 +9,9 @@
 import { newestOf } from '@stufftr/core/helpers/compare';
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
+import { type PlaceNameStore, placeNames } from '@stufftr/map';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { pageFilters, pagesOfItem } from './itemPages';
-import { type PlaceNameStore, placeNames } from './placeNames';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
 
 /** An event's `title` tag, else its d-tag, else the start of its content */
@@ -77,7 +77,8 @@ export async function fetchItemInfo(
     if (event) titles.set(item.value, eventTitle(event));
     else if (item.tag === 'i') unnamed.push(item);
   }
-  for (const [id, name] of await placeNames(unnamed, store)) titles.set(id, name);
+  const places = unnamed.map(({ value, url }) => ({ id: value, url }));
+  for (const [id, name] of await placeNames(places, store)) titles.set(id, name);
   return { titles, pages: events.filter((event) => event.kind === WIKI_KIND) };
 }
 

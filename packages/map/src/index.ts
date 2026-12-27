@@ -113,6 +113,7 @@ export {
 } from './overpassSource';
 export { type PlaceDetails, placeDetails } from './placeDetails';
 export { chooseSelected } from './pickMode';
+export { type PlaceNameStore, type PlaceToName, placeNames } from './placeNames';
 export { findPlacePage } from './placePage';
 export {
   defaultProviders,

@@ -81,7 +81,7 @@ Give `search` your own list of `SearchProvider`s to change that.
 
 `linkFromParams(searchParams)` reads `lat`, `lng` (or `lon`), `zoom` (or `radius_km`), `venue` (a name) and `osm`; `paramsForView(view, item, searchParams)` writes them, keeping your other parameters.
 
-`osmIdentifier`, `googlePlaceIdentifier` and `googleCidIdentifier` write the ids posts keep in `i` tags, `osmElementOf(id)` reads OpenStreetMap's; `placeIdOf(place)` picks the one id a place is named by where only one fits (OpenStreetMap's, Google's, its exact point as `geo:<geohash>`), `placeIdUrl(id)` is its page on its map and `pointOfPlaceId(id)` where a `geo:` id is; `osmUrl`, `osmPointUrl`, `googleMapsPlaceUrl`, `googleMapsCidUrl` and `googleMapsUrl` link to the maps.
+`osmIdentifier`, `googlePlaceIdentifier` and `googleCidIdentifier` write the ids posts keep in `i` tags, `osmElementOf(id)` reads OpenStreetMap's; `placeIdOf(place)` picks the one id a place is named by where only one fits (OpenStreetMap's, Google's, its exact point as `geo:<geohash>`), `placeIdUrl(id)` is its page on its map and `pointOfPlaceId(id)` where a `geo:` id is; `placeNames([{ id }])` gives what OpenStreetMap calls places (one request for all, then kept on the device); `osmUrl`, `osmPointUrl`, `googleMapsPlaceUrl`, `googleMapsCidUrl` and `googleMapsUrl` link to the maps.
 `fetchOsmElement(type, id)` is what OpenStreetMap says of an element now (tags, version).
 
 `venueOf(item)` is the place as a venue field's value, to fill in a review or its wiki page.

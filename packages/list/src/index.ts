@@ -34,7 +34,6 @@ export {
   type ItemInfoOptions,
   itemFilters,
 } from './itemTitles';
-export type { PlaceNameStore } from './placeNames';
 export { type ListTitleNames, listTitle, listTitles } from './listTitles';
 export {
   loadMyLists,
