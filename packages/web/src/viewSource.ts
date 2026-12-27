@@ -6,6 +6,7 @@
 
 import { proxyOf, sourceUrl } from '@stufftr/core/helpers/proxy';
 import { siteOf } from '@stufftr/core/helpers/url';
+import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import { html, nothing } from 'lit';
 
 /**
@@ -15,10 +16,13 @@ import { html, nothing } from 'lit';
 export interface SourceMessages {
   /** Before the source's site, e.g. "Imported from facebook.com" */
   importedFrom: (site: string) => string;
+  /** A post an AI filled in parts of (ADR-0029) */
+  aiDraft: string;
 }
 
 export const DEFAULT_SOURCE_MESSAGES: SourceMessages = {
   importedFrom: (site) => `Imported from ${site}`,
+  aiDraft: 'Drafted with AI, checked by the author',
 };
 
 /** The source line of a post with a proxy tag; nothing without one */
@@ -35,3 +39,9 @@ export const renderSource = (tags: string[][], messages: SourceMessages) => {
     }
   </div>`;
 };
+
+/** Says that a post was drafted with AI; nothing for others */
+export const renderAiDraft = (tags: string[][], messages: SourceMessages) =>
+  isAiDraft({ tags })
+    ? html`<div class="view-source str-hint" part="source">${messages.aiDraft}</div>`
+    : nothing;

@@ -22,3 +22,13 @@ describe('a draft and where it goes (#785)', () => {
     expect('space' in (await draftForComposer(box, plain))).toBe(false);
   });
 });
+
+describe('a draft an AI filled in parts of (#509)', () => {
+  it('keeps that until it is published', async () => {
+    const box = createOutbox(memoryStorage());
+    const base = { pubkey: 'pk', manifest: 'note-v1', formData: { text: 'hi' } };
+    const saved = await saveDraftItem(box, { ...base, aiDraft: true });
+    expect((await draftForComposer(box, saved)).aiDraft).toBe(true);
+    expect('aiDraft' in (await draftForComposer(box, await saveDraftItem(box, base)))).toBe(false);
+  });
+});

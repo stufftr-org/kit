@@ -16,6 +16,18 @@ export interface AiFillMessages {
   formImageUnread: string;
   /** Puts the chosen image in the form too */
   keepImage: string;
+  /** Asks for better versions of the short texts too */
+  improve: (labels: readonly string[]) => string;
+  /** Other people's versions of the page, before an AI is asked */
+  versionsHeading: string;
+  versionsHint: string;
+  /** Better texts to compare with the form's */
+  suggestionsHeading: string;
+  suggestionsHint: string;
+  now: string;
+  suggested: string;
+  suggestedBy: (author: string) => string;
+  useTicked: string;
   /** Without a key: the prompt for another AI, and its answer */
   anyAi: string;
   anyAiHint: string;
@@ -65,6 +77,15 @@ export const DEFAULT_AI_FILL_MESSAGES: AiFillMessages = {
   formImageUnread:
     "The picture in the form couldn't be read. Choose it below, or untick “Send the picture in the form”.",
   keepImage: 'Use it as the picture in the form too',
+  improve: (labels) => `Also suggest a better text for: ${labels.join(', ')}`,
+  versionsHeading: 'Others have this already',
+  versionsHint: "From other people's versions of this page. Tick what you want to take.",
+  suggestionsHeading: 'Better texts',
+  suggestionsHint: 'Tick what you want to use. What you leave out stays as it is.',
+  now: 'Now',
+  suggested: 'Suggested',
+  suggestedBy: (author) => `From ${author}`,
+  useTicked: 'Use the ticked ones',
   anyAi: 'No key? Use any AI',
   anyAiHint:
     'Copy the prompt into any AI, with the image if you have one, then paste its answer here. It is checked the same way.',

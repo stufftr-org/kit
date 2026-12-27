@@ -176,4 +176,53 @@ describe('<str-ai-fill> (#347)', () => {
     expect(addFiles).toHaveBeenCalledWith([el.image]);
     off();
   });
+
+  describe('improving a page (#509)', () => {
+    const page: NostrPostManifest = {
+      ...manifest,
+      fields: [
+        ...manifest.fields,
+        { id: 'about', type: 'string', uiPlugin: 'textarea', mapTo: [] },
+      ],
+    };
+
+    it('shows a better text beside the form’s, and takes it only when ticked', async () => {
+      const { el, root, settle: drawn, off } = await draw({ title: null, about: 'A long text.' });
+      const values = { title: 'The Band', about: 'Short.' };
+      const restart = vi.fn();
+      const composer = { manifest: page, values, restart, aiDraft: false };
+      el.composer = composer;
+      el.improve = true;
+      await el.updateComplete;
+      root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+      await drawn();
+      expect(restart).not.toHaveBeenCalled();
+      expect(root.querySelector('.suggestion')?.textContent).toContain('Short.');
+      expect(root.querySelector('.suggestion')?.textContent).toContain('A long text.');
+      root.querySelector<HTMLButtonElement>('.suggestions > button')?.click();
+      expect(restart).toHaveBeenCalledWith({ title: 'The Band', about: 'A long text.' });
+      expect(composer.aiDraft).toBe(true);
+      off();
+    });
+
+    it('offers first what other people’s versions have, without the AI label', async () => {
+      const { root, el, settle: drawn, off } = await draw({});
+      const restart = vi.fn();
+      const composer = {
+        manifest: page,
+        values: { title: 'The Band' },
+        restart,
+        aiDraft: false,
+        otherVersions: async () => [{ pubkey: 'b'.repeat(64), values: { about: 'By Bob.' } }],
+      };
+      el.composer = composer;
+      await el._look();
+      await drawn();
+      expect(root.querySelector('.suggestion')?.textContent).toContain('By Bob.');
+      root.querySelector<HTMLButtonElement>('.suggestions > button')?.click();
+      expect(restart).toHaveBeenCalledWith({ title: 'The Band', about: 'By Bob.' });
+      expect(composer.aiDraft).toBe(false);
+      off();
+    });
+  });
 });

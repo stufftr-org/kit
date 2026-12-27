@@ -1,7 +1,6 @@
 /**
  * <str-ai-fill>: fills the composer's form from text (and an image) with an AI the user picks,
- * with their own key. Opened from the composer's "⋯" menu (the `ai-fill` action at
- * `composer-menu`). What the form has (`composer.values`) is sent as facts and stays: only empty
+ * with their own key, from the composer's "⋯" menu (action `ai-fill` at `composer-menu`). What the form has (`composer.values`) is sent as facts and stays: only empty
  * fields are filled. Links the text doesn't have are shown to confirm first, then its `composer`
  * gets the result (`restart(prefill)`), and the filled fields are listed for the user to check.
  * Logic: `askFill`, `suggestedFillLinks` and `readFill` of `@stufftr/ai`.
@@ -28,15 +27,18 @@ import {
   aiProvider,
   aiProviders,
   askFill,
+  excludedFields,
   fieldsToFill,
   fillPrompt,
+  fromVersions,
   givenFields,
   givenImage,
   givenValues,
   labelOf,
   readFill,
-  type SuggestedLink,
+  rewritten,
   suggestedFillLinks,
+  thinFields,
   type UnusedAnswer,
   unusedAnswers,
 } from '../index';
@@ -44,32 +46,18 @@ import {
   renderAnyAi,
   renderCheckbox,
   renderFilled,
-  renderKeyHelp,
+  renderKey,
   renderLinks,
+  renderSuggestions,
 } from './aiFillParts';
-
-/** The composer it fills (a composed `StrPost`'s menu gives this) */
-export interface FillableComposer {
-  manifest?: unknown;
-  /** The form's values now */
-  readonly values?: Record<string, unknown>;
-  restart: (prefill?: Record<string, unknown>) => void;
-  /** Puts files into the form's first field that takes them */
-  addFiles?: (files: File[]) => Promise<boolean>;
-  /** A picture in the form that isn't on a server yet */
-  fileOf?: (url: string) => Blob | undefined;
-  /** The publish format, e.g. a timed event */
-  format?: string | undefined;
-}
-
-/** An answer whose links wait for the user */
-interface Answer {
-  text: string;
-  links: SuggestedLink[];
-  ticked: ReadonlySet<string>;
-}
-
-const inputValue = (e: Event): string => (e.target as HTMLInputElement).value;
+import {
+  type Answer,
+  type FillableComposer,
+  inputValue,
+  type Offered,
+  offer,
+  withTick,
+} from './fillable';
 
 @customElement('str-ai-fill')
 export class StrAiFill extends StrElement {
@@ -99,6 +87,12 @@ export class StrAiFill extends StrElement {
   @state() _unused: readonly UnusedAnswer[] = [];
   /** The chosen image goes into the form too */
   @state() _keepImage = true;
+  /** What other people's versions have that the form doesn't */
+  @state() _versions?: Offered;
+  /** The AI's better texts, to compare */
+  @state() _better?: Offered;
+  /** Ask for better versions of the short texts too: when a page is improved */
+  @property({ type: Boolean }) improve = false;
   /** Another AI's answer, pasted; its prompt is made once that part was opened */
   @state() _pasted = '';
   @state() _anyAi = false;
@@ -125,7 +119,41 @@ export class StrAiFill extends StrElement {
       text: this.text,
       hasImage: Boolean(this.image ?? this._formImage),
       values: this.composer?.values,
+      improve: this._improve,
     };
+  }
+
+  /** The short texts of the form, which an AI may write better */
+  get _thin() {
+    const manifest = this._form;
+    const out = manifest ? excludedFields(manifest, this.exclude) : [];
+    return manifest
+      ? thinFields(manifest, this.composer?.values).filter((f) => !out.includes(f.id))
+      : [];
+  }
+
+  get _improve(): string[] {
+    return this.improve ? this._thin.map((f) => f.id) : [];
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    void this.updateComplete.then(() => this._look());
+  }
+
+  /** Looks first: what others wrote about the same page needs no AI (#509) */
+  async _look(): Promise<void> {
+    const { composer } = this;
+    const versions = await composer?.otherVersions?.().catch(() => []);
+    const manifest = this._form;
+    if (!versions?.length || !manifest) return;
+    this._versions = offer(fromVersions(manifest, composer?.values ?? {}, versions));
+  }
+
+  /** Puts the ticked suggestions into the form; the rest stays as it is */
+  _take({ suggestions, ticked }: Offered): void {
+    const taken = suggestions.filter((s) => ticked.has(s.id)).map((s) => [s.id, s.suggested]);
+    this.composer?.restart({ ...this.composer.values, ...Object.fromEntries(taken) });
   }
 
   /** The picture in the form, when it is sent */
@@ -148,7 +176,10 @@ export class StrAiFill extends StrElement {
   get _given(): string[] {
     const manifest = this._form;
     if (!manifest) return [];
-    return givenFields(manifest, givenValues(manifest, this.composer?.values)).map(labelOf);
+    const improve = this._improve;
+    return givenFields(manifest, givenValues(manifest, this.composer?.values))
+      .filter((field) => !improve.includes(field.id))
+      .map(labelOf);
   }
 
   /** The image to send: the chosen file, else the form's picture */
@@ -164,10 +195,13 @@ export class StrAiFill extends StrElement {
 
   /** Why it can't ask yet */
   _problem(manifest: NostrPostManifest): string | undefined {
-    const { text, hasImage, exclude, values } = this._source;
+    const { text, hasImage, exclude, values, improve } = this._source;
     if (!this._key) return this._m.noKey;
-    if (!text.trim() && !hasImage && this._given.length === 0) return this._m.nothingToRead;
-    return fieldsToFill(manifest, { exclude, values }).length ? undefined : this._m.nothingToFill;
+    if (!text.trim() && !hasImage && this._given.length + improve.length === 0)
+      return this._m.nothingToRead;
+    return fieldsToFill(manifest, { exclude, values, improve }).length
+      ? undefined
+      : this._m.nothingToFill;
   }
 
   /** Runs a step: the button waits, a failure shows */
@@ -204,6 +238,7 @@ export class StrAiFill extends StrElement {
         text: this.text,
         exclude: this.exclude,
         values: this.composer?.values,
+        improve: this._improve,
         onStatus: (status) => {
           this._status = status;
         },
@@ -229,14 +264,21 @@ export class StrAiFill extends StrElement {
     if (!filled.success) throw filled.error;
     this._answer = undefined;
     const { formData, formatId } = filled.data;
+    const better = rewritten(manifest, this.composer?.values ?? {}, formData, this._improve);
+    this._better = offer(better);
+    // A text the form has is replaced only once the user ticked it
+    const rewrittenData = Object.fromEntries(better.map((s) => [s.id, s.suggested]));
+    for (const id of this._improve) delete formData[id];
     const fields = manifest.fields.filter((f) => !isEmptyValue(formData[f.id]));
-    this._unused = unusedAnswers(manifest, text, formData, this._source);
+    this._unused = unusedAnswers(manifest, text, { ...formData, ...rewrittenData }, this._source);
     const { composer } = this;
     const picture = this._mayKeepImage && this._keepImage ? this.image : undefined;
     if (composer && fields.length > 0) {
       // A date the AI read decides between all-day and timed; the user's own date did already
       if (formatId && fields.some((f) => f.type === 'date')) composer.format = formatId;
-      composer.restart({ ...composer.values, ...formData });
+      const added = Object.fromEntries(fields.map((f) => [f.id, formData[f.id]]));
+      composer.restart({ ...composer.values, ...added });
+      composer.aiDraft = true;
     }
     this._filled = fields.map(labelOf);
     if (picture) void composer?.addFiles?.([picture]);
@@ -247,6 +289,7 @@ export class StrAiFill extends StrElement {
 
   _done(): void {
     this._filled = undefined;
+    this._better = undefined;
     this.dispatchEvent(new CustomEvent('str-action-done', { bubbles: true, composed: true }));
   }
 
@@ -257,8 +300,7 @@ export class StrAiFill extends StrElement {
   }
 
   _tick(answer: Answer, link: string, on: boolean): void {
-    const others = [...answer.ticked].filter((l) => l !== link);
-    this._answer = { ...answer, ticked: new Set(on ? [...others, link] : others) };
+    this._answer = { ...answer, ticked: withTick(answer.ticked, link, on) };
   }
 
   _renderProviders() {
@@ -325,6 +367,29 @@ export class StrAiFill extends StrElement {
       }`;
   }
 
+  /** The AI's better texts beside the form's, until the user took some */
+  _renderBetter() {
+    const text = { heading: this._m.suggestionsHeading, hint: this._m.suggestionsHint };
+    const change = (offered?: Offered) => {
+      this._better = offered;
+    };
+    const take = (offered: Offered) => {
+      this._take(offered);
+      if (this.composer) this.composer.aiDraft = true;
+    };
+    return renderSuggestions(this._better, text, { change, take }, this._m);
+  }
+
+  /** What others wrote about the same page */
+  _renderVersions() {
+    const text = { heading: this._m.versionsHeading, hint: this._m.versionsHint };
+    const change = (offered?: Offered) => {
+      this._versions = offered;
+    };
+    const take = (offered: Offered) => this._take(offered);
+    return renderSuggestions(this._versions, text, { change, take }, this._m);
+  }
+
   _renderAnyAi() {
     const manifest = this._form;
     if (!manifest) return nothing;
@@ -365,10 +430,11 @@ export class StrAiFill extends StrElement {
     const m = this._m;
     const provider = aiProvider(this._providerId);
     if (this._filled) {
-      return renderFilled(this._filled, this._unused, () => this._done(), m);
+      return html`${this._renderBetter()}${renderFilled(this._filled, this._unused, () => this._done(), m)}`;
     }
     if (this._answer) return this._renderLinks(this._answer);
     return html`<form @submit=${(e: Event) => void this._ask(e)}>
+      ${this._renderVersions()}
       ${this._renderSource()}
       ${provider ? this._renderProvider(provider) : html`<p class="str-message">${m.noProvider}</p>`}
       ${this._renderAnyAi()}
@@ -379,24 +445,14 @@ export class StrAiFill extends StrElement {
   _renderProvider(provider: AiProvider) {
     const m = this._m;
     return html`${this._renderProviders()}
-      <label class="str-field">
-        <span class="str-label">${provider.keyLabel}</span>
-        <input
-          class="str-input"
-          part="input"
-          type="password"
-          autocomplete="off"
-          .value=${this._key}
-          @input=${(e: Event) => {
-            this._key = inputValue(e);
-          }}
-        />
-        <span class="str-hint">
-          <a href=${provider.keyUrl} target="_blank" rel="noreferrer">${provider.keyUrl}</a>
-          ${provider.note ?? ''}
-        </span>
-      </label>
-      ${renderKeyHelp(provider, m)}
+      ${renderKey(
+        provider,
+        this._key,
+        (key) => {
+          this._key = key;
+        },
+        m
+      )}
       ${renderCheckbox(m.remember, this._remember, (on) => {
         this._remember = on;
       })}
@@ -408,7 +464,7 @@ export class StrAiFill extends StrElement {
   _renderSource() {
     const m = this._m;
     const given = this._given;
-    return html`      ${given.length ? html`<p class="str-hint given">${m.given(given)}</p>` : nothing}
+    return html`${given.length ? html`<p class="str-hint given">${m.given(given)}</p>` : nothing}
       <label class="str-field">
         <span class="str-label">${m.text}</span>
         <textarea
@@ -421,6 +477,13 @@ export class StrAiFill extends StrElement {
         ></textarea>
         <span class="str-hint">${m.textHint}</span>
       </label>
+      ${
+        this._thin.length > 0
+          ? renderCheckbox(m.improve(this._thin.map(labelOf)), this.improve, (on) => {
+              this.improve = on;
+            })
+          : nothing
+      }
       ${this._renderImage()}`;
   }
 }

@@ -165,6 +165,7 @@ function buildOptions(post: HTMLElement) {
     ...(settings.eventTitle ? { eventTitle: settings.eventTitle } : {}),
     ...settings.replyTo,
     ...(settings.extraTags ? { extraTags: settings.extraTags } : {}),
+    ...(settings.aiDraft ? { aiDraft: true } : {}),
     ...(settings.advanced ? { advanced: true } : {}),
   };
 }

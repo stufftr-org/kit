@@ -35,7 +35,12 @@ import {
 } from '../viewEdit';
 import { renderLinkedEvents } from '../viewLinked';
 import { DEFAULT_RAW_DATA_MESSAGES, type RawDataMessages, renderRawData } from '../viewRawData';
-import { DEFAULT_SOURCE_MESSAGES, renderSource, type SourceMessages } from '../viewSource';
+import {
+  DEFAULT_SOURCE_MESSAGES,
+  renderAiDraft,
+  renderSource,
+  type SourceMessages,
+} from '../viewSource';
 import { viewStyle } from '../viewStyle';
 import {
   DEFAULT_SUGGESTION_MESSAGES,
@@ -216,7 +221,7 @@ export class StrPostCard extends NostrPostElement {
       ${this._header(event)}
       <div class="view-content" part="content">
         <slot></slot>
-        ${shows('source') ? renderSource(event.tags, m) : nothing}
+        ${shows('source') ? [renderSource(event.tags, m), renderAiDraft(event.tags, m)] : nothing}
       </div>
       ${this.post && shows('linked') ? renderLinkedEvents(linked, this.post) : nothing}
       ${shows('updates') ? renderUpdateComments(this.interactionEvents, eventEditors(original, this.trustedEditors)) : nothing}

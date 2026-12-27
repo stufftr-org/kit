@@ -51,6 +51,10 @@ export interface MenuComposer {
   addFiles?: (files: File[]) => Promise<boolean>;
   /** A file of the form that isn't uploaded yet, by its URL */
   fileOf?: (url: string) => Blob | undefined;
+  /** An AI filled in parts of it: published with the label of ADR-0029 */
+  aiDraft?: boolean | undefined;
+  /** Other people's versions of the page being edited, e.g. a wiki page's, as form values */
+  otherVersions?: () => Promise<{ pubkey: string; values: Record<string, unknown> }[]>;
   /** The Form / JSON switch of a composed post (#560) */
   json?: { readonly on: boolean; toggle: () => void };
   /** The events the composed post would publish, unsigned, or why it can't yet (#560) */

@@ -10,6 +10,11 @@ export interface WikiPageMessages {
   allVersions: (count: number) => string;
   /** In edit mode: start the edit from this version (an older one, or another author's) */
   editFromVersion: string;
+  /** The heading's button that opens the page to edit with AI fill, and its dialog's title */
+  enhance: string;
+  enhanceHeading: string;
+  /** A version an AI filled in parts of (ADR-0029) */
+  aiDraft: string;
   /** Label of the row with links to external pages (OpenStreetMap, Google Maps, …) */
   links: string;
   /** Link text for an external page; `provider` is e.g. "OpenStreetMap" */
@@ -31,6 +36,9 @@ export const DEFAULT_WIKI_PAGE_MESSAGES: WikiPageMessages = {
   contributors: (count) => `${count} contributor(s)`,
   allVersions: (count) => `All versions (${count})`,
   editFromVersion: 'Edit from this version',
+  enhance: 'Enhance with AI',
+  enhanceHeading: 'Enhance this page',
+  aiDraft: 'Drafted with AI, checked by the author',
   allData: 'All data',
   otherFields: 'Fields not in this post type',
   tags: 'Tags',

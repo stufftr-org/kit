@@ -6,6 +6,7 @@
  * Props: `address` (`/host/event/address`), `relays`, `hideMenu`. Parts: `header`, `title`, `badge`.
  */
 
+import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { actionsFor } from '@stufftr/plugins/actions';
 import { html, nothing } from 'lit';
@@ -45,6 +46,7 @@ export class StrWikiHeader extends WikiPagePart {
         // A draft (`registerWikiDraft`) has no authors, and nothing to save or act on yet
         events.length > 0
           ? html`<span class="str-badge" part="badge">${this._m.contributors(countContributors(events))}</span>
+              ${isAiDraft(shown) ? html`<span class="str-badge" part="badge">${this._m.aiDraft}</span>` : nothing}
               ${this._actions()}`
           : nothing
       }

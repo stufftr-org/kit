@@ -107,6 +107,8 @@ export interface PublishRequest {
   replyTo?: ReplyTarget;
   /** Tags added to every event, `tagname:value` comma separated (a preset's, #427) */
   extraTags?: string;
+  /** An AI filled in parts of it: its events get the label (ADR-0029) */
+  aiDraft?: boolean;
   relays?: string[];
   /** The author's choices for actions that sign events, by step id */
   choices?: Record<string, boolean>;
@@ -259,6 +261,7 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
       ...(request.eventTitle ? { eventTitle: request.eventTitle } : {}),
       ...request.replyTo,
       ...(request.extraTags ? { extraTags: request.extraTags } : {}),
+      ...(request.aiDraft ? { aiDraft: true } : {}),
       ...(request.advanced ? { advanced: true } : {}),
     });
   // The fields first: an empty required one is named before a signer is asked (#691, round 7)

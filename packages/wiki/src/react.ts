@@ -3,6 +3,7 @@
 import { strComponent } from '@stufftr/ui/react';
 import type { StrEntityList } from './web/entityList';
 import type { StrWikiArticle as StrWikiArticleElement } from './web/wikiArticle';
+import type { StrWikiEnhance as StrWikiEnhanceElement } from './web/wikiEnhance';
 import type { StrWikiHeader as StrWikiHeaderElement } from './web/wikiHeader';
 import type { StrWikiInfobox as StrWikiInfoboxElement } from './web/wikiInfobox';
 import type { StrWikiLinks as StrWikiLinksElement } from './web/wikiLinks';
@@ -26,6 +27,12 @@ export const StrWikiArticle = /* @__PURE__ */ strComponent<StrWikiArticleElement
 export const StrWikiHeader = /* @__PURE__ */ strComponent<StrWikiHeaderElement>(
   'str-wiki-header',
   () => import('./web/wikiHeader')
+);
+
+/** “Enhance with AI” on a page, in apps with AI fill */
+export const StrWikiEnhance = /* @__PURE__ */ strComponent<StrWikiEnhanceElement>(
+  'str-wiki-enhance',
+  () => import('./web/wikiEnhance')
 );
 
 /** A page’s facts */
