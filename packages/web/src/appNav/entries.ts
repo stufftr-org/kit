@@ -1,7 +1,10 @@
 /** Components' own entries in <str-app-nav>, as data: found by a search, pinned, counted, as a tree */
 
 import type { MenuEntry } from '@stufftr/plugins/menu';
+import { getMenuEntries, type MenuEntries } from '@stufftr/plugins/menu';
+import type { PageMenu } from '@stufftr/render/pageMenu';
 import type { TreeItem } from '@stufftr/ui/web/tree';
+import type { NavTarget } from './items';
 
 const textOf = ({ label, detail, search }: MenuEntry): string =>
   `${label} ${detail ?? ''} ${search ?? ''}`.toLowerCase();
@@ -59,3 +62,21 @@ export const entryItem = (entry: MenuEntry): TreeItem => ({
   ...(entry.actions ? { actions: entry.actions } : {}),
   children: (entry.children ?? []).map(entryItem),
 });
+
+/** The places of components' own entries in a page and its sections */
+export const entryPlaces = (
+  page: string,
+  at: Pick<PageMenu, 'entries' | 'sections'>,
+  section?: string
+): Array<{ at: NavTarget; own: MenuEntries }> => {
+  const target: NavTarget = { page, ...(section ? { section } : {}) };
+  return [
+    ...at.entries.flatMap((id) => {
+      const own = getMenuEntries(id);
+      return own ? [{ at: target, own }] : [];
+    }),
+    ...at.sections.flatMap((s) =>
+      entryPlaces(page, { entries: s.entries, sections: s.children }, s.id)
+    ),
+  ];
+};

@@ -279,9 +279,9 @@ nav.addEventListener('str-menu-open', (e) => {
 - `flat` shows one page as a plain list: its name, the header and the slots in one line, nothing to fold or pin. `<str-chat-list>` is this menu, flat, with the chats.
 - Pins: pages and sections are pinned in the menu (`pinned`). What a component's own entries have pinned (a chat, a channel) it keeps itself; the menu shows both at the top, and each stays in its place too.
 
-Properties: `pages`, `flat`, `selected`, `pinned` (keys, `navKey(page, section?)`), `folded` (by key), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
+Properties: `pages`, `flat`, `selected`, `pinned` (keys, `navKey(page, section?)`), `folded` (by key), `added` (addresses of the manifests the reader added; unset, the menu doesn't offer it), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
 In a manifest: `StrAppNav`, see [the guide](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#in-a-manifest).
-Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
+Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
 Slots: `start`, `end`, beside the search box.
 Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
 

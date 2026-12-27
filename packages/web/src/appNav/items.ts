@@ -19,6 +19,8 @@ export interface NavPage {
   /** Instead of the manifest's name */
   label?: string;
   icon?: string;
+  /** Found in "New", neither the app's nor added by the reader: the menu offers to add it */
+  isFound?: boolean;
   /** The app's own items in its "⋯" menu, e.g. "Remove" (`str-menu-action`) */
   actions?: readonly MenuItem[];
   /** The sections it really has once it is open (`str-sections` of `<str-dashboard>`) */

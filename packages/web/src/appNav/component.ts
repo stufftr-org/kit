@@ -42,6 +42,12 @@ registerComponent({
       chat: shown("The open chat: a `StrChat`'s `conversation`"),
       manifest: shown("The open manifest: a `StrDashboard`'s `src`"),
       section: shown("The open manifest's section: its `section`"),
+      added: {
+        ...texts,
+        ...own,
+        description:
+          'Addresses of the manifests the reader added; a list of their own to bind, and to keep with `persist`',
+      },
       pinned: { ...texts, ...own, description: 'What the reader pinned' },
       folded: { type: 'object', ...own, description: 'What the reader folded or opened' },
     },
@@ -54,6 +60,7 @@ registerComponent({
     chat: text,
     manifest: text,
     section: text,
+    added: texts,
     pinned: texts,
     folded: { type: 'object' },
   }),
@@ -61,6 +68,7 @@ registerComponent({
     chat: 'str-menu-select',
     manifest: 'str-menu-select',
     section: 'str-menu-select',
+    added: 'str-menu-added',
     pinned: 'str-menu-pin',
     folded: 'str-menu-fold',
   },
