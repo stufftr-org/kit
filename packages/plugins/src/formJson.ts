@@ -25,8 +25,8 @@ const defaultGetPlugin: GetPlugin = (id) => getField(id);
 
 /**
  * The JSON Schema of `manifest`'s form data, with the registered plugins' schemas. Fields of a
- * plugin without `jsonSchema` are left out; fields without a plugin (built-in inputs: text,
- * textarea, number, select) get their type's schema.
+ * plugin without `jsonSchema` are left out; fields without a plugin, or whose `jsonSchema` gives
+ * undefined (built-in inputs: text, textarea, number, select, checkbox), get their type's schema.
  */
 export const formJsonSchema = (
   manifest: NostrPostManifest,

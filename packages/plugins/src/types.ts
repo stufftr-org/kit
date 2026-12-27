@@ -301,11 +301,11 @@ export interface FieldPlugin {
   /**
    * The JSON Schema of this field's value, for filling a post in from JSON (e.g. an AI's
    * structured output; `formJsonSchema` in `@stufftr/plugins/formJson`). `null` leaves the
-   * field out. Without this hook the field is left out, as its value's shape is unknown.
+   * field out, `undefined` describes it by its type (`string`, `enum`, …). Without this hook the field is left out, as its value's shape is unknown.
    * Strict like structured outputs: objects list every property in `required` (optional ones
    * accept `null`) and set `additionalProperties: false`.
    */
-  jsonSchema?: (field: PostField) => Record<string, unknown> | null;
+  jsonSchema?: (field: PostField) => Record<string, unknown> | null | undefined;
 
   /**
    * Short texts a value gives that tell an entity apart from another with the same name, e.g.
