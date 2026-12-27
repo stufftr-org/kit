@@ -28,6 +28,7 @@ registerAction({
   id: 'str-list-save',
   place: 'event-header',
   tagName: 'str-list-save',
+  takesIds: true,
   matches: (manifest) => manifestListPresets(manifest).length > 0,
 });
 

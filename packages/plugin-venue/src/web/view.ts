@@ -21,6 +21,8 @@ import {
   googleMapsUrl,
   osmPointUrl,
   osmUrl,
+  placeIdOf,
+  placeIdUrl,
 } from '@stufftr/map';
 import { fitGoogleCard } from '@stufftr/map/browser';
 import { decodeGeohash } from '@stufftr/plugin-geo';
@@ -32,7 +34,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import { pageAddress, type VenueData } from '../core';
+import type { VenueData } from '../core';
 import { googleEmbedUrl } from '../googleEmbed';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
@@ -170,10 +172,14 @@ export class StrVenueView extends StrElement {
 
   /**
    * Plugins' controls for the venue's entity type (`actionsFor` at `event-header`), like
-   * a wiki page's header shows them, e.g. Save to lists when the type has `wikiConfig.lists`
+   * a wiki page's header shows them, e.g. Save to lists when the type has `lists`. Without a page
+   * those that take the place by its id (`takesIds`), of a public post only: Save asks relays about it
    */
   private _renderActions(v: VenueData) {
-    if (!v.wikiEntity) return nothing;
+    const page = v.wikiEntity ?? this._foundPage;
+    const id = page || !this.isPublic ? undefined : placeIdOf(v);
+    if (!page && !id) return nothing;
+    const target = page ? `30818:${page.pubkey}:${page.dTag}` : id;
     const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     const manifest = getManifest(ref);
     if (!manifest && ref) {
@@ -181,11 +187,12 @@ export class StrVenueView extends StrElement {
     }
     if (!manifest) return nothing;
     return actionsFor('event-header', manifest).flatMap((action) => {
-      if (!action.tagName) return [];
+      if (!action.tagName || (!page && !action.takesIds)) return [];
       const tag = unsafeStatic(action.tagName);
       return staticHtml`<${tag}
         class="venue-action"
-        .target=${pageAddress(v)}
+        .target=${target}
+        .url=${id && placeIdUrl(id, { name: v.name?.split(',')[0] })}
         .manifest=${manifest}
       ></${tag}>`;
     });

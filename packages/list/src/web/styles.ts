@@ -106,6 +106,7 @@ export const listStyles = css`
   }
 
   .item-title {
+    text-decoration: none;
     flex: 1;
     padding: 0;
     border: 0;

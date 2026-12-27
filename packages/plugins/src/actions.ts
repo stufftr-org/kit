@@ -67,6 +67,11 @@ export interface Action {
    * the publish button (`.field`, `.value`, `.input`, `.enabled` in; `str-value-changed` out)
    */
   tagName?: string;
+  /**
+   * At `event-header`: its element also takes a thing that has no event, by its `i` value as
+   * `.target` (a place without a page, `osm:node:1`), e.g. Save to lists. Else it isn't offered there
+   */
+  takesIds?: boolean;
   /** Attributes set on the element */
   attributes?: Readonly<Record<string, string>>;
   /** A number shown after the label when it isn't 0, e.g. how many posts wait */

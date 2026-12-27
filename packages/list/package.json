@@ -68,6 +68,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/map": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",

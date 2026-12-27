@@ -2,9 +2,9 @@
  * @stufftr/list - the list field (`uiPlugin: "list"`)
  *
  * A field of a post manifest where the author picks lists; once the post is published,
- * its `list-save` field action saves to them the wiki entity of the field named by
- * `input?.saveField` (e.g. the review's venue, whose page the venue field may just
- * have created), or without it the post itself. Nothing is added to the post's events.
+ * its `list-save` field action saves to them what the field named by `input?.saveField` holds (the
+ * wiki page of the review's venue, which the venue field may just have created, or the place's id
+ * when it has none), or without it the post itself. Nothing is added to the post's events.
  * With a hooks-only publish format (`kinds: []`) a manifest only saves, e.g. a place.
  *
  * The lists offered first: the saved entity's manifest's `lists`, or without
@@ -24,6 +24,7 @@ import {
   manifestListPresets,
 } from './core';
 import { listInput } from './input';
+import { fetchItemPages } from './itemPages';
 import { addItemsToList, createList } from './lists';
 import { BOOKMARK_SET_KIND, BOOKMARKS_KIND, type ListItem } from './types';
 
@@ -63,7 +64,7 @@ export async function fieldPresets(
   );
 }
 
-/** What the field saves: the entity of `input?.saveField`, else the post's first event */
+/** What the field saves: the entity or place of `input?.saveField`, else the post's first event */
 export function itemsToSave(
   field: PostField,
   ctx: { formData: Record<string, unknown>; events: Array<Parameters<typeof itemForEvent>[0]> }
@@ -89,7 +90,7 @@ export const choiceName = (
 
 /**
  * Ticked lists that can't be saved to (#691): `input?.saveField`'s value has nothing to save yet
- * (a place without its page); none when there is something, or nothing is ticked
+ * (no place yet, or only an area); none when there is something, or nothing is ticked
  */
 export function unsavable(field: PostField, value: unknown, formData: Record<string, unknown>) {
   const saveField = field.input?.saveField;
@@ -112,12 +113,14 @@ export async function saveToChoices(
   } = {}
 ): Promise<void> {
   if (items.length === 0 || choices.length === 0) return;
+  // The place may be in the list by another id, or by its page
+  const pages = await fetchItemPages(items, options.relays);
   const failed: string[] = [];
   for (const choice of choices) {
     const list = choice.address ? listAtAddress(choice.address, choiceName(choice, options)) : null;
     const result = list
-      ? await addItemsToList(list, items, options)
-      : await createList({ title: choice.title ?? '', items }, options);
+      ? await addItemsToList(list, items, { ...options, pages })
+      : await createList({ title: choice.title ?? '', items }, { ...options, pages });
     if (!result.success) failed.push(`${choice.title ?? choice.address}: ${result.error.message}`);
   }
   if (failed.length > 0) throw new Error(`Saving to lists failed (${failed.join('; ')})`);
@@ -158,8 +161,8 @@ export const listFieldPlugin: FieldPlugin = {
 
 /**
  * The list field's field action (#598): once the post is published, saves to the lists the
- * author picked the entity of `input.saveField` (e.g. the review's venue, whose page the venue
- * field may just have created), or without it the post itself
+ * author picked what `input.saveField` holds (e.g. the review's venue: its page, which the venue
+ * field may just have created, else the place's id), or without it the post itself
  */
 export const listSaveAction: PublishStepAction = {
   id: 'list-save',
@@ -181,7 +184,7 @@ export const listSaveAction: PublishStepAction = {
       // Without `saveField` the post is saved: a format that only runs its actions publishes none
       const why =
         typeof saveField === 'string'
-          ? `${what ? `the ${what.toLowerCase()}` : 'it'} has no page yet`
+          ? `${what ? `the ${what.toLowerCase()}` : 'it'} has no page and no exact place`
           : 'no post was published';
       throw new Error(`Not saved to ${names.join(', ')}: ${why}`);
     }

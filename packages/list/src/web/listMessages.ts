@@ -38,11 +38,11 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
   /** Asked before a list is deleted */
   confirmDelete: (title: string) => string;
   cancel: string;
-  /** An item whose event wasn't found */
+  /** An item whose event wasn't found, or a place without a known name (`gcid:1`) */
   unknownItem: (value: string) => string;
   /** Under the list field's lists: when they're saved to */
   fieldHint: string;
-  /** Lists ticked, and what they'd save (the field `label` names) has no page yet */
+  /** Lists ticked, and what they'd save (the field `label` names) has neither page nor exact place */
   needsPage: (label: string) => string;
   /** A list next to another one with the same title: its type (`Liked (beer)`) */
   titleWithType: (title: string, type: string) => string;
@@ -75,10 +75,10 @@ export const DEFAULT_LIST_MESSAGES: ListMessages = {
   deleteList: 'Delete list',
   confirmDelete: (title) => `Delete the list "${title}"?`,
   cancel: 'Cancel',
-  unknownItem: (value) => value,
+  unknownItem: (value) => (/^g(cid|place):/.test(value) ? 'Place on Google Maps' : value),
   fieldHint: 'Saved to the lists you tick when you publish. Lists for its type come first.',
   needsPage: (label) =>
-    `This ${label ? label.toLowerCase() : 'item'} has no page yet: it's saved to these lists only if its page is created when you publish.`,
+    `This ${label ? label.toLowerCase() : 'item'} has no page and no exact place yet: it's saved to these lists only if its page is created when you publish.`,
   titleWithType: (title, type) => `${title} (${type})`,
   newListChoice: (title) => `${title} (new)`,
   addNewList: 'Add',

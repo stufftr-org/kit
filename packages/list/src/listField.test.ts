@@ -172,7 +172,7 @@ describe('list field', () => {
       { pubkey, events: [post], publish }
     );
     expect(errors.map((e) => e.message)).toEqual([
-      'Not saved to Want to go: the place has no page yet',
+      'Not saved to Want to go: the place has no page and no exact place',
     ]);
     // With its page: saved, and a list field hears of the list (its count)
     const heard: number[] = [];
@@ -203,6 +203,11 @@ describe('list field', () => {
     const f = field({ saveField: 'venue' });
     expect(unsavable(f, ['new:A'], { venue: { name: 'Tap House' } })).toBe(true);
     expect(unsavable(f, ['new:A'], { venue: venueValue })).toBe(false);
+    // A place has its id to save it by, without a page (#472); a mere area hasn't
+    expect(unsavable(f, ['new:A'], { venue: { osmType: 'node', osmId: '1' } })).toBe(false);
+    expect(unsavable(f, ['new:A'], { venue: { geohash: 'u2s1', lat: 48.2, lon: 17.0 } })).toBe(
+      false
+    );
     expect(unsavable(f, null, { venue: { name: 'Tap House' } })).toBe(false);
   });
 });

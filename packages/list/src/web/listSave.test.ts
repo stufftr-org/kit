@@ -257,3 +257,60 @@ describe('lists with the same title', () => {
     expect(relay.events.filter((e) => e.kind === 30003)).toHaveLength(1);
   });
 });
+
+describe('a place without a page (#472)', () => {
+  const page = {
+    id: 'w2',
+    sig: 's',
+    kind: 30818,
+    pubkey: 'pk2',
+    created_at: 1,
+    content: '',
+    tags: [
+      ['d', 'fuga-venue'],
+      ['title', 'Fuga'],
+      ['i', 'osm:way:7'],
+      ['i', 'gcid:9'],
+    ],
+  };
+
+  it('is saved by its id, and shows as saved when its page is', async () => {
+    const el = await openSave('osm:way:7');
+    checkboxes(el)[0]?.dispatchEvent(new Event('change'));
+    await settle();
+    expect(relay.events.at(-1)?.tags).toEqual([
+      ['i', 'osm:way:7', 'https://www.openstreetmap.org/way/7'],
+    ]);
+    relay.events.push(page);
+    const byPage = await openSave('30818:pk2:fuga-venue');
+    expect(checkboxes(byPage)[0]?.checked).toBe(true);
+  });
+
+  it('shows once in the list, linked to its map until it has a page', async () => {
+    const google = { tag: 'i' as const, value: 'gcid:9', url: 'https://evil.example' };
+    await createList({ title: 'Want to go', items: [google] });
+    const shown = async () => {
+      document.body.innerHTML = '';
+      const el = document.createElement('str-list-view') as StrListView;
+      document.body.append(el);
+      await settle();
+      await el.updateComplete;
+      return el;
+    };
+    const title = (el: StrListView) => el.shadowRoot?.querySelector<HTMLElement>('.item-title');
+    const before = await shown();
+    expect(title(before)?.getAttribute('href')).toBe('https://maps.google.com/?cid=9');
+    expect(title(before)?.textContent).toBe('Place on Google Maps');
+
+    relay.events.push(page);
+    await createList({ title: 'Want to go', items: [{ tag: 'i', value: 'osm:way:7' }] });
+    const after = await shown();
+    expect(after.shadowRoot?.querySelectorAll('.item-title')).toHaveLength(1);
+    const selected = vi.fn();
+    after.addEventListener('str-list-item-select', (e) => selected((e as CustomEvent).detail));
+    title(after)?.click();
+    expect(selected).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Fuga', page: '30818:pk2:fuga-venue' })
+    );
+  });
+});

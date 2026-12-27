@@ -2,6 +2,7 @@ export { LIST_KEYS_SCHEMA } from './listPart';
 export {
   currentLists,
   deletionEvent,
+  distinctItems,
   hasItem,
   entityItems,
   itemFor,
@@ -23,7 +24,17 @@ export {
   withPresets,
   withoutItem,
 } from './core';
-export { eventForItem, eventTitle, fetchItemTitles, itemFilters } from './itemTitles';
+export { fetchItemPages } from './itemPages';
+export {
+  eventForItem,
+  eventTitle,
+  fetchItemInfo,
+  fetchItemTitles,
+  type ItemInfo,
+  type ItemInfoOptions,
+  itemFilters,
+} from './itemTitles';
+export type { PlaceNameStore } from './placeNames';
 export { type ListTitleNames, listTitle, listTitles } from './listTitles';
 export {
   loadMyLists,

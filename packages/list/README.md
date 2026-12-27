@@ -13,7 +13,9 @@ Using only the logic, you never import `/web`.
 ## What it does
 
 - **Lists**: the user's bookmarks list (kind 10003, the one other clients show as "Bookmarks") and bookmark sets (kind 30003, named, as many as they like)
-- **Items**: `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`) and `e` tags (event ids)
+- **Items**: `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`), `e` tags (event ids) and `i` tags (NIP-73: something outside Nostr)
+- **Places** are saved by what the user has: their wiki page, else their OpenStreetMap id, Google id or exact point (`["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]`, [ADR-0031](../../adr/0031-places-in-lists.md)).
+  Items that a wiki page says are one place (its `i` tags) show once, aren't added twice and are removed together
 - **Wiki entities** are one item whichever author's version was saved: the list stores the address of the version the user saw (like reviews cite entities) and shows the entity by its d-tag, so it shows the current page, and saving another version of it doesn't add it twice
 - **Manifest lists**: a manifest names the lists for events made with it (`lists`, e.g. "Want to go" and "Visited" for venues, "Saved reviews" for reviews, see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#saving-to-lists)).
   They come first, also before the user has them (saving to one creates it), and only such events get a Save button.
@@ -43,7 +45,7 @@ Importing it registers the `list` field plugin (without an input: the web entry 
 ```typescript
 import { addToList, createList, fetchMyLists, itemFor } from "@stufftr/list";
 
-const item = itemFor("30818:<pubkey>:tap-house-venue");
+const item = itemFor("30818:<pubkey>:tap-house-venue"); // or an event id, or "osm:node:1"
 const [bookmarks, ...sets] = await fetchMyLists();
 
 const saved = await addToList(bookmarks, item);
@@ -58,6 +60,7 @@ They take `{ relays?, listKind? }` and return a `Result` instead of throwing.
 - `fetchLists(pubkey, options)`, `fetchMyLists(options)`: the bookmarks list first (empty, `createdAt` 0, until first used), then sets by title; deleted sets left out
 - `addToList(list, item, options)`, `addItemsToList(list, items, options)`, `removeFromList(list, item, options)`
 - `createList({ title, description?, items? }, options)`: a set with the d-tag `stufftr:<slug of the title>`; when the user has it already, the items are added to it
+- With `pages` in `options` (`await fetchItemPages([item], relays)`), a place already in the list by its page or another id isn't added again, and removing it removes all of them
 - `deleteList(list, options)`: sets only (a calendar is a set too)
 
 ### The list field
@@ -87,13 +90,13 @@ listField({ saveField: "venue", label: "Save the venue to lists" });
 ```
 
 The field's value is a string array: list addresses, and `new:<title>` for lists to create (`listChoices(value)` reads it, `choiceValue(choice)` writes one).
-Nothing is published while the author picks: once the post is published, the plugin's `afterPublish` hook saves to the chosen lists the wiki entity of `saveField` (the venue's page, which the venue field may just have created), or without `saveField` the post itself.
+Nothing is published while the author picks: once the post is published, the plugin's `afterPublish` hook saves to the chosen lists what `saveField` holds (the venue's page, which the venue field may just have created, else the place's id), or without `saveField` the post itself.
 A list it can't save to is reported by the composer; the post stays published.
 
 - `listField(options)`, `listFieldPlugin`, `listChoices(value)`, `choiceValue(choice)`
 - `fieldPresets(field, manifest)`: the lists to offer first, those of the `saveField`'s entity manifest (a `venue` field's `wikiEntity`, an `entity` field's `entityManifest`, resolved with `resolveManifestRef` of `@stufftr/manifest/registered`), else the post manifest's own
 - `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items, options)`: what the hook saves, and saving it
-- `unsavable(field, value, formData)`: lists are ticked but what they'd save (`saveField`'s value) has no page yet; the input then says so (`needsPage`), and the hook reports the lists it couldn't save to as an after-publish error, never skipping them silently, nor when it saves the post and the format published none (`kinds: []`) (`choiceName(choice, { presets, pubkey })` names them)
+- `unsavable(field, value, formData)`: lists are ticked but what they'd save (`saveField`'s value) has neither a page nor an exact place; the input then says so (`needsPage`), and the hook reports the lists it couldn't save to as an after-publish error, never skipping them silently, nor when it saves the post and the format published none (`kinds: []`) (`choiceName(choice, { presets, pubkey })` names them)
 - `onListPublished(listener)`: hears of every list this page publishes; `<str-list-input>`'s counts follow it after the hook saved
 
 ### Building your own UI
@@ -137,18 +140,24 @@ await loadMyLists(relays, messages, (patch) => {
 
 ### Helpers
 
-Pure functions (`core.ts`): `parseList`, `currentLists`, `withBookmarks`, `withPresets`, `withItem`, `withoutItem`, `sameItem`, `hasItem`, `itemFor`, `itemForEvent`, `entityItems`, `listAddress`, `listAtAddress`, `listPresets(lists, type)`, `listTypeOf(list)`, `newSetEvent`, `newSetDTag`, `newBookmarksEvent`, `deletionEvent`.
+Pure functions (`core.ts`): `parseList`, `currentLists`, `withBookmarks`, `withPresets`, `withItem`, `withoutItem`, `sameItem`, `hasItem`, `distinctItems`, `itemFor`, `itemForEvent`, `entityItems`, `listAddress`, `listAtAddress`, `listPresets(lists, type)`, `listTypeOf(list)`, `newSetEvent`, `newSetDTag`, `newBookmarksEvent`, `deletionEvent`.
 `loadViewedLists(address?, { relays? })`: what a view shows, as `{ me, lists? }`: someone's list by its address (without asking the signer), or the signed-in user's lists; no `lists` when nobody is signed in.
 
-Item titles (`itemTitles.ts`): `fetchItemTitles`, `itemFilters`, `eventForItem`, `eventTitle`.
+Item titles (`itemTitles.ts`): `fetchItemInfo(items, { relays?, store? })` gives `{ titles, pages }`, `fetchItemTitles` the titles alone; `itemFilters`, `eventForItem`, `eventTitle`.
+A place without a wiki page is called what OpenStreetMap calls it: one request to the configured Nominatim for all of a list's unknown places, the names then kept on the device (`localStorage` `stufftr:placeNames`; `store` keeps them elsewhere).
+A Google place's name comes from its link; one known only by its CID (`gcid:`) has none.
+
+`sameItem`, `hasItem`, `withItem`, `withoutItem` and `distinctItems` take `pages` last: the wiki pages (`fetchItemPages`) that say which ids are one place.
+Anyone can write a wiki page, so a page that names two places' ids joins them here too.
 
 ### Types
 
 ```typescript
 interface ListItem {
-  tag: "a" | "e";
-  value: string; // address or event id
+  tag: "a" | "e" | "i";
+  value: string; // address, event id, or an id outside Nostr ("osm:node:1")
   relay?: string;
+  url?: string; // the page about it that an `i` tag names
 }
 
 interface BookmarkList {
@@ -199,7 +208,8 @@ A signer that answers without a pubkey (nobody signed in) is an error with "Try 
 
 | Property / attribute | Type                    | Description                                                     |
 | -------------------- | ----------------------- | --------------------------------------------------------------- |
-| `target`             | `string`                | What to save: an `a` address or an event id                     |
+| `target`             | `string`                | What to save: an `a` address, an event id or an `i` value (`osm:node:1`) |
+| `url`                | `string`                | The page about an `i` value, saved with it (default for places: the one on their map) |
 | `relay`              | `string`                | Relay hint saved with the item                                  |
 | `relays`             | `string[]`              | Relays besides the user's own (default `DEFAULT_RELAYS`)        |
 | `manifest`           | `NostrPostManifest`     | The manifest the target was made with: its `lists` come first   |
@@ -223,7 +233,8 @@ Fires `str-list-change` (`{ list }`) after a list was published.
 Registered as the kind view of lists (10003, 30003): a post linking a list (`nostr:naddr…`) shows it.
 Items show the title of their event (a wiki entity's newest version, by d-tag).
 The owner can remove items and delete sets; deleting asks first, in a `<str-confirm-dialog>`.
-Fires `str-list-item-select` (`{ item, list, title }`) when an item is clicked and `str-list-change` (`{ list, deleted? }`) after a change.
+A place saved by its id without a wiki page links to its map in a new tab.
+Fires `str-list-item-select` (`{ item, list, title, page? }`; `page`: the wiki page's address of a place saved by its id; `preventDefault()` keeps the map link from opening) when an item is clicked and `str-list-change` (`{ list, deleted? }`) after a change.
 
 ### `<str-list-input>`
 
