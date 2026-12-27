@@ -151,7 +151,9 @@ A place without a wiki page is saved in a bookmark list or set by one of its ids
 ["i", "osm:node:8093765177", "https://www.openstreetmap.org/node/8093765177"]
 ```
 
-NIP-51's table names only `e` and `a` items for these lists, so other clients may skip it.
+**Beyond the standard:** NIP-51 says lists "can contain references to anything", but for bookmarks (10003, 30003) its table names only `e` (kind 1 notes) and `a` (kind 30023 articles).
+No list of it names `i` items or places.
+So our place ids, and also our wiki pages (`a` with kind 30818), may be skipped by other clients; not tested in any.
 
 ## Imported events (NIP-48)
 
