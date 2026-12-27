@@ -43,4 +43,4 @@ Small points stay in their issues.
 | [0027](0027-json-render-lit.md) | The generic json-render renderer is its own package, `@stufftr/json-render-lit`; changes which packages of 0023 may depend on json-render | Accepted |
 | [0028](0028-private-values.md) | Private values: a component marks a prop `x-private`; the rest of the manifest gets `true` instead of the value at that path, also when it is kept | Accepted |
 | [0029](0029-ai-draft-label.md) | Posts drafted with AI carry a NIP-32 label (`ai-draft` in `stufftr.ai`); the order of a wiki page's versions doesn't change | Accepted |
-| [0030](0030-suggested-tags.md) | Update comments change places, people and pages with the tags of the post, wrapped in `update` tags | Proposed |
+| [0030](0030-suggested-tags.md) | Update comments change places, people and pages with the tags of the post, wrapped in `update` tags | Accepted |
