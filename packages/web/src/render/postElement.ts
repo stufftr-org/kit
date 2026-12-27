@@ -180,6 +180,7 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) publishFormats?: unknown[];
   @property({ attribute: false }) actions?: unknown[];
   @property({ type: Boolean }) linkManifest?: boolean;
+  @property({ type: Boolean }) askIfSimilar?: boolean;
   @property({ attribute: false }) lists?: unknown[];
   @property() listType?: string;
   @property({ attribute: false }) wikiConfig?: unknown;
