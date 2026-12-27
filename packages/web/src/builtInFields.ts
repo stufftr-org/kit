@@ -29,13 +29,22 @@ const option = {
   },
 };
 
+/** Their values are what the field's type says, for filling a post in from JSON (an AI's answer) */
+const jsonSchema = () => undefined;
+
 /** The built-in inputs' fields (data only: the composer draws them) */
 export const BUILT_IN_FIELDS: readonly FieldPlugin[] = [
-  { id: 'text', type: 'string', input: described(input({ value: text }), 'One line of text') },
+  {
+    id: 'text',
+    type: 'string',
+    jsonSchema,
+    input: described(input({ value: text }), 'One line of text'),
+  },
   // Shown as a note's text: links, media, #hashtags and mentions in place (<str-note-text>)
   {
     id: 'textarea',
     type: 'string',
+    jsonSchema,
     input: described(
       input({ value: text }),
       "Several lines of text, shown as a note's text: links, media, hashtags and mentions in place"
@@ -45,6 +54,7 @@ export const BUILT_IN_FIELDS: readonly FieldPlugin[] = [
   {
     id: 'number',
     type: 'number',
+    jsonSchema,
     input: described(
       input({
         value: { type: 'number' },
@@ -60,6 +70,7 @@ export const BUILT_IN_FIELDS: readonly FieldPlugin[] = [
   {
     id: 'select',
     type: ['enum', 'enum[]', 'string', 'string[]'],
+    jsonSchema,
     input: described(
       input(
         {
@@ -80,6 +91,7 @@ export const BUILT_IN_FIELDS: readonly FieldPlugin[] = [
   {
     id: 'checkbox',
     type: 'boolean',
+    jsonSchema,
     input: described(input({ value: { type: 'boolean' } }), 'Yes or no'),
   },
 ];
