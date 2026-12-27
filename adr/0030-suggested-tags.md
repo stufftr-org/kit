@@ -1,6 +1,6 @@
 # ADR-0030: Update comments change places, people and pages with wrapped tags
 
-- **Status:** Accepted (Jan, 2026-12-27)
+- **Status:** Accepted (Jan, 2026-12-27, before #967 was merged)
 - **Date:** 2026-12-27
 - **Issues:** #965, #509, #199
 
