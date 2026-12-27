@@ -280,6 +280,22 @@ describe('<str-post> in <str-render>', () => {
     expect(postOf(el).shadowRoot?.textContent).toContain('Not yet');
   });
 
+  it('says at the post what publishing refused, when no field can show it (#830)', async () => {
+    const refusals: { errors: Record<string, string>; says: string }[] = [
+      { errors: { __other: 'Unknown field' }, says: 'Unknown field' },
+      { errors: { rating: 'Pick 1 to 5' }, says: 'Check the marked fields.' },
+      { errors: {}, says: 'Not published.' },
+    ];
+    for (const { errors, says } of refusals) {
+      const el = await draw(reviewManifest, async () => ({ refused: { errors } }));
+      fieldOf(el, 'rating')?.type(4);
+      await el.updateComplete;
+      await press(el);
+      await el.updateComplete;
+      expect(postOf(el).shadowRoot?.textContent).toContain(says);
+    }
+  });
+
   it('gives a group its rows from the field list', async () => {
     const el = await draw(gigManifest, async () => ({ events: [], afterPublishErrors: [] }));
     expect(fieldOf(el, 'lineup')?.field?.input?.fields).toHaveLength(2);
