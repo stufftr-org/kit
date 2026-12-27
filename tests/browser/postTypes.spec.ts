@@ -30,7 +30,6 @@ import {
  */
 const KNOWN: Record<string, string> = {
   'wiki-beer-entity': '#747: an empty kind 1 note is published next to the wiki page',
-  'wiki-beer-review': '#831: saving an edit is refused, the venues get the beer’s `a` tag',
 };
 
 /**
@@ -266,10 +265,7 @@ for (const key of EXAMPLE_KEYS) {
       const card = itemOf(feed, editField.required ? editValue : findBy);
       await card.getByRole('button', { name: 'Edit', exact: true }).first().click();
       await replaceValue(feed, editValue, changed);
-      await feed
-        .getByRole('button', { name: /Save changes/ })
-        .first()
-        .click();
+      await feed.getByRole('button', { name: 'Publish the changes' }).first().click();
       await expect
         .poll(() => newEvents(relay.events(), keys.a.pubkey, before).length)
         .toBeGreaterThan(0);
@@ -330,10 +326,7 @@ for (const key of EXAMPLE_KEYS) {
       const before = new Set(relay.events().map((e) => e.id));
       await theirs.getByRole('button', { name: 'Edit', exact: true }).first().click();
       await replaceValue(theirs, current, `${editValue} by B`);
-      await theirs
-        .getByRole('button', { name: /Save changes|Suggest/ })
-        .first()
-        .click();
+      await theirs.getByRole('button', { name: 'Suggest the changes' }).first().click();
       await expect
         .poll(() => newEvents(relay.events(), keys.b.pubkey, before).length)
         .toBeGreaterThan(0);
