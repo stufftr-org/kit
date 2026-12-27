@@ -10,26 +10,16 @@ import { strPart } from '@stufftr/ui';
 import { examples as appList } from '../guide/apps.data.mjs';
 import { CDN, componentGroups, contractOf, loadSchema } from './componentData.mjs';
 import { componentPage } from './componentPage.mjs';
-import { GUIDE, REFERENCE_PAGES, USAGE, USERS } from './guidePages.mjs';
+import { GUIDE, GUIDE_GROUPS, REFERENCE_PAGES, USAGE, USERS } from './guidePages.mjs';
 import { expandManifestExcerpts } from './manifestExcerpts.mjs';
 import { packagesMarkdown } from './packages.mjs';
 import { withRepoLinks } from './repoLinks.mjs';
 
 /** Where the published docs are; the files link pages there */
 const DOCS_URL = `${CDN}/docs/`;
-const GITHUB = 'https://github.com/stufftr-org/kit/blob/main/';
 const ROOT = new URL('../../', import.meta.url);
 
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
-
-/** Docs in the repository's Markdown files that the site has no page of */
-const REFERENCE = [
-  {
-    title: 'CDN bundle',
-    path: 'packages/cdn/README.md',
-    about: 'the script file and its parts, every export',
-  },
-];
 
 const intro = [
   '# stufftr',
@@ -46,8 +36,12 @@ const intro = [
 /** llms.txt: what the kit is, and links to every page and reference */
 export function llmsIndex(schema = loadSchema()) {
   const lines = [...intro, '', '## Guide', ''];
-  for (const page of GUIDE) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
-  lines.push('', '### Usage guide', '');
+  for (const { title, pages } of GUIDE_GROUPS) {
+    lines.push(`### ${title}`, '');
+    for (const page of pages) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
+    lines.push('');
+  }
+  lines.push('### Functions by package', '');
   for (const page of USAGE) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
   lines.push('', '## For users', '');
   for (const page of USERS) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
@@ -76,7 +70,6 @@ export function llmsIndex(schema = loadSchema()) {
     `- [Manifest JSON Schema](${CDN}/manifest.schema.json): every component, field and option`
   );
   for (const page of REFERENCE_PAGES) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
-  for (const doc of REFERENCE) lines.push(`- [${doc.title}](${GITHUB}${doc.path}): ${doc.about}`);
   lines.push('', '## Optional', '');
   lines.push(`- [llms-full.txt](${DOCS_URL}llms-full.txt): all of the above as one text`);
   return `${lines.join('\n')}\n`;
@@ -185,9 +178,6 @@ export function llmsFull(schema = loadSchema()) {
     for (const type of types) parts.push(nested(componentText(schema, type)));
   }
   for (const page of REFERENCE_PAGES) parts.push(nested(pageText(page)));
-  for (const doc of REFERENCE) {
-    parts.push(`# ${doc.title} (${GITHUB}${doc.path})\n\n${nested(read(doc.path))}`);
-  }
   return `${parts.map((part) => part.trim()).join('\n\n')}\n`;
 }
 

@@ -6,6 +6,7 @@
  */
 
 import { existsSync, statSync } from 'node:fs';
+import { posix } from 'node:path';
 
 const ROOT = new URL('../../', import.meta.url);
 const GITHUB = 'https://github.com/stufftr-org/kit/';
@@ -14,7 +15,10 @@ const GITHUB = 'https://github.com/stufftr-org/kit/';
 function repoLink(href) {
   if (!href || /^([a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return undefined;
   const [path, hash] = href.split('#');
-  const file = path.replace(/^\.\//, '');
+  // A package's README links from its own folder (`../local/README.md`, `../../MANIFEST.md`)
+  const file = path.startsWith('../')
+    ? posix.join('packages/any', path)
+    : path.replace(/^\.\//, '');
   if (!file || file.startsWith('../')) return undefined;
   const url = new URL(file, ROOT);
   if (!existsSync(url)) return undefined;

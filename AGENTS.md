@@ -195,7 +195,7 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
   Give the component and every prop a `description` (`strictInput`, PLUGINS.md "Components"), one line for someone writing a page; a test of `@stufftr/cdn` fails without one.
   A new component also gets an example, `docs/components/examples/<Type>.json` (a spec whose root is the component, or a `StrPost` around a field); its page on the docs site shows it live, and a test fails for a component without one.
 - `llms.txt` and `llms-full.txt` (for AI agents) are made by the docs build from the guide, the components' contracts and the docs `docs/.vitepress/llms.mjs` names: don't write them by hand.
-  A new guide page goes into `docs/.vitepress/guidePages.mjs` (the sidebar and both files list it); a root doc agents should read goes into `REFERENCE` in `llms.mjs`.
+  A new guide page goes into `docs/.vitepress/guidePages.mjs` (the sidebar and both files list it), in the group whose question it answers; a root doc agents should read gets a page in `docs/reference` (`REFERENCE_PAGES`).
 - Manifest keys (manifest, field, plugin `input`, `wikiConfig`) are documented in MANIFEST.md.
   What a specific manifest's fields mean belongs in the manifest itself: `metadata.description` of the manifest and of each field, not in a README.
 - When a change alters behaviour a doc describes, fix that doc.
