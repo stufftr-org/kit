@@ -2,14 +2,13 @@
  * <str-app-nav>: an app's menu (#718), made from the manifests of its pages (`pages`): each page
  * is an entry, its sections (`StrSection`) the entries in it. A section that places a component
  * with entries of its own (`registerMenuEntries` of `@stufftr/plugins/menu`) shows those, e.g. the
- * chats where the chat list is. The search box filters it all; "New" finds what isn't
- * in it yet (people, manifests). Fires `str-menu-open` (`NavTarget`: `{ page, section?, item? }`, the
- * app opens it and sets `selected`), `str-menu-select` (the same as values for a manifest's state:
- * `{ chat, manifest, section }`, also for a manifest found in New chat), `str-menu-pin`
- * (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`) and `str-menu-action` (`{ page, action }`): the
- * app keeps the pins and folds where it keeps its settings. Slots: `start` and `end` beside the
- * search box. Parts: `header`, `input`, `content`, `button`, `item`, `badge`,
- * `message`.
+ * chats where the chat list is. The search box filters it all; "New" finds what isn't in it yet
+ * (people, manifests). Fires `str-menu-open` (`NavTarget`: the app opens it and sets `selected`),
+ * `str-menu-select` (the same as values for a manifest's state: `{ chat, manifest, section }`, also
+ * for a manifest found in New chat), `str-menu-action` (`{ page, action }`), and what the app keeps
+ * with its settings: `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold`
+ * (`{ folded }`). Slots: `start` and `end` beside the search box. Parts: `header`, `input`,
+ * `content`, `button`, `item`, `badge`, `message`.
  */
 
 import {
@@ -21,6 +20,13 @@ import {
   type MenuSource,
   onMenuChange,
 } from '@stufftr/plugins/menu';
+import {
+  ADD_ACTION,
+  foundPages,
+  REMOVE_ACTION,
+  withAdded,
+  withAddedPages,
+} from '@stufftr/render/addedPages';
 import type { PageMenu, PageMenuSection } from '@stufftr/render/pageMenu';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -28,7 +34,6 @@ import type { TreeItem } from '@stufftr/ui/web/tree';
 import '@stufftr/ui/web/tree';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { ADD_ACTION, foundPages, REMOVE_ACTION, withAdded, withAddedPages } from './added';
 import { countOf, entryPlaces, matchingEntries, pinnedEntries, pinnedFirst } from './entries';
 import {
   flattened,

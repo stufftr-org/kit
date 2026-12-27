@@ -130,6 +130,8 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 `manifestPublishTarget(id, pubkey, relays?)` says what publishing a manifest with this id does for that user (Q40.6 on #560), by `@stufftr/local`'s quorum rule (`queryRelays`, every relay up to its time limit): `{ status: 'replaces', event }` with their newest event under its d tag, `{ status: 'new' }` when enough relays answered without one, `{ status: 'unknown' }` when too few answered to tell (`PublishTarget`). `samePublished(event, manifest, versionOf?)` tells an event that already holds exactly this manifest as Publish would write it (#701). `manifestExtension(manifest, author)` is someone else's manifest as the reader's own extension of it: its id, `extends` their address (#701).
 
 `@stufftr/render/pageMenu`: a page's entries in an app's menu (#718), read from its manifest without drawing it: `pageMenu(manifest, { withEntries?, resolve? })` gives `{ name?, entries, sections }`, each section `{ id, label, icon?, entries, children }`; `entries` are the components in it with entries of their own (`withEntries`, registry ids).
+
+`@stufftr/render/addedPages`: the manifests a reader added to that menu, beside the app's own: `withAdded(added, address, isAdded)` gives the list of addresses with one added or taken out, `withAddedPages(pages, added, found, { add, remove })` the pages to show, each with its "Add" or "Remove". `<str-app-nav>` draws them.
 Sections shown on a condition or once per item are left out: the open page tells its real ones (`str-sections`).
 `specMenu(spec, withEntries)` is the same for a spec.
 
