@@ -149,6 +149,12 @@ A switch for it warns before turning it on: a manifest could then replace the pr
 
 `openDraft(item)`, also in `/browser`, gives what a composer needs to edit a draft of the browser's outbox.
 
+**Drafts of manifests** (#942), also in `/browser`: a draft whose post type is `MANIFEST_DRAFT` holds a manifest itself.
+After `followManifestDrafts()` the signed-in user's are known on this device at the address they will have once published, so whatever reads a manifest by its address finds them; `manifestDrafts()` lists them, `isManifestDraft(address)` tells one.
+
+**A link that opens a manifest** (#920), also in `/browser`: `manifestLink(app, manifest)` puts the manifest, compressed, or a published one's address after `#manifest=`; `readManifestLink(location.href)` gives `{ manifest }` or `{ address }`, an error when the link is damaged, and undefined when it names none.
+Only for an app made to open other people's manifests: on a site of your own, a link could show somebody else's form at your address.
+
 ## Post presets
 
 A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published: a post type as written, an envelope with its body; a flat manifest has nothing to draw and isn't a valid preset) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…

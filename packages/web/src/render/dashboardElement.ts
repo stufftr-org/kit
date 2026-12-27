@@ -15,12 +15,13 @@
 
 import { COMMUNITY_KEEPER } from '@stufftr/local';
 import type { Envelope } from '@stufftr/manifest/envelope';
-import { fetchManifestAt } from '@stufftr/manifest/lookup';
+import { canonicalAddress, fetchManifestAt, onRegisteredAtChange } from '@stufftr/manifest/lookup';
 import { loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
 import { keptPageKey, mergePersist } from '@stufftr/render/persist';
 import '@stufftr/local/web/kept-place';
 import type { KeptPlaceChange } from '@stufftr/local/web/kept-place';
+import { isManifestDraft, knowOwnDraft } from '@stufftr/posts/browser';
 import { inlineParts } from '@stufftr/render/postTypePart';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
@@ -103,6 +104,7 @@ export class StrDashboard extends StrElement {
   /** The forms written inline in the page */
   _postTypes: Record<string, Envelope> = {};
   _stop?: () => void;
+  _stopDraft?: () => void;
   _sections?: { stop: () => void; refresh: () => void };
   /** The `<str-render>` whose sections are followed */
   _sectionsOf?: Element;
@@ -127,6 +129,12 @@ export class StrDashboard extends StrElement {
     this._host = this._hostNow();
     this._stop = watchPageHost(() => {
       this._host = this._hostNow();
+      if (this.src && this._status === 'missing') void knowOwnDraft(this.src);
+    });
+    // The user's draft of it saved again, or known only now that they are signed in (#942)
+    this._stopDraft = onRegisteredAtChange((address) => {
+      if (this.manifest === undefined && this.src && address === canonicalAddress(this.src))
+        void this._load();
     });
     // Back on the page: follow its sections again
     if (this.hasUpdated) this.requestUpdate();
@@ -134,6 +142,7 @@ export class StrDashboard extends StrElement {
 
   override disconnectedCallback(): void {
     this._stop?.();
+    this._stopDraft?.();
     this._sections?.stop();
     this._sections = undefined;
     this._sectionsOf = undefined;
@@ -184,6 +193,8 @@ export class StrDashboard extends StrElement {
       return;
     }
     this._status = 'loading';
+    if (manifest === undefined) await knowOwnDraft(src);
+    if (load !== this._loads) return;
     const found = await (manifest !== undefined
       ? loadForRender(manifest, { resolve: (ref) => fetchManifestAt(ref, relays) })
       : loadManifestAt(src, relays)
@@ -250,7 +261,8 @@ export class StrDashboard extends StrElement {
     }
     const loaded = this._loaded;
     if (!loaded?.spec) return this._problems();
-    return html`${this._keptPlaceTemplate()}<str-render
+    const isDraft = this.manifest === undefined && isManifestDraft(this.src);
+    return html`${isDraft ? html`<p class="str-message" part="message">${this._m.draft}</p>` : nothing}${this._keptPlaceTemplate()}<str-render
       part="container"
       .spec=${loaded.spec as Spec}
       .post=${loaded.post}

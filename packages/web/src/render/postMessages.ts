@@ -29,6 +29,9 @@ export interface PostMessages extends LinkRelaysMessages {
   notStandard: (issue: EventStandardsIssue) => string;
   /** The Form / JSON switch (#560): above the text, and when it isn't JSON of an object */
   jsonHint: string;
+  /** Loads the JSON from a file, by its button or dropped on it */
+  jsonLoad: string;
+  jsonDrop: string;
   notJson: (problem: string) => string;
   /** JSON the post type can't take (the manifest form's without a body list); the form keeps its values */
   jsonRefused: (problem: string) => string;
@@ -91,7 +94,10 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   postNotLoaded: 'This post couldn’t be loaded.',
   typeNotFound: (ref) =>
     `This post was made with a post type that couldn’t be found (${ref}), so it’s shown as a plain post.`,
-  jsonHint: "The post's values as JSON, by field. Changes here fill the form.",
+  jsonHint:
+    "The post's values as JSON, by field. Changes here fill the form. A manifest, or a post made with another one, opens in its own form.",
+  jsonLoad: 'Load a file',
+  jsonDrop: 'or drop a .json file here',
   notJson: (problem) => `Not a JSON object: ${problem}`,
   jsonRefused: (problem) => `Not applied, the form is unchanged: ${problem}`,
   jsonUnknownKeys: (keys) =>

@@ -46,6 +46,11 @@ To keep them, name it in the manifest's [`persist`](/reference/manifest#keeping-
 
 An address stays the same when the author publishes a new version, so updates arrive.
 
+### From JSON or a file
+
+"New" also has "From JSON or a file": paste a manifest, e.g. one an AI wrote, or load it from a file.
+"Save draft" opens it. Only you have a draft, on your devices; it is found in "New", can be added to the menu, and stays at the same address when you publish it.
+
 ## Chats in the menu
 
 Load `split/chat.js` too, and add a page whose section places the chat list (`StrChatList`).

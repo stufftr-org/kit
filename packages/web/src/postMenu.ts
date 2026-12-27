@@ -63,6 +63,10 @@ export interface MenuComposer {
     | { problems: readonly string[] };
   /** The private space an opened draft goes to ('' for everyone; undefined: the composer's) */
   space?: string;
+  /** The draft it was opened from */
+  draftId?: string | undefined;
+  /** Becomes the editor of a manifest: a draft of one, or one given as JSON (#942) */
+  openManifest?: (manifest: Record<string, unknown>) => void;
   /** Set while a draft is open: removes it from the outbox and starts the post anew (Q40.4) */
   deleteDraft?: () => Promise<void>;
 }

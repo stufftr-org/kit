@@ -16,21 +16,48 @@ export interface NewSearch {
   pick: (result: SearchPick['result']) => void;
   /** What else can be started, without finding something first */
   other?: { label: string; start: () => void };
+  /** Opens the composer for something as JSON or a file, a manifest above all (#942) */
+  fromJson?: { label: string; saved: (address: string) => void };
 }
 
+/** Opens a manifest in the app, by its address */
+const opened = (tell: (name: string, detail: unknown) => void) => (address: string) =>
+  tell('str-menu-select', { chat: '', manifest: address, section: '' });
+
 /** The page's searches (`registerMenuSearch`): the page hears what was picked, a manifest opens */
-export const pageSearches = (tell: (name: string, detail: unknown) => void): NewSearch[] =>
+export const pageSearches = (
+  tell: (name: string, detail: unknown) => void,
+  fromJson: string
+): NewSearch[] =>
   listMenuSearches().map((search) => ({
     search,
+    ...(search.id === MANIFEST_SEARCH
+      ? { fromJson: { label: fromJson, saved: opened(tell) } }
+      : {}),
     pick: (result) => {
       tell('str-menu-found', { search: search.id, result });
-      if (search.id === MANIFEST_SEARCH)
-        tell('str-menu-select', { chat: '', manifest: result.id, section: '' });
+      if (search.id === MANIFEST_SEARCH) opened(tell)(result.id);
     },
   }));
 
 const close = (e: Event) =>
   (e.currentTarget as HTMLElement).closest<StrDialogButton>('str-dialog-button')?.close();
+
+/** The composer as JSON in a dialog of its own; a manifest saved there as a draft opens (#942) */
+const jsonButton = ({ label, saved }: NonNullable<NewSearch['fromJson']>): TemplateResult =>
+  html`<str-dialog-button
+    label=${label}
+    @click=${() => void import('../render/postElement')}
+    @str-manifest-draft=${(e: CustomEvent<{ address: string }>) => {
+      e.stopPropagation();
+      const own = e.currentTarget as StrDialogButton;
+      own.close();
+      own.parentElement?.closest<StrDialogButton>('str-dialog-button')?.close();
+      saved(e.detail.address);
+    }}
+  >
+    <str-post from-json drafts></str-post>
+  </str-dialog-button>`;
 
 export function newButton(
   label: string,
@@ -63,5 +90,6 @@ export function newButton(
           </button>`
         : nothing
     )}
+    ${searches.map(({ fromJson }) => (fromJson ? jsonButton(fromJson) : nothing))}
   </str-dialog-button>`;
 }

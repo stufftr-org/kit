@@ -22,6 +22,12 @@ export interface PostStatusDetail {
 /** Fired (bubbling) from a `StrPost` element when its post was put in the outbox (the item) */
 export const POST_QUEUED_EVENT = 'str-post-queued';
 
+/**
+ * Fired (bubbling, across shadow roots) when a manifest was saved as a draft: detail `{ address }`,
+ * where it is known on this device from now on (`followManifestDrafts`)
+ */
+export const MANIFEST_DRAFT_EVENT = 'str-manifest-draft';
+
 export interface PostPublishedDetail {
   events: SignedEvent[];
   afterPublishErrors: Error[];

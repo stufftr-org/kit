@@ -437,7 +437,7 @@ export class StrAppNav extends StrElement {
         ];
       })
       .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
-    return [...own, ...pageSearches((name, detail) => this._tell(name, detail))];
+    return [...own, ...pageSearches((name, detail) => this._tell(name, detail), this._m.fromJson)];
   }
 
   _searchBox(): TemplateResult {
