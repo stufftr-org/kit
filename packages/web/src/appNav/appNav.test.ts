@@ -6,7 +6,7 @@ import {
   registerMenuSearch,
 } from '@stufftr/plugins/menu';
 import type { StrTree } from '@stufftr/ui/web/tree';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type NavPage, navKey, type StrAppNav } from './appNav';
 import { menuProperties } from './manifest';
 import './appNav';
@@ -37,6 +37,9 @@ const page = (name: string, sections: Record<string, string>, component?: string
     ],
   },
 });
+
+// The menu loads this when it first draws: on a busy machine that takes longer than a poll waits
+beforeAll(() => import('./pages'));
 
 const stops: Array<() => void> = [];
 afterEach(() => {
