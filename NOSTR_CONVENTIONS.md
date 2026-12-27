@@ -80,6 +80,7 @@ A venue page of a place OpenStreetMap and Google don't have (placed by its addre
 A manifest can publish a post as kind 30078 instead of or next to kind 1 (`publishFormats`).
 The content is JSON keyed by field id (`{"rating": 4, "tasting_at": "30818:…"}`).
 Only apps that know the manifest show these.
+A venue field also mapped to the `g` tag of kind 30078 writes the place's tags there too (`g`, `i`, `location`), so maps and venue pages find the review; the example venue review does.
 
 With two kinds at once (`kinds: [1, 30078]`), the note (kind 1) is signed first and each other event links to it with `["e", <note id>]`, which `StrPost`'s card (`<str-post-card>`) uses to find a note's data copy (`#e`) and the feed to show the post once.
 The link has no NIP-10 marker and never goes on a note, so no client shows an event as a reply to its own copy.
