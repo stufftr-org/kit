@@ -10,6 +10,7 @@ import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { matchFieldOption } from './enumOptions';
 import { getFieldsByKind, isStructuredContentKind } from './manifestMappings';
 import { setValueAtPath } from './objectPath';
+import { isPostRoleField, parsePostRoles } from './postRoles';
 import type { NostrPostManifest, PostField } from './types';
 
 export const UPDATE_COMMENT_PATTERN = /^update\s*:\s*([^:]+?)\s*:\s*([\s\S]+)$/i;
@@ -37,6 +38,16 @@ export function isUpdateComment(content: string): boolean {
   const lines = content.split('\n').filter((l) => l.trim());
   return lines.length > 0 && lines.every((l) => UPDATE_COMMENT_PATTERN.test(l.trim()));
 }
+
+/**
+ * Applies a line whose value is more than text (a place, a page, people, a date): the changed
+ * event; undefined for the fields it leaves to the text (`applyFieldText` of `@stufftr/posts`)
+ */
+export type ApplyFieldLine = (
+  event: DisplayableEvent,
+  fieldId: string,
+  rawValue: string
+) => DisplayableEvent | undefined;
 
 const parseBoolean = (rawValue: string): boolean | undefined => {
   const normalized = rawValue.trim().toLowerCase();
@@ -88,11 +99,15 @@ const serializeTagValue = (value: string | number | boolean): string => String(v
 const applyContentUpdate = (
   event: DisplayableEvent,
   field: PostField,
-  value: string | number | boolean | string[]
+  value: string | number | boolean | string[],
+  roleFields: PostField[]
 ): DisplayableEvent => {
   if (!isStructuredContentKind(event.kind)) {
     const contentValue = Array.isArray(value) ? value.join('\n') : String(value);
-    return { ...event, content: contentValue };
+    // The lines after the text are other fields' (`Performers: …`): they stay
+    const { text } = parsePostRoles(event.content, roleFields);
+    const lines = event.content.slice(text.length).replace(/^\n+/, '');
+    return { ...event, content: lines ? `${contentValue}\n${lines}` : contentValue };
   }
 
   let structuredContent: Record<string, unknown> = {};
@@ -153,7 +168,9 @@ const resolveTarget = (field: PostField, eventKind: number) => {
 const applySingleUpdateComment = (
   event: DisplayableEvent,
   fieldsById: Map<string, PostField>,
-  interactionEvent: DisplayableEvent
+  interactionEvent: DisplayableEvent,
+  roleFields: PostField[],
+  applyLine?: ApplyFieldLine
 ): DisplayableEvent => {
   if (!isCommentKind(interactionEvent.kind)) return event;
 
@@ -167,6 +184,12 @@ const applySingleUpdateComment = (
     const field = fieldsById.get(update.fieldId);
     if (!field) continue;
 
+    const applied = applyLine?.(current, field.id, update.rawValue);
+    if (applied) {
+      current = applied;
+      continue;
+    }
+
     const existingTagCount = countExistingTagsForField(current, field);
     const parsedValue = parseFieldValue(field, update.rawValue, existingTagCount);
     if (parsedValue === undefined) continue;
@@ -176,7 +199,7 @@ const applySingleUpdateComment = (
 
     current =
       target.target === 'content'
-        ? applyContentUpdate(current, field, parsedValue)
+        ? applyContentUpdate(current, field, parsedValue, roleFields)
         : applyTagUpdate(current, field, parsedValue);
   }
 
@@ -207,7 +230,8 @@ export const applyUpdateCommentsToEvent = (
   interactionEvents: DisplayableEvent[] | undefined,
   extraEditors: readonly string[] = [],
   /** Ids of others' update comments (suggestions) the viewer chose to see applied */
-  accepted: ReadonlySet<string> = new Set()
+  accepted: ReadonlySet<string> = new Set(),
+  applyLine?: ApplyFieldLine
 ): DisplayableEvent => {
   if (!manifest || !interactionEvents || interactionEvents.length === 0) return event;
 
@@ -215,6 +239,7 @@ export const applyUpdateCommentsToEvent = (
     getFieldsByKind(manifest, event.kind, [event.kind]).map((field) => [field.id, field])
   );
   if (fieldsById.size === 0) return event;
+  const roleFields = manifest.fields.filter((field) => isPostRoleField(field, event.kind));
 
   // Only trust update comments of the event's editors (eventEditors): third parties can't
   // inject `update:...` lines that alter rendering, unless the viewer accepted one
@@ -228,7 +253,8 @@ export const applyUpdateCommentsToEvent = (
   const sorted = [...trustedUpdates].sort((a, b) => a.created_at - b.created_at);
 
   return sorted.reduce(
-    (current, interaction) => applySingleUpdateComment(current, fieldsById, interaction),
+    (current, interaction) =>
+      applySingleUpdateComment(current, fieldsById, interaction, roleFields, applyLine),
     event
   );
 };

@@ -3,7 +3,7 @@
  * the page loader so a card can apply them without loading json-render
  */
 
-import { applyUpdateCommentsToEvent } from '@stufftr/manifest/eventUpdates';
+import { withUpdates } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
 import { postView } from './postAt';
 import type { PostPage } from './postPage';
@@ -25,13 +25,8 @@ export interface PageUpdates {
  */
 export function withUpdateComments(page: PostPage, updates: PageUpdates): PostPage {
   if (!updates.interactionEvents?.length || !page.post) return page;
-  const shown = applyUpdateCommentsToEvent(
-    page.shown,
-    page.post,
-    updates.interactionEvents as SignedEvent[],
-    updates.trustedEditors,
-    updates.accepted
-  ) as SignedEvent;
+  const { interactionEvents, trustedEditors, accepted } = updates;
+  const shown = withUpdates(page.shown, page.post, interactionEvents, trustedEditors, accepted);
   if (shown === page.shown) return page;
   const view = page.read ? postView(page.events, page.post, { shown }) : undefined;
   return { ...page, shown, view: view ?? page.view };

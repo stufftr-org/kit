@@ -242,6 +242,15 @@ export interface FieldPlugin {
   deserializeValue?: (raw: string, field: PostField) => unknown;
 
   /**
+   * One value as text for an update comment, when `serializeValue` isn't all of it: names and
+   * links people can read (ADR-0030; `textOfItem` of `@stufftr/manifest/itemText`)
+   */
+  updateText?: (value: unknown, field: PostField) => string;
+
+  /** Its value from that text; undefined when it is none. `current`: the value it replaces */
+  readUpdateText?: (text: string, field: PostField, current?: unknown) => unknown;
+
+  /**
    * Imperative DOM render for input — used when plugins are loaded directly
    * (not as web components). Receives a context with the current value,
    * field definition, and an onChange callback.
@@ -285,6 +294,12 @@ export interface FieldPlugin {
    * @returns Array of extra [tagName, ...values] tags to add
    */
   extraTags?: (value: unknown, field: PostField) => [string, ...string[]][];
+
+  /**
+   * The tags of a value that the field's actions add when publishing, not `extraTags` (a venue's
+   * wiki page, `create-venue-page`): an update comment that changes the value changes them with it.
+   */
+  linkTags?: (value: unknown, field: PostField) => [string, ...string[]][];
 
   /**
    * Resolve a rich view value from all event tags.

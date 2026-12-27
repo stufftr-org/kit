@@ -44,7 +44,7 @@ export const DEFAULT_EDIT_MESSAGES: EditMessages = {
   saving: 'Publishing...',
   suggestHint:
     "You didn't publish this, so your changes go out as a comment: applied where you're one of its editors, shown as a suggestion otherwise.",
-  suggestFixed: "Places, people and linked pages can't be changed this way.",
+  suggestFixed: "Fields shown without an input can't be changed this way.",
   suggestSubmit: 'Suggest the changes',
   suggestSubmitting: 'Sending...',
 };
@@ -106,7 +106,7 @@ export function renderInlineComposer(
   // Kind 1, or someone else's edit: the post type with its current values; what changed is
   // published as a kind 1 update comment replying to it. Published now only: a draft, a timed
   // post or a file uploaded later would go through `signLater` as a whole post (#705 review).
-  // What such a comment can't say (places, pages, people) is shown, not editable (#509)
+  // What such a comment can't say (tables, values kept as JSON) is shown, not editable (#509)
   const isAuthor = editPubkey === event.pubkey;
   const fixed = manifest ? fieldsNotInUpdates(manifest, event.kind) : [];
   const hint = [isAuthor ? '' : m.suggestHint, fixed.length > 0 ? m.suggestFixed : ''];

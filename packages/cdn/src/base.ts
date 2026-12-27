@@ -293,6 +293,7 @@ export {
   fetchFeedEvents,
   fetchReferences,
   fieldsNotInUpdates,
+  fieldUpdates,
   formatPrefillAsUpdateComment,
   getDefaultRelays,
   getUserRelays,
@@ -329,6 +330,7 @@ export {
   validateAndCoordinate,
   validatePreset,
   withTags,
+  withUpdates,
 } from '@stufftr/posts';
 // The device's advanced mode: manifests may publish any kind (#598)
 export { advancedMode, onAdvancedModeChange, setAdvancedMode } from '@stufftr/posts/browser';

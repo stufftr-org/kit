@@ -29,6 +29,7 @@ import { isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { entityFromAddress } from '@stufftr/manifest/refValues';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { venueJsonSchema } from './venueJson';
+import { venueOfText, venueText } from './venueText';
 import { venuePageOf } from './wikiEntity';
 import {
   type VenueLevel,
@@ -293,12 +294,24 @@ export const venuePlugin: FieldPlugin = {
     return { geohash: raw, lat, lon } as VenueData;
   },
 
+  updateText: venueText,
+  readUpdateText: venueOfText,
+
   /**
    * Produce extra tags beyond the primary "g" geohash tag.
    * Called by the coordinator during event creation.
    */
   extraTags: (value: unknown, field: PostField): [string, ...string[]][] =>
     listValue(value).flatMap((venue) => venueTags(venue, field)),
+
+  /** The venues' wiki pages, linked by the `create-venue-page` action */
+  linkTags: (value: unknown, field: PostField): [string, ...string[]][] =>
+    isLinkOnly(field)
+      ? []
+      : listValue(value).flatMap((venue): [string, string][] => {
+          const page = pageAddress(venue as VenueData);
+          return page ? [['a', page]] : [];
+        }),
 
   /**
    * The venues from all event tags (for view rendering), as the field holds them: a list.
@@ -318,7 +331,7 @@ const linkedPage = (tags: string[][], field: PostField) => {
 };
 
 /** One venue's tags besides its `g` (the coordinator writes that one) */
-function venueTags(value: unknown, field: PostField): [string, ...string[]][] {
+export function venueTags(value: unknown, field: PostField): [string, ...string[]][] {
   if (!value || typeof value !== 'object' || isLinkOnly(field)) return [];
   const venue = value as VenueData;
   const tags: [string, ...string[]][] = [];

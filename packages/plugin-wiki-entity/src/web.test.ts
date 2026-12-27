@@ -156,10 +156,15 @@ describe('<str-entity> create', () => {
   });
 
   it('prefills the name searched for', async () => {
-    const { picker, p } = await pickerWithQuery('bitcoin', {
+    const { picker } = await pickerWithQuery('bitcoin', {
       entityManifest: 'brewery-entity-test',
     });
-    p._onCreateRequest();
+    await picker.updateComplete;
+    // The list draws the button, not the picker
+    const list = picker.shadowRoot?.querySelector('str-search-list');
+    await list?.updateComplete;
+    const root = list?.shadowRoot ?? list;
+    root?.querySelector<HTMLElement>('.create-btn')?.click();
     await picker.updateComplete;
     const form = picker.shadowRoot?.querySelector('str-post') as DialogPost;
     expect(form.values).toEqual({ name: 'bitcoin' });

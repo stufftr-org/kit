@@ -36,6 +36,7 @@ import {
   valueTimeZone,
 } from './dateValue';
 import { formatValueIn } from './dateDisplay';
+import { dateOfText, dateText } from './dateText';
 import { guessTimeZoneOfTags } from './zoneGuess';
 
 /** NIP-52 date-based (all-day) calendar event */
@@ -201,6 +202,9 @@ export const datePlugin: FieldPlugin = {
     const start = parseStoredDate(raw);
     return start ? { start } : undefined;
   },
+
+  updateText: dateText,
+  readUpdateText: dateOfText,
 
   extraTags: (value: unknown, field: PostField): [string, ...string[]][] => {
     if (!isDateValue(value)) return [];

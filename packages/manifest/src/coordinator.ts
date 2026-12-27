@@ -15,6 +15,7 @@ import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { dedupeTags } from '@stufftr/core/nostr/tags';
 import { withAlt } from './alt';
+import type { FieldParts } from './fieldChange';
 import type { CellCodec } from './groupCell';
 import { groupRows, isGroupField } from './groupFields';
 import { groupTagFields, withTagExtra } from './groupTags';
@@ -355,6 +356,23 @@ const createEventForKind = (
     pubkey: config.pubkey || '',
   };
 };
+
+/** What one field writes in an event of `kind`: its tags and, in plain text, its lines */
+export function fieldParts(
+  manifest: NostrPostManifest,
+  kind: number,
+  fieldId: string,
+  value: unknown,
+  config: Pick<CoordinatorConfig, 'tagSerializer' | 'extraTagsFn'> = {}
+): FieldParts {
+  const fields = getFieldsByKind(manifest, kind, [kind]).filter((f) => f.id === fieldId);
+  const { tags, content } = createEventForKind(kind, fields, { [fieldId]: value }, config);
+  return {
+    // Not the event's own (its address) or those of all its identifiers (NIP-73 `k`)
+    tags: tags.filter(([name]) => name !== 'd' && name !== 'k'),
+    lines: isStructuredContentKind(kind) ? [] : content.split('\n').filter(Boolean),
+  };
+}
 
 /**
  * Serializes a form value into a string suitable for a Nostr tag.

@@ -9,6 +9,14 @@ import { urlMediaType } from '@stufftr/core/nostr/noteContent';
 import type { PostField } from '@stufftr/manifest/types';
 import { getField } from '@stufftr/plugins/fields';
 
+/** How fields write their tags: by their plugins (`coordinateEvents`' and `fieldParts`' config) */
+export const pluginTags = {
+  tagSerializer: (value: unknown, field: PostField): string | undefined =>
+    getField(field.uiPlugin)?.serializeValue?.(value, field),
+  extraTagsFn: (value: unknown, field: PostField): [string, ...string[]][] | undefined =>
+    getField(field.uiPlugin)?.extraTags?.(value, field),
+};
+
 /** The media a field takes (`input.accept`, e.g. `image/*`); undefined: any value */
 const acceptedMedia = (field: PostField): Set<string> | undefined => {
   const accept = (field.input as { accept?: unknown } | undefined)?.accept;
