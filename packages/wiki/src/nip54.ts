@@ -2,7 +2,6 @@ import { parse, renderDjot } from '@djot/djot';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
 import { subjectIds, withExternalIdKinds } from '@stufftr/core/nostr/nip73';
-import { tagValue } from '@stufftr/core/nostr/tags';
 import { withAlt } from '@stufftr/manifest/alt';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
 import { ENVELOPE_SCHEMA_ID, type Envelope } from '@stufftr/manifest/envelope';
@@ -438,7 +437,8 @@ function readField(ctx: WikiReadContext, field: PostField): unknown {
   for (const target of wikiTargets(field)) {
     value = readTarget(ctx, field, target) ?? value;
   }
-  return value;
+  // One tag of a `string[]` field is a list of one
+  return field.type === 'string[]' && typeof value === 'string' ? [value] : value;
 }
 
 export function wikiEventToManifestData(
@@ -478,8 +478,6 @@ export function wikiEventToManifestData(
     if (value !== undefined) result[field.id] = value;
   }
 
-  const dTag = tagValue(event.tags, 'd');
-  if (dTag) result.__dTag = dTag;
   return result;
 }
 
