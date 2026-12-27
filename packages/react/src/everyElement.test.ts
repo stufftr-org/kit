@@ -40,6 +40,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-calendar-days',
     'str-markdown-toolbar',
     'str-venue-entity-create',
+    'str-venue-page-draft',
     'str-venue-list',
     'str-venue-wiki-publish',
     'str-wiki-entity-publish',

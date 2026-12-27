@@ -26,7 +26,7 @@ parseGoogleMapsUrl('https://www.google.com/maps/place/U+Fleku/@50.0787,14.4170,1
 | `parseGoogleMapsUrl(text)` | What a pasted Google Maps link says, read without asking Google |
 | `osmIdentifier`, `googlePlaceIdentifier`, `osmUrl`, `googleMapsUrl` | Ids for `i` tags, and links to the maps |
 | `configureVenuePlugin(settings)` | App-wide settings, such as your Google Maps key |
-| `placePage(…)`, `findVenueEntity(…)`, `syncVenueEntity(…)` | A place's wiki page: reading, finding, and updating it |
+| `placePage(…)`, `findVenueEntity(…)`, `syncVenueEntity(…)` | A place's wiki page: reading, finding, and updating it. `syncVenueEntity`'s `written` (`{ values, dTag?, title?, aiDraft? }`) publishes a page someone wrote, only when the place has none |
 | `venuePlugin`, `venueActions` | The field and its actions |
 
 A lookup asks OpenStreetMap's public services, which have [usage rules](https://operations.osmfoundation.org/policies/nominatim/).
@@ -49,6 +49,11 @@ document.body.append(input);
 
 The composer and view load it for post types with a `StrVenue` field once its stub is registered: `import '@stufftr/plugin-venue/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 `/components` registers `<str-place-detail>` for use in post types and pages.
+
+**A place without a wiki page.**
+In an app with `@stufftr/ai/web`, `<str-venue-view>` on an `editable` card and `<str-place-detail>` offer "Draft its page with AI": the page as OpenStreetMap gives it, in a form with AI fill over it.
+The user checks and publishes it; the page of a place that got one meanwhile isn't overwritten.
+A private post's place doesn't offer it in the view, as its page would tell relays of the place.
 
 ## `StrVenue` in a post type
 

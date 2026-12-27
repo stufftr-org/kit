@@ -240,6 +240,15 @@ export function venueDTag(
   return edited ? `${affixes.prefix}${edited}${affixes.suffix}` : entityDTagFor(manifest, data);
 }
 
+/** A venue field whose wiki page is the given manifest's type */
+export const venuePageField = (manifest: ManifestReference): PostField => ({
+  id: 'venue',
+  type: 'geo[]',
+  uiPlugin: 'venue',
+  input: { value: { schema: { maxItems: 1 } }, wikiEntity: manifest },
+  mapTo: [{ kind: 30818, target: 'tag', tagName: 'g' }],
+});
+
 /** The d-tag suffix of venue pages when the field's venue page type isn't loaded: `{…}-(venue)` */
 const VENUE_SUFFIX = '-venue';
 

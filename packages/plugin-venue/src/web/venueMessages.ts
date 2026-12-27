@@ -133,6 +133,26 @@ export const DEFAULT_VENUE_INPUT_MESSAGES: VenueInputMessages = {
   clearVenue: 'Clear venue info',
 };
 
+/** User-facing text of <str-venue-page-draft> (overridable via its `messages` property) */
+export interface VenueDraftMessages {
+  draft: string;
+  drafting: string;
+  /** Of the dialog with the page's form */
+  draftHeading: string;
+  /** The place got a page since it was looked up */
+  exists: string;
+  /** Its page's type (the field's `wikiEntity`) can't be loaded */
+  noType: string;
+}
+
+export const DEFAULT_VENUE_DRAFT_MESSAGES: VenueDraftMessages = {
+  draft: 'Draft its page with AI',
+  drafting: 'Loading…',
+  draftHeading: 'New page with AI',
+  exists: 'This place has a page now. Reload to see it.',
+  noType: "Couldn't load what a page of this place looks like. Try again.",
+};
+
 /** User-facing text of <str-venue-entity-create> (overridable via its `messages` property) */
 export interface VenueCreateMessages {
   intro: string;

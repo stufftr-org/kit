@@ -6,7 +6,6 @@
  * Dispatches `wiki-entity-created` with `{ dTag, pubkey, displayName }`.
  */
 
-import type { ManifestReference } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { contractPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
@@ -17,6 +16,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type NominatimResult, nominatimToVenue, searchNominatim, type VenueData } from '../core';
 import { CREATE_VENUE_PAGE, createVenuePageAction } from '../venueActions';
+import { venuePageField } from '../wikiEntity';
 import { renderOsmResults, VENUE_SEARCH_ID } from './inputParts';
 import { venueInputStyles } from './inputStyles';
 import {
@@ -25,15 +25,6 @@ import {
   type VenueCreateMessages,
 } from './venueMessages';
 import './wikiPublish';
-
-/** A venue field whose wiki page is the given manifest's type */
-const venueField = (manifest: ManifestReference): PostField => ({
-  id: 'venue',
-  type: 'geo[]',
-  uiPlugin: 'venue',
-  input: { value: { schema: { maxItems: 1 } }, wikiEntity: manifest },
-  mapTo: [{ kind: 30818, target: 'tag', tagName: 'g' }],
-});
 
 /** The page a linking `a` tag names: `30818:<pubkey>:<d-tag>` */
 const createdFrom = (tags: string[][], venue: VenueData): CreatedEntity | undefined => {
@@ -74,7 +65,7 @@ export class StrVenueEntityCreate extends StrElement {
   }
 
   private get _field(): PostField {
-    return venueField(this.reference ?? (this.manifest as NostrPostManifest));
+    return venuePageField(this.reference ?? (this.manifest as NostrPostManifest));
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
