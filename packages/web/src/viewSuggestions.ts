@@ -6,6 +6,7 @@
  * only for themselves and only on this page; nothing is published.
  */
 
+import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { parseUpdateComment } from '@stufftr/manifest/eventUpdates';
 import { truncatePubkey } from '@stufftr/posts';
@@ -16,6 +17,8 @@ export interface SuggestionMessages {
   suggestions: (count: number) => string;
   /** Applies a suggestion for the viewer */
   showWith: string;
+  /** Beside a suggestion an AI wrote parts of (ADR-0029) */
+  aiDraft: string;
   /** Takes it back */
   showWithout: string;
 }
@@ -23,6 +26,7 @@ export interface SuggestionMessages {
 export const DEFAULT_SUGGESTION_MESSAGES: SuggestionMessages = {
   suggestions: (n) => (n === 1 ? '1 suggested change' : `${n} suggested changes`),
   showWith: 'Show with this change',
+  aiDraft: 'Drafted with AI, checked by the author',
   showWithout: 'Show without it',
 };
 
@@ -59,6 +63,7 @@ export const renderSuggestions = (
               (u) =>
                 html`<span class="view-suggestion-line"><strong>${u.fieldId}</strong>: ${u.rawValue}</span>`
             )}
+            ${isAiDraft(suggestion) ? html`<span class="str-hint">${m.aiDraft}</span>` : nothing}
             ${
               id
                 ? html`<button

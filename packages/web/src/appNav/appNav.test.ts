@@ -38,8 +38,8 @@ const page = (name: string, sections: Record<string, string>, component?: string
   },
 });
 
-// Loaded on demand by the menu: slow the first time, which isn't what these tests time
-beforeAll(() => import('./pages'), 20_000);
+// The menu loads this when it first draws: on a busy machine that takes longer than a poll waits
+beforeAll(() => import('./pages'));
 
 const stops: Array<() => void> = [];
 afterEach(() => {

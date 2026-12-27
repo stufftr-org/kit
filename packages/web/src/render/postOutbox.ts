@@ -25,7 +25,7 @@ import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
 import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
 import { postPublishing, postSettings } from './postSettings';
-import { drawingRender, postsAround, postValuesOf } from './postsAround';
+import { drawingRender, FIELD_HOSTS, postsAround, postValuesOf } from './postsAround';
 
 /** What the outbox part reads and sets of a `StrPost` */
 export interface OutboxPost extends HTMLElement {
@@ -152,6 +152,11 @@ function menuComposer(post: OutboxPost) {
     /** The form's values now, e.g. for AI fill, which keeps them (#935) */
     get values() {
       return postValuesOf(drawingRender(post));
+    },
+    /** Fields shown but not editable, which AI fill leaves alone */
+    get fixedFields() {
+      const hosts = postsAround<Element & { readonlyFields?: string[] }>(post, FIELD_HOSTS);
+      return hosts.flatMap((host) => host.readonlyFields ?? []);
     },
     get format() {
       return postFormat(post);

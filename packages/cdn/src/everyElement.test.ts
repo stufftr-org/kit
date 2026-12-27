@@ -60,6 +60,7 @@ const PARTS = [
   'str-dry-run-publish',
   'str-embed',
   'str-entity',
+  'str-event-enhance',
   'str-field-action-panel',
   'str-field-frame',
   'str-ics-download',

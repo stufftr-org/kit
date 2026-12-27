@@ -112,6 +112,17 @@ describe('<str-ai-fill> (#347)', () => {
     off();
   });
 
+  it('leaves the form’s fixed fields alone (#509)', async () => {
+    const answer = { title: 'The Band', site: SITE };
+    const { el, root, restart, submit, settle: drawn, off } = await draw(answer);
+    el.composer = { manifest, restart, fixedFields: ['title'] };
+    await drawn();
+    await submit();
+    expect(restart).toHaveBeenCalledWith({ site: SITE });
+    expect([...root.querySelectorAll('.filled li')].join()).not.toContain('title');
+    off();
+  });
+
   it('asks for something to read first', async () => {
     const { root, submit, off } = await draw({}, {});
     await submit();

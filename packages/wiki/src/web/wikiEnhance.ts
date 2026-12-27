@@ -7,11 +7,10 @@
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
-import { openComposerItem } from '@stufftr/web';
+import { hasComposerItem, openComposerItem } from '@stufftr/web';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { wikiEventToManifestData } from '../nip54';
@@ -72,11 +71,10 @@ export class StrWikiEnhance extends StrElement {
 
   override render() {
     const { manifest, _event: event } = this;
-    const hasAi = actionsAt('composer-menu').some((action: Action) => action.id === AI_FILL);
     // The page's card has it too: once is enough
     const root = this.getRootNode();
     const isInHeading = root instanceof ShadowRoot && root.host.localName === 'str-wiki-header';
-    if (!manifest || !hasAi || isInHeading) return nothing;
+    if (!manifest || !hasComposerItem(AI_FILL) || isInHeading) return nothing;
     return html`<button
         type="button"
         class="str-button str-small"

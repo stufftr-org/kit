@@ -21,6 +21,7 @@ import type { NostrProfile } from '@stufftr/signer';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from '../baseComponent';
+import { openComposerItem } from '../composerFiles';
 import '@stufftr/local/web/spaces';
 import { noteTextStyles } from '../noteTextStyles';
 import { type PostDeletedDetail, renderPostMenu } from '../postMenu';
@@ -64,6 +65,8 @@ export class StrPostCard extends NostrPostElement {
   /** The event as published (default: `event`) */
   @property({ attribute: false }) original?: DisplayableEvent;
   @property({ attribute: false }) post?: NostrPostManifest;
+  /** The post type the page is drawn with, by id or address: its editor's too */
+  @property({ attribute: false }) postType?: string;
   /** Linked events of a multi-event post (default: fetched by the post type's kinds) */
   @property({ attribute: false }) linkedEvents?: DisplayableEvent[];
   /** Replies, reactions and update comments of the event */
@@ -104,6 +107,8 @@ export class StrPostCard extends NostrPostElement {
     const own = [this.event?.id, this.original?.id];
     if (deleted !== undefined && own.includes(deleted)) this._deleted = true;
   };
+  /** Who edits is being asked of the signer */
+  _editor?: Promise<void>;
   _profileOf?: string;
   _linkedOf?: string;
 
@@ -167,7 +172,7 @@ export class StrPostCard extends NostrPostElement {
     this._editing = !this._editing;
     // The author republishes an addressable event; others' edits are update comments
     if (this._editing && this._editPubkey === undefined) {
-      void getPublicKey().then(
+      this._editor = getPublicKey().then(
         (pk) => {
           this._editPubkey = pk;
         },
@@ -176,6 +181,21 @@ export class StrPostCard extends NostrPostElement {
         }
       );
     }
+  }
+
+  /**
+   * Opens its editor, as its Edit button does; with `item`, that item of the form's "⋯" menu too
+   * (`ai-fill`), given `properties`. False when the app edits the post itself
+   */
+  async openEditor(item?: string, properties?: object): Promise<boolean> {
+    const event = this.event;
+    if (event && !this._editing) this._editRequest(event);
+    if (!this._editing) return false;
+    await this._editor;
+    await this.updateComplete;
+    const form = this.renderRoot.querySelector<HTMLElement>('.view-inline-composer str-post');
+    if (item && form) await openComposerItem(form, item, properties);
+    return !!form;
   }
 
   _author(event: DisplayableEvent) {
@@ -246,6 +266,7 @@ export class StrPostCard extends NostrPostElement {
         showInlineComposer: this._editing,
         editPubkey: this._editPubkey,
         effectiveManifest: this.post,
+        postType: this.postType,
         onComposerClose: () => {
           this._editing = false;
         },

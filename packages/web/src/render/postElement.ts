@@ -51,6 +51,7 @@ import { renderPublishPart } from './postPublishPart';
 import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
+import { drawnFor } from './postsAround';
 import { lostLink } from './renderRelays';
 
 /** What `<str-post>` fires when its Publish button is pressed */
@@ -235,7 +236,9 @@ export class StrPost extends StrElement {
   _pageLoads = 0;
 
   get _m(): PostMessages {
-    return { ...DEFAULT_POST_MESSAGES, ...this.messages };
+    // The text an app gave the post that draws this one as its post type ("Suggest the changes")
+    const given = drawnFor<StrPost>(this)?.messages;
+    return { ...DEFAULT_POST_MESSAGES, ...given, ...this.messages };
   }
 
   override connectedCallback(): void {
