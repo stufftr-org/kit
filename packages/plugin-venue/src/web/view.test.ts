@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { registerAction } from '@stufftr/plugins/actions';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const findVenuePage = vi.hoisted(() => vi.fn());
@@ -71,6 +72,12 @@ it('no wiki page row for a venue without a page; looked up only on screen (#705)
   await settle(view);
   expect(findVenuePage).toHaveBeenCalledTimes(1);
   expect(row(view)).toBe(false);
+  // The card drew the same place again: not looked up again
+  onScreen = [];
+  view.value = structuredClone(view.value);
+  await settle(view);
+  for (const show of onScreen) show();
+  expect(findVenuePage).toHaveBeenCalledTimes(1);
 });
 
 it('shows the row once its page is found (#705)', async () => {
@@ -97,4 +104,34 @@ it('a venue of a post not known to be public is looked up only on opening the ro
   await settle(view);
   expect(findVenuePage).toHaveBeenCalledTimes(1);
   expect(view.shadowRoot?.textContent).toContain('No wiki page for this place yet');
+});
+
+it('offers to draft a page on a card one may edit, in an app with AI fill (#509)', async () => {
+  const draftOf = (view: StrVenueView) => view.shadowRoot?.querySelector('str-venue-page-draft');
+  const onCard = async (editable: boolean, mode = 'view') => {
+    findVenuePage.mockResolvedValue(undefined);
+    const view = await shown();
+    const post = Object.assign(document.createElement('str-post'), {
+      editable,
+      mode: 'view',
+    });
+    const render = Object.assign(document.createElement('str-render'), { host: { mode } });
+    post.attachShadow({ mode: 'open' }).append(render);
+    render.attachShadow({ mode: 'open' }).append(view);
+    document.body.append(post);
+    for (const show of onScreen) show();
+    await settle(view);
+    return view;
+  };
+  expect(draftOf(await onCard(true))).toBeNull();
+  const unregister = registerAction({ id: 'ai-fill', place: 'composer-menu' });
+  expect(draftOf(await onCard(false))).toBeNull();
+  expect(draftOf(await onCard(true, 'edit'))).toBeNull();
+  const view = await onCard(true);
+  const detail = { pubkey: 'a'.repeat(64), dTag: 'blueprint' };
+  draftOf(view)?.dispatchEvent(new CustomEvent('wiki-entity-created', { detail }));
+  await view.updateComplete;
+  expect(draftOf(view)).toBeNull();
+  expect(row(view)).toBe(true);
+  unregister();
 });
