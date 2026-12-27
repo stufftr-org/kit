@@ -10,6 +10,9 @@ export interface AppNavMessages {
   pinned: string;
   pin: string;
   unpin: string;
+  /** Keep a manifest found in "New" in the menu, and take it out again */
+  add: string;
+  remove: string;
   /** The arrow beside a page's name */
   show: (name: string) => string;
   hide: (name: string) => string;
@@ -28,6 +31,8 @@ export const DEFAULT_APP_NAV_MESSAGES: AppNavMessages = {
   pinned: 'Pinned',
   pin: 'Pin',
   unpin: 'Unpin',
+  add: 'Add to the menu',
+  remove: 'Remove from the menu',
   show: (name) => `Show ${name}`,
   hide: (name) => `Hide ${name}`,
   actionsOf: (name) => `Options for ${name}`,

@@ -34,6 +34,18 @@ The whole app can be a manifest: the menu writes what is open to the state, and 
 On a phone (`/host/screen/width`) one side shows at a time: the menu, or what is open with a Back button.
 Which chat or manifest is open is [private](/reference/manifest.md#private-values): the rest of the manifest only sees that something is.
 
+### The reader's own manifests
+
+A manifest found in "New" has "Add to the menu" in its "⋯" menu; an added one has "Remove from the menu".
+`added` holds their addresses, a value of the page like the pins.
+To keep them, name it in the manifest's [`persist`](/reference/manifest#keeping-state-persist): `private` is on this device, and on all the reader's devices once sync is on:
+
+```json
+"persist": { "/added": "private", "/pinned": "private" }
+```
+
+An address stays the same when the author publishes a new version, so updates arrive.
+
 ## Chats in the menu
 
 Load `split/chat.js` too, and add a page whose section places the chat list (`StrChatList`).

@@ -3,7 +3,8 @@
   "state": {
     "chat": "",
     "manifest": "",
-    "section": ""
+    "section": "",
+    "added": []
   },
   "elements": {
     "app": {
@@ -57,6 +58,9 @@
         },
         "section": {
           "$bindState": "/section"
+        },
+        "added": {
+          "$bindState": "/added"
         }
       },
       "children": []
