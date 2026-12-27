@@ -1,6 +1,6 @@
 import { CALENDAR_EVENT_MANIFEST } from '@stufftr/calendar';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { applyUpdateCommentsToEvent } from '@stufftr/manifest/eventUpdates';
+import { encodeNaddr, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { datePlugin } from '@stufftr/plugin-date';
 import { profilePlugin } from '@stufftr/plugin-profile';
@@ -13,6 +13,7 @@ import {
   fieldsNotInUpdates,
   fieldUpdates,
   publishUpdateComment,
+  withUpdates,
 } from '@stufftr/posts';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -28,6 +29,7 @@ vi.mock('@stufftr/signer', async (original) => ({
 }));
 
 const key = 'a'.repeat(64);
+const naddr = (d: string) => `nostr:${encodeNaddr(`30818:${key}:${d}`)}`;
 const ana = 'b'.repeat(64);
 const bob = 'c'.repeat(64);
 const bands = {
@@ -72,7 +74,7 @@ async function suggest(changed: Record<string, unknown>, from = event) {
   const result = await publishUpdateComment({ event: from, manifest: gig, values, original });
   const comment = result.success ? (result.data as DisplayableEvent | undefined) : undefined;
   const all = comment ? [comment] : [];
-  const shown = applyUpdateCommentsToEvent(from, gig, all, [], new Set(['c1']));
+  const shown = withUpdates(from, gig, all, [], new Set(['c1']));
   return { comment, shown, values: extractPrefillFromEvent(shown, gig) };
 }
 
@@ -98,7 +100,9 @@ describe("suggesting changes to somebody's event (#965)", () => {
       osmId: '7',
     };
     const { comment, shown, values } = await suggest({ location: [fuga] });
-    expect(comment?.content).toBe('Location: 📍 Fuga');
+    expect(comment?.content).toBe(
+      'update:location:Fuga (https://www.openstreetmap.org/way/7, geo:u2s1xyz)'
+    );
     // Nothing that relays or other apps read as the comment's own place or subject
     expect(comment?.tags.map(([name]) => name)).not.toContain('g');
     expect(values.location).toMatchObject([{ name: 'Fuga', osmId: '7', geohash: 'u2s1xyz' }]);
@@ -118,11 +122,11 @@ describe("suggesting changes to somebody's event (#965)", () => {
       displayName: 'Faust',
     };
     const { comment, shown, values } = await suggest({ performers: [kreator, faust] });
-    expect(comment?.content).toBe('Performers: kreator musician, Faust');
+    expect(comment?.content).toBe(`update:performers:${naddr('kreator-musician')}; Faust`);
     expect(values.performers).toMatchObject([
       { dTag: 'kreator-musician' },
       { displayName: 'Faust' },
-      {},
+      { unlinked: true },
     ]);
     // The venue keeps its id
     expect(values.location).toMatchObject([{ osmId: '1', name: 'Old Club' }]);
@@ -141,8 +145,11 @@ describe("suggesting changes to somebody's event (#965)", () => {
       end: '2027-03-05T23:00',
     };
     const { comment, values } = await suggest({ participants, when, title: 'Noise night' });
-    expect(comment?.content).toMatch(/^update:title:Noise night\n/);
-    expect(comment?.content).toMatch(/nostr:npub1\w+ \(speaker\), nostr:npub1/);
+    expect(comment?.content.split('\n').sort()).toEqual([
+      `update:participants:nostr:${encodeNpub(ana)} (speaker); nostr:${encodeNpub(bob)}`,
+      'update:title:Noise night',
+      expect.stringMatching(/^update:when:\d{4}-.+ – 2027-03-05 23:00 \(Europe\/Prague\)$/),
+    ]);
     expect(values).toMatchObject({ participants, title: 'Noise night', when });
   });
 
@@ -156,9 +163,7 @@ describe("suggesting changes to somebody's event (#965)", () => {
     page.mockResolvedValue({ tags: [['a', `30818:${key}:faust-musician`]] });
     const { comment, values } = await suggest({ performers: [faust] });
     expect(page).toHaveBeenCalledTimes(1);
-    expect(comment?.content).toBe('Performers: Faust');
-    const link = ['update', 'performers', 'add', 'a', `30818:${key}:faust-musician`];
-    expect(comment?.tags.map((tag) => tag.slice(0, 5))).toContainEqual(link);
+    expect(comment?.content).toBe(`update:performers:${naddr('faust-musician')}`);
     expect(values.performers).toMatchObject([{ dTag: 'faust-musician' }, {}]);
     registered();
   });
@@ -172,13 +177,27 @@ describe("suggesting changes to somebody's event (#965)", () => {
     expect(values.performers).toMatchObject([{ dTag: 'kreator-musician' }, {}]);
   });
 
-  it('does nothing once the event has another venue', async () => {
-    const { comment } = await suggest({ location: [] });
-    expect(comment?.content).toBe('Location: –');
-    const moved = {
-      ...event,
-      tags: event.tags.filter(([name]) => name !== 'g' && name !== 'location'),
+  it('takes a venue away, and says nothing once the event has none', async () => {
+    const { comment, shown, values } = await suggest({ location: [] });
+    expect(comment?.content).toBe('update:location:-');
+    expect(values.location).toBeUndefined();
+    expect(shown.tags).toContainEqual(['title', 'Punk night']);
+    expect(fieldUpdates(comment as DisplayableEvent, shown, gig)).toEqual([]);
+  });
+
+  it('reads what people type, and leaves the event alone when it is nothing it knows', () => {
+    const typed = (content: string) => {
+      const comment = { ...event, id: 'c1', kind: 1111, pubkey: 'fan', content, tags: [] };
+      const shown = withUpdates(event, gig, [comment], [], new Set(['c1']));
+      return { shown, updates: fieldUpdates(comment, event, gig) };
     };
-    expect(fieldUpdates(comment as DisplayableEvent, moved, gig)).toEqual([]);
+    const fuga = typed('update: location: Fuga');
+    expect(fuga.updates).toEqual([{ fieldId: 'location', rawValue: '📍 Fuga' }]);
+    expect(fuga.shown.tags).toContainEqual(['location', 'Fuga']);
+    expect(typed('update:performers:Faust; Earth, Wind & Fire').shown.content).toBe(
+      'Two bands.\nPerformers: Faust\nPerformers: Earth, Wind & Fire'
+    );
+    for (const nonsense of ['when:soon', 'participants:Ana', 'performers:nostr:naddr1x', 'd:y'])
+      expect(typed(`update:${nonsense}`)).toEqual({ shown: event, updates: [] });
   });
 });

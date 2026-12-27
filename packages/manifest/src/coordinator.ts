@@ -15,6 +15,7 @@ import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { dedupeTags } from '@stufftr/core/nostr/tags';
 import { withAlt } from './alt';
+import type { FieldParts } from './fieldChange';
 import type { CellCodec } from './groupCell';
 import { groupRows, isGroupField } from './groupFields';
 import { groupTagFields, withTagExtra } from './groupTags';
@@ -34,7 +35,6 @@ import { postTypeRefTags } from './postTypeRef';
 import { refAddresses } from './refValues';
 import { DEFAULT_SCHEMA_MESSAGES, requiredFieldText } from './schemaMessages';
 import type { EventBundle, FormData, NostrPostManifest, PostField, ValidationError } from './types';
-import type { FieldParts } from './updateTags';
 import { baseType, validateFieldValue } from './valueSchema';
 import { groupRequiredErrors, hiddenByRule, publishedFormData } from './visibility';
 

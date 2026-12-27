@@ -91,18 +91,19 @@ describe('what an update comment can say (#509)', () => {
     ],
   } as unknown as NostrPostManifest;
 
-  it('says a field once, on one line; places and pages change by tags instead (ADR-0030)', () => {
+  it('says a field once, on one line; places and pages with links (ADR-0030)', () => {
     const values = {
       text: 'One.\n\nTwo.',
       source: 'https://x.example',
       genres: ['punk', 'noise'],
       place: [{ name: 'Fuga', geohash: 'u2s1' }],
-      bands: [{ dTag: 'slayer' }],
+      bands: [{ displayName: 'Slayer', unlinked: true, externalIds: ['https://s.example'] }],
     };
     expect(formatPrefillAsUpdateComment(gig, 31923, values, {}).split('\n')).toEqual([
       'update:text:One. Two.',
       'update:source:https://x.example',
       'update:genres:punk,noise',
+      'update:bands:Slayer (https://s.example)',
     ]);
     expect(fieldsNotInUpdates(gig, 31923)).toEqual([]);
   });

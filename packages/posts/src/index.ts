@@ -148,6 +148,7 @@ export {
   fieldsNotInUpdates,
   type FieldUpdate,
   fieldUpdates,
+  withUpdates,
   manifestForEvents,
   formatPrefillAsUpdateComment,
 } from './updates';

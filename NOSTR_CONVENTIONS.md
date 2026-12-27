@@ -109,8 +109,15 @@ A reference field mapped only to an `a` tag shows the same rows in our view (`<s
 ## Update comments
 
 A comment (kind-1 reply or NIP-22 comment, see below) whose every line is `update: <field id>: <value>` changes that field in our view (`@stufftr/manifest/eventUpdates`).
-Places, people, linked pages and dates change by tags instead: `["update", <field id>, "remove" | "add", <tag name>, <tag value>, …]`, with `content` as the name for a line of the post's text, and the new value in words in the comment's text (`@stufftr/manifest/updateTags`, [ADR-0030](adr/0030-suggested-tags.md)).
-They apply only while everything they remove is still in the post.
+Places, people, linked pages and dates are names with links ([ADR-0030](adr/0030-suggested-changes.md)), a list's items separated by `; `, `-` for none:
+
+```
+update:performers:nostr:naddr1…; Faust (https://faust.example)
+update:location:Fuga, Bratislava (https://www.openstreetmap.org/way/7, geo:u2s1xyz)
+update:participants:nostr:npub1… (speaker)
+update:when:2027-03-05 20:00 – 2027-03-05 23:00 (Europe/Prague)
+```
+
 Other clients show it as an ordinary comment, and the event itself never changes.
 
 - **Applied** from the event's author, from people it names in a `p` tag with role `host`, `co-host`, `organizer` or `editor` (`["p", pubkey, relay, "organizer"]`; NIP-52 defines the role, not that it may edit), and from editors the app adds (a calendar's maintainer).

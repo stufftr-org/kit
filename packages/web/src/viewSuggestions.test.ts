@@ -3,6 +3,7 @@
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { withUpdates } from '@stufftr/posts';
 import { render } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SUGGESTION_MESSAGES, renderSuggestions } from './viewSuggestions';
@@ -37,12 +38,8 @@ const suggestion: DisplayableEvent = {
   id: 'c1',
   kind: 1111,
   pubkey: 'fan',
-  content: 'Performers: somebody else',
-  tags: [
-    ['update', 'bands', 'remove', 'content', 'Performers: Slayer'],
-    ['update', 'bands', 'add', 'a', page],
-    ['update', 'bands', 'add', 'content', `Performers: nostr:${encodeNaddr(page)}`],
-  ],
+  content: `update:bands:nostr:${encodeNaddr(page)}`,
+  tags: [],
 };
 
 const listed = (post: DisplayableEvent, names?: Map<string, string>): string => {
@@ -57,13 +54,15 @@ const listed = (post: DisplayableEvent, names?: Map<string, string>): string => 
   return (host.querySelector('.view-suggestion-line')?.textContent ?? '').trim();
 };
 
-describe('suggested changes made with tags (#965)', () => {
-  it('lists what the tags change, not what the comment says', () => {
+const applied = () => withUpdates(event, manifest, [suggestion], ['fan']);
+
+describe('suggested pages (#965)', () => {
+  it('lists the pages by name', () => {
     expect(listed(event)).toBe('Performers: kreator musician');
     expect(listed(event, new Map([[page, 'Kreator']]))).toBe('Performers: Kreator');
   });
 
-  it('leaves out one the post has overtaken', () => {
-    expect(listed({ ...event, content: 'Two bands.\nPerformers: Faust' })).toBe('');
+  it('leaves out one the post has already', () => {
+    expect(listed(applied())).toBe('');
   });
 });

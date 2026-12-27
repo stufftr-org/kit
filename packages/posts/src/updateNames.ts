@@ -1,23 +1,26 @@
-/** The names of the pages and people that update comments add (`fieldUpdates`), from relays */
+/** The names of the pages and people that update comments link (`fieldUpdates`), from relays */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { changesOf } from '@stufftr/manifest/updateTags';
+import { decodeNaddr, decodeProfile } from '@stufftr/core/nostr/nip19';
 import { fetchProfile } from '@stufftr/signer';
 import { loadPageNames } from './pageNames';
 import { authorDisplayName } from './profiles';
 
-/** Names by a page's address or a person's pubkey, for the pages and people the comments' tags add */
+const LINK = /nostr:(n(?:addr|pub|profile)1[02-9ac-hj-np-z]+)/g;
+
+/** Names by a page's address or a person's pubkey, for those the comments link */
 export async function loadUpdateNames(
   comments: readonly DisplayableEvent[]
 ): Promise<Map<string, string>> {
-  const added = comments.flatMap(({ tags }) => changesOf(tags).flatMap(({ add }) => add.tags));
-  const values = (name: string) => [
-    ...new Set(added.flatMap((tag) => (tag[0] === name && tag[1] ? [tag[1]] : []))),
-  ];
+  const links = new Set(
+    comments.flatMap(({ content }) => [...content.matchAll(LINK)].map(([, entity = '']) => entity))
+  );
+  const linked = [...links];
+  const pubkeys = new Set(linked.flatMap((link) => decodeProfile(link)?.pubkey ?? []));
   const [pages, people] = await Promise.all([
-    loadPageNames(values('a')),
+    loadPageNames(linked.flatMap((link) => decodeNaddr(link) ?? [])),
     Promise.all(
-      values('p').map(async (pubkey): Promise<[string, string]> => {
+      [...pubkeys].map(async (pubkey): Promise<[string, string]> => {
         const profile = await fetchProfile(pubkey).catch(() => undefined);
         return [pubkey, authorDisplayName(profile, pubkey)];
       })

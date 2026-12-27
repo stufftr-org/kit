@@ -14,18 +14,14 @@
 import { pictureUrl } from '@stufftr/core/helpers/url';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import {
-  applyUpdateCommentsToEvent,
-  eventEditors,
-  isUpdateEvent,
-  suggestedUpdates,
-} from '@stufftr/manifest/eventUpdates';
+import { eventEditors, isUpdateComment, suggestedUpdates } from '@stufftr/manifest/eventUpdates';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   authorDisplayName,
   fetchLinkedEvents,
   loadUpdateNames,
   truncatePubkey,
+  withUpdates,
 } from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
 import { html, nothing } from 'lit';
@@ -144,7 +140,10 @@ export class StrPostCard extends NostrPostElement {
       void this._loadProfile();
       if (!this.linkedEvents) void this._loadLinked();
     }
-    if (changed.has('interactionEvents') && this.interactionEvents?.some(isUpdateEvent))
+    if (
+      changed.has('interactionEvents') &&
+      this.interactionEvents?.some((e) => isUpdateComment(e.content))
+    )
       void this._loadNames();
   }
 
@@ -167,7 +166,7 @@ export class StrPostCard extends NostrPostElement {
       this._fetchedLinked = linked.length > 0 ? linked : undefined;
   }
 
-  /** The names of pages and people its update comments add */
+  /** The names of pages and people its update comments link */
   async _loadNames(): Promise<void> {
     const comments = this.interactionEvents;
     const names = await loadUpdateNames(comments ?? []);
@@ -276,7 +275,7 @@ export class StrPostCard extends NostrPostElement {
   _suggestions(original: DisplayableEvent) {
     // They were made for the post as its editors have it
     const { post, interactionEvents: comments, trustedEditors } = this;
-    const edited = applyUpdateCommentsToEvent(original, post, comments, trustedEditors);
+    const edited = withUpdates(original, post, comments, trustedEditors);
     return renderSuggestions(
       suggestedUpdates(original, this.interactionEvents, this.trustedEditors),
       {

@@ -7,12 +7,10 @@ import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { destinationOf, publishBeside } from '@stufftr/local/private';
 import { entityFromAddress, refAddress } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { updateTagsOf } from '@stufftr/manifest/updateTags';
 import { runBeforePublish } from '@stufftr/plugins/publish';
 import { getPublicKey, publishEvent, type SignedEvent, signAndPublish } from '@stufftr/signer';
 import { getUserRelays } from './relays';
 import { addressOf } from './threads';
-import { changesInWords, fieldChanges } from './updateFields';
 import { formatPrefillAsUpdateComment } from './updates';
 
 export interface UpdateCommentInput {
@@ -65,8 +63,9 @@ async function withWrittenPages(
 
 /**
  * Publishes the changed values as a comment on the post: a kind-1 reply to a note, a NIP-22
- * comment on anything else. Places, people, pages and dates go in its tags (ADR-0030), with the
- * new value in words; pages written for it are published first (`withWrittenPages`). (On an addressable event it follows the event to its next versions.)
+ * comment on anything else. A line per changed field, places, people and pages with links (ADR-0030);
+ * pages written for it are published first (`withWrittenPages`). (On an addressable event it
+ * follows the event to its next versions.)
  * The comment, or undefined when nothing changed.
  */
 export async function publishUpdateComment({
@@ -76,13 +75,9 @@ export async function publishUpdateComment({
   original,
   aiDraft,
 }: UpdateCommentInput): Promise<Result<SignedEvent | undefined>> {
-  const linesOf = (from: Record<string, unknown>) => {
-    const changes = fieldChanges(event, manifest, from, original);
-    const text = formatPrefillAsUpdateComment(manifest, event.kind, from, original);
-    const content = [text, ...changesInWords(manifest, changes, from)].filter(Boolean).join('\n');
-    return { changes, content };
-  };
-  if (!event.id || !linesOf(values).content.trim()) return { success: true, data: undefined };
+  const linesOf = (from: Record<string, unknown>) =>
+    formatPrefillAsUpdateComment(manifest, event.kind, from, original);
+  if (!event.id || !linesOf(values).trim()) return { success: true, data: undefined };
   const { kind, tags } = commentTags({
     rootEventId: event.id,
     rootKind: event.kind,
@@ -91,8 +86,8 @@ export async function publishUpdateComment({
   });
   const created_at = Math.floor(Date.now() / 1000);
   try {
-    const { changes, content } = linesOf(await withWrittenPages(event, manifest, values));
-    const labelled = [...tags, ...updateTagsOf(changes), ...(aiDraft ? AI_DRAFT_TAGS : [])];
+    const content = linesOf(await withWrittenPages(event, manifest, values));
+    const labelled = [...tags, ...(aiDraft ? AI_DRAFT_TAGS : [])];
     const comment = { kind, tags: labelled, content, created_at, pubkey: '' };
     const relays = await getUserRelays();
     const { signedEvent } = await publishBeside(event, () => signAndPublish(comment, relays));

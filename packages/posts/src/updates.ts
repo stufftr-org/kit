@@ -8,7 +8,8 @@
 import { isCommentKind } from '@stufftr/core/nostr/comments';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import {
-  isUpdateEvent,
+  applyUpdateCommentsToEvent,
+  isUpdateComment,
   parseScalar,
   parseUpdateComment,
   tryParseJsonObject,
@@ -19,13 +20,19 @@ import { valueAtPath } from '@stufftr/manifest/objectPath';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
 import { entityFromAddress, refAddresses } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
-import { applyUpdateTags } from '@stufftr/manifest/updateTags';
 import { baseType, isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { hasVisibilityRules, visibleManifest } from '@stufftr/manifest/visibility';
 import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
 import { fieldTags } from './fieldTags';
-import { changedByTags, changesByTags, type UpdateNames } from './updateFields';
+import {
+  changeLinked,
+  isLinkedField,
+  linkedInWords,
+  linkedText,
+  NO_VALUE,
+  type UpdateNames,
+} from './updateText';
 
 /** One field an update comment changes, with its new value as text */
 export interface FieldUpdate {
@@ -34,32 +41,69 @@ export interface FieldUpdate {
 }
 
 /**
- * What an update comment changes: its text's lines, and the fields its tags change on `event`
- * (none when the event has changed since)
+ * An event with its update comments applied (`applyUpdateCommentsToEvent`), those that change
+ * places, people, pages and dates too: the plugins read them, so the fields' must be registered
  */
-export const fieldUpdates = (
+export const withUpdates = <T extends DisplayableEvent>(
+  event: T,
+  manifest: NostrPostManifest | undefined,
+  comments: readonly DisplayableEvent[] | undefined,
+  /** Editors besides the event's own (`eventEditors`) */
+  editors: readonly string[] = [],
+  /** Ids of the suggestions the viewer chose to see applied */
+  accepted: ReadonlySet<string> = new Set()
+): T =>
+  applyUpdateCommentsToEvent(
+    event,
+    manifest,
+    [...(comments ?? [])],
+    editors,
+    accepted,
+    (current, id, text) =>
+      manifest &&
+      changeLinked(current, manifest, id, text, extractPrefillFromEvent(current, manifest))?.event
+  ) as T;
+
+const tagKey = (event: DisplayableEvent): string =>
+  event.tags
+    .map((tag) => JSON.stringify(tag))
+    .sort()
+    .join();
+
+/** Whether an event says the same, its tags in any order */
+const isSame = (a: DisplayableEvent, b: DisplayableEvent): boolean =>
+  a === b || (a.content === b.content && tagKey(a) === tagKey(b));
+
+/**
+ * What an update comment changes, line by line: with the post (`event`) and its `manifest` only
+ * what the post doesn't say already, places, people and pages by their names
+ */
+export function fieldUpdates(
   comment: DisplayableEvent,
   event?: DisplayableEvent,
   manifest?: NostrPostManifest,
-  /** Names of the pages and people it adds (`loadUpdateNames`) */
+  /** Names of the pages and people it links (`loadUpdateNames`) */
   names?: UpdateNames
-): FieldUpdate[] => [
-  ...comment.content.split('\n').flatMap((line) => parseUpdateComment(line) ?? []),
-  ...(event && manifest
-    ? changedByTags(
-        event,
-        manifest,
-        comment.tags,
-        (e) => extractPrefillFromEvent(e, manifest),
-        names
-      )
-    : []),
-];
+): FieldUpdate[] {
+  const lines = comment.content.split('\n').flatMap((line) => parseUpdateComment(line) ?? []);
+  if (!event || !manifest) return lines;
+  const values = extractPrefillFromEvent(event, manifest);
+  return lines.flatMap((update) => {
+    const { fieldId, rawValue } = update;
+    const linked = changeLinked(event, manifest, fieldId, rawValue, values);
+    if (linked) {
+      const field = manifest.fields.find((f) => f.id === fieldId);
+      if (!field || isSame(linked.event, event)) return [];
+      return [{ fieldId, rawValue: linkedInWords(field, linked.value, names) }];
+    }
+    const line = { ...comment, content: `update:${fieldId}:${rawValue}` };
+    return isSame(withUpdates(event, manifest, [line], [comment.pubkey]), event) ? [] : [update];
+  });
+}
 
 /**
  * The field updates of the editors' update comments (`eventEditors`), in the comments' order: what
- * a view lists as applied. Those made with tags need the post (`event`, as published) and its
- * `manifest`
+ * a view lists as applied. `event` is the post as published
  */
 export const appliedUpdates = (
   interactionEvents: readonly DisplayableEvent[] | undefined,
@@ -69,13 +113,13 @@ export const appliedUpdates = (
   names?: UpdateNames
 ): FieldUpdate[] => {
   const comments = (interactionEvents ?? [])
-    .filter((e) => isCommentKind(e.kind) && editors.has(e.pubkey) && isUpdateEvent(e))
+    .filter((e) => isCommentKind(e.kind) && editors.has(e.pubkey) && isUpdateComment(e.content))
     .sort((a, b) => a.created_at - b.created_at);
   const updates: FieldUpdate[] = [];
   let current = event;
   for (const comment of comments) {
     updates.push(...fieldUpdates(comment, current, manifest, names));
-    if (current && manifest) current = applyUpdateTags(current, manifest, comment.tags);
+    current = current && withUpdates(current, manifest, [comment], [comment.pubkey]);
   }
   return updates;
 };
@@ -87,16 +131,11 @@ const OBJECT_TYPES = new Set(['geo', 'ref', 'profile', 'object']);
 const fitsOneLine = (field: PostField): boolean =>
   !isGroupField(field) && !(isListField(field) && OBJECT_TYPES.has(baseType(field.type)));
 
-/** The ids of the fields an update comment changes by its tags, not in its text */
-const idsByTags = (manifest: NostrPostManifest, kind: number): Set<string> =>
-  new Set(manifest.fields.filter((field) => changesByTags(field, kind)).map((field) => field.id));
-
 /** The fields an update comment for an event of `kind` can't change, by id (#509) */
 export function fieldsNotInUpdates(manifest: NostrPostManifest, kind: number): string[] {
-  const byTags = idsByTags(manifest, kind);
   const said = new Set(
     getFieldsByKind(manifest, kind, [kind])
-      .filter((field) => fitsOneLine(field) || byTags.has(field.id))
+      .filter((field) => fitsOneLine(field) || isLinkedField(field, kind))
       .map((field) => field.id)
   );
   // An attached field's value comes from the field it is attached to
@@ -126,8 +165,8 @@ function serializeFieldValue(field: PostField, value: unknown): string | undefin
  *   update:{fieldId}:{value}\n...
  * Only includes fields whose serialized new value differs from the serialized
  * original value (omits unchanged fields).  Object values (e.g. VenueData)
- * are serialized via the plugin's serializeValue. Places, pages, people and dates in tags are not
- * in it: they change by tags (`publishUpdateComment`). Newlines inside a value are
+ * are serialized via the plugin's serializeValue, places, pages, people and dates with links
+ * (`linkedText`, ADR-0030; `-` when it was cleared). Newlines inside a value are
  * collapsed to a space so the one-field-per-line format is preserved.
  */
 export function formatPrefillAsUpdateComment(
@@ -138,18 +177,21 @@ export function formatPrefillAsUpdateComment(
 ): string {
   // By field: one with several mappings is said once
   const lines = new Map<string, string>();
-  const byTags = idsByTags(manifest, eventKind);
+  const linkedIds = new Set(
+    manifest.fields.filter((field) => isLinkedField(field, eventKind)).map((field) => field.id)
+  );
+  const said = (field: PostField, values: Record<string, unknown>): string =>
+    linkedIds.has(field.id)
+      ? linkedText(field, values[field.id]) || NO_VALUE
+      : (serializeFieldValue(field, values[field.id]) ?? '');
 
   for (const field of getFieldsByKind(manifest, eventKind, [eventKind])) {
     // Skip enrichment/attachment fields — their values are derived from other fields
     // and should not be independently diffed or emitted as update lines.
-    if (field.attachTo) continue;
-    if (byTags.has(field.id) || !fitsOneLine(field)) continue;
-    const newSerialized = serializeFieldValue(field, newValues[field.id]);
-    if (!newSerialized) continue;
-    const origSerialized = serializeFieldValue(field, originalValues[field.id]) ?? '';
-    if (newSerialized === origSerialized) continue;
-    lines.set(field.id, `update:${field.id}:${newSerialized}`);
+    if (field.attachTo || !(linkedIds.has(field.id) || fitsOneLine(field))) continue;
+    const value = said(field, newValues);
+    if (value && value !== said(field, originalValues))
+      lines.set(field.id, `update:${field.id}:${value}`);
   }
 
   return [...lines.values()].join('\n');

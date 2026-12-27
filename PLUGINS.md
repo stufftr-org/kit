@@ -470,6 +470,12 @@ interface FieldPlugin {
   serializeValue?(value: unknown): string;
   deserializeValue?(raw: string, field: PostField): unknown;
 
+  /** One value as text for an update comment, when serializeValue isn't all of it: a name with links (`textOfItem` of @stufftr/manifest/itemText) */
+  updateText?(value: unknown, field: PostField): string;
+
+  /** Its value from that text, undefined when it is none; `current` is the value it replaces */
+  readUpdateText?(text: string, field: PostField, current?: unknown): unknown;
+
   // Emit extra Nostr tags beyond the primary mapTo tag (e.g. venue emits geohash + NIP-73 tags)
   extraTags?(value: unknown, field: PostField): [string, ...string[]][];
 

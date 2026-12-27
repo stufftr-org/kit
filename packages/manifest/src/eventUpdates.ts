@@ -2,7 +2,7 @@
  * @stufftr/manifest - Update-comment parsing and event patching
  *
  * Pure functions for parsing `update:{fieldId}:{value}` comment lines and
- * applying them to Nostr events, with the changed tags beside them (`./updateTags`). Update comments are kind-1 replies or NIP-22 comments (`./comments`).  No Lit or plugin-registry dependencies.
+ * applying them to Nostr events. Update comments are kind-1 replies or NIP-22 comments (`./comments`).  No Lit or plugin-registry dependencies.
  */
 
 import { isCommentKind } from '@stufftr/core/nostr/comments';
@@ -12,7 +12,6 @@ import { getFieldsByKind, isStructuredContentKind } from './manifestMappings';
 import { setValueAtPath } from './objectPath';
 import { isPostRoleField, parsePostRoles } from './postRoles';
 import type { NostrPostManifest, PostField } from './types';
-import { applyUpdateTags, changesOf } from './updateTags';
 
 export const UPDATE_COMMENT_PATTERN = /^update\s*:\s*([^:]+?)\s*:\s*([\s\S]+)$/i;
 
@@ -40,9 +39,15 @@ export function isUpdateComment(content: string): boolean {
   return lines.length > 0 && lines.every((l) => UPDATE_COMMENT_PATTERN.test(l.trim()));
 }
 
-/** Whether a comment changes the post it is on: by its text's lines, or by tags (ADR-0030) */
-export const isUpdateEvent = (event: Pick<DisplayableEvent, 'content' | 'tags'>): boolean =>
-  isUpdateComment(event.content) || changesOf(event.tags).length > 0;
+/**
+ * Applies a line whose value is more than text (a place, a page, people, a date): the changed
+ * event; undefined for the fields it leaves to the text (`applyFieldText` of `@stufftr/posts`)
+ */
+export type ApplyFieldLine = (
+  event: DisplayableEvent,
+  fieldId: string,
+  rawValue: string
+) => DisplayableEvent | undefined;
 
 const parseBoolean = (rawValue: string): boolean | undefined => {
   const normalized = rawValue.trim().toLowerCase();
@@ -164,7 +169,8 @@ const applySingleUpdateComment = (
   event: DisplayableEvent,
   fieldsById: Map<string, PostField>,
   interactionEvent: DisplayableEvent,
-  roleFields: PostField[]
+  roleFields: PostField[],
+  applyLine?: ApplyFieldLine
 ): DisplayableEvent => {
   if (!isCommentKind(interactionEvent.kind)) return event;
 
@@ -177,6 +183,12 @@ const applySingleUpdateComment = (
 
     const field = fieldsById.get(update.fieldId);
     if (!field) continue;
+
+    const applied = applyLine?.(current, field.id, update.rawValue);
+    if (applied) {
+      current = applied;
+      continue;
+    }
 
     const existingTagCount = countExistingTagsForField(current, field);
     const parsedValue = parseFieldValue(field, update.rawValue, existingTagCount);
@@ -218,7 +230,8 @@ export const applyUpdateCommentsToEvent = (
   interactionEvents: DisplayableEvent[] | undefined,
   extraEditors: readonly string[] = [],
   /** Ids of others' update comments (suggestions) the viewer chose to see applied */
-  accepted: ReadonlySet<string> = new Set()
+  accepted: ReadonlySet<string> = new Set(),
+  applyLine?: ApplyFieldLine
 ): DisplayableEvent => {
   if (!manifest || !interactionEvents || interactionEvents.length === 0) return event;
 
@@ -233,18 +246,15 @@ export const applyUpdateCommentsToEvent = (
   const editors = eventEditors(event, extraEditors);
   const trustedUpdates = interactionEvents.filter(
     (ie) =>
-      (editors.has(ie.pubkey) || (ie.id !== undefined && accepted.has(ie.id))) && isUpdateEvent(ie)
+      (editors.has(ie.pubkey) || (ie.id !== undefined && accepted.has(ie.id))) &&
+      isUpdateComment(ie.content)
   );
 
   const sorted = [...trustedUpdates].sort((a, b) => a.created_at - b.created_at);
 
   return sorted.reduce(
     (current, interaction) =>
-      applyUpdateTags(
-        applySingleUpdateComment(current, fieldsById, interaction, roleFields),
-        manifest,
-        interaction.tags
-      ),
+      applySingleUpdateComment(current, fieldsById, interaction, roleFields, applyLine),
     event
   );
 };
@@ -260,6 +270,8 @@ export const suggestedUpdates = (
 ): DisplayableEvent[] => {
   const editors = eventEditors(event, extraEditors);
   return (interactionEvents ?? [])
-    .filter((ie) => isCommentKind(ie.kind) && !editors.has(ie.pubkey) && isUpdateEvent(ie))
+    .filter(
+      (ie) => isCommentKind(ie.kind) && !editors.has(ie.pubkey) && isUpdateComment(ie.content)
+    )
     .sort((a, b) => b.created_at - a.created_at);
 };

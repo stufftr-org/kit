@@ -31,7 +31,7 @@ export const fieldName = (manifest: NostrPostManifest | undefined, id: string): 
 export const renderUpdateComments = (
   interactionEvents: DisplayableEvent[] | undefined,
   editors: ReadonlySet<string>,
-  /** The post, for the changes made with tags, and the names of pages and people they add */
+  /** The post, and the names of pages and people they link */
   { event, manifest, names }: UpdateContext = {}
 ): TemplateResult | typeof nothing => {
   const updates = appliedUpdates(interactionEvents, editors, event, manifest, names);
