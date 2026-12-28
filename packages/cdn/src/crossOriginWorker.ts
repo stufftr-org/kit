@@ -8,7 +8,9 @@
  * URL is its own. So the first tab keeps its URL in localStorage and the next tabs start the
  * worker from it (the browser finds the running worker by its URL, also once the first tab
  * closed). Each tab holds a lock named after it while open: a URL whose lock nobody holds is
- * from tabs that all closed (its worker ended), and a new one is made.
+ * from tabs that all closed (its worker ended), and a new one is made. Within a page every start
+ * gets the same URL: Evolu takes a second shared worker for another build of itself, which then
+ * waits for the first (its database never opens) and reloads the tabs not in front (#993).
  */
 
 type WorkerClass<W> = new (url: string | URL, options?: WorkerOptions) => W;
@@ -36,11 +38,17 @@ const readStored = (key: string): string | null => {
   }
 };
 
-/** The shared worker's `blob:` URL: the one the open tabs use, else a new one */
+/** This page's `blob:` URL of each shared worker */
+const own = new Map<string, string>();
+
+/** The shared worker's `blob:` URL: this page's, else the one the open tabs use, else a new one */
 function sharedBlob(url: URL): string {
+  const started = own.get(url.href);
+  if (started) return started;
   const key = KEY + url.href;
   const stored = readStored(key);
   const blob = stored && held.has(lockName(url, stored)) ? stored : blobFor(url);
+  own.set(url.href, blob);
   try {
     localStorage.setItem(key, blob);
   } catch {

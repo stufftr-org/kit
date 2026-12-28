@@ -13,8 +13,9 @@
  */
 
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import { type Envelope, isEnvelope } from '@stufftr/manifest/envelope';
-import { NIP78_KIND, parseManifestDTag } from '@stufftr/manifest/nip78';
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
+import { parseManifestDTag } from '@stufftr/manifest/nip78';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PublishTarget } from '@stufftr/render/publishManifest';
 import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
@@ -40,26 +41,6 @@ export interface EditManifestOptions {
   messages?: Partial<ManifestMessages>;
   /** The name of someone else's manifest this one extends (`manifestExtension`), for the note */
   extending?: string;
-}
-
-/**
- * The manifest an event carries: a manifest's own event (kind 30078, its d tag), parsed. A post
- * kept as app data has such a d tag too, but its content isn't a manifest (#751)
- */
-export function manifestOfEvent(event: {
-  kind: number;
-  tags: readonly string[][];
-  content: string;
-}): Envelope | undefined {
-  if (event.kind !== NIP78_KIND) return undefined;
-  const d = dTagOf(event);
-  if (!d || !parseManifestDTag(d)) return undefined;
-  try {
-    const parsed: unknown = JSON.parse(event.content);
-    return isEnvelope(parsed) ? parsed : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** Fired on the post once it edits a manifest: which one, as written (an extension of the one given) */

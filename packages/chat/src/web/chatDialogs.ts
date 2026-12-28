@@ -73,12 +73,18 @@ export const renameDialog = (
   @str-cancel=${on.close}
 ></str-prompt-dialog>`;
 
-export const upgradeOffer = (m: ChatMessages, use: () => void) => html`<div
+export const upgradeOffer = (
+  m: ChatMessages,
+  on: { use: () => void; close: () => void }
+) => html`<div
   class="notice str-message str-success"
 >
   <p>${m.upgradeText}</p>
-  <button type="button" class="str-button str-tonal str-small" part="button" @click=${use}>
+  <button type="button" class="str-button str-tonal str-small" part="button" @click=${on.use}>
     ${m.upgrade}
+  </button>
+  <button type="button" class="str-button str-text str-small" part="button" @click=${on.close}>
+    ${m.notNow}
   </button>
 </div>`;
 

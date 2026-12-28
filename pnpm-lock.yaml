@@ -550,6 +550,9 @@ importers:
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
+      '@stufftr/posts':
+        specifier: workspace:*
+        version: link:../posts
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../signer

@@ -1,5 +1,5 @@
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import { describe, expect, it } from 'vitest';
-import { manifestOfEvent } from './manifestEditor';
 
 const manifest = { $schema: 'stufftr:manifest@0.1.0', id: 'gigs', version: '1.0.0', body: [] };
 

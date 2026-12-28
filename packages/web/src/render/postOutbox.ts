@@ -30,7 +30,7 @@ import { otherVersions } from './otherVersions';
 import { MANIFEST_DRAFT_EVENT } from './postEvents';
 import { postFormat } from './postFormat';
 import { postHiddenParts } from './postHidden';
-import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
+import { type JsonPost, jsonNotInForm, toggleJson, unsignedEvents } from './postJson';
 import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
 import { editManifestAt } from './postOther';
@@ -62,15 +62,21 @@ const draftType = (post: OutboxPost, publishing: PostPublishing | undefined) =>
   placedPostType(post) ??
   drawingRender(post)?.post;
 
-/** Saves the post's values as a draft; its message, or why it couldn't */
-export async function saveDraftOf(post: OutboxPost): Promise<string> {
+/** What came of saving a draft, as the post's status shows it */
+type DraftStatus = { state: 'saved' | 'refused'; message: string };
+
+/** Saves the post's values as a draft, or says why it couldn't */
+export async function saveDraftOf(post: OutboxPost): Promise<DraftStatus> {
+  const refused = (message: string): DraftStatus => ({ state: 'refused', message });
+  const notInForm = jsonNotInForm(post as unknown as JsonPost);
+  if (notInForm) return refused(notInForm);
   const around = postsAround<OutboxPost>(post);
   const drawn = drawingRender(post);
   const publishing = postPublishing(post);
   const { dTag, aiDraft, ...settings } = postSettings(publishing);
   // Never this page's own ref of an inline manifest: it means nothing after a reload (#705 review)
   const manifest = draftType(post, publishing);
-  if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
+  if (!drawn?.runtime || !manifest) return refused(post._m.typeNotLoaded);
   const draftId = around.find((p) => p.draftId)?.draftId;
   // A manifest being written is kept as itself, not as its form's fields (#942)
   const written = around.find((p) => p.jsonCodec)?.jsonCodec?.toJson(postValuesOf(drawn));
@@ -90,7 +96,7 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
     ...(space !== undefined ? { space } : {}),
     autoPublish: true,
   });
-  if (!item) return post._m.signInToSave;
+  if (!item) return refused(post._m.signInToSave);
   for (const p of around) if (p.draftId === draftId) p.draftId = item.id;
   post.draftId = item.id;
   const saved = manifestDraftOf(item);
@@ -100,7 +106,7 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
       new CustomEvent(MANIFEST_DRAFT_EVENT, { detail, bubbles: true, composed: true })
     );
   }
-  return post._m.draftSaved;
+  return { state: 'saved', message: post._m.draftSaved };
 }
 
 /** The form empty again after its draft was saved; that one stays */
@@ -238,7 +244,7 @@ export interface SendButton {
   /** The button's text: "Publish", "Save changes" */
   label: string;
   submit: () => void;
-  onSaved: (message: string) => void;
+  onSaved: (status: DraftStatus) => void;
   /** Offers where it goes: everyone or an open private space */
   where: boolean;
 }

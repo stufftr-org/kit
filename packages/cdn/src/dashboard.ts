@@ -39,6 +39,7 @@ export {
   manifestDrafts,
   manifestLink,
   readManifestLink,
+  registerManifestOpener,
   saveManifestDraft,
 } from '@stufftr/posts/browser';
 export { loadEventPostType, loadManifestAt } from '@stufftr/render/byAddress';

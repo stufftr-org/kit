@@ -1,0 +1,130 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "notes-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Notes",
+    "description": "Notes of the people you follow, by topic, and of everyone"
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "page",
+        "state": {
+          "topics": ["nostr"]
+        },
+        "elements": {
+          "page": {
+            "type": "StrSection",
+            "props": {},
+            "children": ["write", "tabs"]
+          },
+          "write": {
+            "type": "StrDialogButton",
+            "props": {
+              "label": "Write a note",
+              "variant": "filled"
+            },
+            "children": ["form"]
+          },
+          "form": {
+            "type": "StrPost",
+            "props": {
+              "postType": "kind1-standard-post"
+            },
+            "children": []
+          },
+          "tabs": {
+            "type": "StrTabs",
+            "props": {},
+            "children": ["following", "topic", "everyone"]
+          },
+          "following": {
+            "type": "StrSection",
+            "props": {
+              "label": "Following"
+            },
+            "children": ["signIn", "followed"]
+          },
+          "signIn": {
+            "type": "StrNotice",
+            "props": {
+              "text": "Sign in to see the notes of the people you follow."
+            },
+            "visible": {
+              "$state": "/host/signedIn",
+              "not": true
+            },
+            "children": []
+          },
+          "followed": {
+            "type": "StrFeed",
+            "props": {
+              "kinds": [1],
+              "authors": {
+                "$template": "3:${/host/user/pubkey}:"
+              },
+              "limit": 30
+            },
+            "visible": {
+              "$state": "/host/signedIn"
+            },
+            "children": []
+          },
+          "topic": {
+            "type": "StrSection",
+            "props": {
+              "label": "By topic"
+            },
+            "children": ["choose", "tagged"]
+          },
+          "choose": {
+            "type": "StrCombo",
+            "props": {
+              "label": "Topics",
+              "options": [
+                { "value": "nostr", "label": "Nostr" },
+                { "value": "bitcoin", "label": "Bitcoin" },
+                { "value": "music", "label": "Music" },
+                { "value": "punk", "label": "Punk" }
+              ],
+              "value": {
+                "$bindState": "/topics"
+              }
+            },
+            "children": []
+          },
+          "tagged": {
+            "type": "StrFeed",
+            "props": {
+              "kinds": [1],
+              "tags": {
+                "t": {
+                  "$state": "/topics"
+                }
+              },
+              "limit": 30
+            },
+            "children": []
+          },
+          "everyone": {
+            "type": "StrSection",
+            "props": {
+              "label": "Everyone"
+            },
+            "children": ["all"]
+          },
+          "all": {
+            "type": "StrFeed",
+            "props": {
+              "kinds": [1],
+              "limit": 30
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

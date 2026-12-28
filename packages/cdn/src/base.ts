@@ -460,4 +460,5 @@ export {
   saveDraft,
   setActivityMessages,
   setComposerDefaults,
+  shareIntoPost,
 } from '@stufftr/web';

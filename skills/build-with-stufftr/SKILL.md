@@ -61,6 +61,7 @@ These pages are made from the components' code on every release.
 Start from a whole one that works and change it:
 
 - [page.json](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/page.json): an agenda beside a feed
+- [notes.json](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/notes.json): notes of people the reader follows, by topic and of everyone, with a button to write one
 - [review.json](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/review.json): a review with stars, photos, tags and a question asked only after another answer
 
 Then:
@@ -89,6 +90,8 @@ What people ask for most:
 - **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. For a number compare it: `"visible": { "$state": "/post/stars", "lte": 2 }` (also `eq`, `neq`, `lt`, `gt`, `gte`; hidden while there's no answer). A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
 - **Only one place.** Events carry a geohash in `g`: filter with `"tags": { "g": ["u2fk", "u2fh"] }`, the 4-character cells of the city. Several values of one tag mean any of them, different tags mean all. Events without a `g` tag aren't found.
+- **Only people the reader follows.** `"authors": { "$template": "3:${/host/user/pubkey}:" }` on a list. Signed out it is empty: say so with a `StrNotice` that has `"visible": { "$state": "/host/signedIn", "not": true }`.
+- **A filter the reader picks.** Keep it in the page's `state` and bind both sides: `"value": { "$bindState": "/topics" }` on a `StrCombo` (or `StrTabs`, `StrSelect`), `"tags": { "t": { "$state": "/topics" } }` on the list. A list without `authors`, `tags` or the like shows everyone's posts; "+ Filter" above it is only for the reader to add one. notes.json has both.
 - **A filter the reader can't remove.** `lockFilters`. The filters still show above the list.
 
 ## 5. Check it, always
@@ -110,6 +113,7 @@ A wrong prop is not an error on the page: that part is only missing. So check ev
   A `warning` can stay when you mean it: `standard-tag` only says that a tag of your own, such as `rating`, isn't in the Nostr standard.
 - **The shape only**, without a browser: any JSON Schema validator (draft 2020-12) with [manifest.schema.json](https://stufftr.org/kit/manifest.schema.json).
 
+Then go through what the person asked for, one by one, and find the prop that does it: a list described as "people you follow" without `authors` passes every check and shows everyone.
 Then open the real page and look: every part is there, the form shows its fields, and the console has nothing but relays that don't answer.
 Publish once in test mode and read the event: is every value where you meant it?
 
@@ -139,14 +143,20 @@ The page has a link that opens the manifest in the app, with real posts, and a b
 Give this link with every manifest you hand over, also when you can't download the components or show a page.
 The manifest is in the link, after `#manifest=`: nothing is published. [app.stufftr.org](https://app.stufftr.org) shows it, and the person can save it as a draft there.
 
-- With a browser: `await manifestLink('https://app.stufftr.org/', manifest)` from the same script file; it compresses the manifest.
+- On any page you make, also one without the components: a link written by the page's own script, with no code for you to run. `manifest` is the object, not its text:
+
+  ```js
+  link.href = 'https://app.stufftr.org/#manifest=' + encodeURIComponent(JSON.stringify(manifest));
+  ```
+
+- With the components loaded: `await manifestLink('https://app.stufftr.org/', manifest)` from the same script file; it compresses the manifest, for a link to send.
 - With Python or Node:
 
   ```bash
   python3 -c 'import base64,json,sys,zlib; c=zlib.compressobj(9,wbits=-15); d=c.compress(json.dumps(json.load(open(sys.argv[1])),separators=(",",":")).encode())+c.flush(); print("https://app.stufftr.org/#manifest="+base64.urlsafe_b64encode(d).decode().rstrip("="))' manifest.json
   ```
 
-- Without running code: the manifest's JSON on one line, percent-encoded as `encodeURIComponent` does it, and only for a short one: one wrong character breaks it. For a longer one give the JSON, to paste in the app under "New", "From JSON or a file".
+- With neither a page nor code: the manifest's JSON on one line, percent-encoded as `encodeURIComponent` does it, and only for a short one: one wrong character breaks it. For a longer one give the JSON, to paste in the app under "New", "From JSON or a file".
 
 ## 7. Signing, testing, privacy
 

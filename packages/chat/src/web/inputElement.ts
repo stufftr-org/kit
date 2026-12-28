@@ -19,13 +19,12 @@ import { fetchProfiles } from '@stufftr/signer';
 import type { SearchListPick } from '@stufftr/ui/web/search-list';
 import '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';
-import { type MediaPluginConfig, maxFiles } from '@stufftr/plugin-media';
-import { deferredFile, keepFiles, releaseDeferred } from '@stufftr/plugin-media/browser';
 import { toPubkey } from '@stufftr/signer';
 import { icon } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
+import { filesToSend, isHere } from '../browser/draftFiles';
 import {
   type ChatField,
   type ChatForm,
@@ -37,6 +36,7 @@ import {
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { fieldMessage } from '../fieldMessages';
 import { nameOf } from '../people';
+import type { DraftFile } from '../settings';
 import { inputStyles } from './chatStyles';
 import { formatBar } from './formatBar';
 import { attachMenu, fieldDialog, filesDialog, filesPanel, stagedFiles } from './inputParts';
@@ -63,6 +63,10 @@ export class StrChatInput extends StrElement {
   /** Why the text box has something above it: the message replied to or edited */
   @property() context = '';
   @property({ attribute: false }) people: readonly string[] = [];
+  /** The draft's photos and files, sent with the text (`loadDraftFiles`) */
+  @property({ attribute: false }) files: readonly DraftFile[] = [];
+  /** Said under the text box, e.g. that a file is too large */
+  @property() problem = '';
   /** What can be written: the text box, files, values to attach */
   @property({ attribute: false }) form: ChatForm = chatFormOf(DEFAULT_CHAT_PLUGINS);
   /** `@` suggests the chat's people */
@@ -92,10 +96,6 @@ export class StrChatInput extends StrElement {
   };
   /** The media plugin has loaded: the photo and file panel can show */
   @state() _mediaReady = false;
-  /** What went wrong keeping files (too large), shown under the text box until the next ones */
-  @state() _fileError = '';
-  /** Photos and files to send with the message (their local URLs, `deferFile`) */
-  @state() _staged: readonly string[] = [];
   /** The text when Escape closed the list of matches: it stays closed until the text changes */
   @state() _dismissed?: string;
   /** The text box: formatted as it's typed when the text field writes Markdown, else plain */
@@ -125,19 +125,25 @@ export class StrChatInput extends StrElement {
     this._fire('chat-text', text);
   }
 
-  /** The files waiting to be sent are these; the others are forgotten */
-  _stage(urls: readonly string[]): void {
-    for (const url of this._staged) if (!urls.includes(url)) releaseDeferred(url);
-    this._staged = urls;
+  /** The draft's files that are on the user's other device: it isn't sent without them */
+  get _elsewhere(): readonly DraftFile[] {
+    return this.files.filter((file) => !isHere(file));
+  }
+
+  get _canSend(): boolean {
+    if (this.uploading || this._elsewhere.length > 0) return false;
+    return this.text.trim() !== '' || this.files.length > 0;
   }
 
   _send(): void {
     const text = this.text.trim();
-    const files = this._staged.flatMap((url) => deferredFile(url) ?? []);
-    if (!text && files.length === 0) return;
-    this._fire('chat-send', { text, files });
-    this._stage([]);
-    this._fileError = '';
+    if (!this._canSend) return;
+    this._fire('chat-send', { text, files: filesToSend(this.files) });
+  }
+
+  _problem(): string {
+    const [missing] = this._elsewhere;
+    return missing ? this.messages.fileElsewhere(missing.name) : this.problem;
   }
 
   _navKey(e: KeyboardEvent): boolean {
@@ -171,14 +177,9 @@ export class StrChatInput extends StrElement {
     else this._send();
   }
 
-  /** Photos and files chosen, dropped or pasted wait with the message, shrunk to the user's quality */
-  async _keep(files: readonly File[]): Promise<void> {
-    const field = formParts(this.form).files;
-    if (!field || files.length === 0) return;
-    const config = field.input as MediaPluginConfig | undefined;
-    const { urls, tooLarge } = await keepFiles(files, config, this._staged.length, maxFiles(field));
-    this._stage([...this._staged, ...urls]);
-    this._fileError = tooLarge.length > 0 ? this.messages.tooLarge(tooLarge) : '';
+  /** Photos and files chosen, dropped or pasted: for the draft */
+  _keep(files: readonly File[]): void {
+    if (this.takesFiles && files.length > 0) this._fire('chat-files-add', files);
   }
 
   /** Whether photos and files can go with a message here */
@@ -190,7 +191,7 @@ export class StrChatInput extends StrElement {
     const pasted = [...(e.clipboardData?.files ?? [])];
     if (!this.takesFiles || pasted.length === 0) return;
     e.preventDefault();
-    void this._keep(pasted);
+    this._keep(pasted);
   }
 
   async _openField(field: ChatField): Promise<void> {
@@ -323,14 +324,14 @@ export class StrChatInput extends StrElement {
           part="button primary"
           aria-label=${m.send}
           title=${m.send}
-          ?disabled=${!this.text.trim() && this._staged.length === 0}
+          ?disabled=${!this._canSend}
           @click=${() => this._send()}
         >
           ${icon('send')}
         </button>
       </div>
       <div class="security" part="hint" title=${this.securityHint}>
-        ${this._fileError || (this.uploading ? m.uploading : this.security)}
+        ${this._problem() || (this.uploading ? m.uploading : this.security)}
       </div>
       ${fieldDialog(this)} ${filesDialog(this)}`;
   }

@@ -181,7 +181,7 @@ export class NostrPostOutbox extends StrElement {
         ${item.error ? html`<div class="str-field-error" part="error">${item.error}</div>` : nothing}
         <div class="actions str-toolbar" part="actions">
           ${itemActions(item, now)
-            .filter((action) => !(this.noEdit && action === 'edit'))
+            .filter((action) => !((this.noEdit || item.draft?.owner) && action === 'edit'))
             // Sent once its private space is open here
             .filter((action) => canSend || !SENDING.includes(action))
             .map(

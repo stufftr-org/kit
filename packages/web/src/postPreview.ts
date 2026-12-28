@@ -41,6 +41,12 @@ export function previewLines(values: readonly PreviewValue[]): PreviewValue[][] 
   return lines;
 }
 
+/** What a preview needs of the list around it: at least the authors' names */
+type PreviewContext = Pick<
+  FeedThreadContext,
+  'displayName' | 'postType' | 'envelope' | 'relays' | 'excludeFields' | 'trustedEditors'
+>;
+
 @customElement('str-post-preview')
 export class StrPostPreview extends StrElement {
   static override styles = [...strStyles, previewStyles];
@@ -48,7 +54,7 @@ export class StrPostPreview extends StrElement {
   @property({ attribute: false }) event?: SignedEvent;
   /** Its replies: update comments among them are applied */
   @property({ attribute: false }) comments?: readonly DisplayableEvent[];
-  @property({ attribute: false }) ctx?: FeedThreadContext;
+  @property({ attribute: false }) ctx?: PreviewContext;
   /** When it is, said before its title instead of its dates */
   @property({ attribute: false }) time?: string;
   @property({ attribute: false }) messages?: Partial<PostPreviewMessages>;

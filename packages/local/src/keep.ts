@@ -38,7 +38,8 @@ export interface Keeper {
   remove?: (key: string) => Promise<KeepResult<void>>;
   /**
    * Calls `onChange` when the value under `key` changes here, also by someone else (a group's
-   * member); returns the stop. Optional: a keeper only this user writes needs none
+   * member, the user's other device, or sync that became ready); returns the stop. Optional: a
+   * keeper only this page writes needs none
    */
   watch?: (key: string, onChange: () => void) => () => void;
   /** Several keys in one write (e.g. one signed event); default one `write` per key */
@@ -113,7 +114,9 @@ export function localKeeper(
   storage?: () => KeepStorage | undefined,
   prefix = LOCAL_KEEP_PREFIX
 ): Keeper {
-  return { ...settingsKeeper(localStorageSettings(prefix, storage)), reach: 'device' };
+  // Only this page writes there: nothing to watch
+  const { watch: _, ...keeper } = settingsKeeper(localStorageSettings(prefix, storage));
+  return { ...keeper, reach: 'device' };
 }
 
 const keepers = new Map<string, Keeper>();

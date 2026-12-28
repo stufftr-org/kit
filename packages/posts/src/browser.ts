@@ -27,6 +27,12 @@ export {
   manifestDrafts,
   saveManifestDraft,
 } from './manifestDrafts';
-export { type LinkedManifest, manifestLink, readManifestLink } from './manifestLink';
+export {
+  type LinkedManifest,
+  manifestLink,
+  manifestOpener,
+  readManifestLink,
+  registerManifestOpener,
+} from './manifestLink';
 export { openDraft } from './openDraft';
 export { loadShownUrl, shownUrl } from './shownFile';

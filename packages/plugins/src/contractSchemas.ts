@@ -40,7 +40,8 @@ export const postType: SchemaObject = {
 };
 export const people: SchemaObject = {
   anyOf: [text, texts],
-  description: 'Pubkeys, or addresses of lists of people (30000:…)',
+  description:
+    'Pubkeys, or addresses of lists of people: `30000:<pubkey>:<name>`, or `3:<pubkey>:` for whom somebody follows; for whom the reader follows { "$template": "3:${/host/user/pubkey}:" }',
 };
 export const tags: SchemaObject = {
   type: 'object',

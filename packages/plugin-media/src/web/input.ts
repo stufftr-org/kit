@@ -23,7 +23,6 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { pastedFiles } from '../browser/clipboard';
 import { compressImage, rememberQuality } from '../browser/compress';
-import { deferFile } from '../browser/deferred';
 import { DEFAULT_MAX_SIZE, uploadFailureText, uploadQuality } from '../browser/upload';
 import { prepareUploadLater } from '../browser/uploadLater';
 import { uploadMedia } from '../browser/uploadMedia';
@@ -63,11 +62,6 @@ export class StrMediaInput extends StrElement {
   /** Percent sent; undefined while waiting to try again */
   @state() private _uploadProgress: number | undefined = 0;
   @state() private _uploadError = '';
-  /**
-   * Keep the files on the device instead of uploading them (`deferFile`): the value is their
-   * local URLs, and the app sends them itself, e.g. encrypted in a private chat
-   */
-  @property({ type: Boolean }) defer = false;
 
   /** Offer "Upload later" (the composer's `upload-later`; a field's `uploadLater: false` refuses) */
   @property({ type: Boolean, attribute: 'upload-later' }) uploadLater = false;
@@ -224,11 +218,6 @@ export class StrMediaInput extends StrElement {
       const upload = await compressImage(file, quality);
       if (upload.size > this._maxSize) throw new Error(m.tooLarge(this._maxMb));
       this._uploadDetail = m.sizes(formatBytes(file.size), formatBytes(upload.size));
-      if (this.defer) {
-        this._addUrl(deferFile(upload));
-        activity.done();
-        return;
-      }
       const wait = waitsFor(this, this._config);
       if (wait) {
         this._addUrl(await this._prepareLater(upload, wait === 'publish'));
@@ -302,7 +291,7 @@ export class StrMediaInput extends StrElement {
         ${this._urls.length > 0 ? this._renderGallery() : nothing}
         ${canAddMore && showUpload ? this._renderDropZone() : nothing}
         ${canAddMore && showUpload && this._config.qualityChoice !== false && accepts(this._accept, 'image') ? this._renderQuality() : nothing}
-        ${canAddMore && showUpload && !this.defer ? this._renderWaitOptions() : nothing}
+        ${canAddMore && showUpload ? this._renderWaitOptions() : nothing}
         ${
           canAddMore && showUpload && showUrl
             ? html`<div class="url-row"><span class="separator">${m.or}</span></div>`
@@ -407,14 +396,12 @@ export class StrMediaInput extends StrElement {
     });
   }
 
-  /** Kept files go out with the app's message: a URL entered here wouldn't */
   private get _showUrl(): boolean {
-    return this._config.allowUrl !== false && !this.defer;
+    return this._config.allowUrl !== false;
   }
 
-  /** Where files go: the server, or nowhere yet (`defer`) */
   private _dropHint(host: string): string {
-    return this.defer ? this._m.keptHint(this._maxMb) : this._m.dropHint(host, this._maxMb);
+    return this._m.dropHint(host, this._maxMb);
   }
 
   private _renderDropZone() {

@@ -5,7 +5,7 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
-import { addKeptData, indexedDbUsage } from '@stufftr/local/browser';
+import { addKeptData, browserOutbox, indexedDbUsage } from '@stufftr/local/browser';
 import { getPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { type Chat, createChat } from '../chat';
 import { nip17Transport } from '../transports/nip17';
@@ -105,6 +105,7 @@ export function accountChat(pubkey: string, signer: ChatSigner): Promise<Chat> {
         transports: all,
         store: indexedDbChatStore(pubkey),
         settings: chatSettingsStore(),
+        outbox: browserOutbox(),
         ready,
       });
       const unfollow = followConnection(chat);

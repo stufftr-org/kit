@@ -69,5 +69,5 @@ it('keeps one a link brought, for whoever is signed in', async () => {
 
 it('without an id it has no address yet', () => {
   const draft = { manifest: MANIFEST_DRAFT, formData: { body: [] } };
-  expect(manifestDraftOf({ pubkey: me, draft })).toBeUndefined();
+  expect(manifestDraftOf({ id: '1', pubkey: me, draft })).toBeUndefined();
 });

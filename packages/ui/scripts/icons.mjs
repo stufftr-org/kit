@@ -38,6 +38,9 @@ const ICONS = {
   openInNew: 'open_in_new',
   up: 'arrow_upward',
   down: 'arrow_downward',
+  back: 'arrow_back',
+  lock: 'lock',
+  shield: 'shield_lock',
 };
 
 const STYLE = 'outlined';

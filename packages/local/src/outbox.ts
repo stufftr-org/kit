@@ -63,16 +63,17 @@ export interface OutboxOptions {
   lock?: OutboxLock;
 }
 
-/** What changed: an item added, updated (its state) or removed (published or by the user) */
-export interface OutboxChange {
-  type: 'added' | 'updated' | 'removed';
-  item: OutboxItem;
-}
+/**
+ * What changed: an item added, updated (its state) or removed (published or by the user), or
+ * something `elsewhere`: on another device or in another tab, which doesn't say what
+ */
+export type OutboxChange =
+  { type: 'added' | 'updated' | 'removed'; item: OutboxItem } | { type: 'elsewhere' };
 
 export interface Outbox {
   /** The items, oldest first; only `pubkey`'s when given */
   list(pubkey?: string): Promise<OutboxItem[]>;
-  /** Adds an item with its files (by `fileKey`) */
+  /** Adds an item with its files (by `fileKey`), or replaces the one with its id */
   add(item: OutboxItem, files?: Record<string, Blob>): Promise<OutboxItem>;
   /** Replaces an item, e.g. an edited draft */
   update(item: OutboxItem): Promise<OutboxItem>;
@@ -111,7 +112,7 @@ export function createOutbox(
   const jobsNow = (): OutboxJobs =>
     typeof jobsOrGetter === 'function' ? jobsOrGetter() : jobsOrGetter;
   const listeners = new Set<(change: OutboxChange) => void>();
-  const notify = (type: OutboxChange['type'], item: OutboxItem) => {
+  const notify = (type: 'added' | 'updated' | 'removed', item: OutboxItem) => {
     for (const listener of listeners) listener({ type, item });
   };
   const save = async (item: OutboxItem): Promise<OutboxItem> => {
@@ -120,12 +121,16 @@ export function createOutbox(
     return item;
   };
   // Files another item uses stay (a draft and the post queued from it share their photos)
-  const removeWithFiles = async (item: OutboxItem): Promise<void> => {
-    await storage.removeItem(item.id);
+  const removeUnused = async (uploads: OutboxItem['uploads']): Promise<void> => {
+    if (uploads.length === 0) return;
     const used = new Set((await storage.items()).flatMap((i) => i.uploads.map((u) => u.fileKey)));
     await Promise.all(
-      item.uploads.filter((u) => !used.has(u.fileKey)).map((u) => storage.removeFile(u.fileKey))
+      uploads.filter((u) => !used.has(u.fileKey)).map((u) => storage.removeFile(u.fileKey))
     );
+  };
+  const removeWithFiles = async (item: OutboxItem): Promise<void> => {
+    await storage.removeItem(item.id);
+    await removeUnused(item.uploads);
     notify('removed', item);
   };
   // Items running now, by the run's token: a second run of the same item does nothing, unless
@@ -283,8 +288,11 @@ export function createOutbox(
   return {
     list: (pubkey) => storage.items(pubkey),
     add: async (item, files = {}) => {
+      const before = await find(item.id);
       for (const [key, file] of Object.entries(files)) await storage.putFile(key, file);
       await storage.putItem(item);
+      // A draft saved again without a photo it had
+      await removeUnused(before?.uploads ?? []);
       notify('added', item);
       return item;
     },

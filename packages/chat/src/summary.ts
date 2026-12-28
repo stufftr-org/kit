@@ -1,7 +1,6 @@
 /** The rows of the chat list: a conversation with its last message and what is unread */
 
-import type { SettingsStore } from '@stufftr/local';
-import { type ChatSettings, chatSettings } from './settings';
+import type { ChatSettings } from './settings';
 import { type JoinedThread, joinedThreads } from './threads';
 import { timeline } from './timeline';
 import type { ChatMessage, Conversation, SecurityLevel } from './types';
@@ -33,13 +32,12 @@ interface SummaryInput {
   level: SecurityLevel;
   hasThreads: boolean;
   messages: readonly ChatMessage[];
-  store: SettingsStore;
+  settings: ChatSettings;
   pubkey: string;
 }
 
-export async function summarize(input: SummaryInput): Promise<ConversationSummary> {
-  const { conversation, level, hasThreads, messages, store, pubkey } = input;
-  const settings = await chatSettings(store, pubkey, conversation.id);
+export function summarize(input: SummaryInput): ConversationSummary {
+  const { conversation, level, hasThreads, messages, settings, pubkey } = input;
   const hidden = new Set(settings.hiddenMessages ?? []);
   const kept = messages.filter((m) => !hidden.has(m.id));
   // Hidden by someone else: neither the last message nor unread

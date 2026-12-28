@@ -267,6 +267,11 @@ export const PARTIAL_ENVELOPE_JSON_SCHEMA: JsonSchema = (() => {
 export const isEnvelope = (raw: unknown): raw is Envelope =>
   typeof raw === 'object' && raw !== null && Array.isArray((raw as { body?: unknown }).body);
 
+/** Whether JSON from anywhere is a manifest: a body with a spec to draw, not just a value named `body` */
+export const isManifestJson = (json: unknown): json is Envelope =>
+  isEnvelope(json) &&
+  (json.body as readonly unknown[]).some((it) => !!(it as { spec?: unknown } | null)?.spec);
+
 /** A body's format split into its name and version (`json-render@0.24`) */
 export function bodyFormat(format: string): { name: string; version: string } {
   const at = format.lastIndexOf('@');

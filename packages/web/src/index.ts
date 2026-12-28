@@ -10,6 +10,7 @@ import './standardFields';
 // Components
 export { draftOf } from './feedDrafts';
 export { addFilesToComposer, hasComposerItem, openComposerItem } from './composerFiles';
+export { type ShareIntoPostOptions, shareIntoPost } from './shareIntoPost';
 export {
   applyPreset,
   NOT_PRESET_OPTIONS,

@@ -29,6 +29,8 @@ registerComponent({
   id: 'str-chat',
   tagName: 'str-chat',
   load,
+  // `back`: before its name, e.g. a button to the list on a phone
+  slots: ['back'],
   input: strictInput(
     {
       conversation: {

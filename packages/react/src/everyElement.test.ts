@@ -16,6 +16,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-chat-input',
     'str-chat-lazy',
     'str-chat-list-details',
+    'str-chat-manifest',
     'str-chat-media',
     'str-chat-new',
     'str-chat-notices',
@@ -32,6 +33,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-field-action-panel',
     'str-field-frame',
     'str-note-text',
+    'str-open-manifest',
     'str-post-card',
     'str-post-draft',
     // Under a text field: the photos linked in it

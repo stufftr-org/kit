@@ -36,6 +36,7 @@ export {
 export {
   accountChat,
   addChatTransport,
+  addDraftFiles,
   allowNotifications,
   browserChatSigner,
   canSaveChat,
@@ -49,7 +50,7 @@ export {
   showNotifications,
   startChatHistory,
 } from '@stufftr/chat/browser';
-export { DEFAULT_CHAT_MESSAGES } from '@stufftr/chat/web';
+export { DEFAULT_CHAT_MESSAGES, shareIntoChat } from '@stufftr/chat/web';
 // Names and pictures of the people chatted with, offline too, with limits under "On this device"
 export { startOfflineCache } from '@stufftr/local/idb';
 // The page's own rows and sections in the chat's details, and items in its menus

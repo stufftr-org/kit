@@ -24,8 +24,8 @@ export function renderPublishPart(
     // Where it goes: an edited post stays where it is
     where: post.mode !== 'edit',
     submit: () => void post._submit(),
-    onSaved: (message) => {
-      post._status = { state: 'saved', message };
+    onSaved: (status) => {
+      post._status = status;
     },
   });
   return html`<div class="actions">

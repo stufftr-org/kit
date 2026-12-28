@@ -73,6 +73,7 @@ An entry's id is a chat's, or a thread's: `chatEntryTarget(id)` gives `{ convers
 **The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or `chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`) for them only.
 `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees; `nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own.
 With `chatSyncPart()` they all sync between the user's devices; settings kept on the device before move over once.
+A chat's draft is a draft of the outbox, as a post's is (`createChat`'s `outbox`, the browser's in `accountChat`): its photos wait there until it is sent, it syncs with the user's other drafts (`DEFAULT_SYNC_PARTS`), and another device says which files it doesn't have. `chat.settings(id)` has it as `draft` and `draftFiles`, `chat.configure` changes it.
 `createDraftSync()` saves the draft as the user types, and `shouldApplySyncedDraft` says when a draft from another device may replace the text box (not while they type).
 
 **Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages (`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
@@ -136,7 +137,7 @@ registerAction({
 `chatFormOf(plugins)` makes the usual form from a plugin list (a place is exact there, and any file type is taken); `formParts(form)` says what each field is, `parseChatForm(json)` reads one.
 `viewPluginsOf(form, list?)` are the plugins whose views show in messages: the form's, `links` and `profile` (names, `@` mentions), or the app's list (`*`: all).
 
-Photos and files wait in the input until Send, shrunk to the user's quality, and go with the text: `withFiles(text, files)` makes one message where the transport's file messages are text messages (Marmot, channels), else the files and then the text (NIP-17: a file message holds one file).
+Photos and files wait in the draft until Send, shrunk to the user's quality, and go with the text: `withFiles(text, files)` makes one message where the transport's file messages are text messages (Marmot, channels), else the files and then the text (NIP-17: a file message holds one file).
 
 An action applies to message `kinds`, `types` or `manifests` (none: to all).
 An element it returns opens in a dialog until it fires `close`.
@@ -225,7 +226,10 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
   After signing out, `saveChat(pubkey)` moves the account's chats to the user's sync, if `canSaveChat(pubkey)`.
   If that fails, they stay in this browser.
   `pageChat` does this by itself.
+- `shareIntoChat(chat, { text?, files? })` (`/web`): asks which chat, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page.
+- `addDraftFiles(chat, conversation, files, { thread?, config?, max? })`: adds photos and files to a chat's draft; returns the names of those too large.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
+- A manifest sent as JSON, a `.json` file, an app's link or an `naddr1…` shows as a card with its name; "Open" hands it to your app (`registerManifestOpener` of `@stufftr/posts/browser`), and nothing of it is drawn or loaded before.
 - `sendFile(chat, conversation, file)`, `sendWithFiles(chat, conversation, files, text?)`, `loadFile`: through the user's media servers (Blossom), or public ones that take encrypted files when theirs don't.
   `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.
   `sendFileLater` keeps a file until the device is online.

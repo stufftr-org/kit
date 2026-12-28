@@ -154,6 +154,7 @@ registerComponent({
         description: 'Only this section of it (its id); default all',
       },
       relays: { ...texts, description: 'Relay URLs it reads the page from' },
+      menu: { ...flag, description: 'true: a "⋯" to copy its JSON and to edit it' },
       manifestRelays,
     },
     { required: ['src'], description: 'Another page, drawn here with its own state' }

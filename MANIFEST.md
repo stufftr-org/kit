@@ -660,7 +660,7 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 | `manifests`  | Only posts made with these post types (their ids: the `l` label or the manifest's `a` tag)         |
 | `postType`   | A post type's address: posts carrying its label, shown with it                                     |
 | `tags`       | Only posts with these tag values, e.g. `{ "t": "punk" }`                                           |
-| `authors`    | Pubkeys or lists of people                                                                         |
+| `authors`    | Pubkeys or lists of people: `30000:<pubkey>:<name>`, or `3:<pubkey>:` for whom somebody follows; `{ "$template": "3:${/host/user/pubkey}:" }` for whom the reader follows (signed out: nobody) |
 | `limit`      | Shown at first; "Show more" shows more                                                             |
 | `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (`authors`, the area `#g`, the topic `t`, `calendar`); `true` (or their names) keeps them. Never the structural ones (`links`, `postType`, `manifests`, `kinds`) |
 

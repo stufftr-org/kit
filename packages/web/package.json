@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./post-preview": {
+      "types": "./dist/postPreview.d.ts",
+      "import": "./dist/postPreview.js"
+    },
     "./post-previews": {
       "types": "./dist/postPreviews.d.ts",
       "import": "./dist/postPreviews.js"
@@ -135,6 +139,7 @@
     "./dist/index.js",
     "./dist/listComponents.js",
     "./dist/listFilters.js",
+    "./dist/openManifest.js",
     "./dist/listScopeBar.js",
     "./dist/localMenuItem.js",
     "./dist/noteText.js",

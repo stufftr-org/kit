@@ -49,6 +49,29 @@ describe('settingsKeeper', () => {
   });
 });
 
+describe('settingsKeeper watching a value', () => {
+  it('tells when that value changes, not when another one does', async () => {
+    const store = memorySettings();
+    const keeper = settingsKeeper(store, 'kept:');
+    let told = 0;
+    const stop = keeper.watch?.('theme', () => {
+      told++;
+    });
+    const settled = () => new Promise((resolve) => setTimeout(resolve));
+    await settled();
+    await store.set('kept:other', 1);
+    await settled();
+    expect(told).toBe(0);
+    await store.set('kept:theme', { scheme: 'dark' });
+    await settled();
+    expect(told).toBe(1);
+    stop?.();
+    await store.set('kept:theme', { scheme: 'light' });
+    await settled();
+    expect(told).toBe(1);
+  });
+});
+
 describe('settingsKeeper with a prefix', () => {
   it('keeps each key as a setting named prefix + key', async () => {
     const store = memorySettings();
