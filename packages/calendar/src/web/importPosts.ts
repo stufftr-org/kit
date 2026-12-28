@@ -17,7 +17,7 @@ export const renderEventDialog = (
   m: CalendarImportMessages,
   onClose: () => void
 ) => html`<str-dialog open backdrop-close .messages=${{ close: m.close }} @close=${onClose}>
-  <str-calendar-event ${ref(keptApart)} exportparts=${strExportParts} .address=${address}></str-calendar-event>
+  <str-calendar-event ${ref(keptApart)} exportparts=${strExportParts} .address=${address} editable></str-calendar-event>
 </str-dialog>`;
 
 /** An entry in the post type's form, to complete (also with AI) and publish there */

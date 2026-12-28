@@ -83,6 +83,10 @@ export interface VenueInputMessages {
   searchPlaceholder: (levels: VenueLevel[]) => string;
   search: string;
   searching: string;
+  /** A place the post names in words, to be searched for (`searchFrom`) */
+  findNamed: (name: string) => string;
+  /** The search found nothing */
+  nothingFound: string;
   /** Badge on a search result */
   levelLabel: Record<VenueLevel, string>;
   /** A short Google Maps share link, and the app gave no Google key to look it up */
@@ -116,6 +120,8 @@ export const DEFAULT_VENUE_INPUT_MESSAGES: VenueInputMessages = {
       : `Search for a ${levels.map((l) => DEFAULT_VENUE_INPUT_MESSAGES.levelLabel[l]).join(', ')} (OSM)…`,
   search: '🔍 Search',
   searching: 'Searching…',
+  findNamed: (name) => `Find “${name}”`,
+  nothingFound: 'Nothing found. Try the name with its city.',
   levelLabel: { country: 'country', city: 'city', place: 'place' },
   googleShortLink:
     'Short links can only be opened by Google: open it, then paste the full link from the address bar (or add a Google key in the app to look them up).',

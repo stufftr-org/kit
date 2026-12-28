@@ -64,6 +64,7 @@ import { fieldToolbar } from './fieldToolbar';
 import { FIELD_HOSTS, inPublicPost, postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
+import { renderFieldFormatPicker } from './formatPickerPart';
 import { renderFieldConsentOf } from './postConsent';
 
 /** What a field frame reads of the posts around it */
@@ -399,6 +400,7 @@ export class StrFieldFrame extends StrElement {
     const at = this._at;
     const attached = at ? attachedFields(at, field).map((f) => f.id) : [];
     return html`${at ? fieldToolbar(toolbarActions(at, field)) : nothing}
+      ${renderFieldFormatPicker(this, field.id)}
       ${this._input(field)}
       ${at && typeof this.value === 'string' ? belowText(at, field).map((below) => this._below(below, String(this.value))) : nothing}
       ${renderFieldConsentOf(this, field.id, attached)}`;

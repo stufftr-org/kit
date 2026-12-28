@@ -22,6 +22,7 @@ import {
 } from '@stufftr/plugin-date';
 import { type CalendarEventLike, eventTiming } from './agenda';
 import { type IcsRef, icsDescription } from './icsText';
+import { withoutEndingLink } from './imported';
 
 /** A calendar event with what an `.ics` entry needs (a signed Nostr event fits) */
 export interface IcsEventSource extends CalendarEventLike {
@@ -208,7 +209,7 @@ const whenOf = (start: IcsDate, end: IcsDate | undefined): DateValue => {
   return when;
 };
 
-/** Title, description, place, link and source of an entry, as form data */
+/** Title, description, place and source of an entry, as form data */
 const textFields = (get: (name: string) => IcsProperty | undefined): Record<string, unknown> => {
   const fields: Record<string, unknown> = {};
   const add = (key: string, name: string) => {
@@ -220,9 +221,12 @@ const textFields = (get: (name: string) => IcsProperty | undefined): Record<stri
   add('description', 'DESCRIPTION');
   add('place', 'LOCATION');
   const url = get('URL')?.value.trim();
-  // The entry's page: its link, and where it comes from (NIP-48 `proxy`)
-  if (isWebUrl(url)) Object.assign(fields, { link: url, source: url });
-  return fields;
+  if (!isWebUrl(url)) return fields;
+  // The entry's page is where it comes from (NIP-48 `proxy`), which is linked too (`r`): said once
+  // (#746), not as the link and at the end of the description again
+  const { description, ...others } = fields;
+  const text = typeof description === 'string' ? withoutEndingLink(description, url) : '';
+  return { ...others, ...(text ? { description: text } : {}), source: url };
 };
 
 const draftFrom = (properties: IcsProperty[], viewerZone: string): IcsDraft | undefined => {

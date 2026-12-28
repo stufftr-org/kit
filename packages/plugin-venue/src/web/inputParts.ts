@@ -1,5 +1,6 @@
 /** Template parts of <str-venue-input>: OpenStreetMap's search results and the picked venue's card */
 
+import { webUrl } from '@stufftr/core/helpers/url';
 import { osmUrl } from '@stufftr/map';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import '@stufftr/ui/web/disclosure';
@@ -118,3 +119,34 @@ export const renderVenueMap = (
       : nothing
   }
 </str-disclosure>`;
+
+type Values = Record<string, unknown> | undefined;
+
+/** What a venue is searched by when the post names it in another field; not a web address */
+const placeNamed = (from: unknown, values?: Values): string | undefined => {
+  const text = typeof from === 'string' ? values?.[from] : undefined;
+  const name = typeof text === 'string' ? text.trim() : '';
+  return name.length < 3 || webUrl(name) ? undefined : name;
+};
+
+/** While no venue is picked: a button to search for the one the post names in words (`searchFrom`) */
+export function renderFindNamed(
+  { value, field, formData }: { value: unknown; field: PostField | null; formData?: Values },
+  m: Pick<VenueInputMessages, 'findNamed'>,
+  onFind: (name: string) => void
+) {
+  const name = value ? undefined : placeNamed(field?.input?.searchFrom, formData);
+  return name
+    ? html`<div><button type="button" class="find-named str-button str-small str-tonal" part="button" @click=${() => onFind(name)}>${m.findNamed(name)}</button></div>`
+    : nothing;
+}
+
+/** Under the search: that it runs, or found nothing */
+export const renderSearchState = (
+  isSearching: boolean,
+  foundNone: boolean,
+  m: Pick<VenueInputMessages, 'searching' | 'nothingFound'>
+) =>
+  isSearching || foundNone
+    ? html`<div class="loading" role="status">${isSearching ? m.searching : m.nothingFound}</div>`
+    : nothing;

@@ -4,7 +4,7 @@ import { encodeNaddr, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { datePlugin } from '@stufftr/plugin-date';
 import { profilePlugin } from '@stufftr/plugin-profile';
-import { venuePlugin } from '@stufftr/plugin-venue';
+import { createVenuePageAction, venuePlugin } from '@stufftr/plugin-venue';
 import { wikiEntityPageAction, wikiEntityPickerPlugin } from '@stufftr/plugin-wiki-entity';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
@@ -68,10 +68,17 @@ const event: DisplayableEvent = {
 };
 
 /** Changes values as a form gives them, publishes the suggestion and shows the event with it */
-async function suggest(changed: Record<string, unknown>, from = event) {
+async function suggest(
+  changed: Record<string, unknown>,
+  from = event,
+  choices?: Record<string, boolean>
+) {
   const original = extractPrefillFromEvent(from, gig);
   const values = { ...original, ...changed };
-  const result = await publishUpdateComment({ event: from, manifest: gig, values, original });
+  const result = await publishUpdateComment({
+    ...{ event: from, manifest: gig, values, original },
+    ...(choices ? { choices } : {}),
+  });
   const comment = result.success ? (result.data as DisplayableEvent | undefined) : undefined;
   const all = comment ? [comment] : [];
   const shown = withUpdates(from, gig, all, [], new Set(['c1']));
@@ -165,6 +172,29 @@ describe("suggesting changes to somebody's event (#965)", () => {
     expect(page).toHaveBeenCalledTimes(1);
     expect(comment?.content).toBe(`update:performers:${naddr('faust-musician')}`);
     expect(values.performers).toMatchObject([{ dTag: 'faust-musician' }, {}]);
+    registered();
+  });
+
+  it("publishes the venue's page when ticked, and links it (#749)", async () => {
+    const registered = registerAction(createVenuePageAction);
+    const run = vi.spyOn(createVenuePageAction, 'run');
+    run.mockResolvedValue({ tags: [['a', `30818:${key}:old-club-prague`]] });
+    const plain = { ...event, tags: event.tags.filter(([name]) => name !== 'a') };
+    // Not ticked, or nobody asked (an import)
+    expect((await suggest({}, plain, { 'location-page': false })).comment).toBeUndefined();
+    expect((await suggest({}, plain, {})).comment).toBeUndefined();
+    expect((await suggest({}, plain)).comment).toBeUndefined();
+    expect(run).not.toHaveBeenCalled();
+    // Ticked: also when nothing else changed
+    const { comment, values } = await suggest({}, plain, { 'location-page': true });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[0]?.[0]).toMatchObject({ enabled: true, input: { field: 'location' } });
+    expect(comment?.content).toContain(naddr('old-club-prague'));
+    expect(values.location).toMatchObject([{ osmId: '1', name: 'Old Club' }]);
+    // Private: its place would be public
+    const hidden: DisplayableEvent = { ...plain, tags: [...plain.tags, ['-']] };
+    await suggest({}, hidden, { 'location-page': true });
+    expect(run).toHaveBeenCalledTimes(1);
     registered();
   });
 

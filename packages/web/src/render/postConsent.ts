@@ -7,7 +7,9 @@
  * (`_picked`); the values and the post type are those of the `<str-render>` drawing it.
  */
 
+import { destinationOf } from '@stufftr/local/private';
 import { pickConsent } from '@stufftr/plugins/consent';
+import type { SignedEvent } from '@stufftr/signer';
 import { nothing, type TemplateResult } from 'lit';
 import {
   type ComposerConsent,
@@ -44,15 +46,24 @@ export function postConsent(post: ConsentPost | undefined): ComposerConsent | un
   });
 }
 
+/**
+ * Whether it suggests changes to a private post (its `publisher` comments on the event): the pages
+ * its actions make would be public, so they don't run (`publishUpdateComment`) and aren't offered
+ */
+const suggestsOnPrivate = (post: Element): boolean =>
+  postsAround<Element & { publisher?: unknown; event?: SignedEvent }>(post).some(
+    (around) => around.publisher && around.event && destinationOf(around.event) !== ''
+  );
+
 /** Next to Publish: the signing steps' summaries and the data settings' tickboxes */
 export function renderPostConsent(post: ConsentPost): TemplateResult | typeof nothing {
   const consent = postConsent(post);
   const drawing = drawingRender(post);
   const runtime = drawing?.runtime;
   if (!consent || !drawing?.post || !runtime) return nothing;
-  return renderPublishConsent(drawing.post, postValuesOf(drawing), consent, (id, value) =>
-    runtime.set(`/post/${id}`, value)
-  );
+  const change = (id: string, value: unknown) => runtime.set(`/post/${id}`, value);
+  const values = suggestsOnPrivate(post) ? {} : postValuesOf(drawing);
+  return renderPublishConsent(drawing.post, values, consent, change);
 }
 
 /** At a field (and the fields attached to it): its unticked before-Publish settings, and why it's off without one */

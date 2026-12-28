@@ -5,8 +5,8 @@
  */
 
 import { html, nothing, type TemplateResult } from 'lit';
+import { renderFormatPicker } from './formatPickerPart';
 import type { StrPost } from './postElement';
-import { renderFormatPicker } from './postFormParts';
 import { renderPublishNotes, renderWarningsDialog } from './postWarnings';
 
 /** The area under a post being composed or edited; `outbox` and `consent` once loaded */

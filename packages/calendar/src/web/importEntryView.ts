@@ -4,6 +4,7 @@
  * and what can be done with it. Draws only: `act` is called with what the user picks.
  */
 
+import { siteOf, webUrl } from '@stufftr/core/helpers/url';
 import { addressOfEvent } from '@stufftr/core/nostr/address';
 import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -110,6 +111,14 @@ export class StrImportEntry extends StrElement {
     `;
   }
 
+  /** The entry's page, e.g. the Facebook event */
+  _renderPage({ draft }: ImportEntry) {
+    const page = webUrl(draft.formData.source);
+    return page
+      ? html`<a href=${page} target="_blank" rel="noopener noreferrer">${this.messages.page(siteOf(page))}</a>`
+      : nothing;
+  }
+
   _renderOthers({ others }: ImportEntry) {
     if (others.length === 0) return nothing;
     const { why } = DEFAULT_EVENT_DUPLICATE_MESSAGES;
@@ -150,7 +159,7 @@ export class StrImportEntry extends StrElement {
     const { entry } = this;
     if (!entry) return nothing;
     return html`<div class="entry">
-      ${this._renderFound(entry)} ${this._renderOthers(entry)} ${this._renderButtons(entry)}
+      ${this._renderPage(entry)} ${this._renderFound(entry)} ${this._renderOthers(entry)} ${this._renderButtons(entry)}
     </div>`;
   }
 }

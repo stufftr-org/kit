@@ -66,7 +66,7 @@ A window is `{ from?, days?, tzid? }`: `days` days from `from` (`YYYY-MM-DD`, de
 | Export                                   | Does                                                                     |
 | ---------------------------------------- | ------------------------------------------------------------------------ |
 | `eventsToIcs(events, name?, refs?)`      | An `.ics` file (RFC 5545) of calendar events: UID = the event's address, all-day dates or UTC times, title, description, location, link. Role lines (`Performers: nostr:naddr1…`) are written as the names in `refs` (by address, `{ name, links }`) with the first link, one line per role (`icsDescription`); pages without a name are left out |
-| `icsToDrafts(text, viewerZone?)`         | The entries of an `.ics` file (e.g. a Facebook events export) as drafts: `{ uid, dTag, allDay, formData, private }`, `formData` for CALENDAR_EVENT_MANIFEST (title, when, place, link, description; the entry's `URL` also as `source`, NIP-48). `CLASS:PRIVATE` entries are flagged, not left out. UTC times and unknown zones are read in the calendar's `X-WR-TIMEZONE`, else in `viewerZone` |
+| `icsToDrafts(text, viewerZone?)`         | The entries of an `.ics` file (e.g. a Facebook events export) as drafts: `{ uid, dTag, allDay, formData, private }`, `formData` for CALENDAR_EVENT_MANIFEST (title, when, place, description; the entry's `URL` as `source`, NIP-48, which links it too, so not again as `link` or at the end of the description). `CLASS:PRIVATE` entries are flagged, not left out. UTC times and unknown zones are read in the calendar's `X-WR-TIMEZONE`, else in `viewerZone` |
 | `icsDTag(uid)`                           | `ics:<UID>`: publishing a draft with it replaces the event on a later import instead of adding a copy |
 | `draftFormatId(draft)`, `draftKind(draft)` | The publish format (`all-day` / `timed`) and kind of a draft            |
 | `fetchEventsAsIcs(addresses, options?)`  | The `.ics` of events loaded from relays by address, with the pages their role lines link as names |
@@ -170,7 +170,8 @@ Loading events by address finds all-day events of clients that write no `D` tags
 
 | Export                        | Does                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------ |
-| `agendaFilters(query)`        | Relay filters of an agenda: `{ window, kinds?, authors?, tagFilters?, calendarItems?, limit? }` → the window's `#D` day tags with the tag filters (e.g. `#g` area, `#t` genre), or a calendar's events by address; none for an empty calendar |
+| `agendaFilters(query)`        | Relay filters of an agenda: `{ window, kinds?, authors?, tagFilters?, near?, radius?, nearName?, calendarItems?, limit? }` → the window's `#D` day tags with the tag filters (e.g. `#g` area, `#t` genre), or a calendar's events by address; none for an empty calendar |
+| `isInArea(event, { near, radius?, nearName? })` | Whether an event is around a place: check what `near`'s filter finds with it, as its cells reach over the edge |
 | `agendaItem(event, date, tzid?)` | An event as an agenda row on a day: `{ address, title, allDay, time?, continued, place?, topics }` |
 | `agendaWindowFor(from, days, tzid, view)` | The window: `days` from `from`, or in month view the month of `from` |
 | `eventTimeZone(event, window)` | The zone an event is shown in: with the window's `eventZones`, its own `start_tzid` (a city's gigs at the city's times, wherever the viewer is), or for a timed event without one the zone guessed from its place (`guessTimeZoneOfTags`, plugin-date); else the window's `tzid` |
@@ -213,6 +214,7 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `calendar`           | One calendar (`31924:…`): its events by address, so also all-day events of clients that write no `D` tags; its maintainer's update comments apply |
 | `addresses`          | Given events by address (`31922:…`, `31923:…`), e.g. the ones the user is going to (`answersByAddress`); like `calendar`, also other clients' all-day events |
 | `kinds`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
+| `near`, `radius`, `near-name` | Only events around a place: its geohash (e.g. a city's), and how far in km (default 25). Relays are asked for every geohash cell the area touches, and events farther away are left out; one placed only by its city counts when the area touches its cell. Wins over `#g` in `tagFilters`. `near-name` (`nearName`), the place's name: also events without coordinates that have it as a topic (`t`) or in their `location`, as many bridges write them |
 | `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](https://stufftr.org/kit/docs/guide/posts#authors-from-lists) |
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled`, `.manifestRelays` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
@@ -247,6 +249,7 @@ An event's page with lists (its photos and videos, its performers' other gigs) i
 
 Publishes events from a calendar file (`.ics`) the user picks, e.g. Facebook's export (`StrCalendarImport` in a manifest).
 The entries are listed as in the agenda, each with a tickbox and what it is: new, changed, published, or published by others.
+An opened entry links its page (the file's `URL`, e.g. the Facebook event).
 Past and skipped entries are listed when the user asks; private ones never, only their number.
 
 - An opened entry shows where the file and the event differ, to take over field by field: the user's own event is updated, someone else's gets the changes as an update comment, or the user says it is another event and publishes their own.

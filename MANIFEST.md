@@ -395,12 +395,12 @@ Limits are in the value's schema:
 | `StrReference`       | `string[]` |                        | `urlDedupeMode` (`'normalized'` \| `'exact'` \| `'origin-path'`)                                                                                                                                                             |
 | `StrIdentifier`      | `string` |                          | `prefix` (`i` tag namespace, e.g. NIP-73 `isbn`; others are [our own](./NOSTR_CONVENTIONS.md#external-ids-i-tags))                                                                                                          |
 | `StrGeo`             | `geo`    |                          | `precision` (geohash length 4-9, default 6), `defaultZoom`, `allowSearch`                                                                                                                                                    |
-| `StrDate`            | `date`   |                          | `precision` (`'day'` default \| `'time'`), on kinds other than NIP-52 calendar events; `defaultNow: true`: left empty, the value is the time of publishing (an article's `published_at`; an edit keeps the value it opened with), see [dates](#dates) |
+| `StrDate`            | `date`   |                          | `precision` (`'day'` default \| `'time'`), on kinds other than NIP-52 calendar events; `defaultNow: true`: left empty, the value is the time of publishing (an article's `published_at`; an edit keeps the value it opened with); `formatPicker: true`: the post's formats (All-day, Timed) are picked at this field; `zoneFrom`: the id of the field with the place, whose time zone is offered; see [dates](#dates) |
 | `StrLinks`           | `string[]` / `object[]` | `maxItems` (`1`: one link) | `rules` (the field's own link rules: buttons, QR codes, links, and players from the app's allowed hosts, see [plugin-links](./packages/plugin-links/README.md#rules)); `layout: 'cards'` (each link a card); `showUrl: false` (players without their link under them; default: the app's `configureLinks`, else shown). A link shows as its rule says: a player (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp), a site's button, a QR code or a link. The type decides the items: links (`string[]`, e.g. mapped to `r` tags), or entries `{ url, label?, icon?, description? }` (`object[]`, in a NIP-78 post's content; the input then offers "Label and description") |
 | `StrQr`              | `string[]` | `maxItems` (`1`: one code) | Each value (a `lightning:`, `bitcoin:` or `nostr:` URI, or an `https:` link) shows as a QR code made locally, with Copy and an Open link                                                         |
 | `StrPayment`         | `string[]` | `maxItems` (`1`: one way to pay) | `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
 | `StrProfile`         | `profile[]` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
-| `StrVenue`           | `geo[]`  | `maxItems` (`1`: one venue) | Like `StrGeo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page type, an id, address or inline manifest, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and the venue's ids, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
+| `StrVenue`           | `geo[]`  | `maxItems` (`1`: one venue) | Like `StrGeo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page type, an id, address or inline manifest, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and the venue's ids, see [roles in posts](#references-with-a-role-in-posts)); `searchFrom`: the id of a text field naming the place, e.g. from an imported file: while none is picked, a button searches for it. Several venues (no `maxItems: 1`) are edited as a list |
 | `StrGroup`           | `object` / `object[]` | `minItems`, `maxItems` (rows) | Its fields are its children, see [groups](#groups) |
 | `StrSpec`            | `object[]` |                        | A manifest's body (`[{ format, spec }]`) edited as a tree and its elements' forms, with the post's other values as the rest of the manifest (`@stufftr/plugin-spec`); its check blocks publishing on fatal issues, the rest are warnings. `relays`: where a post type placed inline is published as its own (default: the user's) |
 | `StrList`            | `string[]` |                        | `saveField`: the field whose value is saved (a venue field's page, or the place's id when it has none; an entity field's entity); without it, the post itself. `relays`: read and saved to besides the user's own ([public ones only](#dashboards)). The value: list addresses and `new:<title>`. See [saving to lists](#saving-to-lists) |
@@ -776,7 +776,8 @@ With `defaultNow`, an empty value becomes the time of publishing (today with `pr
 NIP-52 defines them for timed events; on all-day events they are an extra tag, so relays can return those by day too.
 
 `@stufftr/calendar` exports a ready calendar event post type, `CALENDAR_EVENT_ENVELOPE` (title, date, location, description, summary, image, tags; its post `CALENDAR_EVENT_MANIFEST`).
-A calendar event maps the date to `start` on both kinds and offers them as two publish formats, so the composer's format picker chooses all-day or timed and the input follows:
+A calendar event maps the date to `start` on both kinds and offers them as two publish formats, so the format picker chooses all-day or timed and the input follows.
+With the date's `formatPicker` it is shown at the date, not next to Publish (unless a page hides or fixes that field):
 
 ```json
 "post": {
@@ -792,7 +793,7 @@ A calendar event maps the date to `start` on both kinds and offers them as two p
 "when": {
   "type": "StrDate",
   "props": {
-    "label": "When", "type": "date", "required": true,
+    "label": "When", "type": "date", "required": true, "formatPicker": true,
     "mapTo": [{ "kind": 31922, "target": "tag", "tagName": "start" }, { "kind": 31923, "target": "tag", "tagName": "start" }]
   },
   "children": []
@@ -1016,6 +1017,8 @@ The author sees what will happen, an editable slug and an opt-out checkbox next 
 The action's `required: true` removes the opt-out; `linkOnly` fields of wiki pages always require it, as a page can only link the venue's page.
 The checkbox starts ticked; `default: false` starts it unticked, and an app overrides both with `configureVenuePlugin({ createPages })`, e.g. `false` for automatic imports.
 Unticked, no page is created or updated, but an existing page of the venue is still linked.
+Who suggests changes to somebody's post gets the same checkbox: ticked, they publish the page and their suggestion links it.
+`calendar-event-v1` declares the action, unticked: a post type extending it only gives its `location` a `wikiEntity`.
 A place OpenStreetMap doesn't have (placed by its address or the author's pin) gets a page too, with NIP-73's `i geo:<geohash>` as its id.
 This runs when `StrPost` publishes (`publishPost` of `@stufftr/posts`); an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` (see [`StrPost`](./packages/web/README.md#str-post)).
 
@@ -1088,7 +1091,7 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
   The host app's lock (`/host/lockFilters`) wins over the manifest's `lockFilters`.
 - **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
 - **Something the reader should know** is a `StrNotice` (`text`, `label`, `kind`), with `hideable` one they can hide: bind `hidden` to the state and keep it with [`persist`](#keeping-state-persist) (`"/hidden": "device"`).
-- **Optional fields behind a header** are a `StrDisclosure` (`label`, `open`) around them: while composing, its header opens and closes them; in view mode they show as they are.
+- **Optional fields behind a header** are a `StrDisclosure` (`label`, `open`) around them: while composing, its header opens and closes them, and with `openWith` (`{ "$state": "/post/source" }`) it opens once that field is filled, e.g. from a file; in view mode they show as they are.
   With `foldIn: "view"` it folds on a page being read instead, and not in a form, e.g. around a page's lists.
   Bind `open` and show the list only then, so it asks relays once the reader opens it: `"props": { "label": "Reviews", "foldIn": "view", "open": { "$bindState": "/open/reviews" } }`, and on the list `"visible": { "$state": "/open/reviews" }`.
   A field attached to a text (`attachTo`) is the text's toolbar, inside one too; a child manifest gives it its own input with `attachTo: null`.

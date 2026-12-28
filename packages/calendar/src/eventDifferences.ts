@@ -17,7 +17,7 @@ import { type DateValue, isDateValue, wallToUnix } from '@stufftr/plugin-date';
 import { getField } from '@stufftr/plugins/fields';
 import { valuesFromEvents } from '@stufftr/posts';
 import type { CalendarEventLike } from './agenda';
-import { sameUrl } from './imported';
+import { sameUrl, withoutEndingLink } from './imported';
 
 /** An event as its fields are read (a signed one fits) */
 export type ReadableEvent = CalendarEventLike & { content?: string };
@@ -76,16 +76,21 @@ export function eventDifferences(
   const theirs = eventValues(post, event);
   // Several fields can share a tag (the link and the source are both `r`): any may hold a link
   const links = event.tags.flatMap(([name, url]) =>
-    (name === 'r' || name === 'proxy') && webUrl(url) ? [sameUrl(url as string)] : []
+    name === 'r' || name === 'proxy' ? (webUrl(url) ?? []) : []
   );
   const isLinked = (value: unknown) => {
     const url = webUrl(value);
-    return !!url && links.includes(sameUrl(url));
+    return !!url && links.some((link) => sameUrl(link) === sameUrl(url));
   };
+  // A link the event has may be at the end of its text too
+  const isSaid = (ours: unknown, text: unknown) =>
+    saysSame(ours, text) ||
+    (typeof text === 'string' &&
+      links.some((link) => saysSame(ours, withoutEndingLink(text, link))));
   return post.fields.flatMap((field) => {
     const { id } = field;
     const ours = values[id];
-    if (isEmptyValue(ours) || saysSame(ours, theirs[id]) || isLinked(ours)) return [];
+    if (isEmptyValue(ours) || isSaid(ours, theirs[id]) || isLinked(ours)) return [];
     const label = fieldLabel(field);
     return [{ id, label, theirs: textOf(field, theirs[id]), ours: textOf(field, ours) }];
   });

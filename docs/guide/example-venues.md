@@ -68,9 +68,9 @@ The page's gallery (`StrGallery`) finds these posts by that link or those ids.
 <!--@manifest: venueMediaV1#venue-->
 
 `calendar-event-venue-v1` extends the calendar event of `@stufftr/calendar` (`calendar-event-v1`).
-It sets `wikiEntity` on the event's location and adds the same action, so an event at a place links its page, and the page's agenda (`StrAgenda`) shows it.
+It only sets `wikiEntity` on the event's location: the calendar event has the same action already, so an event at a place links its page, and the page's agenda (`StrAgenda`) shows it.
 
-<!--@manifest: calendarEventVenueV1#@post.props,location-->
+<!--@manifest: calendarEventVenueV1#location-->
 
 ## Saving without posting
 
