@@ -309,7 +309,7 @@ Parts use the shared names (`header`, `button`, `primary`, `input`, `card`, `ava
 
 The + menu has, each with its icon and name, photos and files first, Formatting, and the form's other fields; a place picked by name names the message.
 Photos and files open the long text field's Add media panel in a dialog (choose or drop them, and the photo quality); with `files-button` they have that panel as a button of their own next to + instead (`<str-field-action-panel>`).
-Chosen, dropped or pasted, they're kept with plugin-media's `keepFiles` (shrunk to the quality) and sent encrypted with the message.
+Chosen, dropped anywhere on the chat or pasted, they're kept with plugin-media's `keepFiles` (shrunk to the quality) and sent encrypted with the message.
 
 With the `markdown` plugin, the text box shows the message as it will look (`<str-markdown-wysiwyg>`): bold, headings, lists and links formatted, Markdown signs typed at a line's start (`# `, `- `, `> `) make their block, and pasted Markdown shows formatted.
 An `@` mention shows the person's name and is deleted as one, while the message keeps `nostr:npub1…`.

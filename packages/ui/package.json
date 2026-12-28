@@ -86,6 +86,10 @@
       "types": "./dist/web/dropZone.d.ts",
       "import": "./dist/web/dropZone.js"
     },
+    "./web/file-drop": {
+      "types": "./dist/web/fileDrop.d.ts",
+      "import": "./dist/web/fileDrop.js"
+    },
     "./web/choice-list": {
       "types": "./dist/web/choiceList.d.ts",
       "import": "./dist/web/choiceList.js"

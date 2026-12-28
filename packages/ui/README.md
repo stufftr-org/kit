@@ -691,6 +691,8 @@ html`<str-drop-zone label="Choose photos or videos" hint="or drop them here" acc
   Its text comes from the caller (`label`, `hint`): it knows what the files are for.
 - Parts: `button`.
 
+To take files dropped anywhere on an element of yours, without a box: `takeDroppedFiles(element, taker)` of `@stufftr/ui/web/file-drop`, with `fileDropStyles` for the outline meanwhile.
+
 ### `<str-choice-list>` (`@stufftr/ui/web/choice-list`)
 
 ```ts
