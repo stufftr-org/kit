@@ -80,8 +80,10 @@ export interface StoredManifest {
   eventId?: string;
   /** What `loadManifest` found wrong in it (`composable` says whether a composer may use it) */
   issues?: readonly ManifestIssue[];
-  /** It as written (an envelope), when it was read from one */
+  /** It as written (an envelope), when it was read from one; a `part` as an envelope of its own */
   envelope?: Envelope;
+  /** The element of the page at that address it is placed as (`<address>#<element id>`) */
+  part?: string | undefined;
 }
 
 /**

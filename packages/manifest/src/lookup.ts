@@ -19,6 +19,8 @@ import {
   parseManifestATag,
   parseManifestDTag,
 } from './nip78';
+import { postTypePart } from './postTypePart';
+import { splitPostTypeRef, withPartOf } from './postTypeRef';
 import type { NostrPostManifest } from './types';
 
 /**
@@ -86,8 +88,14 @@ function forgetCached(key: string): void {
     manifestCache.clear();
     return;
   }
-  manifestCache.delete(key);
-  manifestCache.delete(toATag(key));
+  forgetAt(key);
+  forgetAt(toATag(key));
+}
+
+/** Forgets what is cached for an address, with the post types placed inline there */
+function forgetAt(aTag: string): void {
+  for (const key of manifestCache.keys())
+    if (splitPostTypeRef(key).address === aTag) manifestCache.delete(key);
 }
 
 /** Called with the address whose registered manifest changed; returns the unsubscribe */
@@ -113,9 +121,14 @@ const bareAuthors = new Map<string, string>();
 export const bareRefAuthor = (ref: string): string | undefined =>
   bareAuthors.get(canonicalAddress(ref));
 
-/** Normalize a manifest reference to a full a-tag (an `naddr1…` too). Bare IDs become `30078::<dTag>`. */
+/**
+ * Normalize a manifest reference to a full a-tag (an `naddr1…` too), its `#<element id>` kept.
+ * Bare IDs become `30078::<dTag>`.
+ */
 function toATag(ref: string): string {
-  const plain = ref.startsWith('naddr1') ? (decodeNaddr(ref) ?? ref) : ref;
+  const { address, part } = splitPostTypeRef(ref);
+  const decoded = address.startsWith('naddr1') ? (decodeNaddr(address) ?? address) : address;
+  const plain = part ? `${decoded}#${part}` : decoded;
   return plain.startsWith(`${NIP78_KIND}:`)
     ? plain
     : `${NIP78_KIND}::${MANIFEST_D_TAG_PREFIX}${plain}`;
@@ -135,10 +148,10 @@ export function clearManifestCache(aTag?: string): void {
   const normalizedATag = toATag(aTag);
   const stored = manifestCache.get(normalizedATag);
   if (stored) {
-    manifestCache.delete(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`);
-    manifestCache.delete(`${NIP78_KIND}::${stored.dTag}`);
+    forgetAt(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`);
+    forgetAt(`${NIP78_KIND}::${stored.dTag}`);
   }
-  manifestCache.delete(normalizedATag);
+  forgetAt(normalizedATag);
 }
 
 /** A published envelope as found, before its parents are resolved */
@@ -304,18 +317,29 @@ export async function fetchManifestAt(
 export const authorOf = (address: string): string | undefined =>
   parseManifestATag(canonicalAddress(address))?.pubkey || undefined;
 
-/** A found envelope with its parents resolved, as its post; undefined when it has none */
+/**
+ * A found envelope with its parents resolved, as its post, or that of the `StrPost` element `part`
+ * of the page it is (`postTypePart`); undefined when it has none
+ */
 async function resolveFound(
   found: FoundEnvelope,
   relays: string[] | undefined,
-  fallbackToD: boolean
+  fallbackToD: boolean,
+  part?: string
 ): Promise<StoredManifest | undefined> {
-  const loaded = await resolveEnvelope(found.envelope, (ref, author) =>
-    fetchParent(ref, author ?? found.pubkey, relays, fallbackToD)
-  );
+  const resolve = (ref: string, author?: string) =>
+    fetchParent(ref, author ?? found.pubkey, relays, fallbackToD);
+  const whole = await resolveEnvelope(found.envelope, resolve);
+  const placed = part && whole.merged ? postTypePart(whole.merged, part) : undefined;
+  if (part && !placed?.success) return undefined;
+  const loaded = placed?.success ? await resolveEnvelope(placed.data, resolve) : whole;
   if (!loaded.post) return undefined;
-  return { ...found, manifest: loaded.post, issues: loaded.issues };
+  const placedAs = placed?.success ? { envelope: placed.data, part } : {};
+  return { ...found, ...placedAs, manifest: loaded.post, issues: loaded.issues };
 }
+
+const addressOfStored = ({ pubkey, dTag, part }: StoredManifest): string =>
+  `${NIP78_KIND}:${pubkey}:${dTag}${part ? `#${part}` : ''}`;
 
 async function doFetchManifest(
   aTag: string,
@@ -323,20 +347,22 @@ async function doFetchManifest(
   fallbackToD: boolean,
   parentsFallBack: boolean
 ): Promise<StoredManifest | undefined> {
-  const found = await fetchEnvelope(aTag, relays, fallbackToD);
-  const stored = found && (await resolveFound(found, relays, parentsFallBack));
+  const { address, part } = splitPostTypeRef(aTag);
+  const found = await fetchEnvelope(address, relays, fallbackToD);
+  const stored = found && (await resolveFound(found, relays, parentsFallBack, part));
   if (!stored) return undefined;
   // Found at another author by its d tag (`fallbackToD`): not what this author's address holds,
   // so the address rule (no fallback) doesn't read it from the cache (#705 review)
-  const asked = parseManifestATag(aTag)?.pubkey;
+  const asked = parseManifestATag(address)?.pubkey;
   if (!asked || asked === stored.pubkey) manifestCache.set(aTag, stored);
-  manifestCache.set(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`, stored);
+  manifestCache.set(addressOfStored(stored), stored);
   return stored;
 }
 
 /**
  * Fetch a post type by its NIP-78 `a` tag (or bare id): its envelope with its `extends` resolved,
- * as its headless post. Undefined when none is found or the envelope has no `StrPost`.
+ * as its headless post. `<address>#<element id>` is the post type a page there places inline
+ * (`postTypePart`). Undefined when none is found or the envelope has no `StrPost`.
  *
  * Results are cached; concurrent requests for the same `aTag` are deduped. A cycle in `extends`
  * is a fatal issue of the loader (no post).
@@ -422,7 +448,8 @@ export async function fetchManifestForEvent(
   const { relays, registered } = options;
   const address = manifestATagOf(event.tags);
   if (address) {
-    const exact = await fetchManifestByATag(address, relays, false);
+    // With the part of a page its labels name, a post type placed inline there
+    const exact = await fetchManifestByATag(withPartOf(address, event.tags), relays, false);
     if (exact) return { ...foundAt(exact), source: 'address' };
   }
   const addressDTag = address ? parseManifestATag(address)?.dTag : undefined;
@@ -449,7 +476,7 @@ async function registeredPost(id: string): Promise<NostrPostManifest | undefined
 const foundAt = (stored: StoredManifest) => ({
   manifest: stored.manifest,
   pubkey: stored.pubkey,
-  ref: canonicalAddress(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`),
+  ref: canonicalAddress(addressOfStored(stored)),
   ...(stored.envelope ? { envelope: stored.envelope } : {}),
 });
 
