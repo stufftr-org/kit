@@ -4,10 +4,12 @@
  */
 
 import type { ConnectStep } from '../evolustr/connectSteps';
-import type { SyncState, VaultChoice } from '../evolustr/syncTypes';
+import type { SyncRelay, SyncState, VaultChoice } from '../evolustr/syncTypes';
 
 type NeedsAction = Extract<SyncState, { state: 'needsUserAction' }>['action'];
 type ChangeReason = Extract<SyncState, { state: 'vaultChanged' }>['reason'];
+
+type RelayStatus = SyncRelay['status'];
 
 export interface SyncMessages {
   heading: string;
@@ -28,6 +30,16 @@ export interface SyncMessages {
   /** Synced; `strong`: only the user can read it (strict mode) */
   ready: (strong: boolean) => string;
   turnOff: string;
+  /** Opens what sync uses: the storage's code and the relays */
+  details: string;
+  /** Beside the code */
+  storage: string;
+  storageHint: string;
+  relays: string;
+  /** How a relay does; `since`: this device is up to date with it since then */
+  relayStatus: (status: RelayStatus, since: Date | undefined) => string;
+  noRelays: string;
+  keyRelays: string;
   /** Above the parts the user can switch off */
   partsHeading: string;
   /** Above the secret settings (API keys, passwords), each synced or kept on this device */
@@ -82,6 +94,20 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
       : 'Synced. As private as your Nostr direct messages: apps you let decrypt can read it.',
   turnOff: 'Turn sync off on this device',
   partsHeading: 'What syncs',
+  details: 'Details',
+  storage: 'Storage',
+  storageHint:
+    'Devices with the same code share one storage. The code is safe to show: it opens nothing.',
+  relays: 'Passed between your devices by (Evolu)',
+  relayStatus: (status, since) => {
+    if (status === 'Synced')
+      return since ? `up to date since ${since.toLocaleString()}` : 'up to date';
+    if (status === 'Syncing') return 'connecting…';
+    if (status === 'Error') return 'refuses something, not everything syncs';
+    return since ? `not connected, last up to date ${since.toLocaleString()}` : 'not connected';
+  },
+  noRelays: 'No relay: this device syncs with no other.',
+  keyRelays: 'Its encrypted key is kept on (Nostr)',
   secretsHeading: 'Keys and passwords',
   secretsWarning: (strong) =>
     strong

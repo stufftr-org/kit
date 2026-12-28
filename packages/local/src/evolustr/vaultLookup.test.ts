@@ -164,6 +164,8 @@ vi.mock('./open', () => ({
     onFailure: () => {},
     onReopen: () => {},
     watch: () => {},
+    onDetails: () => {},
+    details: async () => undefined,
     close: () => {},
     lastVaultLookup: () => relays.lookup,
   }),
