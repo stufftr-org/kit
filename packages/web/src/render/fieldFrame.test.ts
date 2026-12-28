@@ -3,7 +3,7 @@
 import type { PostField } from '@stufftr/manifest/types';
 import { registerAction, type ToolbarAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../fieldsElement';
 import './fieldFrame';
 import type { StrFieldFrame } from './fieldFrame';
@@ -376,4 +376,24 @@ it('<str-field-frame> in view: a choice by its label, a part of JSON content wit
   const part = { kind: 30078, target: 'content', path: 'known' } as const;
   expect(await shown([part])).toEqual(['Knows it', 'First visit']);
   expect(await shown([{ kind: 1, target: 'content' }, part])).toEqual([undefined, 'First visit']);
+});
+
+describe('files dropped on a field', () => {
+  it('go to that field, not to another one of the form', async () => {
+    const frames = [frameWithTaker(), frameWithTaker()] as const;
+    const drop = Object.assign(new Event('drop', { bubbles: true, cancelable: true }), {
+      dataTransfer: { types: ['Files'], files: [new File(['x'], 'a.png')] },
+    });
+    frames[1].frame.dispatchEvent(drop);
+    expect(frames[0].addFiles).not.toHaveBeenCalled();
+    expect(frames[1].addFiles).toHaveBeenCalledOnce();
+  });
+
+  function frameWithTaker() {
+    const frame = document.createElement('str-field-frame');
+    const addFiles = vi.fn();
+    const root = frame.shadowRoot ?? frame.attachShadow({ mode: 'open' });
+    root.append(Object.assign(document.createElement('div'), { addFiles }));
+    return { frame, addFiles };
+  }
 });

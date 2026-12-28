@@ -32,7 +32,7 @@ it('offers encryption where the post can go to a private space; the photo then w
   expect(option(input)?.checked).toBe(false); // Off until the author chooses it
   option(input)?.click();
   expect(prefersEncryptedFiles()).toBe(true);
-  await input.addFiles([new File(['x'], 'a.jpg', { type: 'image/jpeg' })]);
+  await input.addFiles?.([new File(['x'], 'a.jpg', { type: 'image/jpeg' })]);
   const [url = ''] = input.value;
   expect(url).toMatch(/^pending:/);
   expect(deferredUpload(url)?.upload.atPublish).toBe(true);

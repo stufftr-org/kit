@@ -1,12 +1,15 @@
 /**
- * Files dropped anywhere on an element (`<str-chat>`), where a `<str-drop-zone>` would be a box of
- * its own. What inside takes the files first (a drop zone, a text field) keeps them.
+ * Files dropped anywhere on an element: a chat, a post's form, a `<str-drop-zone>`. The innermost
+ * that takes them gets them, and shows it (`drop-over`) while they are over it.
  */
 
 import { css } from 'lit';
 
 /** On the element while files that it takes are over it */
 const OVER = 'drop-over';
+
+// Module state: the drags an element further in already takes
+const taken = new WeakSet<Event>();
 
 const hasFiles = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files');
 
@@ -16,9 +19,12 @@ export function takeDroppedFiles(
   taker: () => ((files: File[]) => void) | undefined
 ): () => void {
   const over = (e: DragEvent) => {
-    const isTaken = !e.defaultPrevented && hasFiles(e) && !!taker();
-    if (isTaken) e.preventDefault();
-    element.toggleAttribute(OVER, isTaken);
+    const takes = !taken.has(e) && hasFiles(e) && !!taker();
+    if (takes) {
+      taken.add(e);
+      e.preventDefault();
+    }
+    element.toggleAttribute(OVER, takes);
   };
   const leave = () => element.removeAttribute(OVER);
   const drop = (e: DragEvent) => {
