@@ -8,7 +8,7 @@ export interface AppNavMessages {
   /** Finds something that isn't in the menu yet: a person, a manifest */
   new: string;
   /** In "New": a manifest or a post as JSON, pasted or from a file */
-  fromJson: string;
+  openJson: string;
   pinned: string;
   pin: string;
   unpin: string;
@@ -30,7 +30,7 @@ export const DEFAULT_APP_NAV_MESSAGES: AppNavMessages = {
   label: 'Menu',
   search: 'Search',
   new: 'New',
-  fromJson: 'From JSON or a file',
+  openJson: 'From JSON or a file',
   pinned: 'Pinned',
   pin: 'Pin',
   unpin: 'Unpin',

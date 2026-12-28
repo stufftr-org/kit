@@ -18,7 +18,7 @@ afterEach(() => document.body.replaceChildren());
 /** A composer that starts as JSON, and the post it draws */
 async function composer() {
   const post = document.createElement('str-post') as StrPost;
-  post.fromJson = true;
+  post.startsAsJson = true;
   document.body.append(post);
   const inner = () =>
     (drawingRender(post) as HTMLElement | undefined)?.shadowRoot?.querySelector('str-post') as
@@ -38,7 +38,7 @@ it('opens a manifest in its editor, also inside an AI’s answer', async () => {
   paste(`Here is your page:\n\`\`\`json\n${JSON.stringify(reviewManifest)}\n\`\`\`\nEnjoy!`);
   await vi.waitFor(() => expect(post.jsonCodec).toBeDefined(), { timeout: 5000 });
   expect(post.jsonCodec?.toJson(post.values ?? {})).toMatchObject({ id: reviewManifest.id });
-  expect(post.fromJson).toBe(false);
+  expect(post.startsAsJson).toBe(false);
 });
 
 it('takes a file as if it were pasted', async () => {

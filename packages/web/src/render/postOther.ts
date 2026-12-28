@@ -53,7 +53,7 @@ export async function editManifestAt(
   const composer = changeable(post);
   if (!composer) return false;
   const { editManifest } = await import('./manifestEditor');
-  composer.fromJson = false;
+  composer.startsAsJson = false;
   await editManifest(composer, manifest);
   return true;
 }
@@ -67,7 +67,7 @@ export async function openOther(post: HTMLElement, json: unknown): Promise<boole
   const { manifestOfEvent } = await import('./manifestEditor');
   if (manifestOfEvent(event)) {
     // Given a manifest's own event, it becomes its editor by itself (`bindManifestEvent`)
-    composer.fromJson = false;
+    composer.startsAsJson = false;
     composer.event = event as SignedEvent;
     return true;
   }
@@ -82,7 +82,7 @@ export async function openOther(post: HTMLElement, json: unknown): Promise<boole
     type.id === drawingRender(post)?.post?.id
   )
     return false;
-  composer.fromJson = false;
+  composer.startsAsJson = false;
   composer.values = valuesFromEvents(type, [event]);
   composer.postType = found.ref;
   return true;

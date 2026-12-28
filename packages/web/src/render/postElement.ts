@@ -230,7 +230,7 @@ export class StrPost extends StrElement {
   @state() _fieldIssues: ReadonlyMap<string, FieldIssues> = new Map();
   @state() _askingWarnings = false;
   /** Starts as JSON: to paste a post or a manifest, or load it from a file (#942) */
-  @property({ type: Boolean, attribute: 'from-json' }) fromJson = false;
+  @property({ type: Boolean, attribute: 'starts-as-json' }) startsAsJson = false;
   /** The Form / JSON switch (#560): values as JSON instead of the form */
   @state() _asJson = false;
   _jsonText?: string;
@@ -257,7 +257,7 @@ export class StrPost extends StrElement {
     const root = this.getRootNode();
     this._drawing = root instanceof ShadowRoot ? root.host : undefined;
     this._drawing?.addEventListener('str-state-change', this._onValues);
-    if (!this.hasUpdated && drawnFor<StrPost>(this)?.fromJson) this._asJson = true;
+    if (!this.hasUpdated && drawnFor<StrPost>(this)?.startsAsJson) this._asJson = true;
     // Back on the page: its manifest registered again
     if (this.manifest && this.hasUpdated) void bindManifest(this, this.manifest);
   }

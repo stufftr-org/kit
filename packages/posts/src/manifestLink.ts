@@ -1,6 +1,7 @@
 /**
  * A link that opens a manifest (#920): the whole manifest,
- * compressed, after the `#`, or the address of a published one. What follows `#` isn't sent to the
+ * compressed, after the `#`, or the address of a published one. Reading also takes the JSON itself,
+ * percent-encoded (`encodeURIComponent`), which an AI without a way to run code can write. What follows `#` isn't sent to the
  * web server; it stays in the link and in the browser's history. Reading a link only gives what is
  * in it: showing somebody else's manifest at an app's own address is for that app to decide.
  */
@@ -51,6 +52,13 @@ export async function manifestLink(app: string, manifest: Envelope | string): Pr
   return url.href;
 }
 
+async function unpacked(value: string): Promise<string> {
+  const stream = new Blob([fromBase64Url(value)])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'));
+  return new TextDecoder().decode(await bytesOf(stream, MAX_BYTES));
+}
+
 export type LinkedManifest = { address: string } | { manifest: Envelope };
 
 /**
@@ -64,10 +72,7 @@ export async function readManifestLink(link: string): Promise<Result<LinkedManif
   const address = canonicalAddress(value);
   if (parseManifestATag(address)?.pubkey) return { success: true, data: { address } };
   try {
-    const unpacked = new Blob([fromBase64Url(value)])
-      .stream()
-      .pipeThrough(new DecompressionStream('deflate-raw'));
-    const text = new TextDecoder().decode(await bytesOf(unpacked, MAX_BYTES));
+    const text = value.startsWith('{') ? value : await unpacked(value);
     const manifest: unknown = JSON.parse(text);
     if (isEnvelope(manifest)) return { success: true, data: { manifest } };
     return { success: false, error: new Error('The link holds JSON without a "body" list') };

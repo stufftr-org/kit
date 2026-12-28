@@ -19,6 +19,12 @@ it('holds a manifest that isn’t published', async () => {
   expect(await readManifestLink(link)).toEqual({ success: true, data: { manifest } });
 });
 
+it('reads the JSON itself, as an AI writes it into a link', async () => {
+  const odd = { ...manifest, metadata: { name: '100% punk + metal & more #1' } };
+  const link = `https://app.example/#manifest=${encodeURIComponent(JSON.stringify(odd))}`;
+  expect(await readManifestLink(link)).toEqual({ success: true, data: { manifest: odd } });
+});
+
 it('names a published one by its address', async () => {
   const link = await manifestLink('https://app.example/?a=1#old', address);
   expect(link).toBe(`https://app.example/?a=1#manifest=${address}`);

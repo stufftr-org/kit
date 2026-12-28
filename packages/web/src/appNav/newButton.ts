@@ -17,7 +17,7 @@ export interface NewSearch {
   /** What else can be started, without finding something first */
   other?: { label: string; start: () => void };
   /** Opens the composer for something as JSON or a file, a manifest above all (#942) */
-  fromJson?: { label: string; saved: (address: string) => void };
+  openJson?: { label: string; saved: (address: string) => void };
 }
 
 /** Opens a manifest in the app, by its address */
@@ -27,12 +27,12 @@ const opened = (tell: (name: string, detail: unknown) => void) => (address: stri
 /** The page's searches (`registerMenuSearch`): the page hears what was picked, a manifest opens */
 export const pageSearches = (
   tell: (name: string, detail: unknown) => void,
-  fromJson: string
+  openJson: string
 ): NewSearch[] =>
   listMenuSearches().map((search) => ({
     search,
     ...(search.id === MANIFEST_SEARCH
-      ? { fromJson: { label: fromJson, saved: opened(tell) } }
+      ? { openJson: { label: openJson, saved: opened(tell) } }
       : {}),
     pick: (result) => {
       tell('str-menu-found', { search: search.id, result });
@@ -44,7 +44,7 @@ const close = (e: Event) =>
   (e.currentTarget as HTMLElement).closest<StrDialogButton>('str-dialog-button')?.close();
 
 /** The composer as JSON in a dialog of its own; a manifest saved there as a draft opens (#942) */
-const jsonButton = ({ label, saved }: NonNullable<NewSearch['fromJson']>): TemplateResult =>
+const jsonButton = ({ label, saved }: NonNullable<NewSearch['openJson']>): TemplateResult =>
   html`<str-dialog-button
     label=${label}
     @click=${() => void import('../render/postElement')}
@@ -56,7 +56,7 @@ const jsonButton = ({ label, saved }: NonNullable<NewSearch['fromJson']>): Templ
       saved(e.detail.address);
     }}
   >
-    <str-post from-json drafts></str-post>
+    <str-post starts-as-json drafts></str-post>
   </str-dialog-button>`;
 
 export function newButton(
@@ -90,6 +90,6 @@ export function newButton(
           </button>`
         : nothing
     )}
-    ${searches.map(({ fromJson }) => (fromJson ? jsonButton(fromJson) : nothing))}
+    ${searches.map(({ openJson }) => (openJson ? jsonButton(openJson) : nothing))}
   </str-dialog-button>`;
 }
