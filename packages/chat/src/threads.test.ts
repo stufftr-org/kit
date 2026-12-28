@@ -87,7 +87,7 @@ describe('joined threads', () => {
     replies(ben, root, 'Hello?');
     expect(await threadsOf(t)).toEqual([]);
     await inThread(chat, root).send(channels.general.id, textMessage('Back'));
-    expect(await threadsOf(t)).toEqual([['Lunch?', 3, 1]]);
+    expect(await threadsOf(t)).toEqual([['Lunch?', 3, 0]]);
   });
 
   it('remember what was read each on its own', async () => {

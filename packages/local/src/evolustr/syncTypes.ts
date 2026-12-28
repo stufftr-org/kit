@@ -84,6 +84,11 @@ export interface EvolustrSyncOptions {
   /** Where the database secret is kept on this device; default `webSecretCache()` */
   cache?: SecretCache;
   /**
+   * How long a changed draft or setting waits for the next change before it is sent (ms); default
+   * 5000. It is on this device at once. Evolu's relay counts every change it gets
+   */
+  settleMs?: number;
+  /**
    * More of Evolu's config, e.g. `transports` (the Evolu relays the database syncs through;
    * `[]` keeps it on this device)
    */

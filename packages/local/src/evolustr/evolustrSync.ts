@@ -15,6 +15,7 @@ import { setBrowserOutboxItems } from '../browser/runner';
 import { setRunningParts } from '../browser/running';
 import { KEPT_SETTING_PREFIX } from '../keepers';
 import { type SyncsSetting, splitSettings } from '../settings';
+import { settler } from '../settle';
 import { localStorageSettings, moveLocalSettings } from '../storageSettings';
 import { type SyncsItem, splitItemStore } from '../sync';
 import { DEFAULT_SYNC_PARTS, isPartOn, partList, secretLabel, syncRules } from '../syncParts';
@@ -45,6 +46,9 @@ const withStep = (state: Connecting, step: ConnectStep | undefined): Connecting 
 };
 /** After this, "Connecting…" says the signer may be waiting for the user */
 const SLOW_CONNECT_MS = 20_000;
+
+/** How long a change waits for the next one before it's sent */
+const SETTLE_MS = 5000;
 
 const nostr = (): Nip07 | undefined => (globalThis as { nostr?: Nip07 }).nostr;
 
@@ -95,7 +99,16 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     localStorageSettings(REMOVED_ITEMS_PREFIX)
   );
   const local = indexedDbStorage();
-  const items = splitItemStore(local, itemsBridge.store, { device, syncs: syncsItem });
+  const sending = settler(options.settleMs ?? SETTLE_MS);
+  // The page may not come back: another device should have what was typed here
+  globalThis.document?.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void sending.flush();
+  });
+  const items = splitItemStore(local, itemsBridge.store, {
+    device,
+    syncs: syncsItem,
+    settle: sending,
+  });
   if (options.outbox !== false) {
     try {
       setBrowserOutboxItems(items);
@@ -113,7 +126,11 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     values: localStorageSettings(`${COPY_PREFIX}${pubkey}:`),
     removed: localStorageSettings(`${REMOVED_PREFIX}${pubkey}:`),
   });
-  const settingsBridge = deferredSettings(waitingSettings, settingsCopy(copyOwner() ?? ''));
+  const settingsBridge = deferredSettings(
+    waitingSettings,
+    settingsCopy(copyOwner() ?? ''),
+    sending
+  );
   const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
   // What components keep in `private` (its keepers): these settings
   if (keep) registerSettingsKeeper(combinedSettings, undefined, KEPT_SETTING_PREFIX);
@@ -253,6 +270,8 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const pause = async (isSwitch = false) => {
     generation++;
     const leaving = owner;
+    // What still waits is this account's: it goes before the next one's database is open
+    await sending.flush();
     detach();
     // Drafts are texts: gone from here with who signs out, not with a switch between accounts
     if (leaving && !isSwitch) await itemsBridge.forget(leaving);
