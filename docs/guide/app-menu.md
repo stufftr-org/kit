@@ -34,6 +34,24 @@ The whole app can be a manifest: the menu writes what is open to the state, and 
 On a phone (`/host/screen/width`) one side shows at a time: the menu, or what is open with a Back button.
 Which chat or manifest is open is [private](/reference/manifest.md#private-values): the rest of the manifest only sees that something is.
 
+`fill` makes the split as high as the screen, each side scrolling by itself. Below a bar of your own, say how high in CSS: `--str-fill-height: calc(100dvh - 3rem)`.
+
+### What is open, in the address
+
+An app can keep what is open in the page's address (`#chat=…`, `#manifest=…&section=…`): Back, a reload and links to it work.
+Only the app does this, not the manifest, as the address belongs to the whole page:
+
+```js
+import { registerAddressKeeper } from 'https://stufftr.org/kit/split/dashboard.js';
+
+registerAddressKeeper();
+page.persist = { '/chat': 'address', '/manifest': 'address', '/section': 'address' };
+page.manifest = app;
+```
+
+To open something from elsewhere (a notification), change the address: `location.hash = 'manifest=30078:…'`.
+[app.stufftr.org](https://app.stufftr.org) is made this way ([its code](https://github.com/stufftr-org/app)).
+
 ### The reader's own manifests
 
 A manifest found in "New" has "Add to the menu" in its "⋯" menu; an added one has "Remove from the menu".

@@ -18,6 +18,7 @@ import { now } from '../rumor';
 import type { ChatSettings } from '../settings';
 import type { ConversationSummary } from '../summary';
 import { threadChange } from '../threadActions';
+import { onPageChatChange } from './chats';
 import { signedInChat } from './signedInChat';
 
 /** What an app sets for the chats in its menu */
@@ -117,6 +118,7 @@ export function chatMenuSource(): MenuSource {
     void reload();
   };
 
+  const stopShown = onPageChatChange(() => void connect());
   const stopFollowing = onKnownPublicKeyChange((pubkey) => {
     isSignedOut = !pubkey;
     void connect();
@@ -180,6 +182,7 @@ export function chatMenuSource(): MenuSource {
     stop: () => {
       isStopped = true;
       stopFollowing();
+      stopShown();
       unfollow?.();
       listeners.clear();
     },

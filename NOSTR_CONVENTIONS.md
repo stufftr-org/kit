@@ -64,7 +64,7 @@ We also write our own namespaces:
 | `wikidata:Q<id>`             | venue field (cities, countries) | A Wikidata item                                        |
 | `<prefix>:<id>`              | `identifier` field            | Any prefix a manifest sets (`input.prefix`), e.g. the examples' `gtin`, `ean`, `upc`, `asin` |
 
-Each kind of `i` tag on an event also gets NIP-73's `k` tag (`@stufftr/core/nostr/nip73`): a URL is `web`, a hashtag `#`, any other ID its prefix (`iso3166:CZ` → `iso3166`), our own namespaces included (`osm:node:123` → `osm:node`, `gcid:…` → `gcid`).
+Each kind of `i` tag on an event also gets NIP-73's `k` tag (`@stufftr/core/nostr/nip73`): a URL is `web`, a hashtag `#`, an OpenStreetMap ID `osm`, any other ID its prefix (`iso3166:CZ` → `iso3166`), our own namespaces included (`gcid:…` → `gcid`).
 Posts get them from the coordinator, wiki pages from `manifestToWikiEvent` and the venue hub.
 
 Geohashes are `g` tags with every prefix (`u2fk`, `u2fkb`, …), as NIP-52 suggests, on kind 1 and wiki pages too.

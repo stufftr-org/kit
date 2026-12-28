@@ -13,6 +13,7 @@ import { type Envelope, isEnvelope } from '@stufftr/manifest/envelope';
 import { canonicalAddress, registerManifestAt } from '@stufftr/manifest/lookup';
 import { MANIFEST_D_TAG_PREFIX, NIP78_KIND } from '@stufftr/manifest/nip78';
 import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
+import { saveDraftItem } from './drafts';
 
 /** The post type of such a draft (`OutboxDraft.manifest`): the manifest editor opens it */
 export const MANIFEST_DRAFT = 'stufftr-manifest';
@@ -87,4 +88,21 @@ export const isManifestDraft = (address: string): boolean => known.has(canonical
 export async function knowOwnDraft(address: string): Promise<void> {
   const author = addressParts(canonicalAddress(address))?.pubkey;
   if (author && author === knownPublicKey()) await followManifestDrafts();
+}
+
+/**
+ * Keeps a manifest as a draft of whoever is signed in, e.g. one a link brought; its address, or
+ * undefined while no one is or it has no id
+ */
+export async function saveManifestDraft(manifest: Envelope): Promise<string | undefined> {
+  const pubkey = knownPublicKey();
+  if (!pubkey) return undefined;
+  const title = manifest.metadata?.name ?? manifest.id;
+  const draft = { pubkey, manifest: MANIFEST_DRAFT, formData: { ...manifest }, title };
+  const address = manifestDraftOf({ pubkey, draft })?.address;
+  if (!address) return undefined;
+  await saveDraftItem(browserOutbox(), draft);
+  await followManifestDrafts();
+  await following;
+  return address;
 }

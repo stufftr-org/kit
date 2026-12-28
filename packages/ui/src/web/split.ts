@@ -26,6 +26,17 @@ export class StrSplit extends StrElement {
         display: block;
         min-width: 0;
       }
+      /* As high as the screen, or as an app says; what fills a pane (a chat) takes its height */
+      :host([fill]) {
+        --str-pane-height: 100%;
+        height: var(--str-fill-height, 100dvh);
+      }
+      /* Things stand below each other at their own height, not shared out by the library */
+      :host([fill]) ::slotted(*) {
+        flex: 0 1 auto;
+        height: auto;
+        min-height: auto;
+      }
       igc-splitter {
         height: 100%;
       }
@@ -93,6 +104,8 @@ export class StrSplit extends StrElement {
   @property({ attribute: 'end-min' }) endMin?: string;
   @property({ attribute: 'start-max' }) startMax?: string;
   @property({ attribute: 'end-max' }) endMax?: string;
+  /** As high as the screen (`--str-fill-height`: as an app says instead): each pane scrolls by itself */
+  @property({ type: Boolean, reflect: true }) fill = false;
   /** The user can't resize the panes */
   @property({ type: Boolean, reflect: true }) fixed = false;
   /** Buttons on the bar collapse a pane */

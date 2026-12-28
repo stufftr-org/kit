@@ -52,7 +52,7 @@ import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
 import { selectionBar } from './selectionBar';
 import { selectionBarStyles } from './selectionBarStyles';
-import { draftHere, jumpTo, threadBar, threadRoot } from './threadView';
+import { draftHere, followMenu, jumpTo, tellOpen, threadBar, threadRoot } from './threadView';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
 
@@ -148,10 +148,16 @@ export class NostrChat extends ChatElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._unleave = onPageLeave(() => {
-      this._draftSync.flush();
-      this._flushPendingDelete();
-    });
+    const stops = [
+      followMenu(this),
+      onPageLeave(() => {
+        this._draftSync.flush();
+        this._flushPendingDelete();
+      }),
+    ];
+    this._unleave = () => {
+      for (const stop of stops) stop();
+    };
   }
 
   override disconnectedCallback(): void {
@@ -443,10 +449,15 @@ export class NostrChat extends ChatElement {
           : nothing
       }
       ${detailsView(this, chat, {
-        open: (next) => void this._show({ type: 'open', conversation: next }),
+        open: (next) => {
+          this.thread = undefined;
+          tellOpen(this, next.id);
+          void this._show({ type: 'open', conversation: next });
+        },
         left: (gone) => {
           this._opened = { type: 'none' };
           this.dispatchEvent(new CustomEvent('chat-left', { detail: gone }));
+          tellOpen(this, '');
         },
         jump: (_conversation, id) => void jumpTo(this, id),
       })}${deleteUndoSnackbar(this)}`;

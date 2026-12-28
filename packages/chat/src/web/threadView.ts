@@ -6,6 +6,7 @@
 import '@stufftr/ui/web/menu-button';
 import { html } from 'lit';
 import type { Chat } from '../chat';
+import { chatEntryId } from '../chatEntryTarget';
 import { conversationName } from '../people';
 import { now } from '../rumor';
 import { type ThreadAction, threadActions, threadChange } from '../threadActions';
@@ -24,11 +25,41 @@ export const threadRoot = (element: NostrChat): ChatMessage | undefined => {
   return chat.messages(open.id).find((m) => m.id === thread && !threadOf(m));
 };
 
+/** Says what the reader opened in the chat itself (`''`: they left it), for what binds `conversation` */
+export function tellOpen(element: NostrChat, conversation: string): void {
+  const { thread } = element;
+  const detail = { conversation: conversation && chatEntryId({ conversation, thread }) };
+  element.dispatchEvent(new CustomEvent('str-chat-open', { detail }));
+}
+
+/**
+ * Follows a menu beside the chat (`StrAppNav`'s "Details"): a chat left there closes, a message
+ * found there shows. In `<str-chat-panel>` the panel does it. Returns the stop
+ */
+export function followMenu(element: NostrChat): () => void {
+  if ((element.getRootNode() as ShadowRoot).host?.localName === 'str-chat-panel') return () => {};
+  const left = (e: Event) => {
+    if ((e as CustomEvent<Conversation>).detail.id !== element._open?.id) return;
+    element._opened = { type: 'none' };
+    tellOpen(element, '');
+  };
+  // Its chat may be opening with the same press
+  const found = (e: Event) =>
+    setTimeout(() => element.showMessage((e as CustomEvent<string>).detail));
+  document.addEventListener('chat-left', left);
+  document.addEventListener('chat-message', found);
+  return () => {
+    document.removeEventListener('chat-left', left);
+    document.removeEventListener('chat-message', found);
+  };
+}
+
 /** Opens a thread, or goes back to the channel (undefined; '' in the event, which has no undefined) */
 export function openThread(element: NostrChat, thread: string | undefined): void {
   if (thread === element.thread) return;
   element.thread = thread;
   element.dispatchEvent(new CustomEvent('chat-thread', { detail: thread ?? '' }));
+  if (element._open) tellOpen(element, element._open.id);
 }
 
 /** Goes to a message, into its thread or out of the open one when it isn't shown here */

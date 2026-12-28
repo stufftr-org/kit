@@ -2,13 +2,13 @@
  * @stufftr/chat/components - The chat's components for manifests (#743), registered as stubs: their
  * elements (`/web`) load when a manifest places one.
  *
- * They give nothing out: which chat is open, and with whom, is the reader's own. A manifest names a
+ * Which chat is open, and with whom, is the reader's own (`PRIVATE`). A manifest names a
  * chat by its id only. By people it would start a chat without a click, and a NIP-29 group would
  * log the reader in at the relay the manifest names.
  */
 
 import { PRIVATE, registerComponent, strictInput } from '@stufftr/plugins/components';
-import { text } from '@stufftr/plugins/contractSchemas';
+import { schemaObject as object, text } from '@stufftr/plugins/contractSchemas';
 import { chatEntryTarget } from './chatEntryTarget';
 
 const load = () => import('./web');
@@ -17,8 +17,8 @@ const load = () => import('./web');
 const OPENS = '^(marmot|nip17|nip28):.+$';
 const opens = (id: unknown): boolean => typeof id === 'string' && new RegExp(OPENS).test(id);
 
-/** A page grows with what is in it: the chat scrolls inside instead */
-const HEIGHT = { style: 'height: 80dvh' };
+/** A page grows with what is in it: the chat scrolls inside instead (`StrSplit`'s `fill` gives it its pane) */
+const HEIGHT = { style: 'height: var(--str-pane-height, 80dvh)' };
 
 const mode = {
   enum: ['read', 'read-write'],
@@ -43,6 +43,9 @@ registerComponent({
     },
     { required: ['conversation'], description: 'One chat: a private group or a public channel' }
   ),
+  // Bound, it follows what the reader opens in the chat: a thread, a person's own chat; '' when they leave
+  output: object({ conversation: text }),
+  events: { conversation: 'str-chat-open' },
   viewOnly: true,
   properties: ({ conversation, ...input }) => ({
     ...HEIGHT,
