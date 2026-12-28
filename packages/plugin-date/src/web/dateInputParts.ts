@@ -2,8 +2,10 @@
  * Template parts of <str-date-input>: the time zone picker and the messages under the inputs.
  */
 
-import { html, type TemplateResult } from 'lit';
-import { defaultTimeZone, timeZones } from '../dateValue';
+import { html, nothing, type TemplateResult } from 'lit';
+import { formatValueIn } from '../dateDisplay';
+import { type DateValue, defaultTimeZone, timeZones } from '../dateValue';
+import type { ZoneOffer } from '../zoneGuess';
 import type { DateMessages } from './dateMessages';
 
 /** A text input searchable through the zones the browser knows (a datalist) */
@@ -49,4 +51,19 @@ export const renderDateProblems = (
   return texts.flatMap((text) =>
     text ? [html`<p class="error str-field-error" role="alert">${text}</p>`] : []
   );
+};
+
+/** The place's time zone, offered: a button per reading of the times */
+export const renderZoneOffer = (
+  { tzid, sameClock, sameMoment }: ZoneOffer,
+  m: DateMessages,
+  onPick: (value: DateValue) => void
+): TemplateResult => {
+  const button = (value: DateValue, text: (time: string) => string) =>
+    html`<button type="button" class="str-button str-small" part="button" @click=${() => onPick(value)}>${text(formatValueIn(value))}</button>`;
+  return html`<div class="zone-offer str-message str-info" part="message" role="status">
+    <span>${m.placeZone(tzid)}</span>
+    ${button(sameClock, m.placeClock)}
+    ${sameMoment ? button(sameMoment, m.placeMoment) : nothing}
+  </div>`;
 };

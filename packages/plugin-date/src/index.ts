@@ -35,6 +35,8 @@ export {
 export {
   guessTimeZone,
   guessTimeZoneOfTags,
+  placeZoneOffer,
+  type ZoneOffer,
   type ZonePlace,
   zonePlaceOfTags,
 } from './zoneGuess';

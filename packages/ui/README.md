@@ -42,7 +42,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/section` | `<str-section>`: a part of a page with its own anchor (`label`, `icon`, its `id`); sections nest. |
 | `@stufftr/ui/web/section-menu` | `<str-section-menu>`: its `<str-section>` children as a menu beside them, one shown at a time. |
 | `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, icon?, badges?, picture?, count?, folded?, group?, addable?, actions?, children? }`), `selected`, `label`, `required`; fires `str-select` (`{ selected }`, `''` when deselected), `str-fold` (`{ id, folded }`) `str-tree-add` (`{ id }`, its "+") and `str-tree-action` (`{ id, action }`, its "⋯" menu). |
-| `@stufftr/ui/web/disclosure` | `<str-disclosure>`: content behind a header that opens and closes it (Ignite UI's expansion panel): `label`, `open`; its children are the content; fires `str-toggle` (`{ open }`). |
+| `@stufftr/ui/web/disclosure` | `<str-disclosure>`: content behind a header that opens and closes it (Ignite UI's expansion panel): `label`, `open`, `openWith` (a value: it opens once that is filled); its children are the content; fires `str-toggle` (`{ open }`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
@@ -410,7 +410,7 @@ import '@stufftr/ui/web/disclosure';
 html`<str-disclosure label="Links"><str-field-frame …></str-field-frame></str-disclosure>`;
 ```
 
-- `label`: the header; `open`: whether the content shows (reflected as an attribute); `mode="view"` shows the content as it is, without the header (a post shown, not composed).
+- `label`: the header; `open`: whether the content shows (reflected as an attribute); `mode="view"` shows the content as it is, without the header (a post shown, not composed). `fold-in="view"` is the other way round: it folds with `mode="view"`, e.g. a page's lists, and not in a form.
 - Its children are the content (the default slot), e.g. optional fields of a post (`StrDisclosure`).
 - Fires `str-toggle` with `{ open }` when the user opens or closes it.
 - Drawn by Ignite UI's expansion panel, with its keyboard handling and a compact header; until that has loaded, as `<details>`.

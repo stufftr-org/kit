@@ -105,7 +105,7 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
   - `params`: an action's params that don't fit its contract (json-render doesn't check them); params with an expression are checked when they run.
 
   The severity is `event` for a field's contract prop (the post's events would change) and `presentation` otherwise.
-- Beside the catalog, `specIssues` checks `visible` (json-render's strict shape; JSON Pointers that parse; inside a post only `/post/…` and `/host/…`: `visible`, `visible-path`) and each check's `type` (json-render's functions, `rule`, and the app's own: `check-type`), with `conditionIssues` and `CHECK_TYPES` of `specChecks`.
+- Beside the catalog, `specIssues` checks `visible` (json-render's strict shape; JSON Pointers that parse; inside a post only `/post/…`, `/host/…` and what an element of the post binds with `$bindState`: `visible`, `visible-path`) and each check's `type` (json-render's functions, `rule`, and the app's own: `check-type`), with `conditionIssues` and `CHECK_TYPES` of `specChecks`.
 - `registryLookup`: the renderer's components from the catalog: a field's element is its plugin's `inputTagName` (`viewTagName` in view mode) with `.value`, `.field` (a `PostField` built from its props, `postFieldOf`) and `.error`; a component's is its `tagName`.
   `/web` sets it as `<str-render>`'s default.
 
@@ -171,7 +171,7 @@ The post's `rules` name the envelope's rules, or are rules written whole.
 - `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values, also while the field is empty (the field only shows the rule).
 - `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), an `naddr`'s relay hints read too, found by `@stufftr/manifest/lookup`'s address rule (`fetchManifestAt`; `registerManifestAt` makes one known without relays, an app's own, a demo's) and loaded with `loadForRender` once per address and relays, its parents too (a bare id in `extends` the author's first); a failure (not found, relays down) isn't kept, the next call tries again (#705).
 - `loadEventPostType(event, relays?)`: the post type an event is drawn with, by the event rule (`fetchManifestForEvent`): `{ loaded, ref, missing? }`; when the one it names isn't found (or doesn't fit it), its kind's (`kindPostType`), with `missing` naming it, so the post is drawn, never only an error (#691). `loadPostPage` uses it (its `missingType`) unless given a `postType`. A shown post's values (`postView`) leave out the tag values its text already shows (`withoutShownTags` of `@stufftr/posts`), so a card draws a photo written in the text once.
-  `<address>#<element id>` is a post type placed inline in that dashboard (#701): `postTypePart(dashboard, id)` (`@stufftr/render/postTypePart`) takes the `StrPost` element's subtree, with the fields it takes, as a post type; `inlineParts(dashboard)` gives all of them by element id (`<str-render>`'s `postTypes`).
+  `<address>#<element id>` is a post type placed inline in that dashboard (#701): `postTypePart` of `@stufftr/manifest`, whose `inlineParts(dashboard)` gives all of them by element id (`<str-render>`'s `postTypes`).
 
 ## Pages and numbers
 

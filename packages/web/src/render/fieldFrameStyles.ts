@@ -27,6 +27,11 @@ export const fieldFrameStyles = [
   .str-checkbox {
     padding-inline-end: var(--str-corner-space, 0);
   }
+  /* The post's formats at the field they change (formatPicker) */
+  .publish-format {
+    align-self: flex-start;
+    margin-block-end: var(--str-space-1);
+  }
   /* A yes/no field's box and label at the start of its row, not stretched to the middle */
   .str-checkbox {
     align-self: flex-start;

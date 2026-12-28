@@ -3,6 +3,7 @@
  * stubs: their elements (`/web`) load when a dashboard places one
  */
 
+import { GEOHASH_PATTERN } from '@stufftr/core/helpers/geohash';
 import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { listElementFilters } from '@stufftr/manifest/listFilters';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
@@ -58,6 +59,21 @@ registerComponent({
           "true: events on the days and at the times of their own zone, e.g. a city's gigs",
       },
       ...listSourceInput,
+      near: {
+        type: 'string',
+        pattern: GEOHASH_PATTERN,
+        description: "Only events around this place: its geohash, e.g. a city's",
+      },
+      radius: {
+        type: 'number',
+        exclusiveMinimum: 0,
+        description: 'How far from `near`, in km (default 25)',
+      },
+      nearName: {
+        type: 'string',
+        description:
+          "The place's name, e.g. Berlin: also events without coordinates that name it as a topic or in their location",
+      },
       calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
       manifestRelays,
       ...previewSizeInput,

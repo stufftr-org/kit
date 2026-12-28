@@ -112,6 +112,8 @@ export interface VenueAddress {
   district?: string;
   city?: string;
   postcode?: string;
+  /** State or region: tells cities of one name apart */
+  state?: string;
   country?: string;
 }
 
@@ -189,6 +191,7 @@ export const nominatimAddress = (a: Record<string, string>): VenueAddress => ({
   district: a.suburb ?? a.quarter ?? a.neighbourhood ?? a.city_district,
   city: a.city ?? a.town ?? a.village ?? a.municipality ?? a.hamlet,
   postcode: a.postcode,
+  state: a.state,
   country: a.country,
 });
 

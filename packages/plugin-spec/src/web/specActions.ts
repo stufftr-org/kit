@@ -5,8 +5,8 @@
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';
+import { inlinePostTypes } from '@stufftr/manifest/postTypePart';
 import { canMigrateComponent, type OutdatedComponent } from '@stufftr/render/outdatedComponents';
-import { inlinePostTypes } from '@stufftr/render/postTypePart';
 import type { ManifestMessages } from '@stufftr/web/manifest-messages';
 import { html, nothing } from 'lit';
 

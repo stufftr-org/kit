@@ -139,6 +139,7 @@ const updatePublisher =
       values: request.values,
       original,
       ...(request.aiDraft ? { aiDraft: true } : {}),
+      ...(request.choices ? { choices: request.choices } : {}),
     });
     if (!result.success) return { refused: { errors: {}, message: result.error.message } };
     return { events: result.data ? [result.data] : [], afterPublishErrors: [] };

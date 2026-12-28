@@ -281,7 +281,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 
 - `CALENDAR_EVENT_ENVELOPE`: the calendar event manifest, all-day or timed by publish format; `CALENDAR_EVENT_MANIFEST`: its post, as headless code reads it
-- Agenda: `agendaFilters(query)` (an agenda's relay filters), `agendaFilter(window)`, `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`, `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or the one guessed from their place), `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
+- Agenda: `agendaFilters(query)` (an agenda's relay filters; `near`, `radius` and `nearName`: around a place), `isInArea(event, { near, radius, nearName })` (whether what they find is), `agendaFilter(window)`, `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`, `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or the one guessed from their place), `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
 - Months: `monthWindow(month)`, `monthGrid(month)`, `shiftMonth(month, steps)`, `formatMonth(month)`
 - RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`, `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`; `rsvpsByFilter(pubkey)`, `fetchRsvpsBy(pubkey)`, `answersByAddress(events)`: one person's answers by event address
 - Calendars (kind 31924): `fetchCalendarItems(address)` (a calendar's event addresses), `calendarEventFilters(addresses)`; edited with the list functions and `{ listKind: CALENDAR_LISTS }`
@@ -490,7 +490,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 **Manifest helpers (preload & cache)**
 
-- `fetchManifestByATag(aTag, relays?, fallbackToD?)` — Resolve a NIP-78 `a:` tag and return a `StoredManifest` (cached); another author's at the same d tag only for a bare id or with `fallbackToD: true`.
+- `fetchManifestByATag(aTag, relays?, fallbackToD?)` — Resolve a NIP-78 `a:` tag (also `<address>#<element id>`, a post type a page places inline) and return a `StoredManifest` (cached); another author's at the same d tag only for a bare id or with `fallbackToD: true`.
 - `fetchManifestsByATags(aTags[], relays?, fallbackToD?)` — Batch fetch many aTags.
 - `fetchManifestForEvent(event, { relays?, registered? })` — The manifest a post or wiki page was made with: its `a` address, else by its manifest label (`registered(id)`, then any author's, only when it fits the event); `{ manifest, source, pubkey? }` or undefined.
 - `getCachedManifest(aTag)` — Synchronously read the in-memory manifest cache.

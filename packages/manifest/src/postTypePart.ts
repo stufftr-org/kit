@@ -1,13 +1,13 @@
 /**
- * @stufftr/render - A post type placed inline in a dashboard (#701, Q36): `<address>#<element id>`
+ * @stufftr/manifest - A post type placed inline in a dashboard (#701, Q36): `<address>#<element id>`
  * names a `StrPost` element of the dashboard at that address. Its subtree, with the envelope's
  * `fields` its elements take and its `rules`, is given as a post type of its own, like a published
  * post manifest. Parents (`extends`) are merged before, so a part can come from one.
  */
 
 import type { Result } from '@stufftr/core/helpers/result';
-import type { Envelope } from '@stufftr/manifest/envelope';
-import { subtree } from '@stufftr/manifest/envelopeFields';
+import type { Envelope } from './envelope';
+import { subtree } from './envelopeFields';
 
 interface PartElement {
   type?: string;

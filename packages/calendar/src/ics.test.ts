@@ -106,7 +106,6 @@ describe('icsToDrafts', () => {
         when: { start: '2026-10-31T21:00', end: '2026-11-01T02:00', tzid: 'America/Bogota' },
         place: 'Barnaby Jones, Medellín',
         description: 'Bands: Doom\nTickets at the door',
-        link: 'https://www.facebook.com/events/123456789/',
         source: 'https://www.facebook.com/events/123456789/',
       },
     });
@@ -119,6 +118,23 @@ describe('icsToDrafts', () => {
       },
     });
     expect(icsDTag(' e2@facebook.com ')).toBe('ics:e2@facebook.com');
+  });
+
+  it("says the entry's page once: as its source, not at the end of the description too (#746)", () => {
+    const page = 'https://www.facebook.com/events/1/';
+    const read = (description: string) =>
+      icsToDrafts(
+        eventsToIcs([
+          {
+            ...allDay,
+            content: description,
+            tags: [...allDay.tags.filter(([n]) => n !== 'r'), ['r', page]],
+          },
+        ])
+      )[0]?.formData.description;
+    expect(read(`Doors at 8\n\n${page}`)).toBe('Doors at 8');
+    expect(read(page)).toBeUndefined();
+    expect(read('Tickets: https://tickets.example/1')).toBe('Tickets: https://tickets.example/1');
   });
 
   it("reads UTC times in the calendar's zone (X-WR-TIMEZONE), not the importer's", () => {
@@ -145,7 +161,7 @@ describe('icsToDrafts', () => {
       title: 'Punk, Fest',
       when: { start: '2026-10-21', end: '2026-10-23' },
       place: 'Old Town',
-      link: 'https://fest.example',
+      source: 'https://fest.example',
     });
   });
 });

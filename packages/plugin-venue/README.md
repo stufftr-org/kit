@@ -43,7 +43,7 @@ input.addEventListener('str-value-changed', (event) => {
 document.body.append(input);
 ```
 
-- `<str-venue-input>`: search and map. `.value` (`VenueData`, or a list), `.field`; dispatches `str-value-changed`.
+- `<str-venue-input>`: search and map. The map is folded and loads once it is opened: by the user, by a picked place, or by a search that found nothing. `.value` (`VenueData`, or a list), `.field`; dispatches `str-value-changed`.
 - `<str-venue-view>`: the place with a map and links. `.value`, `.field`, `.messages`.
 - `<str-place-detail>` (`/web/place-detail`): everything known of a place: facts, wiki page, posts. `.place` or `.ids`, `.relays`, `.messages`.
 

@@ -1,11 +1,16 @@
 /** Template parts of <str-venue-input>: OpenStreetMap's search results and the picked venue's card */
 
+import { webUrl } from '@stufftr/core/helpers/url';
 import { osmUrl } from '@stufftr/map';
 import { decodeGeohash } from '@stufftr/plugin-geo';
+import '@stufftr/ui/web/disclosure';
 import '@stufftr/ui/web/search-list';
+import type { PostField } from '@stufftr/plugins/types';
 import type { SearchListItem, SearchListPick } from '@stufftr/ui/web/search-list';
 import { html, nothing } from 'lit';
 import type { NominatimResult, VenueData } from '../core';
+import type { GoogleMapsLink } from '../googleLink';
+import { googleLinkFocus } from '../googleSearch';
 import { resultLevel, type VenueLevel } from '../levels';
 import type { VenueInputMessages } from './venueMessages';
 
@@ -72,9 +77,76 @@ export const renderVenueCard = (v: VenueData, m: VenueInputMessages, onClear: ()
 `;
 
 /** The exact point of a venue picked from OSM; one set on the map or read from tags has only its geohash */
-export function pickedPoint(venue: VenueData | null): { lat: number; lon: number } | null {
+function pickedPoint(venue: VenueData | null): { lat: number; lon: number } | null {
   if (!venue?.osmId || !venue.geohash) return null;
   const { lat, lon } = venue;
   const cell = decodeGeohash(venue.geohash);
   return lat === cell.lat && lon === cell.lon ? null : { lat, lon };
 }
+
+/**
+ * The map: the venue's point, or zoomed to a pasted Google link's point for the author to click. Folded,
+ * it isn't there, so it loads no tiles
+ */
+export const renderVenueMap = (
+  venue: VenueData | null,
+  field: PostField | null,
+  link: GoogleMapsLink | undefined,
+  options: {
+    label: string;
+    open: boolean;
+    onToggle: (open: boolean) => void;
+    onPoint: (e: CustomEvent<{ value: string }>) => void;
+  }
+) => html`<str-disclosure
+  label=${options.label}
+  .open=${options.open}
+  @str-toggle=${(e: CustomEvent<{ open: boolean }>) => {
+    e.stopPropagation(); // not of a disclosure the field is in
+    options.onToggle(e.detail.open);
+  }}
+>
+  ${
+    options.open
+      ? html`<str-geo-input
+          .value=${venue?.geohash ?? null}
+          .point=${pickedPoint(venue)}
+          .focusPoint=${googleLinkFocus(link)}
+          .field=${field}
+          .hideSearch=${true}
+          @str-value-changed=${options.onPoint}
+        ></str-geo-input>`
+      : nothing
+  }
+</str-disclosure>`;
+
+type Values = Record<string, unknown> | undefined;
+
+/** What a venue is searched by when the post names it in another field; not a web address */
+const placeNamed = (from: unknown, values?: Values): string | undefined => {
+  const text = typeof from === 'string' ? values?.[from] : undefined;
+  const name = typeof text === 'string' ? text.trim() : '';
+  return name.length < 3 || webUrl(name) ? undefined : name;
+};
+
+/** While no venue is picked: a button to search for the one the post names in words (`searchFrom`) */
+export function renderFindNamed(
+  { value, field, formData }: { value: unknown; field: PostField | null; formData?: Values },
+  m: Pick<VenueInputMessages, 'findNamed'>,
+  onFind: (name: string) => void
+) {
+  const name = value ? undefined : placeNamed(field?.input?.searchFrom, formData);
+  return name
+    ? html`<div><button type="button" class="find-named str-button str-small str-tonal" part="button" @click=${() => onFind(name)}>${m.findNamed(name)}</button></div>`
+    : nothing;
+}
+
+/** Under the search: that it runs, or found nothing */
+export const renderSearchState = (
+  isSearching: boolean,
+  foundNone: boolean,
+  m: Pick<VenueInputMessages, 'searching' | 'nothingFound'>
+) =>
+  isSearching || foundNone
+    ? html`<div class="loading" role="status">${isSearching ? m.searching : m.nothingFound}</div>`
+    : nothing;

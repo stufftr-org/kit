@@ -39,6 +39,11 @@ export const venueInput: JsonSchema = {
         enum: ['country', 'city', 'place'],
       },
     },
+    searchFrom: {
+      description:
+        'The id of a text field naming the place, e.g. read from a file: while no place is picked, a button searches for it',
+      type: 'string',
+    },
     linkOnly: {
       description: "true: only the venue page's `a` tag and the venue's ids, without its point",
       type: 'boolean',

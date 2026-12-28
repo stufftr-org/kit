@@ -1,6 +1,6 @@
 /**
  * The publish format a post is written in (#744): one answer for its fields (`fieldPostOf`), its
- * format picker and publishing (`postPublishing`)
+ * format picker and publishing (`postPublishing`); and the field its picker is shown at
  */
 
 import { getSelectablePublishFormats } from '@stufftr/manifest/manifestMappings';
@@ -8,7 +8,7 @@ import type { NostrPostManifest, PublishFormat } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { initialPublishFormatId } from '../composerFormatPicker';
 import { postHiddenParts } from './postHidden';
-import { postsAround } from './postsAround';
+import { drawingRender, postsAround } from './postsAround';
 
 interface FormattedPost extends Element {
   publishFormats?: unknown[];
@@ -21,6 +21,20 @@ interface FormattedPost extends Element {
 export function pickableFormats(post: FormattedPost): PublishFormat[] {
   const formats = getSelectablePublishFormats(manifestOf(post));
   return formats.length > 1 && !postHiddenParts(post).has('format') ? formats : [];
+}
+
+/**
+ * The field a post's format picker is shown at (its input's `formatPicker`), instead of by
+ * Publish: read from the post type, so the field and the publish area agree before either is
+ * drawn. None when a post around it hides or fixes the field
+ */
+export function formatPickerField(post: Element): string | undefined {
+  const id = drawingRender(post)?.post?.fields.find((f) => f.input?.formatPicker === true)?.id;
+  const around = postsAround<Element & { hideFields?: string[]; readonlyFields?: string[] }>(post);
+  const isLeftOut = around.some(
+    (p) => p.hideFields?.includes(id ?? '') || p.readonlyFields?.includes(id ?? '')
+  );
+  return isLeftOut ? undefined : id;
 }
 
 const manifestOf = (post: FormattedPost) =>

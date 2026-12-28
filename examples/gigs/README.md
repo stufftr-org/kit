@@ -3,7 +3,7 @@
 Concerts and parties on Nostr: a thin static app on stufftr's packages (React, Vite and TypeScript; the packages' custom elements used in JSX), built for publishing as an nsite.
 NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players, RSVP, `.ics` import and export.
 
-- **Browse** (`#/`): gigs by city (a geohash prefix, `#g`), genre (`#t`) and date, as a list of days, a week or a month (`<str-calendar-agenda>`).
+- **Browse** (`#/`): gigs by city (its place and 25 km around it, and gigs without coordinates that name it: the agenda's `near` and `nearName`), genre (`#t`) and date, as a list of days, a week or a month (`<str-calendar-agenda>`).
   Cities: the venue field's own search (`<str-venue-input>` with `searchOnly` and the city level), and the ones picked before.
   The filter is in the page's link (`#/?city=…&g=…&genre=…&view=…&from=…`); "Share" sends it with the shown gigs as text (`agendaText`), "Image" as a picture (`agendaImage`), through the device's share sheet or as a copy or download.
 - **Gig** (`#/event/<naddr>`): one event, shareable, with its comments and reactions, and the photos and videos of the gig and its comments.
@@ -11,7 +11,7 @@ NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players
   The venue shows with its wiki page, and each performer with a page as a row that opens it.
   Performers' pages are `a` tags and a `Performers: nostr:naddr1…` line each after the description, so other clients show them as links too.
   The performers field (`@stufftr/plugin-wiki-entity`) removes a performer's profile links with them; performers without a page get a `Performers: <name> (<links>)` line, and the view lists them with their links, or with their page once one with the same link exists.
-- **Venues** are wiki pages of the venue page type published on Nostr (`VENUE_ENTITY_MANIFEST` in `manifests.ts`, `venue-entity-v1`, shared with worldtrip.guide): publishing a gig creates the venue's page from OpenStreetMap when it has none, and links it.
+- **Venues** are wiki pages of the venue page type published on Nostr (`VENUE_ENTITY_MANIFEST` in `manifests.ts`, `venue-entity-v1`, shared with worldtrip.guide): publishing or editing a gig, or suggesting changes to one, creates the venue's page from OpenStreetMap when you tick it, and links it; a page the venue has is linked when a gig is published.
 - **New performers' pages** are published with the gig, like the venue's: a performer read from a post, or filled in with "+ Create" / "Create page" (the dialog's "Add" doesn't publish), gets a checkbox next to the publish button; each page is one more event to sign.
 - **My gigs** (`#/mine`, signed in): the gigs you added (`<str-calendar-agenda authors>`) and the ones you're going to, from your RSVPs (`fetchRsvpsBy`, `answersByAddress`, the agenda's `addresses`): Going and maybe, Going only, or Maybe only.
 - **Outbox** (`#/outbox`): gigs not published yet, kept in this browser (`<str-post-outbox>`, `@stufftr/local`): drafts ("Save draft" in the composer), gigs to publish at a set time ("Publish at"), and gigs whose poster uploads later ("Upload later, on wifi").

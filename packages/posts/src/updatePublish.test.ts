@@ -112,6 +112,20 @@ describe('what an update comment can say (#509)', () => {
     const post = { ...event, kind: 31923, content: 'Two bands play' };
     expect(extractPrefillFromEvent(post, gig)).toEqual({ text: 'Two bands play' });
   });
+
+  it("doesn't read a review's text as its venue, which then refused saving an edit (#831)", () => {
+    const venue = (id: string) => ({
+      id,
+      type: 'geo[]',
+      uiPlugin: 'venue',
+      input: { linkOnly: true },
+      mapTo: at(tag('a'), { target: 'content' }),
+    });
+    const fields = [...gig.fields, venue('tasting_at'), venue('purchase_at')];
+    const review = { ...gig, fields } as NostrPostManifest;
+    const post = { ...event, kind: 31923, content: 'Crisp and hoppy' };
+    expect(extractPrefillFromEvent(post, review)).toEqual({ text: 'Crisp and hoppy' });
+  });
 });
 
 describe('fetchLinkedEvents', () => {

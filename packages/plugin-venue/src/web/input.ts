@@ -33,11 +33,18 @@ import {
 import '@stufftr/plugin-geo/web';
 import { type GoogleMapsLink, parseGoogleMapsUrl } from '../googleLink';
 import { lookUpShortLink, placeLink } from '../googlePlaces';
-import { googleLinkFocus, searchGoogleLink, venueAtPoint } from '../googleSearch';
+import { searchGoogleLink, venueAtPoint } from '../googleSearch';
 import { type VenueLevel, venueLevels } from '../levels';
 import { loadVenueFromPage, needsPage, venueFromAddress } from '../venuePage';
 import { renderGooglePlaces, renderShortLinkName } from './googleShortParts';
-import { pickedPoint, renderOsmResults, renderVenueCard, VENUE_SEARCH_ID } from './inputParts';
+import {
+  renderFindNamed,
+  renderOsmResults,
+  renderSearchState,
+  renderVenueCard,
+  renderVenueMap,
+  VENUE_SEARCH_ID,
+} from './inputParts';
 import { venueInputStyles } from './inputStyles';
 import { DEFAULT_VENUE_INPUT_MESSAGES, type VenueInputMessages } from './venueMessages';
 
@@ -50,6 +57,9 @@ export class StrVenueInput extends StrElement {
 
   @property({ type: Object })
   field: PostField | null = null;
+
+  /** The post's values by field id, to find the place one names (`searchFrom`) */
+  @property({ attribute: false }) formData?: Record<string, unknown>;
 
   /** Only the OSM search, no map or coordinates (the venue list adds venues with it) */
   @property({ attribute: false })
@@ -79,6 +89,8 @@ export class StrVenueInput extends StrElement {
   /** A pasted short link being looked up: waiting for its name, or for a pick among `_googlePlaces` */
   @state() private _shortLink?: GoogleMapsLink;
   @state() private _googlePlaces: GooglePlace[] = [];
+  /** Whether the map is unfolded, by the user or a search; unset: once there is a point to show */
+  @state() private _mapOpen?: boolean;
 
   private searchTimeout: ReturnType<typeof setTimeout> | null = null;
   private resolvedOsmId: string | null = null; // Track resolved OSM IDs to avoid re-resolving
@@ -93,10 +105,7 @@ export class StrVenueInput extends StrElement {
 
   // ── OSM Resolution ─────────────────────────────────────────────
 
-  /**
-   * Resolve venue data from OSM ID if geohash is missing.
-   * Called automatically when value is set with osmType + osmId but no geohash.
-   */
+  /** The venue of an OSM id */
   private async resolveVenueFromOsm(
     osmType: 'node' | 'way' | 'relation',
     osmId: string
@@ -110,10 +119,7 @@ export class StrVenueInput extends StrElement {
     return null;
   }
 
-  /**
-   * Lifecycle: detect when value is set with OSM data but missing geohash.
-   * Automatically resolve from OSM API.
-   */
+  /** A value with OSM data but no geohash is resolved from OSM */
   override async updated(changedProperties: Map<string, unknown>) {
     super.updated(changedProperties);
 
@@ -134,13 +140,7 @@ export class StrVenueInput extends StrElement {
         this.resolvedOsmId = currentOsmId;
         const resolved = await this.resolveVenueFromOsm(osmType, osmId);
         if (resolved) {
-          // Merge resolved data with any existing properties
-          const mergedValue = { ...this.value, ...resolved };
-          // Update internal state
-          this.value = mergedValue;
-          // Emit the resolved value so parent components get the complete data
-          this._send(mergedValue);
-          this.requestUpdate(); // Force re-render with complete data
+          this.emitValue({ ...this.value, ...resolved });
         }
       }
     }
@@ -194,6 +194,7 @@ export class StrVenueInput extends StrElement {
     if (search !== this._search) return;
     this.searchResults = results;
     this.isSearching = false;
+    this._mapOpen = results.length === 0 || undefined;
   }
 
   /** A pasted Google Maps link: the same place on OSM, else a note to set it on the map */
@@ -212,6 +213,7 @@ export class StrVenueInput extends StrElement {
     this.isSearching = false;
     if (results.length === 0) this._googleNote = this.m.googleNotOnOsm(link.name);
     else this._googleNote = spot ? undefined : this.m.googleNearby(link.name);
+    this._mapOpen = !!this._googleNote || undefined;
   }
 
   /**
@@ -235,6 +237,7 @@ export class StrVenueInput extends StrElement {
     this._shortLink = undefined;
     if (found.status === 'found' && found.places[0])
       return this._pickGooglePlace(link, found.places[0]);
+    this._mapOpen = true;
     this._googleNote =
       found.status === 'no-key'
         ? this.m.googleShortLink
@@ -380,16 +383,12 @@ export class StrVenueInput extends StrElement {
     } else this.value = (venues[0] as VenueData | undefined) ?? null;
   }
 
+  /** Clears the venue, not the pin */
   private clearVenue() {
-    this.resolvedOsmId = null; // Reset resolution tracking
-    if (this.value) {
-      // Clear only venue metadata, keep the pin
-      this.emitValue({
-        geohash: this.value.geohash,
-        lat: this.value.lat,
-        lon: this.value.lon,
-      });
-    }
+    this.resolvedOsmId = null;
+    if (!this.value) return;
+    const { geohash, lat, lon } = this.value;
+    this.emitValue({ geohash, lat, lon });
   }
 
   // ── Render ─────────────────────────────────────────────────────
@@ -414,33 +413,28 @@ export class StrVenueInput extends StrElement {
             ? html`<div class="str-message str-info">🔄 Resolving OSM venue data…</div>`
             : nothing
         }
-        
         ${
           this.resolutionError
             ? html`<div class="str-message str-error" part="error">❌ ${this.resolutionError}</div>`
             : nothing
         }
-        
         ${hasVenueMeta ? this.renderVenueCard() : nothing}
-
         ${this._renderMap()}
       </div>
     `;
   }
 
-  /** The map: the venue's point, or zoomed to a pasted Google link's point for the author to click */
   private _renderMap() {
-    return html`<str-geo-input
-      .value=${this.value?.geohash ?? null}
-      .point=${pickedPoint(this.value)}
-      .focusPoint=${googleLinkFocus(this._googleLink)}
-      .field=${this.field}
-      .hideSearch=${true}
-      @str-value-changed=${this.onGeoValueChanged}
-    ></str-geo-input>`;
+    return renderVenueMap(this.value, this.field, this._googleLink, {
+      label: this.m.map,
+      open: this._mapOpen ?? !!this.value?.geohash,
+      onToggle: (open) => (this._mapOpen = open),
+      onPoint: (e) => this.onGeoValueChanged(e),
+    });
   }
 
   private renderVenueSearch() {
+    const foundNone = this.showResults && !this.searchResults.length && !this._googleNote;
     return html`
       <div class="search-row">
         <input
@@ -465,7 +459,8 @@ export class StrVenueInput extends StrElement {
         </button>
       </div>
 
-      ${this.isSearching ? html`<div class="loading">${this.m.searching}</div>` : nothing}
+      ${renderFindNamed(this, this.m, (name) => this._find(name))}
+      ${renderSearchState(this.isSearching, foundNone, this.m)}
       ${this._googleNote ? html`<div class="loading">${this._googleNote}</div>` : nothing}
       ${this._renderShortLink()}
       ${renderOsmResults(this.searchResults, this.levels, this.m, this.showResults, {
@@ -473,6 +468,11 @@ export class StrVenueInput extends StrElement {
         onClose: () => (this.showResults = false),
       })}
     `;
+  }
+
+  private _find(name: string) {
+    this.searchQuery = name;
+    void this.doSearch();
   }
 
   /** A short link waiting for its place's name, or for a pick among Google's matches */

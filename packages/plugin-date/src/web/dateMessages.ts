@@ -9,6 +9,12 @@ export interface DateMessages {
   addEnd: string;
   removeEnd: string;
   timeZone: string;
+  /** The place is in another time zone than the times: offered, with a button per reading */
+  placeZone: (tzid: string) => string;
+  /** The button: the times as they are, at the place */
+  placeClock: (text: string) => string;
+  /** The button: the same moment, at the place's clock */
+  placeMoment: (text: string) => string;
   /** Shown while the end is before the start */
   endBeforeStart: string;
   /** Shown while the time zone isn't one the browser knows; the typed zone follows */
@@ -27,6 +33,9 @@ export const DEFAULT_DATE_MESSAGES: DateMessages = {
   addEnd: 'Add end',
   removeEnd: 'Remove end',
   timeZone: 'Time zone',
+  placeZone: (tzid) => `The place is in another time zone: ${tzid}. When is it there?`,
+  placeClock: (text) => `${text} (as written)`,
+  placeMoment: (text) => `${text} (same moment)`,
   endBeforeStart: 'The end is before the start',
   unknownTimeZone: (tzid) => `Unknown time zone: ${tzid}. Pick one from the list`,
   yourTime: (time) => `Your time: ${time}`,

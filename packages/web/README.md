@@ -74,7 +74,7 @@ document.body.append(el);
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
 - A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode, and so is an element whose event runs `composeLinked` ("Add"): the page it would link isn't published yet.
 - A `StrPost` a page places without an `address` is a form: `<str-post>` in compose mode, also when `/host/mode` is `view`, reading the page's `/host` with its own mode ([manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)).
-  One written inline needs `postTypes` on the `<str-render>` (`inlineParts` of `@stufftr/render/postTypePart`), which `<str-dashboard>` passes.
+  One written inline needs `postTypes` on the `<str-render>` (`inlineParts` of `@stufftr/manifest/postTypePart`), which `<str-dashboard>` passes.
 - A component registered as a stub is loaded before its first element is drawn.
 - Shown as errors in the element:
   - an element type without a component;
@@ -137,6 +137,7 @@ A `jsonCodec` (`JsonCodec` of `@stufftr/render/manifestForm`, on the post or a p
 Its "Event to publish" opens the events Publish would send now, unsigned (no id or signature yet; `unsignedEvents(post)` of the post's JSON module), or the fields' problems while it can't (the menu's `unsignedEvent`, `unsignedHint`); a post with a `publisher` that has `unsigned(request)` shows what that gives instead (e.g. `manifestPublisher`'s manifest event).
 These are read from the `StrPost` and the posts around it, so they are set on the `StrPost` that draws a post type.
 A post type with more than one format to pick (`publishFormats` not marked `userSelectable: false`) shows "Publish as" above Publish (`messages.publishAs`): the formats as `<str-segmented>` (buttons, or a select when there are more than 4 or their labels don't fit), with the picked format's `description` under it; the pick sets its `format`, the one set on the `StrPost` around it is picked first, else the default.
+A field with `formatPicker: true` (a `StrDate`) shows the choice itself, above its input, instead.
 Name formats by what they do ("Public post", "Only the review", "Both") and put the kinds in their descriptions.
 The reply context (`replyTo`) shows above the post type whenever it is set: the `reply` part, which `hideParts` can leave out (a feed's reply box does, as the thread shows the context); `replyTo.editable: true` lets the author edit it while composing or editing (in view mode it isn't drawn) (`PostReplyTo`, dropped before publishing; `messages.replyTarget`, `ReplyTargetMessages`).
 
