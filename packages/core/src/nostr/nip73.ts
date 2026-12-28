@@ -4,18 +4,23 @@
  * NIP-73 pairs each `i` tag (an external ID) with a `k` tag naming its kind, so relays can
  * return every event about, e.g., any country (`#k: ["iso3166"]`). The kind is the ID's
  * prefix: `iso3166:CZ` → `iso3166`, `podcast:item:guid:…` → `podcast:item:guid`; a URL is
- * `web`, a hashtag (`#topic`) is `#`. Our own namespaces follow the same rule (`osm:node:123` →
- * `osm:node`, `gcid:…` → `gcid`).
+ * `web`, a hashtag (`#topic`) is `#`, an OpenStreetMap ID of any type `osm`. Our own namespaces
+ * follow the same rule (`gcid:…` → `gcid`).
  */
 
 import { tagValue } from './tags';
 
 type Tag = [string, ...string[]];
 
+/** IDs whose kind is their scheme alone: OpenStreetMap's have a type, a DOI may have colons */
+const BY_SCHEME = /^(osm|doi):./;
+
 /** The NIP-73 kind of an external ID (an `i` tag value); undefined when it has none */
 export const externalIdKind = (id: string): string | undefined => {
   if (/^https?:\/\//i.test(id)) return 'web';
   if (id.startsWith('#')) return id.length > 1 ? '#' : undefined;
+  const scheme = BY_SCHEME.exec(id)?.[1];
+  if (scheme) return scheme;
   const last = id.lastIndexOf(':');
   return last > 0 ? id.slice(0, last) : undefined;
 };
