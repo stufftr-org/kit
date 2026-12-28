@@ -1,6 +1,6 @@
 import { encodeGeohash } from '@stufftr/core/helpers/geohash';
 import { describe, expect, it } from 'vitest';
-import { guessTimeZone, guessTimeZoneOfTags, zonePlaceOfTags } from './zoneGuess';
+import { guessTimeZone, guessTimeZoneOfTags, placeZoneOffer, zonePlaceOfTags } from './zoneGuess';
 
 describe('guessTimeZone', () => {
   it('gives a one-zone country its zone', () => {
@@ -39,5 +39,35 @@ describe('zonePlaceOfTags', () => {
 
   it('ignores geohashes too coarse to guess from', () => {
     expect(zonePlaceOfTags([['g', 'u3']])).toEqual({});
+  });
+});
+
+describe('placeZoneOffer (#746)', () => {
+  const prague = { countryCode: 'CZ', geohash: 'u2fkbn' };
+
+  it("offers the place's zone for the times as written, and for the same moment", () => {
+    const value = { start: '2027-05-01T18:00', end: '2027-05-01T23:30', tzid: 'UTC' };
+    expect(placeZoneOffer(value, prague)).toEqual({
+      tzid: 'Europe/Prague',
+      sameClock: { ...value, tzid: 'Europe/Prague' },
+      sameMoment: { start: '2027-05-01T20:00', end: '2027-05-02T01:30', tzid: 'Europe/Prague' },
+    });
+  });
+
+  it('has one reading when both zones keep the same clock', () => {
+    const value = { start: '2027-05-01T18:00', tzid: 'Europe/Berlin' };
+    expect(placeZoneOffer(value, [prague])).toEqual({
+      tzid: 'Europe/Prague',
+      sameClock: { ...value, tzid: 'Europe/Prague' },
+    });
+  });
+
+  it('offers nothing in that zone already, for a day, or without a place that tells', () => {
+    const timed = { start: '2027-05-01T18:00', tzid: 'UTC' };
+    expect(placeZoneOffer({ ...timed, tzid: 'Europe/Prague' }, prague)).toBeUndefined();
+    expect(placeZoneOffer({ start: '2027-05-01' }, prague)).toBeUndefined();
+    expect(placeZoneOffer(undefined, prague)).toBeUndefined();
+    expect(placeZoneOffer(timed, undefined)).toBeUndefined();
+    expect(placeZoneOffer(timed, { countryCode: 'US' })).toBeUndefined();
   });
 });

@@ -1,42 +1,17 @@
 /**
- * The parts of a composed `StrPost` (#698, Q14): the publish format
- * picker of its post type's `StrPost` (when it has more than one format to pick), and the reply
- * context (the `reply` part, shown whenever `replyTo` is set) above the post type it draws
- * (`renderTypePart`)
+ * The post type a composed `StrPost` draws (`renderTypePart`; #698, Q14), under the reply context
+ * (the `reply` part, shown whenever `replyTo` is set)
  */
 
 import { updateReplyTargetValue } from '@stufftr/posts';
 import { html, nothing } from 'lit';
-import { renderPublishFormatPicker } from '../composerFormatPicker';
 import { renderReplyTargetPanel } from '../composerReply';
 import type { StrPost } from './postElement';
-import { pickableFormats, postFormat } from './postFormat';
 import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
 import { typeNote } from './postPagePart';
 import type { PostReplyTo } from './postSettings';
 import { linkRelaysPart } from './renderRelays';
-
-interface PickingPost extends Element {
-  publishFormats?: unknown[];
-  format?: string;
-}
-
-/** The format picker by Publish, on the format the post is written in (`postFormat`) */
-export function renderFormatPicker(post: PickingPost, messages: PostMessages) {
-  const formats = pickableFormats(post);
-  if (formats.length === 0) return nothing;
-  return renderPublishFormatPicker(
-    formats,
-    postFormat(post) ?? '',
-    false,
-    (id) => {
-      post.format = id;
-      (post as PickingPost & { requestUpdate(): void }).requestUpdate();
-    },
-    messages.publishAs
-  );
-}
 
 interface ReplyingPost extends Element {
   replyTo?: PostReplyTo;

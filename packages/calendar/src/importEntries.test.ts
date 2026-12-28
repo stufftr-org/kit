@@ -107,6 +107,16 @@ describe('importEntry', () => {
     expect([entry.status, importStep(entry)]).toEqual(['published', 'add']);
   });
 
+  it("isn't changed by the source's link, once kept at the end of the description (#746)", () => {
+    const page = 'https://www.facebook.com/events/1/';
+    const source = [['proxy', page, 'web']];
+    const now = draft({ description: 'Doors at 8', source: page });
+    const then = { ...now.formData, link: page, description: `Doors at 8\n${page}` };
+    const published = event(source, { content: then.description });
+    expect(entryOf(now, [published], then)).toMatchObject({ status: 'published', differences: [] });
+    expect(entryOf(now, [published])).toMatchObject({ status: 'published', differences: [] });
+  });
+
   it("takes over what the file changed, and keeps what's only the event's", () => {
     const image = 'https://x.example/a.jpg';
     const entry = entryOf(draft({ title: 'Gig B' }), [event([['image', image]])], draft().formData);

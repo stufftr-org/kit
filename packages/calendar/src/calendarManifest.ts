@@ -93,6 +93,8 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
               description: 'Start, and optionally end; all-day events take the last day as the end',
               type: 'date',
               required: true,
+              formatPicker: true,
+              zoneFrom: 'location',
               mapTo: [
                 {
                   kind: 31922,
@@ -130,6 +132,7 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
                 },
               ],
               providers: ['osm'],
+              searchFrom: 'place',
             },
             children: [],
           },

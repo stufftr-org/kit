@@ -122,6 +122,30 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     unregister();
   });
 
+  it('shows the picker at the field that asks for it, else by Publish (#746)', async () => {
+    const manifest = structuredClone(TWO_FORMATS);
+    Object.assign(manifest.body[0]?.spec.elements.text.props ?? {}, { formatPicker: true });
+    const unregister = registerManifestAt('two-formats', manifest);
+    for (const hideFields of [undefined, ['text']]) {
+      const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats', hideFields });
+      const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
+      await frame.updateComplete;
+      const at = (host?: Element | null) =>
+        host?.shadowRoot?.querySelector('str-segmented') as StrSegmented | null;
+      expect([!!at(frame), !!at(inner)]).toEqual(hideFields ? [false, true] : [true, false]);
+      const picker = at(frame);
+      if (picker) {
+        picker.dispatchEvent(new CustomEvent('str-segmented-change', { detail: { value: 'app' } }));
+        await inner?.updateComplete;
+        await frame.updateComplete;
+        expect(at(frame)?.value).toBe('app');
+        expect(frame._at?.activeKinds).toEqual([30078]);
+      }
+      el.remove();
+    }
+    unregister();
+  });
+
   it("shows a field's warnings and asks before publishing with them (#560)", async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     requests.length = 0;

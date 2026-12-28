@@ -7,6 +7,21 @@ import '@stufftr/ui/web/segmented';
 import { html } from 'lit';
 
 /** The formats as `<str-segmented>`: buttons, or a select when there are many or they don't fit */
+export const renderFormatChoice = (
+  formats: PublishFormat[],
+  selectedId: string,
+  onChange: (id: string) => void,
+  label: string
+) => html`<str-segmented
+    class="publish-format"
+    exportparts="button, input"
+    .label=${label}
+    .options=${formats.map((format) => ({ value: format.id, label: format.label }))}
+    .value=${selectedId}
+    @str-segmented-change=${(e: CustomEvent<{ value: string }>) => onChange(e.detail.value)}
+  ></str-segmented>`;
+
+/** The same with its label, and the selected format's description under it */
 export const renderPublishFormatPicker = (
   formats: PublishFormat[],
   selectedId: string,
@@ -17,20 +32,10 @@ export const renderPublishFormatPicker = (
   if (hide || formats.length <= 1) return '';
 
   const selectedFormat = formats.find((f) => f.id === selectedId);
-  const picker = html`<str-segmented
-    class="publish-format"
-    exportparts="button, input"
-    .label=${label}
-    .options=${formats.map((format) => ({ value: format.id, label: format.label }))}
-    .value=${selectedId}
-    @str-segmented-change=${(e: CustomEvent<{ value: string }>) => onChange(e.detail.value)}
-  ></str-segmented>`;
-
-  // The selected format's description under it
   return html`
     <div class="publish-format-panel str-field">
       <span class="str-label" aria-hidden="true">${label}</span>
-      ${picker}
+      ${renderFormatChoice(formats, selectedId, onChange, label)}
       ${
         selectedFormat?.description
           ? html`<p class="str-hint">${selectedFormat.description}</p>`

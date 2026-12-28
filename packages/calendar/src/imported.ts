@@ -16,6 +16,12 @@ import { type CalendarEventLike, latestByAddress } from './agenda';
 /** A page's URL as compared (`urlKey` of core), without its fragment */
 export const sameUrl = (url: string): string => urlKey(url.replace(/#.*$/s, ''));
 
+/** A text without the page's link at its end, where exports (e.g. Facebook's) put it */
+export const withoutEndingLink = (text: string, page: string): string => {
+  const [ending = '', url = ''] = /\s*(https?:\/\/\S+)\s*$/.exec(text) ?? [];
+  return webUrl(url) && sameUrl(url) === sameUrl(page) ? text.slice(0, -ending.length) : text;
+};
+
 /** The web pages among values (sources, links): http(s) URLs, once each */
 const pages = (urls: readonly unknown[]): string[] => [
   ...new Set(urls.flatMap((url) => webUrl(url) ?? [])),

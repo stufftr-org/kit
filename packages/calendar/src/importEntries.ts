@@ -25,6 +25,7 @@ import { CALENDAR_EVENT_MANIFEST } from './calendarManifest';
 import { type EventDuplicate, isLikelyDuplicate } from './duplicates';
 import { type EventDifference, eventDifferences, eventValues, saysSame } from './eventDifferences';
 import { draftFormatId, draftKind, type IcsDraft } from './ics';
+import { withoutEndingLink } from './imported';
 
 /** The days an agenda's window can have at most */
 const MAX_WINDOW_DAYS = 366;
@@ -96,8 +97,15 @@ function differencesFrom(
   const published = eventValues(post, event);
   const unsaid = new Set(isOwn ? [] : fieldsNotInUpdates(post, event.kind));
   const isOtherKind = event.kind !== draftKind(draft);
+  const { source } = draft.formData;
+  // Entries published before kept the source's link at the end of their description (#746)
+  const plain = (value: unknown): unknown =>
+    typeof value === 'string' && typeof source === 'string'
+      ? withoutEndingLink(value, source)
+      : value;
+  const isSame = (a: unknown, b: unknown) => saysSame(plain(a) ?? null, plain(b) ?? null);
   return eventDifferences(post, draft.formData, event)
-    .filter(({ id }) => !copy || !saysSame(draft.formData[id], copy[id]))
+    .filter(({ id }) => !copy || !isSame(draft.formData[id], copy[id]))
     .map((difference) => {
       const { id } = difference;
       // An all-day event has no time, and the other way round: that is another event's kind
@@ -105,7 +113,7 @@ function differencesFrom(
       return {
         ...difference,
         isFixed,
-        isFileChange: !!copy && !isFixed && saysSame(copy[id] ?? null, published[id] ?? null),
+        isFileChange: !!copy && !isFixed && isSame(copy[id], published[id]),
       };
     });
 }

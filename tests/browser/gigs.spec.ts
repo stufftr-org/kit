@@ -237,3 +237,53 @@ test('A city shows the gigs around it, not those of its map cell (#675)', async 
   await openGigs(page, `#/?from=${date}`);
   await expect(agenda.getByText('Nymburk gig')).toBeVisible();
 });
+
+test("An imported gig's form finds its venue and offers the venue's time (#746)", async ({
+  page,
+  signIn,
+  keys,
+  shot,
+}) => {
+  await signIn(keys.a);
+  const found = {
+    osm_type: 'node',
+    osm_id: 42,
+    lat: '50.0875',
+    lon: '14.4213',
+    display_name: 'Subzero, Praha, Česko',
+    class: 'amenity',
+    type: 'bar',
+    category: 'amenity',
+    place_rank: 30,
+    address: { city: 'Praha', country: 'Česko', country_code: 'cz' },
+  };
+  await page.route(/nominatim.*\/search/, (route) => route.fulfill({ json: [found] }));
+  await openGigs(page, '#/import');
+  const importer = page.locator('str-calendar-import');
+  const link = 'https://www.facebook.com/events/1/';
+  await pickFile(importer, [
+    vevent('1', 'Kreator', day, `URL:${link}\r\nDESCRIPTION:Doors ${link}\r\n`)
+      .replace('LOCATION:Subzero', 'LOCATION:Subzero Prague')
+      .replace(/DTSTART[^\r\n]*/, `DTSTART:${day}T180000Z`)
+      .replace(/DTEND[^\r\n]*/, `DTEND:${day}T210000Z`),
+  ]);
+  await importer.locator('.agenda-row').getByRole('button').click();
+  await importer.getByRole('button', { name: 'Open in the form' }).click();
+  const form = importer.locator('str-dialog str-post').first();
+  const when = form.locator('str-field-frame').filter({ hasText: 'When' }).first();
+  // Said once: as its source
+  await expect(form.getByRole('textbox', { name: 'Description' })).toHaveValue('Doors');
+  const timed = when.getByRole('button', { name: 'Timed', exact: true });
+  await expect(timed).toHaveAttribute('aria-pressed', 'true');
+  await expect(form.getByRole('button', { name: 'Timed', exact: true })).toHaveCount(1);
+  await shot('form');
+  await form.getByRole('button', { name: 'Find “Subzero Prague”' }).click();
+  await form.getByText('Subzero, Praha').first().click();
+  await expect(when).toContainText('Europe/Prague');
+  await shot('zone');
+  const start = when.locator('input').first();
+  const before = await start.inputValue();
+  await when.getByRole('button', { name: /same moment/ }).click();
+  await expect(when.getByRole('button', { name: /same moment/ })).toHaveCount(0);
+  expect(await start.inputValue()).not.toBe(before);
+});

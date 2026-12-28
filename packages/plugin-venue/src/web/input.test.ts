@@ -143,4 +143,25 @@ describe('<str-venue-input>', () => {
     await input.updateComplete;
     expect(point()).toBeNull();
   });
+
+  it('searches for the place the post names only when asked, and picks none itself (#746)', async () => {
+    const { input, values } = await show();
+    input.field = { id: 'location', input: { searchFrom: 'place' } } as never;
+    const button = () => input.shadowRoot?.querySelector<HTMLButtonElement>('.find-named');
+    input.formData = { place: 'https://maps.example/x' };
+    await input.updateComplete;
+    expect(button()).toBeNull();
+    input.formData = { place: 'Subzero Prague' };
+    await input.updateComplete;
+    expect(button()?.textContent).toBe('Find “Subzero Prague”');
+    vi.advanceTimersByTime(5000);
+    expect(asked).not.toHaveBeenCalled();
+    button()?.click();
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+    expect(String(asked.mock.calls[0]?.[0])).toContain('Subzero');
+    await vi.waitFor(() =>
+      expect(input.shadowRoot?.textContent).toContain('Nothing found. Try the name with its city.')
+    );
+    expect(values).toEqual([]);
+  });
 });
