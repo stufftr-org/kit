@@ -1,6 +1,7 @@
 /** The user's one standard bookmarks list (NIP-51), shown by most clients as "Bookmarks" */
 
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
+import type { ThingId } from '@stufftr/manifest/things';
 import type { PublishEvent } from '@stufftr/plugins/actions';
 export const BOOKMARKS_KIND = 10003;
 /** Named bookmark sets (NIP-51), many per user: "Want to go", "Favourite pubs" */
@@ -21,17 +22,19 @@ export interface ListEvent {
 
 /**
  * Something saved in a list: an `a` tag (an addressable event, e.g. a wiki entity
- * `30818:<pubkey>:<d-tag>`), an `e` tag (an event id) or an `i` tag (NIP-73: something outside
- * Nostr, e.g. a place without a wiki page, `osm:node:1`; ADR-0031).
+ * `30818:<pubkey>:<d-tag>`), an `e` tag (an event id), or something outside Nostr, e.g. a place
+ * without a wiki page: an `i` tag (NIP-73, `osm:node:1`; ADR-0031) or an `r` tag (a link).
  * Private (encrypted) items aren't read yet; see issue #34.
  */
 export interface ListItem {
-  tag: 'a' | 'e' | 'i';
+  tag: 'a' | 'e' | 'i' | 'r';
   value: string;
   /** Relay hint (`a`, `e`) */
   relay?: string;
   /** The page about it that the `i` tag names */
   url?: string;
+  /** The thing's other ids and links, to save or remove with this one; the list has a tag for each (ADR-0032) */
+  others?: ThingId[];
 }
 
 /** A bookmarks list, bookmark set or calendar */

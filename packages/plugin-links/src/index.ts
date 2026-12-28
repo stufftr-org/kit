@@ -32,8 +32,8 @@ export {
 export {
   type ProfileLink,
   type ProfilePlatform,
+  canonicalLink,
   profileLink,
-  profileUrls,
 } from './profileLinks';
 export {
   fillTemplate,

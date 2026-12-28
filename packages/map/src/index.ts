@@ -85,6 +85,7 @@ export {
   osmPointUrl,
   osmUrl,
   placeIdOf,
+  placeIdsOf,
   placeIdUrl,
   pointOfPlaceId,
 } from './placeLinks';

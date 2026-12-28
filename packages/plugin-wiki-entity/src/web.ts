@@ -43,6 +43,7 @@ import {
 import { DEFAULT_WIKI_ENTITY_MESSAGES, type WikiEntityMessages } from './pickerMessages';
 import { needsPageLinks, withPageLinks } from './eventLinks';
 import { renderModal } from './modal';
+import { pageData } from './entityPage';
 import { entityFromPageForm, type PageForm, plannedEntities, withEntity } from './pageDraft';
 import { plannedHeading, plannedOption, resultOption } from './pickerResults';
 import { confirmMatch, rejectMatch } from './entityMatch';
@@ -246,8 +247,7 @@ export class StrEntity extends StrElement {
 
   /** Opens the create dialog for an unlinked entity, with its name and links */
   private _createFor(entity: WikiEntityData): void {
-    const prefill = (manifest: NostrPostManifest) =>
-      entity.prefill ?? entityPrefill(manifest, entity.displayName ?? '');
+    const prefill = (manifest: NostrPostManifest) => pageData(entity, manifest);
     this._creating = creating(this._config.entityManifest, prefill, entity) ?? this._creating;
   }
 
@@ -255,7 +255,7 @@ export class StrEntity extends StrElement {
     return renderPickedChip(entity, {
       messages: this._m,
       onRemove: () => this._remove(entity),
-      onCreate: () => this._createFor(entity),
+      onCreate: getManifest(this._config.entityManifest) && (() => this._createFor(entity)),
       preview: (dTag) => this._previewButton(dTag),
     });
   }
@@ -327,7 +327,7 @@ export class StrEntity extends StrElement {
   private _onPageFilled(form: PageForm): void {
     const dialog = this._creating;
     if (!dialog) return;
-    const entity = entityFromPageForm(dialog.manifest, form, dialog.replaces);
+    const entity = entityFromPageForm(dialog.manifest, form, dialog.replaces, dialog.prefill);
     // Picked: the search that offered "+ Create" is done (#668)
     this._results = [];
     this._query = '';
@@ -422,7 +422,7 @@ export class StrEntity extends StrElement {
     const picked = this._picked;
     if (picked.length > 0 && !takesSeveral(this.field)) {
       return html`<div class="picked">${this._renderPicked(picked[0] as WikiEntityData)}</div>
-        ${this._renderPreview()}`;
+        ${this._renderCreateDialog()} ${this._renderPreview()}`;
     }
 
     const showDropdown =

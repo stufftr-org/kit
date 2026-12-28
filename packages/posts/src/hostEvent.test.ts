@@ -33,6 +33,18 @@ describe('hostLinks', () => {
   });
 });
 
+describe('hostLinks: web links', () => {
+  it("has a page's website (`r`), not a post's links", () => {
+    const tags: [string, string][] = [
+      ['d', 'x'],
+      ['r', 'https://band.example'],
+      ['r', 'not a link'],
+    ];
+    expect(hostLinks([event({ kind: 30818, tags })]).links).toEqual(['https://band.example']);
+    expect(hostLinks([event({ kind: 1, tags })]).links).toEqual([]);
+  });
+});
+
 describe('hostLinks: a country', () => {
   it("doesn't link an event at a place or in a city by its country (#691)", () => {
     const gig = event({

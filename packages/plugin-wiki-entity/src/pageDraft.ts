@@ -5,7 +5,6 @@
  * (`createEntityPage`), as the venue hub does for venues. One signature per page, with the post.
  */
 
-import { subjectIds } from '@stufftr/core/nostr/nip73';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PostField } from '@stufftr/plugins/types';
 import { manifestToWikiEvent } from '@stufftr/wiki';
@@ -15,6 +14,8 @@ import {
   type WikiEntityConfig,
   type WikiEntityData,
 } from './core';
+import { idsOfPage } from './entityJson';
+import { createsPage } from './entityPage';
 
 /** What the create dialog's `StrPost` fills in: the page's tags and its values */
 export interface PageForm {
@@ -27,25 +28,33 @@ export const pageTags = (post: NostrPostManifest, values: Record<string, unknown
   manifestToWikiEvent(post, values).tags;
 
 /**
- * The unlinked entity a filled-in create form stands for: named by its name field, with the page's
- * `i` tags (and those of the entity it `replaces`) and the form to create the page from
+ * The unlinked entity a filled-in create form stands for: named by its name field, with the ids and
+ * links its page would have in tags, and the form to create the page from. The author can untick the page: the post then
+ * keeps the name and ids. Of the entity it `replaces` it has the ids the form didn't show (`prefill`)
  */
 export const entityFromPageForm = (
   manifest: NostrPostManifest,
   form: PageForm,
-  replaces?: WikiEntityData
+  replaces?: WikiEntityData,
+  prefill: Record<string, unknown> = {}
 ): WikiEntityData => {
+  const { ids, links } = idsOfPage(form.event.tags);
+  const shown = idsOfPage(pageTags(manifest, prefill));
+  const kept = (before: string[] = [], inForm: string[]) =>
+    before.filter((id) => !inForm.includes(id));
   const nameField = entityNameField(manifest);
   const name = nameField ? form.formData[nameField] : undefined;
   const title = form.event.tags.find((t) => t[0] === 'title')?.[1];
   return {
     dTag: '',
     resolvedPubkey: '',
-    externalIds: [...new Set([...subjectIds(form.event.tags), ...(replaces?.externalIds ?? [])])],
+    externalIds: [...new Set([...ids, ...kept(replaces?.externalIds, shown.ids)])],
+    links: [...new Set([...links, ...kept(replaces?.links, shown.links)])],
     displayName: (typeof name === 'string' && name.trim()) || title || replaces?.displayName,
     unlinked: true,
     prefill: { ...form.formData },
-    createPage: true,
+    // Edited again, the author's tick stays
+    createPage: !replaces?.filled || createsPage(replaces),
     filled: true,
   };
 };
@@ -65,7 +74,11 @@ export const withEntity = (
     replaces && picked.includes(replaces)
       ? replaces
       : picked.find(
-          (e) => e.unlinked && e.createPage && !!nameKey(e) && nameKey(e) === nameKey(entity)
+          (e) =>
+            e.unlinked &&
+            (e.createPage || e.filled) &&
+            !!nameKey(e) &&
+            nameKey(e) === nameKey(entity)
         );
   return same ? picked.map((e) => (e === same ? entity : e)) : [...picked, entity];
 };
@@ -95,6 +108,8 @@ export function plannedEntities(
     .filter((f) => f.id !== field.id && f.uiPlugin === field.uiPlugin)
     .filter((f) => entityManifestOf(f) === type)
     .flatMap((f) => pickedEntities(formData[f.id]))
-    .filter((e) => e.filled && nameKey(e).includes(wanted) && !here.has(nameKey(e)));
+    .filter(
+      (e) => e.filled && createsPage(e) && nameKey(e).includes(wanted) && !here.has(nameKey(e))
+    );
   return found.filter((e, i) => found.findIndex((o) => nameKey(o) === nameKey(e)) === i);
 }

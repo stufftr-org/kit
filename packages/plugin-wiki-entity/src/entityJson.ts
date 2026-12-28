@@ -5,32 +5,33 @@
  * apart, its name and its links (the entity manifest's fields written as `r` or `i` tags), and its
  * hashtags (`t` tags), e.g. a musician's name, Bandcamp or Instagram profile and genres. Hashtags
  * prefill a new page and qualify its slug when the name is taken. `entityItems` reads them back with the
- * NIP-73 ids (`i` tags) the links give, to look the entities' pages up (`resolveEntities`).
+ * ids and links its page would have in tags, to look the entities' pages up (`resolveEntities`).
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
+import { subjectIds } from '@stufftr/core/nostr/nip73';
 import { parseFormJson } from '@stufftr/manifest/formJson';
 import { getFieldTargets } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { getField } from '@stufftr/plugins/fields';
+import { isListType } from '@stufftr/manifest/valueSchema';
 import { formJsonSchema } from '@stufftr/plugins/formJson';
-import { nameFieldId } from '@stufftr/wiki';
+import { manifestToWikiEvent, nameFieldId } from '@stufftr/wiki';
 
 /** One entity as form JSON gave it */
 export interface EntityItem {
   name: string;
-  /** NIP-73 ids of its links (`i` tag values), e.g. canonical profile URLs */
+  /** Its ids, as its page has them in `i` tags */
   ids: string[];
+  /** Its links, as its page has them in `r` tags */
+  links: string[];
   /** The entity's form data: its name, links and hashtags, to create or update its page with */
   prefill: Record<string, unknown>;
 }
 
-const isLinkField = (field: PostField): boolean =>
-  getFieldTargets(field).some(
-    (t) => t.target === 'tag' && (t.tagName === 'r' || t.tagName === 'i')
-  );
+const hasTag = (field: PostField, tag: string): boolean =>
+  getFieldTargets(field).some((t) => t.target === 'tag' && t.tagName === tag);
 
-const isHashtagField = (field: PostField): boolean =>
-  getFieldTargets(field).some((t) => t.target === 'tag' && t.tagName === 't');
+const isLinkField = (field: PostField): boolean => hasTag(field, 'r') || hasTag(field, 'i');
 
 /** An entity manifest's link fields (written as `r` or `i` tags) */
 export const linkFields = (manifest: NostrPostManifest): PostField[] =>
@@ -44,7 +45,7 @@ const nameOf = (manifest: NostrPostManifest): string | undefined =>
 export const identityFields = (manifest: NostrPostManifest): PostField[] => {
   const nameId = nameOf(manifest);
   return manifest.fields.filter(
-    (field) => field.id === nameId || isLinkField(field) || isHashtagField(field)
+    (field) => field.id === nameId || isLinkField(field) || hasTag(field, 't')
   );
 };
 
@@ -58,16 +59,33 @@ const identityManifest = (manifest: NostrPostManifest): NostrPostManifest => ({
 export const entityJsonSchema = (manifest: NostrPostManifest): Record<string, unknown> =>
   formJsonSchema(identityManifest(manifest));
 
-/** The `i` tag values a field's value gives: its plugin's extra `i` tags, or itself for `i` fields */
-const idsOf = (field: PostField, value: unknown): string[] => {
-  const fromPlugin = getField(field.uiPlugin)
-    ?.extraTags?.(value, field)
-    .flatMap((tag) => (tag[0] === 'i' && tag[1] ? [tag[1]] : []));
-  if (fromPlugin?.length) return fromPlugin;
-  const isIdField = getFieldTargets(field).some((t) => t.target === 'tag' && t.tagName === 'i');
-  return isIdField
-    ? (Array.isArray(value) ? value : [value]).filter((v) => typeof v === 'string')
-    : [];
+/** The ids (`i`) and links (`r`) in a page's tags: as its manifest's fields write them */
+export const idsOfPage = (tags: string[][]): Pick<EntityItem, 'ids' | 'links'> => ({
+  ids: [...new Set(subjectIds(tags))],
+  links: [...new Set(tags.flatMap(([name, v]) => (name === 'r' && isWebUrl(v) ? [v] : [])))],
+});
+
+/** Form data for a new page: its name, and each id and link in the first field for it that has room */
+export const prefillOf = (
+  manifest: NostrPostManifest,
+  { name, ids, links }: Pick<EntityItem, 'name' | 'ids' | 'links'>
+): Record<string, unknown> => {
+  const nameId = nameOf(manifest);
+  const prefill: Record<string, unknown> = nameId ? { [nameId]: name } : {};
+  const fill = (tag: 'i' | 'r', values: string[]) => {
+    for (const value of values) {
+      const field = manifest.fields.find(
+        (f) => hasTag(f, tag) && (isListType(f.type) || prefill[f.id] === undefined)
+      );
+      if (field)
+        prefill[field.id] = isListType(field.type)
+          ? [prefill[field.id] ?? [], value].flat()
+          : value;
+    }
+  };
+  fill('i', ids);
+  fill('r', links);
+  return prefill;
 };
 
 /** One entity given as an object in `entityJsonSchema`'s shape */
@@ -77,10 +95,8 @@ const objectItem = (item: unknown, manifest: NostrPostManifest, nameId: string):
   const prefill = parsed.data.formData;
   const name = prefill[nameId];
   if (typeof name !== 'string' || !name.trim()) return [];
-  const ids = identityFields(manifest).flatMap((field) =>
-    field.id in prefill ? idsOf(field, prefill[field.id]) : []
-  );
-  return [{ name: name.trim(), ids: [...new Set(ids)], prefill }];
+  const { tags } = manifestToWikiEvent(identityManifest(manifest), prefill);
+  return [{ name: name.trim(), ...idsOfPage(tags), prefill }];
 };
 
 /**
@@ -92,7 +108,7 @@ export const entityItems = (value: unknown, manifest?: NostrPostManifest): Entit
   return (Array.isArray(value) ? value : [value]).flatMap((item): EntityItem[] => {
     if (typeof item === 'string') {
       const name = item.trim();
-      return name ? [{ name, ids: [], prefill: nameId ? { [nameId]: name } : {} }] : [];
+      return name ? [{ name, ids: [], links: [], prefill: nameId ? { [nameId]: name } : {} }] : [];
     }
     return manifest && nameId ? objectItem(item, manifest, nameId) : [];
   });

@@ -37,12 +37,15 @@ export const FORMAT_DEFS = {
   $defs: {
     /** A geohash (NIP-52 `g`) */
     geohash,
-    /** A place: a geohash, or an object with one (a venue) or with its page (a linked venue) */
+    /** A place: a geohash, or an object with one (a venue), or with its page or an id (a linked venue) */
     geo: {
       anyOf: [
         geohash,
         { type: 'object', required: ['geohash'], properties: { geohash } },
         { type: 'object', required: ['wikiEntity'], properties: { wikiEntity: page } },
+        { type: 'object', required: ['osmType', 'osmId'] },
+        { type: 'object', required: ['googlePlaceId'] },
+        { type: 'object', required: ['googleCid'] },
       ],
     },
     /** An addressable event's address (`kind:pubkey:d-tag`) */

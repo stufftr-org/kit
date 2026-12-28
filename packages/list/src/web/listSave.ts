@@ -11,13 +11,14 @@
  * Dispatches 'str-list-change' with { detail: { list } } after a list was published.
  */
 
+import type { ThingId } from '@stufftr/manifest/things';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/popover-panel';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { hasItem, itemFor, listWithTitle, manifestListPresets } from '../core';
-import { fetchItemPages } from '../itemPages';
+import { fetchItemPages, isOutside } from '../itemPages';
 import { addToList, createList, removeFromList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
 import { loadMyLists, type MyListsState, NOT_LOADED, shownLists } from '../myLists';
@@ -36,6 +37,8 @@ export class StrListSave extends StrElement {
   @property() relay?: string;
   /** The page about an `i` value, saved with it */
   @property() url?: string;
+  /** Its other ids, for an `i` value, saved with it */
+  @property({ attribute: false }) others?: readonly ThingId[];
   /** Relays besides the user's own */
   @property({ type: Array }) relays?: string[];
   /** The manifest the target was made with: its lists (`lists`) come first */
@@ -58,8 +61,9 @@ export class StrListSave extends StrElement {
   }
 
   get _item() {
-    const item = itemFor(this.target);
+    const item = itemFor(this.target, undefined, this.others);
     if (item.tag === 'i') return { ...item, url: this.url ?? item.url };
+    if (isOutside(item)) return item;
     return { ...item, relay: this.relay };
   }
 

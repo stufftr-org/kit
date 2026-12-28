@@ -67,7 +67,7 @@ const rows = [
     styles: ['punk, loud', 'noise'],
     when: { start: '2026-12-15T20:00', end: '2026-12-15T21:00', tzid: 'Europe/Prague' },
   },
-  { start: '21:00\nsharp', band: { displayName: 'New, Band', externalIds: ['https://b.example'] } },
+  { start: '21:00\nsharp', band: { displayName: 'New, Band', links: ['https://b.example'] } },
 ];
 
 const made = (m: NostrPostManifest, data: Record<string, unknown>) => {
@@ -116,7 +116,7 @@ describe('groups in plain-text content', () => {
       { ...rows[0], band: { dTag: 'not-proven', resolvedPubkey: pk } },
       {
         start: '21:00 sharp',
-        band: { displayName: 'New, Band', externalIds: ['https://b.example'] },
+        band: { displayName: 'New, Band', links: ['https://b.example'] },
       },
     ]);
     expect(read.tags.filter((t) => t[0] === 'a' || t[0] === 'p')).toEqual([]);

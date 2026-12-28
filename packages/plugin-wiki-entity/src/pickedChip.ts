@@ -11,13 +11,15 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WikiEntityData } from './core';
 import { isUnconfirmed } from './entityMatch';
+import { createsPage } from './entityPage';
 import type { WikiEntityMessages } from './pickerMessages';
 
 export interface PickedChipActions {
   messages: WikiEntityMessages;
   onRemove: () => void;
   /** Creates the page of an unlinked entity, or edits the one filled in */
-  onCreate: () => void;
+  /** Not given when the entity type isn't known: there is no form */
+  onCreate?: () => void;
   /** The preview button of a picked entity */
   preview: (dTag: string) => unknown;
 }
@@ -36,8 +38,8 @@ export const renderPickedChip = (
     <span class="selected-name">${entity.displayName ?? entity.dTag}</span>
     ${
       entity.unlinked
-        ? html`<span class="selected-slug">${entity.filled ? m.pageWithPost : m.noPage}</span>
-            <button type="button" class="chip-create str-button str-text str-small" part="button" @click=${onCreate}>${entity.filled ? m.editPage : m.createPage}</button>`
+        ? html`<span class="selected-slug">${entity.filled && createsPage(entity) ? m.pageWithPost : m.noPage}</span>
+            ${onCreate ? html`<button type="button" class="chip-create str-button str-text str-small" part="button" @click=${onCreate}>${entity.filled ? m.editPage : m.createPage}</button>` : nothing}`
         : html`<span class="selected-slug"
               >${entity.match ? m.foundBy(entity.match.by) : entity.dTag}</span
             >${preview(entity.dTag)}`

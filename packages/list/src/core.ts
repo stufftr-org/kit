@@ -5,14 +5,15 @@
  * create and delete lists. No relays, signer or DOM here (see lists.ts for those).
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { formatAddress, linkAddressOf, parseAddress } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
-import type { ExternalId } from '@stufftr/plugins/types';
-import { itemKeys } from './itemPages';
+import type { ThingId } from '@stufftr/manifest/things';
+import { isOutside, itemKeys } from './itemPages';
 import {
   BOOKMARK_LISTS,
   BOOKMARK_SET_KIND,
@@ -35,6 +36,7 @@ export const listAddress = (kind: number, pubkey: string, dTag: string): string 
 function itemOfTag([tag, value, hint]: string[]): ListItem | undefined {
   if (!value) return undefined;
   if (tag === 'i') return { tag, value, url: hint || undefined };
+  if (tag === 'r') return isWebUrl(value) ? { tag, value } : undefined;
   return tag === 'a' || tag === 'e' ? { tag, value, relay: hint || undefined } : undefined;
 }
 
@@ -87,20 +89,29 @@ export function distinctItems(items: ListItem[], pages: readonly ListEvent[] = [
   for (const item of items) {
     const at = distinct.findIndex((known) => sameItem(known, item, pages));
     if (at === -1) distinct.push(item);
-    else if (distinct[at]?.tag === 'i' && item.tag === 'a') distinct[at] = item;
+    else if (isOutside(distinct[at]) && item.tag === 'a') distinct[at] = item;
   }
   return distinct;
 }
 
 /**
- * The item for an `a` address (`30818:…`), an event id, or an `i` value (`osm:node:1`; `hint` is
- * then the page about it)
+ * The item for an `a` address (`30818:…`), an event id, a link (`r`) or an `i` value (`osm:node:1`;
+ * `hint` is then the page about it, `others` its other ids)
  */
-export function itemFor(target: string, hint?: string): ListItem {
+export function itemFor(target: string, hint?: string, others: readonly ThingId[] = []): ListItem {
   if (/^\d+:/.test(target)) return { tag: 'a', value: target, relay: hint };
   if (!target.includes(':')) return { tag: 'e', value: target, relay: hint };
-  return { tag: 'i', value: target, url: hint };
+  if (isWebUrl(target)) return itemOfId({ id: target, tag: 'r' }, others);
+  return itemOfId({ id: target, url: hint }, others);
 }
+
+/** The item for something outside Nostr, by its first id or link */
+const itemOfId = ({ id, url, tag = 'i' }: ThingId, others: readonly ThingId[] = []): ListItem => ({
+  tag,
+  value: id,
+  url,
+  ...(others.length > 0 ? { others: [...others] } : {}),
+});
 
 /** A replacement must be newer than the event it replaces, even within the same second */
 const nextCreatedAt = (event: ListEvent, now: number): number =>
@@ -111,8 +122,15 @@ const itemTag = ({ tag, value, relay, url }: ListItem): string[] => {
   return hint ? [tag, value, hint] : [tag, value];
 };
 
+/** An item for each id and link of a thing: a list has a plain `i` or `r` tag for each (ADR-0032) */
+const itemsOfIds = ({ others = [], ...item }: ListItem): ListItem[] => [
+  item,
+  ...others.map((id) => itemOfId(id)),
+];
+
 /**
- * The list event with `item` appended (unchanged tags if it's already there). Other tags
+ * The list event with `item` appended (unchanged tags if it's already there), by every id it has and
+ * the list doesn't, unless the list has its page. Other tags
  * and the content, which may hold encrypted private items, are kept as they are.
  */
 export function withItem(
@@ -122,8 +140,12 @@ export function withItem(
   pages: readonly ListEvent[] = []
 ): ListEvent {
   const list = parseList(event);
-  if (list && hasItem(list, item, pages)) return event;
-  return { ...event, created_at: nextCreatedAt(event, now), tags: [...event.tags, itemTag(item)] };
+  const same = list?.items.filter((i) => sameItem(i, item, pages)) ?? [];
+  if (same.length > 0 && (!item.others || same.some(({ tag }) => tag === 'a'))) return event;
+  const added = itemsOfIds(item).filter((own) => !same.some((i) => sameItem(i, own)));
+  if (added.length === 0) return event;
+  const tags = [...event.tags, ...added.map(itemTag)];
+  return { ...event, created_at: nextCreatedAt(event, now), tags };
 }
 
 /** The list event without `item` (and other versions of the same wiki entity, see `sameItem`) */
@@ -331,14 +353,14 @@ export function itemForEvent(event: {
 
 /**
  * What a field's value names, as list items: a venue's linked page (`wikiEntity`), a picked entity
- * (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a list of those. Without a page, the id its
- * field plugin keeps it by (`idOf`: `plugin.ids.of`)
+ * (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a list of those. Without a page, its ids
+ * (`idsOf`: those its field plugin knows, `plugin.ids.of`)
  */
 export function entityItems(
   value: unknown,
-  idOf?: (value: unknown) => ExternalId | undefined
+  idsOf?: (value: unknown) => readonly ThingId[] | undefined
 ): ListItem[] {
-  if (Array.isArray(value)) return value.flatMap((v) => entityItems(v, idOf));
+  if (Array.isArray(value)) return value.flatMap((v) => entityItems(v, idsOf));
   if (typeof value === 'string') return /^30818:[^:]+:.+/.test(value) ? [itemFor(value)] : [];
   if (!value || typeof value !== 'object') return [];
   const v = value as {
@@ -351,6 +373,6 @@ export function entityItems(
   if (entity.pubkey && entity.dTag) {
     return [itemFor(listAddress(WIKI_KIND, entity.pubkey, entity.dTag))];
   }
-  const known = idOf?.(value);
-  return known ? [itemFor(known.id, known.url)] : [];
+  const [first, ...others] = idsOf?.(value) ?? [];
+  return first ? [itemOfId(first, others)] : [];
 }

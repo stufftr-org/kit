@@ -6,6 +6,7 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 
+import type { Thing, ThingId } from '@stufftr/manifest/things';
 import type { FieldInput, FieldType, PostField } from '@stufftr/manifest/types';
 
 // The manifest's own types, for plugins (one definition, in @stufftr/manifest)
@@ -193,21 +194,21 @@ export interface FieldCheckResult {
   warnings: readonly string[];
 }
 
-/** Something outside Nostr by its id: an `i` tag's value (NIP-73) and the page about it */
-export interface ExternalId {
-  id: string;
-  url?: string;
-}
-
 /** What a field knows about the ids its values have (`FieldPlugin.ids`) */
 export interface FieldIds {
   /** The ids it knows, by what comes before the first `:` (`osm`); a stub names them too */
   schemes: readonly string[];
-  /** The one id a value is kept by; none when it has no id of its own */
-  of?: (value: unknown) => ExternalId | undefined;
+  /**
+   * A value's ids, the one it is best known by first: a post names it by them (`i` tags, and the brackets
+   * of its line in the text, `@stufftr/manifest/things`), as exact as the field publishes it. With
+   * `exact`, for a list: a place known only by its point has that point, not the field's area
+   */
+  of?: (value: unknown, exact?: boolean) => ThingId[];
+  /** The value of a thing read from a post: its name, page and ids; undefined for an entity's */
+  from?: (thing: Thing) => unknown;
   /** What the ids are called, and a page to open for each; unknown ones are left out */
   describe?: (
-    ids: readonly ExternalId[]
+    ids: readonly ThingId[]
   ) => Promise<ReadonlyMap<string, { title?: string; url?: string }>>;
 }
 
@@ -272,7 +273,10 @@ export interface FieldPlugin {
   /** Its value from that text; undefined when it is none. `current`: the value it replaces */
   readUpdateText?: (text: string, field: PostField, current?: unknown) => unknown;
 
-  /** Its values' ids outside Nostr, for what keeps only the id, e.g. a list's item (ADR-0031) */
+  /**
+   * Its values' ids outside Nostr: for lists, which keep only those (ADR-0031), and for posts that name
+   * a value by them (ADR-0032)
+   */
   ids?: FieldIds;
 
   /**

@@ -476,19 +476,17 @@ interface FieldPlugin {
   /** Its value from that text, undefined when it is none; `current` is the value it replaces */
   readUpdateText?(text: string, field: PostField, current?: unknown): unknown;
 
-  // Emit extra Nostr tags beyond the primary mapTo tag (e.g. venue emits geohash + NIP-73 tags)
-  extraTags?(value: unknown, field: PostField): [string, ...string[]][];
-
-  /** The tags the field's actions add for a value (a venue's wiki page): an update comment that changes the value changes them too */
-  linkTags?(value: unknown, field: PostField): [string, ...string[]][];
-
-  // Its values' ids outside Nostr (NIP-73 `i`), for what keeps only the id: an item of a list
+  // Its values' ids outside Nostr (NIP-73 `i`), for what keeps only those: an item of a list
   // (ADR-0031). `schemes`: the ids it knows (`osm` for `osm:node:1`; a stub names them too),
-  // `of`: the one id a value is kept by, `describe`: what ids are called and a page for each.
+  // `describe`: what ids are called and a page for each.
   // `loadFieldOfId(id)` of @stufftr/plugins/fields finds the field
   ids?: {
     schemes: readonly string[];
-    of?(value: unknown): { id: string; url?: string } | undefined;
+    // A value's ids, the best known first. `exact` (for a list): a place's point, not the field's area
+    of?(value: unknown, exact?: boolean): { id: string; url?: string }[];
+    // For a field mapped to an `a` tag: a post names what has no page by a line of the text and `i` tags,
+    // and reads it back (ADR-0032). `from`: the value of `{ name?, page?, ids }`
+    from?(thing: Thing): unknown; // `Thing` of `@stufftr/manifest/things`
     describe?(
       ids: readonly { id: string; url?: string }[]
     ): Promise<ReadonlyMap<string, { title?: string; url?: string }>>;
@@ -601,11 +599,11 @@ It loads the fields registered as stubs; composers do it themselves, but a schem
 Fields get their schema from their plugin's `jsonSchema`; fields without a plugin, or whose `jsonSchema` gives `undefined` (`text`, `textarea`, `number`, `select`, `checkbox`), from their type (`string`, `number`, `boolean`, `enum`, or a list of them, `string[]`).
 A plugin without `jsonSchema` is left out: its value's shape isn't known.
 With several user-selectable publish formats the schema adds `publishFormat`.
-The plugins that have it: `date` (`{ start, end, tzid }`), `hashtag`, `markdown`, `stars`, `identifier`, `embed` (profile links also as `i` tags), `media`, `venue` (a place as text, e.g. "JAM, Bangkok", read back as the first place OpenStreetMap finds at the field's levels; one exact place as `{ name, address }`, so a venue OpenStreetMap lacks is placed at its street address under its own name, without an OSM id), `profile` (`{ name, role }` per person; a name becomes a person only when exactly one profile has it, as tagging notifies them), and `entity`.
+The plugins that have it: `date` (`{ start, end, tzid }`), `hashtag`, `markdown`, `stars`, `identifier`, `links`, `media`, `venue` (a place as text, e.g. "JAM, Bangkok", read back as the first place OpenStreetMap finds at the field's levels; one exact place as `{ name, address }`, so a venue OpenStreetMap lacks is placed at its street address under its own name, without an OSM id), `profile` (`{ name, role }` per person; a name becomes a person only when exactly one profile has it, as tagging notifies them), and `entity`.
 `reference` (derived from a text field) and `list` (the user's own lists, not part of the post) have none on purpose.
 The picker asks for each entity by what tells it apart: the entity manifest's name field, link fields (written as `r` or `i` tags) and hashtag fields (`t`), e.g. a musician's name, profiles and genres; the hashtags prefill a new page and qualify its slug when the name is taken.
-Its `resolve` action looks their pages up by the links' `i` tags first, then by the name's d-tag (a page with that name but none of the same links is another entity).
-Entities without a page stay in the value unlinked (no `a` tag, their links still as `i` tags, so a page created later finds the post; in a plain-text kind a role line with their name and links, see MANIFEST.md) with a `create` suggestion.
+Its `resolve` action looks their pages up by the ids and links first (`i`, `r` tags), then by the name's d-tag (a page with that name but none of the same links is another entity).
+Entities without a page stay in the value unlinked (no `a` tag, their ids and links still as the `i` and `r` tags their page would have, so a page created later finds the post; in a plain-text kind a role line with their name and links, see MANIFEST.md) with a `create` suggestion.
 A page found this way is marked for the user to check (`match`: by link or by name, and the unlinked value it was): the picker's chip says so, and its preview has "It's them" (`confirmMatch`) and "Not them" (`rejectMatch`: back to its name and links); the publish summary lists those not checked yet.
 Entities without a page: the picker shows them with "Create page", prefilled, and when the post is published creates their pages (its `wiki-entity-page` field action, `beforePublish`, `createEntityPage`), which the post then links.
 That's always the user's choice: next to the publish button each one has a checkbox, ticked when it has links, unticked for a name alone.
@@ -681,7 +679,7 @@ Places:
 - `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is attached to. Their context (and paste and drop's) says whether the post offers "On Wi-Fi only" (`uploadLater`) and whether it can go to a private space, so its files may wait to be encrypted (`encryptFiles`, #790).
   FieldAction: `{ id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?, dropLabel? }`; with a `setting` the button opens `<str-field-action-panel>` (a drop zone and a choice, e.g. the media plugin's photo quality).
 - `event-header`: a control shown with events made with the manifests `matches` accepts, a custom element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and `manifest` properties.
-  With `takesIds: true` a thing without a page (a place) offers it too: `target` is then its `i` value (`osm:node:1`) and `url` the page about it.
+  With `takesIds: true` a thing without a page (a place) offers it too: `target` is then its `i` value (`osm:node:1`), `url` the page about it and `others` its other ids.
   `StrPost`'s card (in its header), the wiki page's `StrWikiHeader` (next to the title) and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save button, for manifests with `lists`, is one.
 - `event-menu`: an item in posts' and the composer's "⋯" menu (`label`, `tagName`, `load?`, `attributes?`, `count?`) that opens a dialog with the element.
   From a post it gets the post as `event`; from a composer, `component: 'composer'` and `initial` (its post type).
@@ -805,7 +803,7 @@ When a plugin reads a new prop, add it there.
 | `@stufftr/plugin-date`      | `date`      | `date`   | Date or date and time with time zone; on NIP-52 calendar events (31922/31923) also `end`, `start_tzid`/`end_tzid` and `D` day tags (the events themselves: `@stufftr/calendar`). Text overridable through `messages` (`DateMessages`, `DEFAULT_DATE_MESSAGES`) |
 | `@stufftr/plugin-qr`        | `qr`        | `string[]` | QR codes of payment and share URIs (`lightning:`, `bitcoin:`, `nostr:`, `https:`), made locally (`qrSvg`), with Copy and an Open link |
 | `@stufftr/plugin-payment`  | `payment`   | `string[]` | Ways to pay as a registry of methods: Lightning (LNURL-pay, NIP-57 zaps with the receipt checked, WebLN or a QR code), on-chain Bitcoin (QR with an amount); apps add methods with `registerPaymentMethod` |
-| `@stufftr/plugin-links`    | `links`     | `string[]`, `object[]` | Links (`string[]`) or entries with a label, icon and description (`object[]`), shown as their JSON rule says: players (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp; a "Play" button first, the provider loads on click), sites' buttons in their colours, QR codes or links; a ⋯ menu per link (QR, copy, share, open); profile links also as `i` tags |
+| `@stufftr/plugin-links`    | `links`     | `string[]`, `object[]` | Links (`string[]`) or entries with a label, icon and description (`object[]`), shown as their JSON rule says: players (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp; a "Play" button first, the provider loads on click), sites' buttons in their colours, QR codes or links; a ⋯ menu per link (QR, copy, share, open); a profile's link is written in one form |
 | `@stufftr/plugin-profile`   | `profile`   | `profile[]` | People picker: search profiles (NIP-50) or paste an npub, a role each; `p` tags `["p", pubkey, relay, role]` (NIP-52 participants). Text overridable through `messages` (`ProfileMessages`) |
 | `@stufftr/plugin-venue`     | `venue`     | `geo[]`    | OSM venue search + NIP-73 identity tags; wraps `plugin-geo`                      |
 | `@stufftr/plugin-media`     | `media`     | `string[]` | Multi-file upload: the user's Blossom servers, then nostr.build (NIP-98); `imeta` tags; paste/drop on textarea via `attachTo`; `<str-media-input>` and the text field's Add media panel choose files the same way (`<str-drop-zone>`, its button named by `accept`: `chooseLabel`) and offer the photo quality as `<str-choice-list>`; `defer` on `<str-media-input>` keeps the files instead (shrunk, `deferFile` in `/browser`: a local URL each, `deferredFile(url)` gives the file back, `releaseDeferred(url)`) for an app that sends them itself, e.g. encrypted in a chat; `keepFiles(files, config, waiting)` keeps files the same way from an app's own picker, paste or drop |

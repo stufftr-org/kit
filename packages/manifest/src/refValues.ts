@@ -11,9 +11,10 @@ type RefLike = {
   resolvedPubkey?: unknown;
   /** A venue's wiki page, set when the venue hub created or found it */
   wikiEntity?: { pubkey?: unknown; dTag?: unknown };
-  /** An entity without a page: its name and its links (NIP-73 `i` values, web links among them) */
+  /** An entity without a page: its name, ids (`i` tags) and links (`r` tags) */
   displayName?: unknown;
   externalIds?: unknown;
+  links?: unknown;
 };
 
 /**
@@ -66,12 +67,20 @@ export const isWebLink = (id: unknown): id is string =>
   // A role line lists links in brackets, so one with these can't be written there
   isWebUrl(id) && !/[\s(),]/.test(id);
 
+/** What an entity is known by outside Nostr: its ids and links */
+export const refIds = (v: unknown): string[] => {
+  const { externalIds, links } = (v ?? {}) as RefLike;
+  return [externalIds, links]
+    .flatMap((list) => (Array.isArray(list) ? list : []))
+    .filter((id): id is string => typeof id === 'string');
+};
+
 /** The name and web links of an entity without a page; undefined for a page or a nameless value */
 export const namedRef = (v: unknown): NamedRef | undefined => {
   if (refAddress(v) || typeof v !== 'object' || !v) return undefined;
-  const { displayName, externalIds } = v as RefLike;
+  const { displayName } = v as RefLike;
   const name = typeof displayName === 'string' ? displayName.replace(/\s+/g, ' ').trim() : '';
-  const links = Array.isArray(externalIds) ? externalIds.filter(isWebLink) : [];
+  const links = refIds(v).filter(isWebLink);
   return name ? { name, links } : undefined;
 };
 
@@ -88,10 +97,11 @@ export const entityFromAddress = (address: string) => {
 };
 
 /** An entity without a page, as the wiki-entity picker stores it */
-export const entityFromName = ({ name, links }: NamedRef) => ({
+export const entityFromName = ({ name, ids = [], links }: NamedRef & { ids?: string[] }) => ({
   dTag: '',
   resolvedPubkey: '',
-  externalIds: links,
+  externalIds: ids,
+  ...(links.length > 0 ? { links } : {}),
   displayName: name,
   unlinked: true as const,
 });
