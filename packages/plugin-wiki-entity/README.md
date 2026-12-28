@@ -1,7 +1,7 @@
 # @stufftr/plugin-wiki-entity
 
 Field that links a post to wiki pages (NIP-54) of things: the beer a review is about, the performers of a gig.
-People search for a page and pick it, or create it with the post.
+People search for a page and pick it, create it with the post, or, in a post, use a name without a page: the text then says it (`Beer: Budvar`).
 The pages themselves are [`@stufftr/wiki`](../wiki/README.md)'s.
 
 ```bash

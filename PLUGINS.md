@@ -476,19 +476,6 @@ interface FieldPlugin {
   /** Its value from that text, undefined when it is none; `current` is the value it replaces */
   readUpdateText?(text: string, field: PostField, current?: unknown): unknown;
 
-  // A value in a role of a post (a venue where a beer was tasted): the name (without a wiki page) and
-  // links of the text's line, and its items read back from the lines and the event's tags (ADR-0032)
-  inRole?: {
-    name(value: unknown, field: PostField): { name: string; links: string[] } | undefined;
-    read(items: unknown[], tags: string[][]): unknown[];
-  };
-
-  // Emit extra Nostr tags beyond the primary mapTo tag (e.g. venue emits geohash + NIP-73 tags)
-  extraTags?(value: unknown, field: PostField): [string, ...string[]][];
-
-  /** The tags the field's actions add for a value (a venue's wiki page): an update comment that changes the value changes them too */
-  linkTags?(value: unknown, field: PostField): [string, ...string[]][];
-
   // Its values' ids outside Nostr (NIP-73 `i`), for what keeps only those: an item of a list
   // (ADR-0031). `schemes`: the ids it knows (`osm` for `osm:node:1`; a stub names them too),
   // `of`: the id a value is kept by, with its `others`, `describe`: what ids are called and a page for each.
@@ -496,6 +483,10 @@ interface FieldPlugin {
   ids?: {
     schemes: readonly string[];
     of?(value: unknown): { id: string; url?: string; others?: string[] } | undefined;
+    // For a field mapped to an `a` tag: a post names what has no page by a line of the text and `i` tags,
+    // and reads it back (ADR-0032). `all`: a value's ids, `from`: the value of `{ name?, page?, ids }`
+    all?(value: unknown): { id: string; url?: string }[];
+    from?(thing: Thing): unknown; // `Thing` of `@stufftr/manifest/things`
     describe?(
       ids: readonly { id: string; url?: string }[]
     ): Promise<ReadonlyMap<string, { title?: string; url?: string }>>;

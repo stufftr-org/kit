@@ -362,6 +362,7 @@
     }
   },
   "beer-review-v1": {
+    "note": "Recorded again in #472 (ADR-0032): the text names the venues that have no wiki page",
     "values": {
       "beer": [
         {
@@ -431,7 +432,7 @@
             ["L", "stufftr"],
             ["l", "beer-review-v1", "stufftr"]
           ],
-          "content": "review value"
+          "content": "review value\nTasted at: Garage\nPurchased at: Garage"
         }
       ],
       "app-data": [
@@ -554,7 +555,7 @@
     }
   },
   "venue-media-v1": {
-    "note": "Recorded again in #705 (Q38 on #691): it uses the shared media type's single field `media` instead of `photos` and `video`; the same tags, alt and kinds",
+    "note": "Recorded again in #705 (Q38 on #691): it uses the shared media type's single field `media` instead of `photos` and `video`; the same tags, alt and kinds; and in #472 (ADR-0032): the text names the venue that has no wiki page",
     "values": {
       "media": ["https://example.com/media.jpg"],
       "title": "title value",
@@ -593,7 +594,7 @@
             ["L", "stufftr"],
             ["l", "venue-media-v1", "stufftr"]
           ],
-          "content": "caption value"
+          "content": "caption value\nVenue: Garage"
         }
       ],
       "video": [
@@ -614,7 +615,7 @@
             ["L", "stufftr"],
             ["l", "venue-media-v1", "stufftr"]
           ],
-          "content": "caption value"
+          "content": "caption value\nVenue: Garage"
         }
       ],
       "short-video": [
@@ -635,7 +636,7 @@
             ["L", "stufftr"],
             ["l", "venue-media-v1", "stufftr"]
           ],
-          "content": "caption value"
+          "content": "caption value\nVenue: Garage"
         }
       ]
     }

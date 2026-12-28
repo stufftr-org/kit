@@ -927,15 +927,16 @@ A `ref` field mapped to an `a` tag and to the content:
 
 - Kind 1 (plain text): after the text, a NIP-27 mention line per entity, `Tasted at: nostr:naddr1…`, which other clients show as a link.
   Reading matches the line's label to the field (or, if the label changed, the next role field in order); the view shows the text without these lines and a row per role that opens the entity's page.
-  An entity without a page (e.g. a performer nobody created a page for) gets a text line instead, its name and web links, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; reading gives it back as an entity without a page, and the view lists it with its links, or as the page of its type that one of its links has (`i` tag) when a page was created for it later.
+  An entity without a page (e.g. a performer nobody created a page for) gets a text line instead, its name and its links and ids, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; reading gives it back as an entity without a page, and the view lists it with its links, or as the page of its type that one of its links has (`i` tag) when a page was created for it later.
   A field its lines show isn't shown again from its tags (where the post's other `a` tags, e.g. its venue's page, would read as its entities).
 - NIP-78 (JSON): the entity's address under the field's key, `{"tasting_at": "30818:…"}`.
 - Every entity is also an `a` tag.
   On plain-text kinds a role's tag names the role in its fourth slot, `["a", "30818:…", "", "stufftr:tasting_at"]` (the `stufftr:` prefix keeps it apart from NIP-10 markers), and an entity in two roles gets a tag per role.
   Reading still goes by the lines' labels; reading by the marker, so the labels can be translated, comes with [#24](https://github.com/stufftr-org/kit/issues/24).
   A reference field without a content mapping (the reviewed beer) gets the `a` tags no role claims, and writes plain ones.
+  What it has without a page is named by a line all the same, `Beer: Budvar (untappd:beer:5)`, and in NIP-78 by its name and ids under the field's id ([ADR-0032](adr/0032-things-without-a-page.md)).
 - A field's mappings on the kind being published all apply (here the `a` tag and the content).
-- Venues in a role use a `StrVenue` field with `linkOnly: true` and `wikiEntity` instead of a picker: the author searches OpenStreetMap, the [venue hub](#venue-hub) links the venue's page when publishing, or creates it when the author wants one, and the post gets the page's `a` tag and the venue's ids as NIP-73 `i` tags: `["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]` ([ADR-0032](adr/0032-ids-of-venues-in-roles.md)).
+- Venues in a role use a `StrVenue` field with `linkOnly: true` and `wikiEntity` instead of a picker: the author searches OpenStreetMap, the [venue hub](#venue-hub) links the venue's page when publishing, or creates it when the author wants one, and the post gets the page's `a` tag and the venue's ids as NIP-73 `i` tags: `["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]` ([ADR-0032](adr/0032-things-without-a-page.md)).
   So the post is found by each of its places; it gets no `g` or `location` tags.
   The venue's line has the links of its ids, so several venues (tasted at, purchased at) don't mix: `Tasted at: nostr:naddr1… (https://www.openstreetmap.org/node/1)`, or without a page `Tasted at: U Fleků, … (https://www.openstreetmap.org/node/1)`.
   On a wiki page the ids aren't written, as a page's `i` tags say what the page itself is about; there the venue's page is always created or linked.

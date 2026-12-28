@@ -75,13 +75,6 @@ export const namedRef = (v: unknown): NamedRef | undefined => {
   return name ? { name, links } : undefined;
 };
 
-const PAGE_KEYS = new Set(['dTag', 'resolvedPubkey', 'externalIds', 'wikiEntity', 'displayName']);
-
-/** Whether a value says nothing but a page: `entityFromAddress`, or a venue with only its page */
-export const isPageOnly = (v: unknown): boolean =>
-  !!refAddress(v) &&
-  (typeof v === 'string' || Object.keys(Object(v)).every((k) => PAGE_KEYS.has(k)));
-
 /** A picked entity rebuilt from its address, as the wiki-entity picker stores it */
 export const entityFromAddress = (address: string) => {
   const { pubkey = '', d: dTag = '' } = parseAddress(address) ?? {};

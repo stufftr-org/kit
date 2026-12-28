@@ -141,5 +141,16 @@ describe('venues in a role without a page', () => {
     const changed = read(withUpdates(event, post as never, [comment]));
     expect(changed.tasting_at).toMatchObject([{ osmType: 'way', osmId: '2' }]);
     expect(changed.purchase_at).toMatchObject([{ osmId: '1', googleCid: '9' }]);
+
+    // To a place with a page: its ids too
+    const wikiEntity = { pubkey, dTag: 'galerie-venue' };
+    const next = { ...values, tasting_at: [{ ...shop, wikiEntity }] };
+    const paged = {
+      ...comment,
+      content: formatPrefillAsUpdateComment(post as never, 1, next, values),
+    };
+    expect(read(withUpdates(event, post as never, [paged])).tasting_at).toMatchObject([
+      { wikiEntity, osmType: 'way', osmId: '2' },
+    ]);
   });
 });

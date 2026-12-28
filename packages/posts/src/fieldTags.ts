@@ -5,19 +5,49 @@
  * `mapTo` in its order, then its plugin's `extraTags` after all fields' own.
  */
 
+import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
 import { urlMediaType } from '@stufftr/core/nostr/noteContent';
+import { refAddress } from '@stufftr/manifest/refValues';
+import { idTags, linksPages } from '@stufftr/manifest/things';
 import type { PostField } from '@stufftr/manifest/types';
+import { isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
+
+/** Whether a field's things are named by their ids beside a page; a wiki page's `i` tags are its own */
+const namesIds = (field: PostField): boolean =>
+  linksPages(field) && !field.mapTo.some(({ kind }) => kind === WIKI_KIND);
 
 /** How fields write their tags: by their plugins (`coordinateEvents`' and `fieldParts`' config) */
 export const pluginTags = {
   tagSerializer: (value: unknown, field: PostField): string | undefined =>
     getField(field.uiPlugin)?.serializeValue?.(value, field),
-  extraTagsFn: (value: unknown, field: PostField): [string, ...string[]][] | undefined =>
-    getField(field.uiPlugin)?.extraTags?.(value, field),
-  nameOf: (value: unknown, field: PostField) =>
-    getField(field.uiPlugin)?.inRole?.name(value, field),
+  extraTagsFn: (value: unknown, field: PostField): [string, ...string[]][] => [
+    ...(getField(field.uiPlugin)?.extraTags?.(value, field) ?? []),
+    ...idTags(
+      namesIds(field) ? listValue(value).flatMap((v) => pluginCells.idsOf?.(v, field) ?? []) : []
+    ),
+  ],
+  idsOf: pluginCells.idsOf,
 };
+
+/**
+ * A field's value as its plugin reads it from the tags (null: none), with the ids of its schemes when it
+ * links pages (`FieldPlugin.ids`): those no line of the text names, as a photo with only a venue's id. Not of a field whose things all
+ * have a line (`inText`)
+ */
+export function readFieldTags(field: PostField, tags: string[][], inText = false): unknown {
+  const plugin = getField(field.uiPlugin);
+  const read = plugin?.resolveFromTags?.(tags, field);
+  if (inText || !plugin?.ids?.from || !namesIds(field)) return read;
+  const { schemes, from } = plugin.ids;
+  const ids = tags.flatMap(([name, id = '']) =>
+    name === 'i' && schemes.includes(id.split(':', 1)[0] ?? '') ? [{ id }] : []
+  );
+  if (ids.length === 0) return read;
+  const value = from({ page: refAddress(listValue(read)[0]), ids });
+  return isListField(field) ? [value] : value;
+}
 
 /** The media a field takes (`input.accept`, e.g. `image/*`); undefined: any value */
 const acceptedMedia = (field: PostField): Set<string> | undefined => {
@@ -106,6 +136,11 @@ export function fieldTags(
   const names = tagNamesOf(fields, kind);
   const isShared = (id: string) => (name: string) =>
     [...names].some(([other, its]) => other !== id && its.includes(name));
+  const inText = new Set(
+    fields.flatMap(({ id, mapTo }) =>
+      mapTo.some((t) => t.kind === kind && t.target === 'content') ? [id] : []
+    )
+  );
   const taken = new Map<string, Set<string[]>>();
   for (const field of new Map(fields.map((f) => [f.id, f])).values()) {
     const [first, ...rest] = names.get(field.id) ?? [];
@@ -114,8 +149,8 @@ export function fieldTags(
     const value = tags.find((tag) => tag[0] === first)?.[1];
     const mapped = value && rest.length > 0 ? [first, ...rest].map((name) => [name, value]) : [];
     const plugin = getField(field.uiPlugin);
-    const read = plugin?.extraTags && plugin.resolveFromTags?.(tags, field);
-    const extra = read ? (plugin?.extraTags?.(read, field) ?? []) : [];
+    const read = plugin && readFieldTags(field, tags, inText.has(field.id));
+    const extra = read ? pluginTags.extraTagsFn(read, field) : [];
     taken.set(
       field.id,
       new Set([

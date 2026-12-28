@@ -26,10 +26,9 @@ import {
 import { checked, checkNow } from '@stufftr/plugins/checks';
 import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
-import { allowsSeveral, isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { entityFromAddress } from '@stufftr/manifest/refValues';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
-import { readRoleVenues, roleName, roleTags, venuesOfTags } from './roleIds';
 import { venueIds } from './venueIds';
 import { venueJsonSchema } from './venueJson';
 import { venueOfText, venueText } from './venueText';
@@ -299,9 +298,6 @@ export const venuePlugin: FieldPlugin = {
 
   ids: venueIds,
 
-  /** A link-only venue without a page: named in the post's text, its ids from the tags */
-  inRole: { name: roleName, read: readRoleVenues },
-
   updateText: venueText,
   readUpdateText: venueOfText,
 
@@ -328,9 +324,7 @@ export const venuePlugin: FieldPlugin = {
   resolveFromTags: (tags: string[][], field: PostField): unknown => {
     if (isLinkOnly(field)) {
       const page = linkedPage(tags, field);
-      const venues = venuesOfTags(page, tags, field);
-      if (venues.length === 0) return null;
-      return allowsSeveral(field) ? venues : isListField(field) ? venues.slice(0, 1) : venues[0];
+      return page ? (isListField(field) ? [page] : page) : null;
     }
     const venue = venueFromTags(tags, field);
     if (!venue) return null;
@@ -354,9 +348,8 @@ const linkedPage = (tags: string[][], field: PostField) => {
 
 /** One venue's tags besides its `g` (the coordinator writes that one) */
 export function venueTags(value: unknown, field: PostField): [string, ...string[]][] {
-  if (!value || typeof value !== 'object') return [];
+  if (!value || typeof value !== 'object' || isLinkOnly(field)) return [];
   const venue = value as VenueData;
-  if (isLinkOnly(field)) return roleTags(venue, field);
   const tags: [string, ...string[]][] = [];
 
   // OSM venue identity (our `osm:` namespace)

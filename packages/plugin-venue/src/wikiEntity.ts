@@ -103,7 +103,7 @@ export function mergeOsmFields(
 }
 
 /** Whether the field is a wiki page's: there `i` tags say what the page itself is about */
-export const isOnWikiPage = (field: PostField): boolean =>
+const isOnWikiPage = (field: PostField): boolean =>
   !!field.mapTo?.some(({ kind }) => kind === 30818);
 
 /**

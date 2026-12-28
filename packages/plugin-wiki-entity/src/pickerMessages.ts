@@ -15,6 +15,8 @@ export interface WikiEntityMessages {
   /** "Create" when an entity with the name exists */
   createAnother: (query: string) => string;
   distinctSlug: string;
+  /** Picks the name as it is: the post names it, no page is made */
+  withoutPage: (query: string) => string;
   /** Title of the create dialog; `typeName` from the manifest, if it has one */
   createDialogTitle: (typeName?: string) => string;
   /** The create dialog's button: the page isn't published yet, but with the post */
@@ -59,6 +61,7 @@ export const DEFAULT_WIKI_ENTITY_MESSAGES: WikiEntityMessages = {
   create: (query) => `+ Create "${query}"`,
   createAnother: (query) => `+ Create another "${query}"`,
   distinctSlug: 'with a distinct slug',
+  withoutPage: (query) => `Use "${query}" without a page`,
   createDialogTitle: (typeName) => `Create ${typeName ?? 'entity'}`,
   addWithPost: 'Add: published with the post',
   noBody: (typeName) =>

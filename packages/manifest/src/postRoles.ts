@@ -8,34 +8,27 @@
  * NIP-27 mention line to the text: `Tasted at: nostr:naddr1…`. Other clients
  * show it as a link; reading matches the line's label to the field.
  *
- * An entity without a page (e.g. a performer the user didn't create a page for) gets a text
- * line with its name and web links instead, `Performers: Not Proven (https://…, https://…)`.
- * Its links are `i` tags too.
+ * Something without a page (e.g. a performer the user didn't create a page for) gets a text
+ * line with its name and ids instead, `Performers: Not Proven (https://…, https://…)`; the ids
+ * are `i` tags too (`things.ts`, ADR-0032). Also that of a field that otherwise only writes an `a`
+ * tag, e.g. the reviewed beer.
  */
 
-import { decodeNaddr, encodeNaddr } from '@stufftr/core/nostr/nip19';
-import { tagsWithoutLineIds } from '@stufftr/core/nostr/nip73';
+import { decodeNaddr } from '@stufftr/core/nostr/nip19';
+import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
+import { splitLineIds, tagsWithoutLineIds } from '@stufftr/core/nostr/nip73';
 import type { CellCodec } from './groupCell';
 import { groupFields, groupRows, groupValue, isGroupField } from './groupFields';
 import { groupTable, readGroupTables } from './groupTable';
 import { withoutGroupTags, withTagDetails } from './groupTags';
 import { fieldLabel } from './manifest';
 import { isStructuredContentKind } from './manifestMappings';
-import {
-  entityFromAddress,
-  entityFromName,
-  isPageOnly,
-  type NamedRef,
-  namedRef,
-  refAddress,
-  refAddresses,
-} from './refValues';
+import { entityFromName, refAddress } from './refValues';
+import { idsOfLine, linksPages, thingOf, thingText, valueOfThing } from './things';
 import type { PostField } from './types';
 import { allowsSeveral, baseType, isListField, listValue } from './valueSchema';
 
 // ── Role fields ──────────────────────────────────────────────────────
-
-const targetsOf = (field: PostField) => field.mapTo;
 
 /**
  * A field mapped to an `a` tag and to the content of a plain-text kind: a `ref`
@@ -43,91 +36,112 @@ const targetsOf = (field: PostField) => field.mapTo;
  */
 export const isPostRoleField = (field: PostField, kind: number): boolean =>
   !isStructuredContentKind(kind) &&
-  targetsOf(field).some((t) => t.kind === kind && t.target === 'tag' && t.tagName === 'a') &&
-  targetsOf(field).some((t) => t.kind === kind && t.target === 'content');
-
-const inBrackets = (links: string[] = []): string => (links.length ? ` (${links.join(', ')})` : '');
+  linksPages(field, kind) &&
+  field.mapTo.some((t) => t.kind === kind && t.target === 'content');
 
 /**
- * The lines of a role field's value: `<label>: nostr:naddr1…` per entity with a page (a venue's also
- * with its map links, so its `i` tags are known by them, ADR-0032), and
- * `<label>: <name> (<links>)` per entity without one, also when the post's text names it (a
- * guess whether it does could drop a name)
+ * Whether a field's lines name only what has no page: it is mapped to an `a` tag, not to the text (the
+ * reviewed beer), so its pages are plain `a` tags and need no line. Not on wiki pages
  */
+const isUnlinkedLineField = (field: PostField, kind: number): boolean => {
+  const inText = field.mapTo.some((t) => t.kind === kind && t.target === 'content');
+  return kind !== WIKI_KIND && !isGroupField(field) && linksPages(field, kind) && !inText;
+};
+
+/** The fields whose lines a plain-text post has */
+export const lineFields = (fields: PostField[], kind: number): PostField[] =>
+  isStructuredContentKind(kind)
+    ? []
+    : fields.filter((f) => isPostRoleField(f, kind) || isUnlinkedLineField(f, kind));
+
+/** By field, the values without a page that only the text can name (`isUnlinkedLineField`) */
+export function unlinkedValues(
+  fields: PostField[],
+  kind: number,
+  formData: Record<string, unknown>
+): Record<string, unknown[]> {
+  // An event's fields come once per target (`getFieldsByKind`): together, they say where one goes
+  const byId = new Map<string, PostField>();
+  for (const f of fields)
+    byId.set(f.id, { ...f, mapTo: [...(byId.get(f.id)?.mapTo ?? []), ...f.mapTo] });
+  return Object.fromEntries(
+    [...byId.values()].flatMap((field) => {
+      if (!isUnlinkedLineField(field, kind)) return [];
+      const items = listValue(formData[field.id]).filter(
+        (v) => typeof v === 'object' && v !== null && !refAddress(v) && thingOf(v, field)
+      );
+      return items.length > 0 ? [[field.id, items]] : [];
+    })
+  );
+}
+
+/** The lines of a role field's value, one per thing: `<label>: ` and how it is named (`thingText`) */
 export function roleLines(field: PostField, value: unknown, codec?: CellCodec): string[] {
   const label = fieldLabel(field);
-  return (Array.isArray(value) ? value : [value]).flatMap((v) => {
-    const address = refAddress(v);
-    if (address) {
-      const naddr = encodeNaddr(address);
-      const links = codec?.nameOf?.(v, field)?.links;
-      return naddr ? [`${label}: nostr:${naddr}${inBrackets(links)}`] : [];
-    }
-    const named = namedRef(v) ?? codec?.nameOf?.(v, field);
-    return named?.name ? [`${label}: ${named.name}${inBrackets(named.links)}`] : [];
+  return listValue(value).flatMap((v) => {
+    const thing = thingOf(v, field, codec);
+    const text = thing && thingText(thing);
+    return text ? [`${label}: ${text}`] : [];
   });
 }
 
-/** Links in brackets, if any, at the end of a line */
-const LINKS = String.raw`(?:\s*\((https?:\/\/[^\s(),]+(?:,\s*https?:\/\/[^\s(),]+)*)\))?\s*$`;
-const linksOf = (list = ''): string[] => (list ? list.split(/,\s*/) : []);
-
-const ROLE_LINE = new RegExp(String.raw`^(.+?):\s*nostr:(naddr1[02-9ac-hj-np-z]+)${LINKS}`, 'i');
-
-/** The page a role line links: its address (`kind:pubkey:d-tag`) and the other links of it */
-export interface LinkedPage {
-  address: string;
-  links: string[];
+/** What a line names: a page or a name, and the ids and links in its brackets */
+export interface LineThing {
+  page?: string;
+  name?: string;
+  ids: string[];
 }
 
-/** A role line's label and its page; undefined for other lines */
-export const roleLineOf = (line: string): ({ label: string } & LinkedPage) | undefined => {
-  const [, label = '', naddr = '', links] = line.trim().match(ROLE_LINE) ?? [];
+const PAGE_LINE = /^(.+?):\s*nostr:(naddr1[02-9ac-hj-np-z]+)$/i;
+const NAME_LINE = /^(.+?):\s*(\S.*)$/;
+
+/** A role line's label, its page's address and its other ids; undefined for other lines */
+export function roleLineOf(
+  line: string
+): { label: string; address: string; ids: string[] } | undefined {
+  const { text, ids } = splitLineIds(line.trim());
+  const [, label = '', naddr = ''] = text.match(PAGE_LINE) ?? [];
   const address = naddr ? decodeNaddr(naddr) : undefined;
-  return address ? { label: label.trim(), address, links: linksOf(links) } : undefined;
-};
+  return address ? { label: label.trim(), address, ids } : undefined;
+}
 
-/** `<label>: <name>` with its links in brackets, if any */
-const NAME_LINE = new RegExp(String.raw`^(.+?):\s*(\S.*?)${LINKS}`);
-
-/** A name line of one of the role fields (only by its label: other text has colons too) */
-const nameLine = (line: string, roleFields: PostField[]) => {
-  const [, label = '', name = '', links] = line.match(NAME_LINE) ?? [];
-  const field = roleFields.find((f) => fieldLabel(f) === label.trim());
-  if (!field || !name) return undefined;
-  return { field, named: { name, links: linksOf(links) } };
+/** A name line of one of the fields (only by its label: other text has colons too) */
+const nameLine = (line: string, fields: PostField[]) => {
+  const { text, ids } = splitLineIds(line);
+  const [, label = '', name = ''] = text.match(NAME_LINE) ?? [];
+  const field = fields.find((f) => fieldLabel(f) === label.trim());
+  return field && name ? { field, thing: { name, ids } } : undefined;
 };
 
 /**
- * Splits plain-text content into the text and the trailing role lines. Each
- * line's address goes to the role field with that label, else (a renamed
- * label) to the next role field in order. A name line (an entity without a page)
- * goes to the role field with its label.
+ * Splits plain-text content into the text and what the trailing lines name, by field (`lineFields`).
+ * A page goes to the role field with the line's label, else (a renamed label) to the next role field
+ * in order; a name goes to the field with its label.
  */
 export function parsePostRoles(
   content: string,
-  roleFields: PostField[]
-): { text: string; roles: Map<string, LinkedPage[]>; named: Map<string, NamedRef[]> } {
+  fields: PostField[],
+  roleFields: PostField[] = fields
+): { text: string; things: Map<string, LineThing[]> } {
   const lines = content.split('\n');
-  const isRoleLine = (line: string) => ROLE_LINE.test(line) || !!nameLine(line, roleFields);
+  const isPageLine = (line: string) => PAGE_LINE.test(splitLineIds(line).text);
+  const isLine = (line: string) => isPageLine(line) || !!nameLine(line, fields);
   let start = lines.length;
-  while (start > 0 && isRoleLine(lines[start - 1]?.trim() ?? '')) start--;
-  const roles = new Map<string, LinkedPage[]>();
-  const named = new Map<string, NamedRef[]>();
-  const add = <T>(map: Map<string, T[]>, id: string, item: T) =>
-    map.set(id, [...(map.get(id) ?? []), item]);
+  while (start > 0 && isLine(lines[start - 1]?.trim() ?? '')) start--;
+  const things = new Map<string, LineThing[]>();
+  const add = (id: string, thing: LineThing) => things.set(id, [...(things.get(id) ?? []), thing]);
   let next = 0;
   for (const line of lines.slice(start).map((l) => l.trim())) {
-    if (!ROLE_LINE.test(line)) {
-      const byName = nameLine(line, roleFields);
-      if (byName) add(named, byName.field.id, byName.named);
+    if (!isPageLine(line)) {
+      const named = nameLine(line, fields);
+      if (named) add(named.field.id, named.thing);
       continue;
     }
     const page = roleLineOf(line);
     const field = roleFields.find((f) => fieldLabel(f) === page?.label) ?? roleFields[next++];
-    if (page && field) add(roles, field.id, { address: page.address, links: page.links });
+    if (page && field) add(field.id, { page: page.address, ids: page.ids });
   }
-  return { text: lines.slice(0, start).join('\n').trimEnd(), roles, named };
+  return { text: lines.slice(0, start).join('\n').trimEnd(), things };
 }
 
 /**
@@ -167,6 +181,23 @@ export function plainTextContent(
   return [text.join('\n'), ...tables, lines.join('\n')].filter(Boolean).join('\n\n');
 }
 
+/** A linked page, or an entity (`dTag`, empty without a page), by its shape */
+const isPageOrEntity = (value: unknown): boolean =>
+  typeof value === 'object' && value !== null && (!!refAddress(value) || 'dTag' in value);
+
+/**
+ * A referenced thing as JSON content keeps it: a page as its address, an entity without one by its
+ * name and ids, and a value that knows more (a venue's place) as it is
+ */
+function storedThing(value: unknown): unknown[] {
+  if (typeof value !== 'object' || value === null) return [value];
+  const address = refAddress(value);
+  if (address && ('dTag' in value || Object.keys(value).length === 1)) return [address];
+  if (address || !('dTag' in value)) return [value];
+  const { displayName, externalIds } = value as { displayName?: string; externalIds?: string[] };
+  return displayName ? [entityFromName({ name: displayName, links: externalIds ?? [] })] : [];
+}
+
 /**
  * A value in structured (JSON) content: a referenced entity is stored as its address. A list is
  * stored as a list, except with `maxItems: 1`, as its one value (the shape of format 1); readers
@@ -184,14 +215,8 @@ export function structuredContentValue(field: PostField, value: unknown): unknow
     );
     return groupValue(field, rows);
   }
-  const isRole = field.input?.linkOnly === true;
-  const isRef = baseType(field.type) === 'ref' || isRole;
-  // A venue in a role is kept with its ids, only a page read back as its address
-  const items = isRole
-    ? listValue(value).map((v) => (isPageOnly(v) ? (refAddress(v) ?? v) : v))
-    : isRef
-      ? refAddresses(value)
-      : [];
+  const isRef = baseType(field.type) === 'ref' || listValue(value).some(isPageOrEntity);
+  const items = isRef ? listValue(value).flatMap(storedThing) : [];
   const stored = items.length > 0 ? items : value;
   if (!isListField(field) && !isRef) return stored;
   if (allowsSeveral(field)) return stored;
@@ -207,9 +232,8 @@ const fieldValue = (field: PostField, items: unknown[]): unknown =>
  * picked entities and of entities the text names, which editing keeps (`withPageLinks` in
  * plugin-wiki-entity gives picked entities theirs back)
  */
-const otherLinks = (tags: string[][], named: NamedRef[]) => {
-  const claimed = new Set(named.flatMap((n) => n.links));
-  const ids = tags.flatMap((t) => (t[0] === 'i' && t[1] && !claimed.has(t[1]) ? [t[1]] : []));
+const otherLinks = (tags: string[][]) => {
+  const ids = tags.flatMap((t) => (t[0] === 'i' && t[1] ? [t[1]] : []));
   return ids.length ? [{ dTag: '', resolvedPubkey: '', externalIds: ids, unlinked: true }] : [];
 };
 
@@ -224,7 +248,7 @@ export function readPostRoles(
   fields: PostField[],
   codec?: CellCodec
 ): { text: string; values: Record<string, unknown>; tags: string[][] } {
-  const roles = readRoles(event, fields);
+  const roles = readRoles(event, fields, codec);
   const groups = fields.filter(
     (f) => isGroupField(f) && f.mapTo.some((t) => t.kind === event.kind && t.target === 'table')
   );
@@ -238,30 +262,39 @@ export function readPostRoles(
   };
 }
 
+/** Whether the event links a page in no role: that of a field whose lines name what has none */
+const linksPlainPage = (tags: string[][]): boolean =>
+  tags.some(
+    ([name, value = '', , marker = '']) =>
+      name === 'a' && value.startsWith(`${WIKI_KIND}:`) && !marker
+  );
+
 function readRoles(
   event: { kind: number; content: string; tags: string[][] },
-  fields: PostField[]
+  fields: PostField[],
+  codec?: CellCodec
 ): { text: string; values: Record<string, unknown>; tags: string[][] } {
-  const roleFields = fields.filter((f) => isPostRoleField(f, event.kind));
-  if (roleFields.length === 0) return { text: event.content, values: {}, tags: event.tags };
-  const { text, roles, named } = parsePostRoles(event.content, roleFields);
-  const unnamed = tagsWithoutLineIds(event);
+  // With its page linked, a field of one thing has no line: one like it is the author's text
+  const named = lineFields(fields, event.kind).filter(
+    (f) => isPostRoleField(f, event.kind) || allowsSeveral(f) || !linksPlainPage(event.tags)
+  );
+  if (named.length === 0) return { text: event.content, values: {}, tags: event.tags };
+  const { text, things } = parsePostRoles(
+    event.content,
+    named,
+    named.filter((f) => isPostRoleField(f, event.kind))
+  );
+  const others = tagsWithoutLineIds(event);
   const values: Record<string, unknown> = {};
-  for (const field of roleFields) {
-    const names = named.get(field.id) ?? [];
-    const entities = [
-      ...(roles.get(field.id) ?? []).map(({ address, links }) => ({
-        ...entityFromAddress(address),
-        externalIds: links,
-      })),
-      ...names.map(entityFromName),
-    ];
-    if (entities.length === 0) continue;
-    values[field.id] = allowsSeveral(field)
-      ? [...entities, ...otherLinks(unnamed, names)]
-      : fieldValue(field, entities);
+  for (const field of named) {
+    const items = (things.get(field.id) ?? []).map(({ ids, ...thing }) =>
+      valueOfThing({ ...thing, ids: idsOfLine(ids, event.tags) }, field, codec)
+    );
+    if (items.length === 0) continue;
+    const keepsLinks = allowsSeveral(field) && isPostRoleField(field, event.kind);
+    values[field.id] = keepsLinks ? [...items, ...otherLinks(others)] : fieldValue(field, items);
   }
-  const claimed = new Set([...roles.values()].flat().map(({ address }) => address));
-  const tags = unnamed.filter((t) => !(t[0] === 'a' && claimed.has(t[1] ?? '')));
+  const claimed = new Set([...things.values()].flat().map(({ page }) => page));
+  const tags = others.filter((t) => !(t[0] === 'a' && claimed.has(t[1] ?? '')));
   return { text, values, tags };
 }

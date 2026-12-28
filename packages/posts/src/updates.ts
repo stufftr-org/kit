@@ -21,14 +21,15 @@ import {
   type ResolvedPostField,
 } from '@stufftr/manifest/manifestMappings';
 import { valueAtPath } from '@stufftr/manifest/objectPath';
-import { readPostRoles } from '@stufftr/manifest/postRoles';
+import { isPostRoleField, readPostRoles } from '@stufftr/manifest/postRoles';
 import { entityFromAddress, refAddress } from '@stufftr/manifest/refValues';
+import { linksPages, thingOf } from '@stufftr/manifest/things';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { allowsSeveral, baseType, isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { hasVisibilityRules, visibleManifest } from '@stufftr/manifest/visibility';
 import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
-import { fieldTags } from './fieldTags';
+import { fieldTags, readFieldTags } from './fieldTags';
 import {
   changeLinked,
   isLinkedField,
@@ -221,8 +222,8 @@ const contentValue = (
   // A post's text isn't a place, page or person, also where the field writes its links into it
   if (!parsedContent) return OBJECT_TYPES.has(baseType(field.type)) ? undefined : text;
   const stored = target.path ? valueAtPath(parsedContent, target.path) : parsedContent[field.id];
-  // A field that only links a venue's page stores its address (`structuredContentValue`)
-  if (field.input?.linkOnly === true && stored !== undefined) {
+  // A place with only its page is stored as the page's address (`structuredContentValue`)
+  if (stored !== undefined && baseType(field.type) === 'geo') {
     const items = listValue(stored).map((v) =>
       typeof v === 'string' && refAddress(v) ? entityFromAddress(v) : v
     );
@@ -236,10 +237,15 @@ const contentValue = (
  * A tag-mapped field's value: the plugin's resolveFromTags (null: none), else (also when it
  * returns undefined) a list's values, else the first
  */
-const tagValue = (field: PostField, tagName: string, tags: string[][]): unknown => {
+const tagValue = (
+  field: PostField,
+  tagName: string,
+  tags: string[][],
+  inText: boolean
+): unknown => {
   const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
   // Plugins that aggregate multiple tags (e.g. venue: g + i + location); undefined: the default
-  const resolved = plugin?.resolveFromTags?.(tags, field);
+  const resolved = readFieldTags(field, tags, inText);
   if (resolved === null) return undefined;
   if (resolved !== undefined) return resolved;
   const values = tags.filter((t) => t[0] === tagName && t[1]).map((t) => t[1] as string);
@@ -270,33 +276,30 @@ export function manifestForEvents<T extends NostrPostManifest | undefined>(
   return visibleManifest(manifest, values) as T;
 }
 
-/** The items of a field in a role with what the event's tags say of them (`FieldPlugin.inRole`) */
-function withTagIds(field: PostField, value: unknown, tags: string[][]): unknown {
-  const inRole = field.input?.linkOnly === true ? getField(field.uiPlugin)?.inRole : undefined;
-  if (!inRole || value === undefined) return value;
-  const items = inRole.read(listValue(value), tags);
-  if (allowsSeveral(field)) return items;
-  return isListField(field) ? items.slice(0, 1) : items[0];
-}
-
-/**
- * The tags without the ids of what structured content keeps in a role (a venue where a beer was
- * tasted), as `readPostRoles` leaves out those of a text's lines
- */
-function withoutRoleIds(
+/** The tags without the ids of the things structured content keeps, as `readPostRoles` leaves out a line's */
+function withoutStoredIds(
   fields: ResolvedPostField[],
   content: Record<string, unknown>,
   tags: string[][]
-) {
-  const links = fields.flatMap((field) => {
-    const inRole = field.input?.linkOnly === true ? getField(field.uiPlugin)?.inRole : undefined;
-    if (!inRole || field.target.target !== 'content') return [];
-    return listValue(contentValue(field, field.target, content, '')).flatMap(
-      (item) => inRole.name(item, field)?.links ?? []
-    );
-  });
-  return tags.filter(([name, , url]) => !(name === 'i' && url && links.includes(url)));
+): string[][] {
+  const linking = fields.filter((field) => linksPages(field));
+  const ids = new Set(
+    linking.flatMap((field) =>
+      listValue(content[field.id]).flatMap(
+        (item) => thingOf(item, field, pluginCells)?.ids.map(({ id }) => id) ?? []
+      )
+    )
+  );
+  return tags.filter(([name, id = '']) => !(name === 'i' && ids.has(id)));
 }
+
+/** A field's own value (its linked pages) with what the post names without one */
+const withUnlinked = (field: PostField, value: unknown, unlinked: unknown): unknown =>
+  allowsSeveral(field)
+    ? [...listValue(value), ...listValue(unlinked)]
+    : isListField(field)
+      ? listValue(unlinked)
+      : unlinked;
 
 /**
  * Extract current field values from a Nostr event for use as composer prefill.
@@ -310,29 +313,38 @@ export function extractPrefillFromEvent(
   const parsedContent = parseStructuredContent(event);
   // Plain-text posts: role lines (`Tasted at: nostr:naddr1…`) are their fields' values, not text
   const roles = readPostRoles(event, manifest.fields, pluginCells);
-  const prefill: Record<string, unknown> = Object.fromEntries(
-    manifest.fields.flatMap((field) =>
-      field.id in roles.values
-        ? [[field.id, withTagIds(field, roles.values[field.id], event.tags)]]
-        : []
-    )
-  );
+  const prefill: Record<string, unknown> = { ...roles.values };
 
   const fields = getFieldsByKind(manifest, event.kind, [event.kind]);
   const tagsOf = fieldTags(
     fields,
     event.kind,
-    parsedContent ? withoutRoleIds(fields, parsedContent, roles.tags) : roles.tags
+    parsedContent ? withoutStoredIds(fields, parsedContent, roles.tags) : roles.tags
+  );
+  const inText = new Set(
+    manifest.fields.flatMap((f) =>
+      isPostRoleField(f, event.kind) || isGroupField(f) ? [f.id] : []
+    )
   );
   for (const field of fields) {
-    if (field.id in roles.values) continue;
     const target = field.mapTo.find((t) => t.kind === event.kind);
+    if (inText.has(field.id) && field.id in roles.values) continue;
     let value: unknown;
     if (target?.target === 'content') {
-      value = withTagIds(field, contentValue(field, target, parsedContent, roles.text), event.tags);
-    } else if (target?.target === 'tag' && target.tagName && prefill[field.id] === undefined) {
+      value = contentValue(field, target, parsedContent, roles.text);
+    } else if (target?.target === 'tag' && target.tagName) {
+      // What has no page isn't in the tag: the text or the JSON names it
+      const unlinked =
+        target.tagName === 'a' ? (roles.values[field.id] ?? parsedContent?.[field.id]) : undefined;
+      if (prefill[field.id] !== undefined && unlinked === undefined) continue;
       // Of several tags the first: a source's `proxy`, not the `r` others write too (#752)
-      value = tagValue(field, target.tagName, tagsOf(field, target.tagName));
+      const linked = tagValue(
+        field,
+        target.tagName,
+        tagsOf(field, target.tagName),
+        inText.has(field.id)
+      );
+      value = unlinked === undefined ? linked : withUnlinked(field, linked, unlinked);
     }
     if (value !== undefined) prefill[field.id] = value;
   }

@@ -34,24 +34,40 @@ export const withExternalIdKinds = <T extends readonly string[]>(tags: T[]): (T 
   return added.length ? [...tags, ...added] : tags;
 };
 
-/** A line of a post that names something by its links: `Tasted at: Fuga (https://…, https://…)` */
-const LINE_LINKS = /^[^:]+:\s*\S.*\((https?:\/\/[^()]+)\)\s*$/;
+const ID_IN_LINE = String.raw`[a-z][a-z0-9.+-]*:[^\s(),]+`;
+/** Ids and links in brackets that end a line: `(https://…, untappd:beer:5)` */
+const LINE_IDS = new RegExp(String.raw`^(.*?)\s*\((${ID_IN_LINE}(?:,\s*${ID_IN_LINE})*)\)\s*$`);
+const ONE_ID = new RegExp(`^${ID_IN_LINE}$`);
+
+/** Whether a line's brackets can hold an id or link */
+export const idInLine = (id: string): boolean => ONE_ID.test(id);
+
+/** A line without the ids and links in brackets at its end, and those */
+export function splitLineIds(line: string): { text: string; ids: string[] } {
+  const [, text = '', ids = ''] = LINE_IDS.exec(line) ?? [];
+  return ids ? { text, ids: ids.split(/,\s*/) } : { text: line, ids: [] };
+}
+
+const LABELED = /^[^:]+:\s*\S/;
 
 /**
- * An event's tags without the ids (`["i", "osm:node:1", <url>]`) whose link stands in such a line of
- * its text: they are what the line names (where a beer was tasted, ADR-0032), not what the event is about
+ * An event's tags without the ids that a line of its text names something by, itself or by their link:
+ * `["i", "osm:node:1", <url>]` with `Tasted at: Fuga (<url>)`. They are what the line names (ADR-0032),
+ * not what the event is about
  */
 export function tagsWithoutLineIds<T extends readonly string[]>(event: {
   content: string;
   tags: readonly T[];
 }): T[] {
-  const links = new Set(
-    event.content
-      .split('\n')
-      .flatMap((line) => LINE_LINKS.exec(line)?.[1]?.split(',') ?? [])
-      .map((link) => link.trim())
+  const said = new Set(
+    event.content.split('\n').flatMap((line) => {
+      const { text, ids } = splitLineIds(line);
+      return LABELED.test(text) ? ids : [];
+    })
   );
-  return event.tags.filter(([name, , url]) => !(name === 'i' && url && links.has(url)));
+  return event.tags.filter(
+    ([name, id = '', url = '']) => !(name === 'i' && (said.has(id) || said.has(url)))
+  );
 }
 
 const idsOf = (tags: readonly (readonly string[])[]): string[] =>

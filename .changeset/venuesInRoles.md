@@ -5,6 +5,7 @@
 "@stufftr/map": patch
 "@stufftr/plugins": patch
 "@stufftr/plugin-venue": patch
+"@stufftr/plugin-wiki-entity": patch
 "@stufftr/posts": patch
 "@stufftr/web": patch
 "@stufftr/cdn": patch
@@ -12,4 +13,6 @@
 
 A venue in a role of a post (`linkOnly`, e.g. where a beer was tasted) is found and shown without a wiki page: the post gets the place's ids as plain `i` tags, and its text the place's name with their links, which says the role (ADR-0032). Its page is no longer always created: the author chooses, as the post type's `default` says. Wiki pages still link the pages of such venues. A post shows the label of such a venue ("Tasted at").
 
-An item of a list keeps every id a place has, so a place saved by its OpenStreetMap and Google ids is one item with either. New: `placeIdsOf` of `@stufftr/map`, `others` of `<str-list-save>`, `inRole` of field plugins.
+The same for everything a post names without a page: a beer review whose beer has none says its name and ids, which were lost before, and a photo names its place. The entity picker takes a name without a page (`withoutPage` of its messages).
+
+An item of a list keeps every id a place has, so a place saved by its OpenStreetMap and Google ids is one item with either. New: `placeIdsOf` of `@stufftr/map`, `others` of `<str-list-save>`, `ids.all` and `ids.from` of field plugins, `readFieldTags` of `@stufftr/posts`, `@stufftr/manifest/things`.

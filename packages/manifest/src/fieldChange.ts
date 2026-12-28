@@ -30,7 +30,7 @@ const sameLine = (a: string, b: string): boolean => {
     !!first &&
     first.label === second?.label &&
     first.address === second.address &&
-    first.links.join() === second.links.join()
+    first.ids.join() === second.ids.join()
   );
 };
 

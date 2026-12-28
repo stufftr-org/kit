@@ -17,8 +17,10 @@ import {
   namedRef,
   refAddress,
 } from '@stufftr/manifest/refValues';
+import { linksPages, thingOf } from '@stufftr/manifest/things';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { baseType, isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
 import { pluginTags } from './fieldTags';
 
@@ -58,9 +60,12 @@ type Person = { pubkey: string; relay?: string; role?: string };
 const itemsOf = (value: unknown): unknown[] =>
   listValue(value).filter((item) => item !== undefined && item !== null && item !== '');
 
-/** Whether a field's item is a page: also a venue in a role that has one */
-const isPageItem = (field: PostField, address: string | undefined): boolean =>
-  baseType(field.type) === 'ref' || (field.input?.linkOnly === true && !!address);
+/** Whether a field's item is written as a page or entity: also a venue in a role with only its page */
+const isPageItem = (field: PostField, value: unknown): boolean =>
+  baseType(field.type) === 'ref' ||
+  (linksPages(field) &&
+    !!refAddress(value) &&
+    thingOf(value, field, pluginCells)?.ids.length === 0);
 
 const NOSTR = 'nostr:';
 
@@ -103,21 +108,16 @@ function personOfText(text: string, current: unknown): Person | undefined {
 }
 
 function itemText(field: PostField, value: unknown): string {
-  if (isPageItem(field, refAddress(value))) return pageText(value);
+  if (isPageItem(field, value)) return pageText(value);
   if (baseType(field.type) === 'profile') return personText(value);
   const plugin = getField(field.uiPlugin);
   return plugin?.updateText?.(value, field) ?? plugin?.serializeValue?.(value, field) ?? '';
 }
 
 function readItem(field: PostField, text: string, current: unknown): unknown {
-  if (
-    isPageItem(
-      field,
-      itemOfText(text).ids.find((id) => id.startsWith(NOSTR))
-    )
-  ) {
-    return pageOfText(text);
-  }
+  const { name, ids } = itemOfText(text);
+  const isPage = !name && ids.length === 1 && !!ids[0]?.startsWith(NOSTR);
+  if (baseType(field.type) === 'ref' || (linksPages(field) && isPage)) return pageOfText(text);
   if (baseType(field.type) === 'profile') return personOfText(text, current);
   const plugin = getField(field.uiPlugin);
   return plugin?.readUpdateText
@@ -210,7 +210,7 @@ export function linkedInWords(field: PostField, value: unknown, names?: UpdateNa
   const plugin = getField(field.uiPlugin);
   return items
     .flatMap((v) =>
-      isPageItem(field, refAddress(v)) ? pageInWords(v, names) : (plugin?.formatValue?.(v) ?? '')
+      isPageItem(field, v) ? pageInWords(v, names) : (plugin?.formatValue?.(v) ?? '')
     )
     .join(', ');
 }

@@ -6,7 +6,7 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 
-import type { NamedRef } from '@stufftr/manifest/refValues';
+import type { Thing, ThingId } from '@stufftr/manifest/things';
 import type { FieldInput, FieldType, PostField } from '@stufftr/manifest/types';
 
 // The manifest's own types, for plugins (one definition, in @stufftr/manifest)
@@ -191,9 +191,7 @@ export interface FieldCheckResult {
 }
 
 /** Something outside Nostr by its id: an `i` tag's value (NIP-73) and the page about it */
-export interface ExternalId {
-  id: string;
-  url?: string;
+export interface ExternalId extends ThingId {
   /** Its other ids: the same place on another map */
   others?: string[];
 }
@@ -204,6 +202,13 @@ export interface FieldIds {
   schemes: readonly string[];
   /** The id a value is kept by, with its others; none when it has no id of its own */
   of?: (value: unknown) => ExternalId | undefined;
+  /**
+   * All ids a post names a value by, as exact as the field publishes it: `i` tags, and the brackets of its
+   * line in the text (`@stufftr/manifest/things`)
+   */
+  all?: (value: unknown) => ThingId[];
+  /** The value of a thing read from a post: its name, page and ids; undefined for an entity's */
+  from?: (thing: Thing) => unknown;
   /** What the ids are called, and a page to open for each; unknown ones are left out */
   describe?: (
     ids: readonly ExternalId[]
@@ -272,20 +277,9 @@ export interface FieldPlugin {
   readUpdateText?: (text: string, field: PostField, current?: unknown) => unknown;
 
   /**
-   * A value in a role of a post (a field mapped to an `a` tag and the text, MANIFEST.md) that has no
-   * wiki page, e.g. a venue where a beer was tasted
+   * Its values' ids outside Nostr: for lists, which keep only those (ADR-0031), and for posts that name
+   * a value by them (ADR-0032)
    */
-  inRole?: {
-    /** How the post's text names it: its name and web links, the links also with a page; undefined for no line */
-    name: (value: unknown, field: PostField) => NamedRef | undefined;
-    /**
-     * The field's items from those its lines gave (`{ displayName, externalIds }`, or pages; the
-     * line's links are `externalIds`) and the event's tags
-     */
-    read: (items: unknown[], tags: string[][]) => unknown[];
-  };
-
-  /** Its values' ids outside Nostr, for what keeps only the id, e.g. a list's item (ADR-0031) */
   ids?: FieldIds;
 
   /**

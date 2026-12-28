@@ -170,6 +170,36 @@ describe('<str-entity> create', () => {
     expect(form.values).toEqual({ name: 'bitcoin' });
   });
 
+  it('takes the name without a page, in a post but not on a wiki page (ADR-0032)', async () => {
+    const nameButton = async (kind: number) => {
+      const { picker } = await pickerWithQuery('bitcoin', {
+        entityManifest: 'brewery-entity-test',
+      });
+      picker.field = {
+        ...(picker.field as NonNullable<StrEntity['field']>),
+        mapTo: [{ kind, target: 'tag', tagName: 'a' }],
+      };
+      await picker.updateComplete;
+      const list = picker.shadowRoot?.querySelector('str-search-list');
+      await list?.updateComplete;
+      const button = (list?.shadowRoot ?? list)?.querySelector<HTMLElement>('.name-btn');
+      return { picker, button };
+    };
+    expect((await nameButton(30818)).button).toBeFalsy();
+    const { picker, button } = await nameButton(1);
+    button?.click();
+    expect([picker.value].flat()).toEqual([
+      {
+        dTag: '',
+        resolvedPubkey: '',
+        externalIds: [],
+        displayName: 'bitcoin',
+        unlinked: true,
+        createPage: false,
+      },
+    ]);
+  });
+
   it('lets the host take over with preventDefault', async () => {
     const { picker, p } = await pickerWithQuery('Other', { entityManifest: breweryManifest });
     picker.addEventListener('wiki-entity-create', (e) => e.preventDefault());

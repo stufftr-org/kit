@@ -11,6 +11,8 @@ import { parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { isObject } from '@stufftr/core/helpers/json';
 import { checked } from '@stufftr/plugins/checks';
+import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
+import { linksPages } from '@stufftr/manifest/things';
 import { templateFieldIds } from '@stufftr/manifest/template';
 import { wikiEntityInput } from './input';
 import { getManifest } from '@stufftr/manifest/registered';
@@ -233,6 +235,12 @@ function entityProblem(
   }
   return undefined;
 }
+
+/** Whether a post names the field's entities that have no page (ADR-0032); a wiki page can't */
+export const namesWithoutPage = (field?: { mapTo?: PostField['mapTo'] }): boolean =>
+  !!field?.mapTo &&
+  linksPages({ mapTo: field.mapTo }) &&
+  field.mapTo.every((t) => t.kind !== WIKI_KIND);
 
 export const wikiEntityPickerPlugin: FieldPlugin = {
   input: wikiEntityInput,

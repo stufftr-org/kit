@@ -20,6 +20,7 @@ import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { isListField } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
+import { readFieldTags } from '@stufftr/posts';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
@@ -129,14 +130,9 @@ const groupTagsByName = (
   return tagGroups;
 };
 
-const getLinkedTagGroupValue = (
-  plugin: RegisteredPlugin | undefined,
-  field: PostField,
-  group: string[][],
-  tags: string[][]
-): unknown => {
+const getLinkedTagGroupValue = (field: PostField, group: string[][], tags: string[][]): unknown => {
   // undefined: the plugin leaves this field to the default reading of its tag
-  const resolved = plugin?.resolveFromTags?.(tags, field);
+  const resolved = readFieldTags(field, tags);
   if (resolved !== undefined) return resolved;
 
   if (field.uiPlugin === 'geo' && group.length > 1) {
@@ -166,7 +162,7 @@ const renderLinkedTagPlugins = (tags: string[][], fields: PostField[], ctx: Fiel
 
       const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
 
-      const groupValue = getLinkedTagGroupValue(plugin, field, group, tags);
+      const groupValue = getLinkedTagGroupValue(field, group, tags);
       if (groupValue !== undefined) {
         results.push(renderFieldRow(field, groupValue, ctx, plugin));
         continue;
