@@ -116,7 +116,7 @@ test('Publishing manifests: A form inside a page', async ({ page, signIn, keys, 
 
 test('A post type offers no "Publish … as its own post type"', async ({ page, shot }) => {
   // Found while testing #729: the button is for a form inside a page; a post type's root is
-  // the post itself (`inlinePostTypes` of @stufftr/render counts the root StrPost too)
+  // the post itself (`inlinePostTypes` of @stufftr/manifest counts the root StrPost too)
   const creator = await openCreator(page);
   await openExample(creator, 'Location Review');
   await expect(creator.tree.getByRole('treeitem', { name: /^review \(/ })).toBeVisible();

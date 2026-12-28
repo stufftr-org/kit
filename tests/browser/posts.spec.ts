@@ -192,7 +192,7 @@ test('Edit an already published review and publish it', async ({
   await editing.fill('Second version');
   await shot('editing');
   await feed(creator)
-    .getByRole('button', { name: /Save changes/ })
+    .getByRole('button', { name: /Publish the changes/ })
     .first()
     .click();
   // A kind 1 is edited by an update comment (a reply `update:content:…`)
