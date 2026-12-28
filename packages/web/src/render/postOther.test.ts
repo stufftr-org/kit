@@ -4,16 +4,21 @@
 import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { afterEach, expect, it, vi } from 'vitest';
+import * as editor from './manifestEditor';
 import './postElement';
 import '../builtInFields';
 import './renderLoaders';
 import type { StrPost } from './postElement';
+import { type OutboxPost, saveDraftOf } from './postOutbox';
 import { drawingRender, postValuesOf } from './postsAround';
 
 const pubkey = 'b'.repeat(64);
 const address = `30078:${pubkey}:stufftr:venue-review`;
 const stop = registerManifestAt(address, reviewManifest);
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
 
 /** A composer that starts as JSON, and the post it draws */
 async function composer() {
@@ -73,4 +78,24 @@ it('keeps values and unfinished JSON in the form it has', async () => {
   expect(post.postType).toBeUndefined();
   expect(inner()?._jsonProblem).toContain('body');
   stop();
+});
+
+it('never saves or publishes JSON that isn’t in the form (#998)', async () => {
+  const { inner, paste } = await composer();
+  const post = inner() as StrPost;
+  const saved = () => saveDraftOf(post as unknown as OutboxPost);
+  paste('{"text": "hello"');
+  expect(await saved()).toMatchObject({ state: 'refused' });
+  paste('{"id": "page", "body": [{"root": "a"}]}');
+  await vi.waitFor(() => expect(post._jsonProblem).toContain('"spec"'));
+  expect(await saved()).toMatchObject({ state: 'refused' });
+  // The editor's code can't be loaded: the text stays, and it says so
+  vi.spyOn(editor, 'editManifest').mockRejectedValue(new Error('Failed to fetch'));
+  paste(JSON.stringify(reviewManifest));
+  expect(await saved()).toMatchObject({ message: post._m.jsonOpening });
+  await vi.waitFor(() => expect(post._jsonProblem).toContain('Failed to fetch'));
+  expect(await saved()).toMatchObject({ state: 'refused' });
+  expect(post._jsonText).toContain(reviewManifest.id);
+  post._submit();
+  expect(post._status).toMatchObject({ state: 'refused' });
 });

@@ -39,6 +39,12 @@ export interface PostMessages extends LinkRelaysMessages {
   jsonUnknownKeys: (keys: readonly string[]) => string;
   /** A pasted event of a kind the post type doesn't publish */
   jsonOtherKind: (kind: number) => string;
+  /** The JSON has none of the post type's fields */
+  jsonNoFields: (keys: readonly string[]) => string;
+  /** Saving or publishing while the JSON opens as another post type */
+  jsonOpening: string;
+  /** The JSON's own form couldn't be loaded */
+  jsonNotOpened: (problem: string) => string;
   /** Publishing while fields say what doesn't block (#560): asked first */
   warningsHeading: string;
   warningsMessage: (warnings: readonly string[]) => string;
@@ -106,6 +112,11 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
     `Not fields of this post type, left out: ${keys.join(', ')}. The other values fill the form.`,
   jsonOtherKind: (kind) =>
     `An event of kind ${kind}, which this post type doesn't publish: the form is unchanged.`,
+  jsonNoFields: (keys) =>
+    `none of its keys is a field of this post type (${keys.join(', ')}). A manifest has a "body" list with a "spec" in it.`,
+  jsonOpening: 'Still opening the JSON, try again in a moment.',
+  jsonNotOpened: (problem) =>
+    `This couldn't be opened, so it isn't saved. Copy it, reload the page and try again. (${problem})`,
   warningsHeading: 'Publish with warnings?',
   warningsMessage: (warnings) => warnings.join(' '),
   publishAnyway: 'Publish anyway',

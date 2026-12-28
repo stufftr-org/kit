@@ -61,6 +61,22 @@ async function unpacked(value: string): Promise<string> {
 
 export type LinkedManifest = { address: string } | { manifest: Envelope };
 
+// Module state: how this app opens a manifest somebody sent
+let opener: ((what: LinkedManifest) => void) | undefined;
+
+/**
+ * How the app opens a manifest a component shows "Open" for, e.g. one sent in a chat (#848): the
+ * app decides what it is allowed to do. Without one there is no button. Returns its removal
+ */
+export function registerManifestOpener(open: (what: LinkedManifest) => void): () => void {
+  opener = open;
+  return () => {
+    if (opener === open) opener = undefined;
+  };
+}
+
+export const manifestOpener = (): typeof opener => opener;
+
 /**
  * What a link (or its `#…`) opens; undefined when it names no manifest, an error when what it
  * holds isn't one

@@ -43,7 +43,7 @@ import type { PostCardMessages } from './postCard';
 import { withEditedVersion } from './postEdits';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderTypePart } from './postFormParts';
-import { renderPostJson } from './postJson';
+import { jsonNotInForm, renderPostJson } from './postJson';
 import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { pageInput, renderPagePart, tellLoaded, viewedEvent } from './postPagePart';
@@ -460,7 +460,7 @@ export class StrPost extends StrElement {
 
   /** Publishes; with fields' warnings, asks first (`force`: asked) */
   _submit(force = false): void {
-    const [error] = this._found('errors');
+    const error = jsonNotInForm(this) ?? this._found('errors')[0];
     if (error) {
       this._status = { state: 'refused', message: error };
       return;

@@ -139,14 +139,20 @@ The page has a link that opens the manifest in the app, with real posts, and a b
 Give this link with every manifest you hand over, also when you can't download the components or show a page.
 The manifest is in the link, after `#manifest=`: nothing is published. [app.stufftr.org](https://app.stufftr.org) shows it, and the person can save it as a draft there.
 
-- With a browser: `await manifestLink('https://app.stufftr.org/', manifest)` from the same script file; it compresses the manifest.
+- On any page you make, also one without the components: a link written by the page's own script, with no code for you to run. `manifest` is the object, not its text:
+
+  ```js
+  link.href = 'https://app.stufftr.org/#manifest=' + encodeURIComponent(JSON.stringify(manifest));
+  ```
+
+- With the components loaded: `await manifestLink('https://app.stufftr.org/', manifest)` from the same script file; it compresses the manifest, for a link to send.
 - With Python or Node:
 
   ```bash
   python3 -c 'import base64,json,sys,zlib; c=zlib.compressobj(9,wbits=-15); d=c.compress(json.dumps(json.load(open(sys.argv[1])),separators=(",",":")).encode())+c.flush(); print("https://app.stufftr.org/#manifest="+base64.urlsafe_b64encode(d).decode().rstrip("="))' manifest.json
   ```
 
-- Without running code: the manifest's JSON on one line, percent-encoded as `encodeURIComponent` does it, and only for a short one: one wrong character breaks it. For a longer one give the JSON, to paste in the app under "New", "From JSON or a file".
+- With neither a page nor code: the manifest's JSON on one line, percent-encoded as `encodeURIComponent` does it, and only for a short one: one wrong character breaks it. For a longer one give the JSON, to paste in the app under "New", "From JSON or a file".
 
 ## 7. Signing, testing, privacy
 

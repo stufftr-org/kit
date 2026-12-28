@@ -5,7 +5,7 @@
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { isEnvelope } from '@stufftr/manifest/envelope';
+import { isManifestJson } from '@stufftr/manifest/envelope';
 import { allowedKind } from '@stufftr/manifest/kindPolicy';
 import { manifestATagOf, manifestLabelOf } from '@stufftr/manifest/nip78';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -24,11 +24,6 @@ function changeable(post: HTMLElement): StrPost | undefined {
   return found?.replyTo ? undefined : found;
 }
 
-/** Whether JSON is a manifest: a body with a spec to draw, not just a value named `body` */
-const isManifest = (json: unknown): json is Record<string, unknown> =>
-  isEnvelope(json) &&
-  (json.body as readonly unknown[]).some((it) => !!(it as { spec?: unknown })?.spec);
-
 /** Whether JSON is a Nostr event (`kind`, `tags`, `content`), not values by field */
 export const isEvent = (json: unknown): json is Record<string, unknown> & DisplayableEvent => {
   const { kind, tags, content } = (json ?? {}) as Record<string, unknown>;
@@ -40,7 +35,7 @@ const publishes = (type: NostrPostManifest | undefined, kind: number): boolean =
 
 /** Whether JSON given to `post` may open as something else: not values, nor an event of its own */
 export function mayBeOther(post: HTMLElement, json: unknown): boolean {
-  if (!isEvent(json)) return isManifest(json);
+  if (!isEvent(json)) return isManifestJson(json);
   const isNamed = manifestATagOf(json.tags) ?? manifestLabelOf(json.tags);
   return !!isNamed || !publishes(drawingRender(post)?.post, json.kind);
 }
@@ -60,7 +55,7 @@ export async function editManifestAt(
 
 /** Opens a manifest or another post type's event in its own form; `false`: neither, or not here */
 export async function openOther(post: HTMLElement, json: unknown): Promise<boolean> {
-  if (isManifest(json)) return editManifestAt(post, json);
+  if (isManifestJson(json)) return editManifestAt(post, { ...json });
   const composer = changeable(post);
   if (!composer || !isEvent(json)) return false;
   const event = { ...json, pubkey: json.pubkey ?? '' };

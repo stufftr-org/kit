@@ -155,6 +155,7 @@ After `followManifestDrafts()` the signed-in user's are known on this device at 
 
 **A link that opens a manifest** (#920), also in `/browser`: `manifestLink(app, manifest)` puts the manifest, compressed, or a published one's address after `#manifest=`. It also reads the JSON itself, percent-encoded, which an AI can write without running code.
 `readManifestLink(location.href)` gives `{ manifest }` or `{ address }`, an error when the link is damaged, and undefined when it names none.
+`registerManifestOpener((what) => …)` says how your app opens a manifest somebody sent, in the same form: a chat then shows "Open" on its card.
 Only for an app made to open other people's manifests: on a site of your own, a link could show somebody else's form at your address.
 
 ## Post presets

@@ -24,6 +24,8 @@ export interface JsonPost extends HTMLElement {
   _jsonProblem?: string;
   /** Whether the text last typed became the form's values (its problem a note, not a refusal) */
   _jsonApplied?: boolean;
+  /** While the text opens as another post type */
+  _jsonOpening?: boolean;
   _m: {
     jsonHint: string;
     jsonLoad: string;
@@ -31,7 +33,10 @@ export interface JsonPost extends HTMLElement {
     notJson: (problem: string) => string;
     jsonRefused: (problem: string) => string;
     jsonUnknownKeys: (keys: readonly string[]) => string;
+    jsonNoFields: (keys: readonly string[]) => string;
     jsonOtherKind: (kind: number) => string;
+    jsonOpening: string;
+    jsonNotOpened: (problem: string) => string;
   };
   requestUpdate(): void;
 }
@@ -46,6 +51,13 @@ export function toggleJson(post: JsonPost): void {
   post._jsonText = undefined;
   post._jsonProblem = undefined;
 }
+
+/** Why the text shown isn't what the form holds: saving or publishing would lose it (#998) */
+export const jsonNotInForm = (post: JsonPost): string | undefined => {
+  if (!post._asJson) return undefined;
+  if (post._jsonOpening) return post._m.jsonOpening;
+  return post._jsonApplied ? undefined : post._jsonProblem;
+};
 
 /** The text: as typed while the values are as typing left them, else the form's values */
 const textOf = (post: JsonPost): string => {
@@ -77,6 +89,8 @@ function byFields(post: JsonPost, json: Record<string, unknown>): Made {
   const ids = new Set(type.fields.map((field) => field.id));
   const unknown = Object.keys(json).filter((key) => !ids.has(key));
   const data = Object.fromEntries(Object.entries(json).filter(([key]) => ids.has(key)));
+  if (unknown.length > 0 && Object.keys(data).length === 0)
+    return { success: false, error: post._m.jsonNoFields(unknown) };
   return unknown.length > 0
     ? { success: true, data, problem: post._m.jsonUnknownKeys(unknown) }
     : { success: true, data };
@@ -100,14 +114,34 @@ function given(post: JsonPost, text: string): void {
     typed(post, text);
     return;
   }
-  void openOther(post, json).then((isOpen) => {
-    if (!isOpen) typed(post, text);
-  });
+  post._jsonOpening = true;
+  void openOther(post, json).then(
+    (isOpen) => {
+      post._jsonOpening = false;
+      if (!isOpen) typed(post, text);
+    },
+    // Its editor's code couldn't be loaded, e.g. an open page's after a new version was published
+    (error) => {
+      post._jsonOpening = false;
+      notApplied(post, text, post._m.jsonNotOpened(reason(error)));
+      post.requestUpdate();
+    }
+  );
 }
 
 /** Loads a file as if its text were pasted */
 async function loadFile(post: JsonPost, [file]: readonly File[]): Promise<void> {
   if (file) given(post, await file.text());
+}
+
+const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Keeps the text beside the values it didn't become, and why */
+function notApplied(post: JsonPost, text: string, problem: string): void {
+  post._jsonText = text;
+  post._jsonApplied = false;
+  post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
+  post._jsonProblem = problem;
 }
 
 /** Typed: kept as typed, and the form's values when it is an object */
@@ -129,9 +163,7 @@ function typed(post: JsonPost, text: string): void {
     if (made.success && !codec && isEvent(json)) post._jsonText = undefined;
     post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
   } catch (error) {
-    post._jsonApplied = false;
-    post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
-    post._jsonProblem = post._m.notJson(error instanceof Error ? error.message : String(error));
+    notApplied(post, text, post._m.notJson(reason(error)));
   }
   post.requestUpdate();
 }
