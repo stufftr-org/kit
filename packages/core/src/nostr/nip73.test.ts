@@ -6,7 +6,9 @@ describe('externalIdKind', () => {
     expect(externalIdKind('iso3166:CZ')).toBe('iso3166');
     expect(externalIdKind('isbn:9780765382030')).toBe('isbn');
     expect(externalIdKind('podcast:item:guid:d98d189b')).toBe('podcast:item:guid');
-    expect(externalIdKind('osm:node:123')).toBe('osm:node');
+    for (const type of ['node', 'way', 'relation'])
+      expect(externalIdKind(`osm:${type}:123`)).toBe('osm');
+    expect(externalIdKind('doi:10.1002/(sici)1:2')).toBe('doi');
     expect(externalIdKind('gcid:3138549126411111111')).toBe('gcid');
     expect(externalIdKind('wikidata:Q213')).toBe('wikidata');
   });
@@ -37,7 +39,7 @@ describe('withExternalIdKinds', () => {
       ['i', 'https://example.com'],
       ['k', 'web'],
       ['k', 'iso3166'],
-      ['k', 'osm:node'],
+      ['k', 'osm'],
     ]);
   });
 
