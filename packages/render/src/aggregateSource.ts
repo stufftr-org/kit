@@ -95,6 +95,22 @@ function acceptedValues(event: SignedEvent, post: NostrPostManifest): Record<str
 }
 
 /**
+ * The posts with their other copy: a review published as a note and as data (kind 30078, linking
+ * the note by `e`) is one post, the data's values last
+ */
+function withCopies(events: readonly SignedEvent[]): SignedEvent[][] {
+  const authorOf = new Map(events.map((event) => [event.id, event.pubkey]));
+  const posts = new Map<string, SignedEvent[]>();
+  for (const event of [...events].sort((a, b) => a.kind - b.kind)) {
+    const note = event.kind === 30078 ? event.tags.find((t) => t[0] === 'e')?.[1] : undefined;
+    const isCopy = note !== undefined && authorOf.get(note) === event.pubkey;
+    const id = isCopy ? note : event.id;
+    posts.set(id, [...(posts.get(id) ?? []), event]);
+  }
+  return [...posts.values()];
+}
+
+/**
  * The posts as rows of values (their newest versions, only the source's), each value one its
  * field accepts: a rating of 1000000 on a 1–5 field doesn't move the mean (#791)
  */
@@ -103,11 +119,12 @@ export function aggregateRows(
   source: AggregateSource,
   post: NostrPostManifest | undefined
 ): AggregateRow[] {
-  return newestItems(events.filter((event) => matchesList(event, source))).map((event) => {
-    const manifest = manifestLabelOf(event.tags);
+  const newest = newestItems(events.filter((event) => matchesList(event, source)));
+  return withCopies(newest).map((copies) => {
+    const manifest = copies[0] && manifestLabelOf(copies[0].tags);
     return {
       ...(manifest ? { manifest } : {}),
-      values: post ? acceptedValues(event, post) : {},
+      values: post ? Object.assign({}, ...copies.map((event) => acceptedValues(event, post))) : {},
     };
   });
 }

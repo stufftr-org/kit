@@ -72,6 +72,23 @@ describe('StrAggregate’s numbers (#696)', () => {
     });
   });
 
+  it('counts a note and its data copy as one post, with the values of both (#472)', () => {
+    const [data] = review(4, 'one');
+    if (!data) throw new Error('no review');
+    const note = {
+      ...data,
+      id: 'n'.repeat(64),
+      kind: 1,
+      content: 'Good',
+      tags: [...data.tags],
+    } as SignedEvent;
+    const copy = { ...data, kind: 30078, tags: [...data.tags, ['e', note.id]] } as SignedEvent;
+    const rows = aggregateRows([copy, note], { postType }, post);
+    expect(rows.map((row) => row.values.rating)).toEqual([4]);
+    const stranger = { ...copy, pubkey: 'c'.repeat(64) } as SignedEvent;
+    expect(aggregateRows([stranger, note], { postType }, post)).toHaveLength(2);
+  });
+
   it('leaves out posts that aren’t its source’s', () => {
     const other = review(1, 'three').map((event) => ({
       ...event,

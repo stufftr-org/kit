@@ -189,6 +189,24 @@ export interface FieldCheckResult {
   warnings: readonly string[];
 }
 
+/** Something outside Nostr by its id: an `i` tag's value (NIP-73) and the page about it */
+export interface ExternalId {
+  id: string;
+  url?: string;
+}
+
+/** What a field knows about the ids its values have (`FieldPlugin.ids`) */
+export interface FieldIds {
+  /** The ids it knows, by what comes before the first `:` (`osm`); a stub names them too */
+  schemes: readonly string[];
+  /** The one id a value is kept by; none when it has no id of its own */
+  of?: (value: unknown) => ExternalId | undefined;
+  /** What the ids are called, and a page to open for each; unknown ones are left out */
+  describe?: (
+    ids: readonly ExternalId[]
+  ) => Promise<ReadonlyMap<string, { title?: string; url?: string }>>;
+}
+
 export interface FieldPlugin {
   id: string;
   type: FieldType | FieldType[];
@@ -249,6 +267,9 @@ export interface FieldPlugin {
 
   /** Its value from that text; undefined when it is none. `current`: the value it replaces */
   readUpdateText?: (text: string, field: PostField, current?: unknown) => unknown;
+
+  /** Its values' ids outside Nostr, for what keeps only the id, e.g. a list's item (ADR-0031) */
+  ids?: FieldIds;
 
   /**
    * Imperative DOM render for input — used when plugins are loaded directly

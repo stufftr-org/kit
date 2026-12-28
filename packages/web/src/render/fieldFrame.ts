@@ -16,7 +16,8 @@
  *
  * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13);
  * nor a field a post around it lists in `hideFields` (Q12). Either sets the attribute `omitted`.
- * A field that fills the event's content is shown without its label, as a post's text is (#698).
+ * A field that fills the event's content is shown without its label, as a post's text is (#698);
+ * one that is only a part of JSON content (`path`) keeps it (#473).
  *
  * In its post (`fieldPost`): a plugin's input gets the post type (`.manifest`), the values around
  * it (`.formData`), the kinds the chosen format writes (`.activeKinds`) and the author
@@ -28,7 +29,7 @@
 
 import { isWebUrl } from '@stufftr/core/helpers/url';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
-import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
+import { fieldOptionLabel, fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import { requiredFieldText } from '@stufftr/manifest/schemaMessages';
 import type { PostField } from '@stufftr/manifest/types';
@@ -350,7 +351,8 @@ export class StrFieldFrame extends StrElement {
     }
     if (isAddressOnly(this.value))
       return html`<a class="value" href=${this.value} target="_blank" rel="noopener noreferrer nofollow">${this.value}</a>`;
-    return html`<span class="value">${Array.isArray(this.value) ? this.value.join(', ') : shown(this.value)}</span>`;
+    const text = (value: unknown) => fieldOptionLabel(field, shown(value));
+    return html`<span class="value">${Array.isArray(this.value) ? this.value.map(text).join(', ') : text(this.value)}</span>`;
   }
 
   /** A post around it fixes the field: shown, not editable */
@@ -361,7 +363,9 @@ export class StrFieldFrame extends StrElement {
   /** Its label; none in view mode for a post's text or a plugin that shows its own */
   _label(field: PostField, view: boolean): TemplateResult | typeof nothing {
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-    const isText = field.mapTo.some((target) => target.target === 'content');
+    const isText =
+      field.mapTo.some((target) => target.target === 'content') &&
+      !field.mapTo.every((target) => target.target === 'content' && target.path);
     if (view && (plugin?.viewWithoutLabel || isText)) return nothing;
     // A built-in checkbox carries its label beside the box
     if (!view && !plugin?.inputTagName && field.type === 'boolean' && field.uiPlugin !== 'textarea')

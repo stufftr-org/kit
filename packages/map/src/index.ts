@@ -77,16 +77,22 @@ export {
   googleMapsPlaceUrl,
   googleMapsUrl,
   googlePlaceIdentifier,
+  type IdentifiedPlace,
+  normalizePlaceId,
   type OsmType,
   osmElementOf,
   osmIdentifier,
   osmPointUrl,
   osmUrl,
+  placeIdOf,
+  placeIdUrl,
+  pointOfPlaceId,
 } from './placeLinks';
 export {
   type NominatimOptions,
   type NominatimResult,
   nominatimLookup,
+  nominatimLookupAll,
   nominatimReverse,
   nominatimSearch,
   nominatimToItem,
@@ -107,6 +113,7 @@ export {
 } from './overpassSource';
 export { type PlaceDetails, placeDetails } from './placeDetails';
 export { chooseSelected } from './pickMode';
+export { type PlaceNameStore, type PlaceToName, placeNames } from './placeNames';
 export { findPlacePage } from './placePage';
 export {
   defaultProviders,

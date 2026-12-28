@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { registerManifest } from '@stufftr/manifest/registered';
 import { registerAction } from '@stufftr/plugins/actions';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -134,4 +135,21 @@ it('offers to draft a page on a card one may edit, in an app with AI fill (#509)
   expect(draftOf(view)).toBeNull();
   expect(row(view)).toBe(true);
   unregister();
+});
+
+it('a place without a page is offered to Save by its id, in a public post only (#472)', async () => {
+  findVenuePage.mockResolvedValue(undefined);
+  registerManifest({ id: 'some-venue', version: '1', fields: [] } as never);
+  const place = 'event-header';
+  const stop = [
+    registerAction({ id: 'save', place, tagName: 'x-save', takesIds: true }),
+    registerAction({ id: 'enhance', place, tagName: 'x-enhance' }),
+  ];
+  const view = await shown();
+  const save = view.shadowRoot?.querySelector('x-save') as unknown as Record<string, unknown>;
+  expect([save.target, save.url]).toEqual(['osm:node:1', 'https://www.openstreetmap.org/node/1']);
+  expect(view.shadowRoot?.querySelector('x-enhance')).toBeNull();
+  // Save asks relays about the place: not for a post that may be private
+  expect((await shown(false)).shadowRoot?.querySelector('x-save')).toBeNull();
+  for (const unregister of stop) unregister();
 });

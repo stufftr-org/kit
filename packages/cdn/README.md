@@ -271,7 +271,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 **Maps** (see [map](../map/README.md))
 
 - `<str-map>`, `<str-map-search>`, `<str-map-place>`, `<str-map-settings>`; `<str-place-detail>`, a place's whole page (`place-type` on the map; in the split build load `split/base.js` too)
-- Sources: `nostrSource`, `overpassSource`, `listSource`; `eventToItem`, `osmToItem`, `overpassQuery`, `queryOverpass`, `venueOf`
+- Sources: `nostrSource`, `overpassSource`, `listSource`; `eventToItem`, `osmToItem`, `overpassQuery`, `queryOverpass`, `readPlaceReview` (another app's place review, kind 30360), `venueOf`
 - Search: `defaultProviders`, `ownProvider`, `osmProvider`, `googleProvider`
 - State and links: `createMapStore`, `linkFromParams`, `paramsForView`; `mountMap`, `locateUser`
 - Servers and keys: `configureMap`, `mapConfig`, `setUserMapConfig`, `keepMapSettingsIn`; `DEFAULT_MAP_MESSAGES`
@@ -481,10 +481,10 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 - `fetchMyLists({ relays? })`, `fetchLists(pubkey, { relays? })`: the bookmarks list (kind 10003, empty until first used) and bookmark sets (kind 30003), without deleted ones
 - `addToList(list, item)`, `removeFromList(list, item)`, `createList({ title, description?, items? })`, `deleteList(list)`: publish through the signer (test mode applies); they return a `Result`
-- `itemFor(addressOrId)`, `hasItem(list, item)`: wiki entities count as one item whichever author's version was saved
+- `itemFor(addressOrId)` (also a place's id, `osm:node:1`), `hasItem(list, item, pages?)`: wiki entities count as one item whichever author's version was saved, and with `pages` (`await fetchItemPages([item])`) a place's page and ids too
 - `BOOKMARK_LISTS` (default), `CALENDAR_LISTS`, `ListKind`: pass `{ listKind }` to the functions above for another kind of list, e.g. NIP-52 calendars (31924)
 - `listField({ saveField, label })`: a `list` field for a manifest
-- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook); `unsavable(field, value, formData)`: ticked lists it can't save to yet (no page); `onListPublished(listener)`: lists this page publishes
+- `itemsToSave(field, { formData, events, manifest? })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook); `unsavable(field, value, formData, manifest?)`: ticked lists it can't save to yet (neither a page nor an id); `onListPublished(listener)`: lists this page publishes
 
 **Manifest helpers (preload & cache)**
 

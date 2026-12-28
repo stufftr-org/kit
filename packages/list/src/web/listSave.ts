@@ -1,9 +1,9 @@
 /**
  * @stufftr/list - <str-list-save>
  *
- * A Save button for one thing (`target`: an `a` address such as a wiki entity, or an event
- * id): it opens the signed-in user's lists, to add it to or remove it from each, or to
- * start a new list with it. Lists load when it's first opened, since feeds show many.
+ * A Save button for one thing (`target`: an `a` address such as a wiki entity, an event id, or an
+ * `i` value such as a place without a page, `osm:node:1`): it opens the signed-in user's lists, to add
+ * it to or remove it from each, or to start a new list with it. Lists load when it's first opened, since feeds show many.
  *
  * With `manifest` (the one the target was made with), its lists (`lists`) come first,
  * also those the user hasn't got yet: ticking one creates it.
@@ -17,10 +17,11 @@ import '@stufftr/ui/web/popover-panel';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { hasItem, itemFor, listWithTitle, manifestListPresets } from '../core';
+import { fetchItemPages } from '../itemPages';
 import { addToList, createList, removeFromList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
 import { loadMyLists, type MyListsState, NOT_LOADED, shownLists } from '../myLists';
-import { BOOKMARK_LISTS, type BookmarkList, type ListKind } from '../types';
+import { BOOKMARK_LISTS, type BookmarkList, type ListEvent, type ListKind } from '../types';
 import { DEFAULT_LIST_MESSAGES, type ListMessages } from './listMessages';
 import { renderLoadState } from './loadState';
 import { listStyles } from './styles';
@@ -29,10 +30,12 @@ import { listStyles } from './styles';
 export class StrListSave extends StrElement {
   static override styles = [...strStyles, listStyles];
 
-  /** What to save: an `a` address (e.g. `30818:<pubkey>:<d-tag>`) or an event id */
+  /** What to save: an `a` address (`30818:<pubkey>:<d-tag>`), an event id or an `i` value */
   @property() target = '';
   /** Relay hint saved with the item */
   @property() relay?: string;
+  /** The page about an `i` value, saved with it */
+  @property() url?: string;
   /** Relays besides the user's own */
   @property({ type: Array }) relays?: string[];
   /** The manifest the target was made with: its lists (`lists`) come first */
@@ -47,13 +50,21 @@ export class StrListSave extends StrElement {
   @state() _busy = '';
   @state() _error = '';
   @state() _newTitle = '';
+  /** The target's wiki pages: something saved by another id, or by its page, is saved too */
+  @state() _pages: ListEvent[] = [];
 
   get _m(): ListMessages {
     return { ...DEFAULT_LIST_MESSAGES, ...this.messages };
   }
 
   get _item() {
-    return itemFor(this.target, this.relay);
+    const item = itemFor(this.target);
+    if (item.tag === 'i') return { ...item, url: this.url ?? item.url };
+    return { ...item, relay: this.relay };
+  }
+
+  _has(list: BookmarkList): boolean {
+    return hasItem(list, this._item, this._pages);
   }
 
   get _lists(): BookmarkList[] {
@@ -67,6 +78,7 @@ export class StrListSave extends StrElement {
     if (changed.has('target') && changed.get('target') !== undefined) {
       this._loads++;
       this._my = NOT_LOADED;
+      this._pages = [];
       if (this._open) void this._load();
     }
   }
@@ -81,6 +93,9 @@ export class StrListSave extends StrElement {
 
   _load(): Promise<void> {
     const load = ++this._loads;
+    void fetchItemPages([this._item], this.relays).then((pages) => {
+      if (load === this._loads) this._pages = pages;
+    });
     return loadMyLists(
       this.relays,
       this._m,
@@ -108,8 +123,8 @@ export class StrListSave extends StrElement {
   async _toggle(list: BookmarkList): Promise<void> {
     this._busy = list.address;
     this._error = '';
-    const options = { relays: this.relays, listKind: this.listKind };
-    const result = hasItem(list, this._item)
+    const options = { relays: this.relays, listKind: this.listKind, pages: this._pages };
+    const result = this._has(list)
       ? await removeFromList(list, this._item, options)
       : await addToList(list, this._item, options);
     this._busy = '';
@@ -125,14 +140,14 @@ export class StrListSave extends StrElement {
     const existing = listWithTitle(this._lists, title, (l) => listTitle(l, this._m));
     if (existing) {
       this._newTitle = '';
-      if (!hasItem(existing, this._item)) await this._toggle(existing);
+      if (!this._has(existing)) await this._toggle(existing);
       return;
     }
     this._busy = 'new';
     this._error = '';
     const result = await createList(
       { title, items: [this._item] },
-      { relays: this.relays, listKind: this.listKind }
+      { relays: this.relays, listKind: this.listKind, pages: this._pages }
     );
     this._busy = '';
     if (result.success) {
@@ -145,7 +160,6 @@ export class StrListSave extends StrElement {
 
   _renderPanel() {
     const m = this._m;
-    const item = this._item;
     const lists = this._lists;
     const titles = listTitles(lists, m);
     return html`
@@ -163,7 +177,7 @@ export class StrListSave extends StrElement {
             <label class="list-option">
               <input
                 type="checkbox"
-                .checked=${hasItem(list, item)}
+                .checked=${this._has(list)}
                 ?disabled=${this._busy !== '' || !this._my.lists}
                 @change=${() => this._toggle(list)}
               />
@@ -201,7 +215,7 @@ export class StrListSave extends StrElement {
 
   override render() {
     if (!this.target) return nothing;
-    const saved = (this._my.lists ?? []).some((list) => hasItem(list, this._item));
+    const saved = (this._my.lists ?? []).some((list) => this._has(list));
     return html`
       <button
         type="button"

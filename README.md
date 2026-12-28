@@ -102,6 +102,7 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 | **plugin-date**         | ✅ **Complete** | Date / date-time input; NIP-52 date and `D` day tags                  |
 | **calendar**            | ✅ **Complete** | NIP-52 calendars: agenda/month, RSVP, calendars, iCalendar            |
 | **article**             | ✅ **Complete** | NIP-23 long-form articles: manifest, filters, formatted view — [README](./packages/article/README.md) |
+| **place-review**        | ✅ **Complete** | Place reviews of other apps (kind 30360), read only — [README](./packages/place-review/README.md) |
 | **plugin-venue**        | ✅ **Complete** | OSM venue search + NIP-73 identity tags, wraps geo                    |
 | **plugin-media**        | ✅ **Complete** | Multi-file upload: the user's Blossom servers, then nostr.build        |
 | **plugin-markdown**     | ✅ **Complete** | Markdown editor and view; `renderMarkdown`: safe HTML of text from anyone |

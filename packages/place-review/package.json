@@ -1,0 +1,62 @@
+{
+  "name": "@stufftr/place-review",
+  "version": "0.1.0",
+  "description": "Place reviews of other apps for stufftr: reads kind 30360 as the Marco maps app drafts it, and shows it in feeds, on maps and on places' cards",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
+  "sideEffects": [
+    "./dist/components.js"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "test:watch": "vitest --dir src",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "nostr",
+    "review",
+    "places",
+    "map",
+    "kind-30360"
+  ],
+  "author": "",
+  "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/place-review#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/place-review"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
+  "dependencies": {
+    "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugin-venue": "workspace:*",
+    "@stufftr/plugins": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -54,3 +54,16 @@ export function subjectIds(tags: readonly (readonly string[])[]): string[] {
     ? ids.filter((id) => !PLACE.test(id))
     : ids;
 }
+
+/** Ids that many things share, so none is known by them: a country, an area, a topic */
+const SHARED = /^(iso3166:|geo:|#)/i;
+
+/** An `i` value as we write it: `osm:123` from before types were added is a node */
+export const normalizeExternalId = (id: string): string =>
+  /^osm:\d+$/.test(id) ? id.replace(':', ':node:') : id;
+
+/** The `i` ids that name one thing (a place, a book), so events with the same one are about the same */
+export const identityIds = (tags: readonly (readonly string[])[]): string[] =>
+  tags.flatMap(([name, value]) =>
+    name === 'i' && value && !SHARED.test(value) ? [normalizeExternalId(value)] : []
+  );

@@ -21,14 +21,17 @@ export interface ListEvent {
 
 /**
  * Something saved in a list: an `a` tag (an addressable event, e.g. a wiki entity
- * `30818:<pubkey>:<d-tag>`) or an `e` tag (an event id).
+ * `30818:<pubkey>:<d-tag>`), an `e` tag (an event id) or an `i` tag (NIP-73: something outside
+ * Nostr, e.g. a place without a wiki page, `osm:node:1`; ADR-0031).
  * Private (encrypted) items aren't read yet; see issue #34.
  */
 export interface ListItem {
-  tag: 'a' | 'e';
+  tag: 'a' | 'e' | 'i';
   value: string;
-  /** Relay hint */
+  /** Relay hint (`a`, `e`) */
   relay?: string;
+  /** The page about it that the `i` tag names */
+  url?: string;
 }
 
 /** A bookmarks list, bookmark set or calendar */
@@ -74,4 +77,9 @@ export interface ListRelayOptions {
    * checked first, #598); rejects when no relay took it
    */
   publish?: PublishEvent;
+  /**
+   * Wiki pages that may say two items are one thing (`fetchItemPages`): then it isn't added twice,
+   * and removing it removes both
+   */
+  pages?: readonly ListEvent[];
 }

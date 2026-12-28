@@ -55,7 +55,7 @@ Publishing then goes:
 3. Ticked: the page is published from OpenStreetMap's data, under the slug shown.
    Unticked: an existing page is still linked, and none is created.
 4. The review is published with the page's `a` tag, and keeps the place's own tags (`g`, `i`, `location`), so a page made later finds it too.
-5. `venue_lists` (a `StrList` with `saveField: "venue"`) saves the venue's page to the lists the author ticked, such as "Want to go".
+5. `venue_lists` (a `StrList` with `saveField: "venue"`) saves the venue (its page, or its OpenStreetMap id when it has none) to the lists the author ticked, such as "Want to go".
 
 ## Photos and events
 
