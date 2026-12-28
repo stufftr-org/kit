@@ -125,6 +125,11 @@ export interface EvolustrSync {
   resolveVaultChange: (choice: VaultChoice, recoveryPhrase?: string) => Promise<SyncState>;
   /** Turns sync off on this device (remembered); `deleteLocalData` also deletes the synced copy here */
   turnOff: (deleteLocalData?: boolean) => Promise<void>;
+  /**
+   * Takes this device's copy of an account's synced drafts and settings off it, e.g. when they
+   * sign out and leave nothing here. The synced data stays
+   */
+  forget: (pubkey: string) => Promise<void>;
   /** The app's settings: those it syncs through evolustr, the others in this browser */
   settings: SettingsStore;
   /** The outbox's item store: synced items and local ones */

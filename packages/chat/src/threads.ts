@@ -8,7 +8,7 @@ import { tagValue } from '@stufftr/core/nostr/tags';
 import type { Chat } from './chat';
 import type { ThreadSettings } from './settings';
 import { repliesByThread, THREAD_KIND } from './threadTags';
-import { type TimelineEntry, timeline } from './timeline';
+import { type TimelineEntry, timeline, unreadCount } from './timeline';
 import type { ChatMessage, MessageDraft, Rumor } from './types';
 
 type MessageRef = Pick<Rumor, 'id' | 'pubkey' | 'kind'>;
@@ -100,7 +100,6 @@ export function joinedThreads(
     )
     .map((root): JoinedThread => {
       const { id } = root.message;
-      const readAt = choices[id]?.readAt ?? 0;
       const shown = timeline(messages, reader, { thread: id }).filter(
         (e) => e.message.id !== id && !e.deleted
       );
@@ -109,8 +108,7 @@ export function joinedThreads(
         root,
         ...(last ? { last } : {}),
         replies: shown.length,
-        unread: shown.filter((e) => e.message.pubkey !== reader && e.message.created_at > readAt)
-          .length,
+        unread: unreadCount(shown, reader, choices[id]?.readAt),
       };
     })
     .sort((a, b) => newest(b) - newest(a));

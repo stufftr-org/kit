@@ -12,7 +12,13 @@ import { nip17Transport } from '../transports/nip17';
 import { nip28Transport } from '../transports/nip28';
 import { nip29Transport } from '../transports/nip29';
 import type { ChatSigner, ChatTransport } from '../types';
-import { canSaveChat, chatSettingsStore, followHistory, signOutHistory } from './history';
+import {
+  canSaveChat,
+  chatSettingsStore,
+  followHistory,
+  forgetSyncCopy,
+  signOutHistory,
+} from './history';
 import { indexedDbChatStore } from './indexedDbStore';
 import { browserChatSigner } from './signer';
 import { followConnection, removeWaitingFiles } from './waitingFiles';
@@ -68,6 +74,7 @@ export async function forgetChat(pubkey: string): Promise<void> {
   await open?.forget();
   await closeChat(pubkey);
   await removeWaitingFiles(pubkey);
+  await forgetSyncCopy(pubkey);
 }
 
 /**
@@ -79,7 +86,7 @@ export function saveChat(pubkey: string): Promise<Result<unknown>> {
   const save = async (): Promise<Result<unknown>> => {
     const saved = await signOutHistory(pubkey);
     await closeChat(pubkey);
-    if (saved.success) await removeWaitingFiles(pubkey);
+    if (saved.success) await Promise.all([removeWaitingFiles(pubkey), forgetSyncCopy(pubkey)]);
     return saved;
   };
   const started = saving.get(pubkey) ?? save().finally(() => saving.delete(pubkey));

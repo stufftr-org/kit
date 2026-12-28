@@ -18,6 +18,8 @@ export interface HistorySync {
   parts: () => ReadonlyArray<{ name: string; on: boolean }>;
   subscribe: (listener: () => void) => () => void;
   settings: SettingsStore;
+  /** Takes the device's copy of what an account synced off it */
+  forget?: (pubkey: string) => Promise<void>;
 }
 
 export interface ChatHistoryOptions {
@@ -160,6 +162,11 @@ export const historyOf = (pubkey: string): ChatHistory | undefined =>
 
 /** Whether signing out can move the account's chats to the user's sync */
 export const canSaveChat = (pubkey: string): boolean => historyOf(pubkey)?.isOwn() ?? false;
+
+/** The account leaves nothing on this device: also not the copy of what it synced */
+export const forgetSyncCopy = async (pubkey: string): Promise<void> => {
+  await options?.sync?.forget?.(pubkey);
+};
 
 export const signOutHistory = async (pubkey: string): Promise<Result<unknown>> =>
   (await historyOf(pubkey)?.signOut()) ?? fail('Your chats are only in this browser');
