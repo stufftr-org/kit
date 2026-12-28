@@ -4,12 +4,12 @@
  */
 
 import { decodeGeohash, encodeGeohash } from '@stufftr/core/helpers/geohash';
+import { normalizeExternalId } from '@stufftr/core/nostr/nip73';
 
 export type OsmType = 'node' | 'way' | 'relation';
 
 /** An `i` value as we write it: `osm:123` from before types were added is a node */
-export const normalizePlaceId = (id: string): string =>
-  /^osm:\d+$/.test(id) ? id.replace(':', ':node:') : id;
+export const normalizePlaceId = normalizeExternalId;
 
 /** The OpenStreetMap element an `i` value names (`osm:node:1`, and the older `osm:1`) */
 export const osmElementOf = (id: string): { type: OsmType; id: string } | undefined => {

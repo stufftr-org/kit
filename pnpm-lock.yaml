@@ -686,9 +686,6 @@ importers:
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
-      '@stufftr/map':
-        specifier: workspace:*
-        version: link:../map
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins

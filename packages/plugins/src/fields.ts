@@ -35,6 +35,14 @@ export const onFieldsChange = (listener: () => void): (() => void) => fields.onC
 export const fieldsTaking = (type: FieldType): FieldPlugin[] =>
   fields.list().filter((f) => [f.type].flat().includes(type));
 
+/** The field that knows an id's scheme (`osm` in `osm:node:1`), loaded; the last registered wins */
+export function loadFieldOfId(id: string): Promise<FieldPlugin | undefined> {
+  const scheme = id.split(':', 1)[0] ?? '';
+  const known = fields.list().filter((field) => field.ids?.schemes.includes(scheme));
+  const field = known[known.length - 1];
+  return field ? loadField(field.id) : Promise.resolve(undefined);
+}
+
 /**
  * Loads the field plugins a manifest uses (their `/web` entries, for fields registered as stubs);
  * fields without a stub stay as they are

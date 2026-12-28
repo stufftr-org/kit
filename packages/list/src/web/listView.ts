@@ -5,10 +5,11 @@
  * the signed-in user's lists, with the title of each item. The owner can remove items
  * and delete sets (asked first, in a `<str-confirm-dialog>`).
  *
- * A place that several items name (its wiki page, its OpenStreetMap id, its Google id) shows once.
+ * Something that several items name (a place's wiki page, its OpenStreetMap id) shows once. What an
+ * id is called and which page it opens come from the field plugin that knows it (`ids`).
  *
  * Dispatches 'str-list-item-select' with { detail: { item, list, title, page? } } when an item is
- * clicked (the app decides what opening it means; a place without a page links to its map, unless
+ * clicked (the app decides what opening it means; an id without a wiki page opens its own page, unless
  * the app calls `preventDefault()`), and 'str-list-change' with
  * { detail: { list, deleted? } } after a list was published or deleted.
  */
@@ -17,7 +18,6 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { formatAddress } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import { placeIdUrl } from '@stufftr/map';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { distinctItems } from '../core';
@@ -41,8 +41,10 @@ export class StrListView extends StrElement {
 
   @state() _lists: BookmarkList[] | null = null;
   @state() _titles = new Map<string, string>();
-  /** The items' wiki pages, which say which items are one place */
+  /** The items' wiki pages, which say which items are one thing */
   @state() _pages: ListEvent[] = [];
+  /** Pages of items saved by an id, by item value */
+  @state() _urls = new Map<string, string>();
   @state() _me = '';
   @state() _busy = false;
   @state() _error = '';
@@ -74,12 +76,13 @@ export class StrListView extends StrElement {
         return;
       }
       this._lists = lists;
-      const { titles, pages } = await fetchItemInfo(
+      const { titles, urls, pages } = await fetchItemInfo(
         lists.flatMap((l) => l.items),
         { relays: this.relays }
       );
       if (!current()) return;
       this._titles = titles;
+      this._urls = urls;
       this._pages = pages;
     } catch (error) {
       if (current())
@@ -120,7 +123,7 @@ export class StrListView extends StrElement {
     else this._error = this._m.failed(result.error.message);
   }
 
-  /** The address of the wiki page a place saved by its id has */
+  /** The address of the wiki page of something saved by its id */
   _pageOf(item: ListItem): string | undefined {
     const page = item.tag === 'i' ? eventForItem(item, this._pages) : undefined;
     return page && formatAddress({ kind: page.kind, pubkey: page.pubkey, d: dTagOf(page) ?? '' });
@@ -140,8 +143,8 @@ export class StrListView extends StrElement {
   _renderTitle(list: BookmarkList, item: ListItem) {
     const title = this._titles.get(item.value) ?? this._m.unknownItem(item.value);
     const select = (e: Event) => this._select(e, list, item, title);
-    // The place's own map page, never the link a stranger's list gives
-    const url = item.tag === 'i' && !this._pageOf(item) ? placeIdUrl(item.value) : undefined;
+    // The plugin's link, never the one a stranger's list gives
+    const url = this._urls.get(item.value);
     return url
       ? html`<a class="item-title" part="link" href=${url} target="_blank" rel="noopener noreferrer" @click=${select}>${title}</a>`
       : html`<button class="item-title" @click=${select}>${title}</button>`;

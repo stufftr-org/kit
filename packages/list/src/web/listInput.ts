@@ -158,7 +158,8 @@ export class StrListInput extends StrElement {
 
   /** Ticked lists, and what they save has no page yet: saved only if it gets one (#691) */
   _renderNeedsPage() {
-    if (!this.field || !unsavable(this.field, this.value, this.formData)) return nothing;
+    if (!this.field || !unsavable(this.field, this.value, this.formData, this.manifest))
+      return nothing;
     const saveField = this.field.input?.saveField;
     const label = this.manifest?.fields.find((f) => f.id === saveField)?.metadata?.label ?? '';
     return html`<div class="str-message str-warning" part="message">${this._m.needsPage(label)}</div>`;

@@ -22,7 +22,9 @@ Lists stay on relays, so their format is costly to change.
    A place known only by its point is `geo:` with 9 characters; an area (a short geohash) isn't saved.
 2. **Duplicates are merged when read:** the `i` tags of a wiki page say which ids are one place.
    Such items show once, aren't added twice, and are removed together. Without a page that names both, they stay two items.
-3. **No name in the item.** It comes from the wiki page, else from OpenStreetMap; a Google place's is in its link.
+3. **No name in the item.** It comes from the wiki page, else from the field plugin that knows the id: the venue field asks OpenStreetMap, and reads a Google place's from its link.
+4. **Lists know no kind of id.** A list takes any `i` item and finds the wiki pages with the same `i` tag.
+   What a value is saved by, and what an id is called and opens, is the field plugin's (`ids`), so books or films need only their own field.
 
 ## Alternatives
 

@@ -22,7 +22,7 @@ Every module is its own subpath (there is no root entry):
 | `tags` | `tagValue(tags, name)`: the first such tag's value; `dTagOf(event)`: its `d` tag (the one helper for both, #705); `tagFiltersOf`; `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
 | `nip50` | Search (NIP-50) over any fetch function |
 | `nip54` | `WIKI_KIND` (30818), the kind of wiki pages |
-| `nip73` | The `k` tag next to external content ids (`i` tags); `subjectIds(tags)`: the ids that say what an event is about, without those of the country it only names |
+| `nip73` | The `k` tag next to external content ids (`i` tags); `subjectIds(tags)`: the ids that say what an event is about, without those of the country it only names; `identityIds(tags)`: those that name one thing (not a country, an area or a topic) |
 | `aiDraft` | `isAiDraft(event)`: an AI filled in parts of it, the author checked them; `AI_DRAFT_TAGS`, its NIP-32 label ([ADR-0029](../../adr/0029-ai-draft-label.md)) |
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload and delete auth (BUD-01/02/03/12) |

@@ -149,7 +149,7 @@ Bookmark sets (kind 30003) and people sets (30000) are standard; their d-tags ar
 Other clients show them as normal sets.
 A user's list from before the rename (`nostr-post:<listType>:<id>`) still stands for its preset.
 
-A place without a wiki page is saved in a bookmark list or set by one of its ids, as NIP-73's `i` tag with the place's page on its map ([ADR-0031](adr/0031-places-in-lists.md)):
+Something without a wiki page, e.g. a place, is saved in a bookmark list or set by one of its ids, as NIP-73's `i` tag with the page about it ([ADR-0031](adr/0031-places-in-lists.md)):
 
 ```json
 ["i", "osm:node:8093765177", "https://www.openstreetmap.org/node/8093765177"]

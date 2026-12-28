@@ -5,5 +5,11 @@
  */
 
 import { registerField } from '@stufftr/plugins/fields';
+import { VENUE_ID_SCHEMES } from './idSchemes';
 
-registerField({ id: 'venue', type: 'geo[]', load: () => import('./web') });
+registerField({
+  id: 'venue',
+  type: 'geo[]',
+  ids: { schemes: VENUE_ID_SCHEMES },
+  load: () => import('./web'),
+});

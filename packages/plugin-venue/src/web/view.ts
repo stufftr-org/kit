@@ -21,8 +21,6 @@ import {
   googleMapsUrl,
   osmPointUrl,
   osmUrl,
-  placeIdOf,
-  placeIdUrl,
 } from '@stufftr/map';
 import { fitGoogleCard } from '@stufftr/map/browser';
 import { decodeGeohash } from '@stufftr/plugin-geo';
@@ -36,6 +34,7 @@ import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { VenueData } from '../core';
 import { googleEmbedUrl } from '../googleEmbed';
+import { venueId } from '../venueIds';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
 import { findVenuePage } from '../wikiSync';
@@ -177,9 +176,9 @@ export class StrVenueView extends StrElement {
    */
   private _renderActions(v: VenueData) {
     const page = v.wikiEntity ?? this._foundPage;
-    const id = page || !this.isPublic ? undefined : placeIdOf(v);
-    if (!page && !id) return nothing;
-    const target = page ? `30818:${page.pubkey}:${page.dTag}` : id;
+    const place = page || !this.isPublic ? undefined : venueId(v);
+    if (!page && !place) return nothing;
+    const target = page ? `30818:${page.pubkey}:${page.dTag}` : place?.id;
     const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     const manifest = getManifest(ref);
     if (!manifest && ref) {
@@ -192,7 +191,7 @@ export class StrVenueView extends StrElement {
       return staticHtml`<${tag}
         class="venue-action"
         .target=${target}
-        .url=${id && placeIdUrl(id, { name: v.name?.split(',')[0] })}
+        .url=${place?.url}
         .manifest=${manifest}
       ></${tag}>`;
     });

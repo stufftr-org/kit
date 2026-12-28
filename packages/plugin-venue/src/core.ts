@@ -28,6 +28,7 @@ import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { entityFromAddress } from '@stufftr/manifest/refValues';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { venueIds } from './venueIds';
 import { venueJsonSchema } from './venueJson';
 import { venueOfText, venueText } from './venueText';
 import { venuePageOf } from './wikiEntity';
@@ -293,6 +294,8 @@ export const venuePlugin: FieldPlugin = {
     const { lat, lon } = decodeGeohash(raw);
     return { geohash: raw, lat, lon } as VenueData;
   },
+
+  ids: venueIds,
 
   updateText: venueText,
   readUpdateText: venueOfText,

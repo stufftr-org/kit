@@ -2,8 +2,8 @@
  * @stufftr/list - <str-list-save>
  *
  * A Save button for one thing (`target`: an `a` address such as a wiki entity, an event id, or an
- * `i` value such as a place without a page, `osm:node:1`): it opens the signed-in user's lists, to add it to or remove it from each, or to
- * start a new list with it. Lists load when it's first opened, since feeds show many.
+ * `i` value such as a place without a page, `osm:node:1`): it opens the signed-in user's lists, to add
+ * it to or remove it from each, or to start a new list with it. Lists load when it's first opened, since feeds show many.
  *
  * With `manifest` (the one the target was made with), its lists (`lists`) come first,
  * also those the user hasn't got yet: ticking one creates it.
@@ -34,7 +34,7 @@ export class StrListSave extends StrElement {
   @property() target = '';
   /** Relay hint saved with the item */
   @property() relay?: string;
-  /** The page about an `i` value, saved with it (default for places: the one on its map) */
+  /** The page about an `i` value, saved with it */
   @property() url?: string;
   /** Relays besides the user's own */
   @property({ type: Array }) relays?: string[];
@@ -50,7 +50,7 @@ export class StrListSave extends StrElement {
   @state() _busy = '';
   @state() _error = '';
   @state() _newTitle = '';
-  /** The target's wiki pages: a place saved by another id, or by its page, is saved too */
+  /** The target's wiki pages: something saved by another id, or by its page, is saved too */
   @state() _pages: ListEvent[] = [];
 
   get _m(): ListMessages {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { externalIdKind, withExternalIdKinds } from './nip73';
+import { externalIdKind, identityIds, withExternalIdKinds } from './nip73';
 
 describe('externalIdKind', () => {
   it('names the kind of NIP-73 IDs and of our own namespaces by their prefix', () => {
@@ -44,5 +44,15 @@ describe('withExternalIdKinds', () => {
   it('leaves tags without `i` tags as they are', () => {
     const tags = [['t', 'punk']];
     expect(withExternalIdKinds(tags)).toBe(tags);
+  });
+});
+
+describe('identityIds', () => {
+  it('are the ids of one thing: no country, area or topic', () => {
+    const values = ['iso3166:SK', 'geo:u2s1', '#beer', 'osm:1', 'isbn:9780141030142'];
+    expect(identityIds([['t', 'x'], ...values.map((value) => ['i', value])])).toEqual([
+      'osm:node:1',
+      'isbn:9780141030142',
+    ]);
   });
 });

@@ -482,6 +482,18 @@ interface FieldPlugin {
   /** The tags the field's actions add for a value (a venue's wiki page): an update comment that changes the value changes them too */
   linkTags?(value: unknown, field: PostField): [string, ...string[]][];
 
+  // Its values' ids outside Nostr (NIP-73 `i`), for what keeps only the id: an item of a list
+  // (ADR-0031). `schemes`: the ids it knows (`osm` for `osm:node:1`; a stub names them too),
+  // `of`: the one id a value is kept by, `describe`: what ids are called and a page for each.
+  // `loadFieldOfId(id)` of @stufftr/plugins/fields finds the field
+  ids?: {
+    schemes: readonly string[];
+    of?(value: unknown): { id: string; url?: string } | undefined;
+    describe?(
+      ids: readonly { id: string; url?: string }[]
+    ): Promise<ReadonlyMap<string, { title?: string; url?: string }>>;
+  };
+
   // Reconstruct a rich view value from all event tags (e.g. venue reconstructs from geohash + "i" + "location").
   // undefined: the plugin leaves the field to the default reading of its tag (e.g. media reads
   // `imeta` tags itself and `r` tags the default way); null: the field has no value
@@ -667,7 +679,7 @@ Places:
 - `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is attached to. Their context (and paste and drop's) says whether the post offers "On Wi-Fi only" (`uploadLater`) and whether it can go to a private space, so its files may wait to be encrypted (`encryptFiles`, #790).
   FieldAction: `{ id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?, dropLabel? }`; with a `setting` the button opens `<str-field-action-panel>` (a drop zone and a choice, e.g. the media plugin's photo quality).
 - `event-header`: a control shown with events made with the manifests `matches` accepts, a custom element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and `manifest` properties.
-  With `takesIds: true` a place without a page offers it too: `target` is then the place's `i` value (`osm:node:1`) and `url` its page on its map.
+  With `takesIds: true` a thing without a page (a place) offers it too: `target` is then its `i` value (`osm:node:1`) and `url` the page about it.
   `StrPost`'s card (in its header), the wiki page's `StrWikiHeader` (next to the title) and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save button, for manifests with `lists`, is one.
 - `event-menu`: an item in posts' and the composer's "⋯" menu (`label`, `tagName`, `load?`, `attributes?`, `count?`) that opens a dialog with the element.
   From a post it gets the post as `event`; from a composer, `component: 'composer'` and `initial` (its post type).
