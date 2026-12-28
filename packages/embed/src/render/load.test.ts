@@ -113,6 +113,21 @@ describe('loading for rendering', () => {
     expect(codes).toContain('visible-path /body/0/spec/elements/venue/visible');
   });
 
+  it('accepts a visible condition over what an element of the post binds', async () => {
+    const manifest = copy(reviewManifest);
+    const elements = elementsOf(manifest);
+    elements.fold = {
+      type: 'StrDisclosure',
+      props: { label: 'More', open: { $bindState: '/open/more' } },
+      children: [],
+    } as never;
+    (elements.post as unknown as { children: string[] }).children.push('fold');
+    (elements.rating as { visible?: unknown }).visible = { $state: '/open/more' };
+    (elements.venue as { visible?: unknown }).visible = { $state: '/open/other' };
+    const issues = (await load(manifest)).issues.filter((i) => i.code === 'visible-path');
+    expect(issues.map((i) => i.path)).toEqual(['/body/0/spec/elements/venue/visible']);
+  });
+
   it('rejects a check the renderer hasn’t got, and accepts the app’s own', async () => {
     const manifest = copy(reviewManifest);
     (elementsOf(manifest).text as { props: Record<string, unknown> }).props.checks = [

@@ -469,6 +469,7 @@ An element's `visible` is json-render's condition, over the state (`$state` with
 ```
 
 A post's own values are at `/post/<id>`, a [group's](#groups) row at `$item`; the host's context at `/host`, e.g. `{ "$state": "/host/mode", "neq": "view" }` for a field shown only while composing, `false` for one never shown (a field filled by [Add](#lists-on-an-entity-page)).
+Inside a post it reads only these, and a path an element of the post writes (`$bindState`), e.g. whether a `StrDisclosure` is open.
 `visible` only shows and hides: it doesn't make a field optional and doesn't protect anything, since anyone can read a published manifest and event.
 A field needed only in some cases is written as a [rule](#rules) instead of `required`, e.g. `{ "or": [{ "!": { "var": "paid" } }, { "!!": { "var": "price" } }] }` for "a paid gig needs its price".
 The headless post has no visibility: headless code sees every field.
@@ -1088,6 +1089,8 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
 - **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
 - **Something the reader should know** is a `StrNotice` (`text`, `label`, `kind`), with `hideable` one they can hide: bind `hidden` to the state and keep it with [`persist`](#keeping-state-persist) (`"/hidden": "device"`).
 - **Optional fields behind a header** are a `StrDisclosure` (`label`, `open`) around them: while composing, its header opens and closes them; in view mode they show as they are.
+  With `foldIn: "view"` it folds on a page being read instead, and not in a form, e.g. around a page's lists.
+  Bind `open` and show the list only then, so it asks relays once the reader opens it: `"props": { "label": "Reviews", "foldIn": "view", "open": { "$bindState": "/open/reviews" } }`, and on the list `"visible": { "$state": "/open/reviews" }`.
   A field attached to a text (`attachTo`) is the text's toolbar, inside one too; a child manifest gives it its own input with `attachTo: null`.
 - **Sections** (#696, Q35) are `StrSection`s (`label`, `icon`, `disabled`), the parts of a page: a section's element id is its anchor (`…#month` opens it and scrolls to it), and sections nest.
   The manifest places the navigation as components, where it wants: `StrTabs` shows its `StrSection` children as tabs, one at a time; `StrMenu` shows them as a menu beside them, one at a time, the sections inside each as sub-entries.

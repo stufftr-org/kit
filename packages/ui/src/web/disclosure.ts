@@ -3,8 +3,8 @@
  * post (`StrDisclosure`, #698). `label` is the header; `open` whether the content shows; the
  * content is its children (the default slot). Fires `str-toggle` (detail `{ open }`) when the user
  * opens or closes it. Drawn by Ignite UI's expansion panel (ADR-0021), with its keyboard handling;
- * until that has loaded, as `<details>`. With `mode="view"` (a post shown, not composed) its
- * content shows as it is, without the header. Parts: `container`, `header`, `content`.
+ * until that has loaded, as `<details>`. It folds in a form; with `mode="view"` (a post shown, not
+ * composed) its content shows as it is, without the header. `fold-in="view"`: the other way round. Parts: `container`, `header`, `content`.
  */
 
 import { html } from 'lit';
@@ -23,6 +23,9 @@ export class StrDisclosure extends StrElement {
   /** `view`: the content as it is, no header (what a post's reader sees) */
   @property({ reflect: true }) mode = '';
 
+  /** `view`: it folds on a page being read, e.g. a list there, and not in a form */
+  @property({ attribute: 'fold-in', reflect: true }) foldIn = '';
+
   _scope = igniteScope(this, 'expansionPanel');
 
   _toggled(open: boolean): void {
@@ -34,7 +37,7 @@ export class StrDisclosure extends StrElement {
   }
 
   override render() {
-    if (this.mode === 'view') return html`<slot></slot>`;
+    if ((this.mode === 'view') !== (this.foldIn === 'view')) return html`<slot></slot>`;
     if (!this._scope.ready) {
       return html`<details
         part="container"
