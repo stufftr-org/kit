@@ -44,13 +44,33 @@ interface Done {
   onError: (error: unknown) => void;
 }
 
-/** Waits until Evolu stored the mutation; rejects with what Evolu refused (e.g. too big) */
+/** Longer than any write takes; a worker the browser ended never answers (#1009) */
+const WRITE_TIMEOUT_MS = 10_000;
+
+/**
+ * Waits until Evolu stored the mutation; rejects with what Evolu refused (e.g. too big), or when
+ * it doesn't answer
+ */
 const saved = (mutate: (done: Done) => void): Promise<void> =>
   new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error('The synced data did not answer')),
+      WRITE_TIMEOUT_MS
+    );
+    const done = {
+      onSuccess: () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      onError: (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    };
     try {
-      mutate({ onSuccess: resolve, onError: reject });
+      mutate(done);
     } catch (error) {
-      reject(error);
+      done.onError(error);
     }
   });
 

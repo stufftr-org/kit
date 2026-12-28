@@ -90,8 +90,8 @@ They're files of their own in `split/chunks/` (`Db.worker.js`, `Shared.worker.js
 Where `split/chunks/sqlite3.wasm` doesn't load from where the page got the split build (an nsite whose Blossom servers refuse `.wasm` files), the worker loads the main CDN's copy, used only if it's the same build (its SHA-256; `@stufftr/local/build`).
 
 Browsers start a worker only from the page's own site, so on a page elsewhere than the CDN each worker starts through a one-line `blob:` worker that imports it (the CDN must send CORS headers: GitHub Pages, jsDelivr and unpkg do).
-The app's tabs share Evolu's shared worker: the first tab keeps its `blob:` URL in localStorage and the others start the worker from it.
-Where they can't (no localStorage, or two tabs starting at the same moment), one tab syncs at a time: the other waits, and `<str-post-sync>` says so, until that tab closes.
+The app's tabs share Evolu's shared worker: the others start the worker from the first tab's `blob:` URL, and agree on another when the browser ended the worker.
+Where they can't (no `SharedWorker` or Web Locks, or two tabs starting at the same moment), one tab syncs at a time: the other waits, and `<str-post-sync>` says so, until that tab closes.
 An app built with npm (Vite) serves the files from its own site and needs none of this.
 
 ### Chat
