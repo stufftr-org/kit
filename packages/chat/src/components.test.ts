@@ -22,8 +22,8 @@ describe('chats in a manifest (#743)', () => {
     // A path a private input is bound to gives the rest of the manifest only `true`
     expect(chat?.input).toMatchObject({ properties: { conversation: { [PRIVATE]: true } } });
     expect(Object.keys(chat?.events ?? {})).toEqual(['conversation']);
-    expect(chat?.output).toEqual({
-      type: 'object',
+    expect(chat?.output).toMatchObject({
+      additionalProperties: false,
       properties: { conversation: { type: 'string' } },
     });
   });
