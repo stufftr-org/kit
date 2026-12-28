@@ -46,8 +46,6 @@ export interface MediaMessages {
   dropOrPaste: string;
   /** Under it: where files go (the first server tried) and the size limit */
   dropHint: (host: string, maxMb: number) => string;
-  /** The drop zone of an input that keeps its files for the app to send (`defer`) */
-  keptHint: (maxMb: number) => string;
   /** On phones, instead of the drop zone: choose files, the camera */
   chooseFiles: string;
   takePhoto: string;
@@ -110,7 +108,6 @@ export const DEFAULT_MEDIA_MESSAGES: MediaMessages = {
   takePhoto: 'Take photo',
   recordVideo: 'Record video',
   dropHint: (host, maxMb) => `Uploads to ${host} (max ${maxMb} MB each)`,
-  keptHint: (maxMb) => `Sent with your message (max ${maxMb} MB each)`,
   or: 'or',
   urlPlaceholder: 'Paste a photo, or a URL and press Enter',
   remove: 'Remove',

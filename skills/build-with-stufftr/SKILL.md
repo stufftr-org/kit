@@ -91,6 +91,7 @@ What people ask for most:
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
 - **Only one place.** Events carry a geohash in `g`: filter with `"tags": { "g": ["u2fk", "u2fh"] }`, the 4-character cells of the city. Several values of one tag mean any of them, different tags mean all. Events without a `g` tag aren't found.
 - **Only people the reader follows.** `"authors": { "$template": "3:${/host/user/pubkey}:" }` on a list. Signed out it is empty: say so with a `StrNotice` that has `"visible": { "$state": "/host/signedIn", "not": true }`.
+- **A filter the reader picks.** Keep it in the page's `state` and bind both sides: `"value": { "$bindState": "/topics" }` on a `StrCombo` (or `StrTabs`, `StrSelect`), `"tags": { "t": { "$state": "/topics" } }` on the list. A list without `authors`, `tags` or the like shows everyone's posts; "+ Filter" above it is only for the reader to add one. notes.json has both.
 - **A filter the reader can't remove.** `lockFilters`. The filters still show above the list.
 
 ## 5. Check it, always
@@ -112,6 +113,7 @@ A wrong prop is not an error on the page: that part is only missing. So check ev
   A `warning` can stay when you mean it: `standard-tag` only says that a tag of your own, such as `rating`, isn't in the Nostr standard.
 - **The shape only**, without a browser: any JSON Schema validator (draft 2020-12) with [manifest.schema.json](https://stufftr.org/kit/manifest.schema.json).
 
+Then go through what the person asked for, one by one, and find the prop that does it: a list described as "people you follow" without `authors` passes every check and shows everyone.
 Then open the real page and look: every part is there, the form shows its fields, and the console has nothing but relays that don't answer.
 Publish once in test mode and read the event: is every value where you meant it?
 

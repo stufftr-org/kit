@@ -380,6 +380,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 **Shared into a composer**
 
+- `shareIntoPost({ text?, files? }, { postType?, heading? })`: what was shared from another app into a note, or a post of any post type, to publish or save as a draft; as a share action beside `shareIntoChat`
 - `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g. shared from another app); false when its manifest has none
 - `openComposerItem(composer, id, properties?)`: opens an item of the composer's "⋯" menu from the page's own button, e.g. `openComposerItem(post, 'ai-fill', { text })`; false when the menu doesn't have it
 - `hasComposerItem(id)`: whether the page has that item

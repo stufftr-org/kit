@@ -9,7 +9,7 @@ import { saveDraftItem } from '@stufftr/posts';
 import type { ChatSettings, DraftFile, ThreadSettings } from './settings';
 
 /** Whose drafts these are in the outbox (`OutboxDraft.owner`) */
-export const CHAT_DRAFT = 'stufftr-chat';
+const CHAT_DRAFT = 'stufftr-chat';
 
 type Draft = Pick<ThreadSettings, 'draft' | 'draftFiles'>;
 interface DraftData extends Record<string, unknown> {
