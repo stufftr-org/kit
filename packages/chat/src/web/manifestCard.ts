@@ -1,15 +1,14 @@
 /**
- * <str-chat-manifest>: a manifest somebody sent (#848), as a card with its name and "Open", which
- * hands it to the app (`registerManifestOpener`; without one there is no button). Nothing of it is
- * drawn or asked of a relay here. Its content, shown when there is no manifest: the message.
- * Parts: `card`, `button`.
+ * <str-chat-manifest>: a manifest somebody sent (#848) as its card (`<str-manifest-card>`), and the
+ * message as it was sent (its content) folded under it, or alone when there is no manifest after
+ * all. Only what the message holds is read, nothing is asked of a relay.
  */
 
-import { isPostType } from '@stufftr/manifest/envelopeNostr';
-import { parseManifestATag, parseManifestDTag } from '@stufftr/manifest/nip78';
-import { type LinkedManifest, manifestOpener, readManifestLink } from '@stufftr/posts/browser';
+import { parseManifestATag } from '@stufftr/manifest/nip78';
+import { type LinkedManifest, readManifestLink } from '@stufftr/posts/browser';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { css, html, nothing, type PropertyValues } from 'lit';
+import '@stufftr/web/manifest-card';
+import { css, html, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import type { SentManifest } from '../manifestIn';
@@ -23,15 +22,6 @@ export class StrChatManifest extends StrElement {
       :host {
         display: block;
         color: inherit;
-      }
-      .str-card {
-        display: grid;
-        gap: var(--str-space-2);
-        justify-items: start;
-        padding: var(--str-space-3);
-      }
-      .text {
-        overflow-wrap: anywhere;
       }
       /* On the message's own color */
       summary {
@@ -62,32 +52,15 @@ export class StrChatManifest extends StrElement {
   override render() {
     const { _found: found, messages: m } = this;
     if (!found) return html`<slot></slot>`;
-    const manifest = 'manifest' in found ? found.manifest : undefined;
-    const ref = 'address' in found ? parseManifestATag(found.address) : undefined;
-    const name = manifest
-      ? (manifest.metadata?.name ?? manifest.id)
-      : parseManifestDTag(ref?.dTag ?? '');
-    const what = !manifest ? m.manifest : isPostType(manifest) ? m.postType : m.page;
-    const description = manifest?.metadata?.description;
-    const open = manifestOpener();
-    return html`<div class="str-card" part="card">
-        <span class="str-badge">${what}</span>
-        <strong class="text">${name || m.untitledManifest}</strong>
-        ${description ? html`<span class="text">${description}</span>` : nothing}
-        ${ref ? html`<span class="str-hint">${m.writtenBy(nameOf(ref.pubkey))}</span>` : nothing}
-        ${
-          open
-            ? html`<button
-                type="button"
-                class="str-button str-tonal"
-                part="button"
-                @click=${() => open(found)}
-              >
-                ${m.openManifest}
-              </button>`
-            : nothing
-        }
-      </div>
+    const address = 'address' in found ? found.address : '';
+    const author = parseManifestATag(address)?.pubkey;
+    return html`<str-manifest-card
+        exportparts="card, button"
+        .manifest=${'manifest' in found ? found.manifest : undefined}
+        .address=${address}
+        .author=${author ? nameOf(author) : ''}
+        .messages=${m.manifestCard}
+      ></str-manifest-card>
       <details>
         <summary>${m.asSent}</summary>
         <slot></slot>

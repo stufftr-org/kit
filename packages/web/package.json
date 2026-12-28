@@ -92,6 +92,14 @@
       "types": "./dist/render/manifestEditor.d.ts",
       "import": "./dist/render/manifestEditor.js"
     },
+    "./manifest-card": {
+      "types": "./dist/manifestCard.d.ts",
+      "import": "./dist/manifestCard.js"
+    },
+    "./manifest-card-messages": {
+      "types": "./dist/manifestCardMessages.d.ts",
+      "import": "./dist/manifestCardMessages.js"
+    },
     "./manifest-messages": {
       "types": "./dist/render/manifestMessages.d.ts",
       "import": "./dist/render/manifestMessages.js"
@@ -135,6 +143,7 @@
     "./dist/index.js",
     "./dist/listComponents.js",
     "./dist/listFilters.js",
+    "./dist/manifestCard.js",
     "./dist/listScopeBar.js",
     "./dist/localMenuItem.js",
     "./dist/noteText.js",

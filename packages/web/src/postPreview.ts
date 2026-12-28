@@ -7,6 +7,8 @@
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { isPostType, manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import { mediaShownAs } from '@stufftr/plugin-media';
 import { withUpdates } from '@stufftr/posts';
 import { loadShownUrl, shownUrl } from '@stufftr/posts/browser';
@@ -17,6 +19,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { until } from 'lit/directives/until.js';
 import { draftOf } from './feedDrafts';
 import { drawnEnvelope, type FeedThreadContext } from './feedThread';
+import { DEFAULT_MANIFEST_CARD_MESSAGES } from './manifestCardMessages';
 import { DEFAULT_POST_DRAFT_MESSAGES } from './postDraftMessages';
 import { DEFAULT_POST_PREVIEW_MESSAGES, type PostPreviewMessages } from './postPreviewMessages';
 import { previewStyles } from './postPreviewStyles';
@@ -25,6 +28,20 @@ import type { SignedEvent } from './signer';
 /** Loads the renderer's part only once a list shows previews */
 const loadPage = () =>
   Promise.all([import('@stufftr/render/postPage'), import('@stufftr/render/postPreview')]);
+
+/** A manifest's own post: its name, what it is and its description */
+const manifestPreview = (manifest: Envelope): PostPreview => {
+  const { name, description } = manifest.metadata ?? {};
+  const m = DEFAULT_MANIFEST_CARD_MESSAGES;
+  return {
+    media: [],
+    values: [
+      { id: 'name', text: name || manifest.id || m.untitled, long: false },
+      { id: 'type', text: isPostType(manifest) ? m.postType : m.page, long: false },
+      ...(description ? [{ id: 'description', text: description, long: true }] : []),
+    ],
+  };
+};
 
 /** Short values share a line; the first, the title, and long ones have one of their own */
 export function previewLines(values: readonly PreviewValue[]): PreviewValue[][] {
@@ -95,6 +112,11 @@ export class StrPostPreview extends StrElement {
     const load = ++this._loads;
     const { event, ctx, comments } = this;
     if (!event) return;
+    const manifest = manifestOfEvent(event);
+    if (manifest) {
+      this._preview = manifestPreview(manifest);
+      return;
+    }
     const [{ loadPostPage }, { postPreview }] = await loadPage();
     const written = ctx && drawnEnvelope(event, ctx);
     const postType = ctx?.postType ?? written?.id;

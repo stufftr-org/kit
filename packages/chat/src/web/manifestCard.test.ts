@@ -26,7 +26,9 @@ const shown = async (text: string) => {
   file.auto = true;
   document.body.append(file);
   await vi.waitFor(() => expect(file.shadowRoot?.querySelector('a')).toBeTruthy());
-  return file.shadowRoot?.querySelector('str-chat-manifest')?.shadowRoot;
+  const sent = file.shadowRoot?.querySelector('str-chat-manifest');
+  await sent?.updateComplete;
+  return sent?.shadowRoot?.querySelector('str-manifest-card')?.shadowRoot;
 };
 
 it('shows a .json file with a manifest as a card, whose Open the app answers', async () => {

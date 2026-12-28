@@ -6,6 +6,7 @@
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { isManifestJson } from '@stufftr/manifest/envelope';
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import { allowedKind } from '@stufftr/manifest/kindPolicy';
 import { manifestATagOf, manifestLabelOf } from '@stufftr/manifest/nip78';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -59,7 +60,6 @@ export async function openOther(post: HTMLElement, json: unknown): Promise<boole
   const composer = changeable(post);
   if (!composer || !isEvent(json)) return false;
   const event = { ...json, pubkey: json.pubkey ?? '' };
-  const { manifestOfEvent } = await import('./manifestEditor');
   if (manifestOfEvent(event)) {
     // Given a manifest's own event, it becomes its editor by itself (`bindManifestEvent`)
     composer.startsAsJson = false;
