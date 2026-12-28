@@ -27,6 +27,11 @@ const show = async () => {
   return { input, box, type, values };
 };
 
+const toggleMap = (input: HTMLElement, open: boolean) =>
+  input.shadowRoot
+    ?.querySelector('str-disclosure')
+    ?.dispatchEvent(new CustomEvent('str-toggle', { detail: { open } }));
+
 beforeEach(() => {
   vi.useFakeTimers();
   // Image tiles: vector ones load late and need WebGL, which isn't here (#727)
@@ -68,12 +73,30 @@ describe('<str-venue-input>', () => {
 
   it('keeps the point clicked on the map, not 0, 0', async () => {
     const { input, values } = await show();
+    toggleMap(input, true);
+    await input.updateComplete;
     input.shadowRoot
       ?.querySelector('str-geo-input')
       ?.dispatchEvent(new CustomEvent('str-value-changed', { detail: { value: 'u2fkbh' } }));
     expect(values[0]?.geohash).toBe('u2fkbh');
     expect(values[0]?.lat).toBeCloseTo(50.08, 1);
     expect(values[0]?.lon).toBeCloseTo(14.42, 1);
+  });
+
+  it('has the map folded until there is a place, or a search found none', async () => {
+    const { input, box, type } = await show();
+    const map = () => input.shadowRoot?.querySelector('str-geo-input');
+    expect(map()).toBeNull();
+    type('nowhere');
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await vi.waitFor(() => expect(map()).not.toBeNull());
+    const other = (await show()).input;
+    other.value = { geohash: 'u2fkbh', lat: 50.08, lon: 14.42 };
+    await other.updateComplete;
+    expect(other.shadowRoot?.querySelector('str-geo-input')).not.toBeNull();
+    toggleMap(other, false);
+    await other.updateComplete;
+    expect(other.shadowRoot?.querySelector('str-geo-input')).toBeNull();
   });
 
   it('drops an older search’s late answer (review 6472229869)', async () => {

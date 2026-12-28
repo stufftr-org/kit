@@ -103,6 +103,8 @@ export interface VenueInputMessages {
   googleNearby: (name: string | undefined) => string;
   /** Searching by name after pasting a Google Maps link */
   googleLinkKept: string;
+  /** The header that unfolds the map */
+  map: string;
   /** The picked venue's card: remove it */
   clearVenue: string;
 }
@@ -130,6 +132,7 @@ export const DEFAULT_VENUE_INPUT_MESSAGES: VenueInputMessages = {
     `Not found at the link's spot, but ${name ? `"${name}"` : 'places with its name'} nearby on OpenStreetMap: pick it if it's the same place, search by name, or click its spot on the map.`,
   googleLinkKept:
     'The Google Maps link goes with the place you pick (clear the search to drop it).',
+  map: 'Map',
   clearVenue: 'Clear venue info',
 };
 
