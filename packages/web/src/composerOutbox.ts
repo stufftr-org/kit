@@ -26,7 +26,7 @@ import {
   signedInPubkey,
   signQueuedPost,
 } from '@stufftr/posts';
-import { openDraft } from '@stufftr/posts/browser';
+import { MANIFEST_DRAFT, openDraft } from '@stufftr/posts/browser';
 import { html, nothing } from 'lit';
 import { composerSpace, type SpaceComposer } from './composerSpace';
 import { ensurePluginsForManifest } from './pluginAutoLoad';
@@ -99,7 +99,7 @@ export async function saveComposerDraft(
 ): Promise<OutboxItem | undefined> {
   const pubkey = await signedInPubkey(composer.pubkey, composer.autoPublish ?? false);
   if (!pubkey) return undefined;
-  const { manifest, formData, dTag, space, aiDraft, draftId } = composer;
+  const { manifest, formData, dTag, space, aiDraft, title, draftId } = composer;
   return saveDraft({
     pubkey,
     manifest,
@@ -108,12 +108,19 @@ export async function saveComposerDraft(
     draftId,
     ...(space !== undefined ? { space } : {}),
     ...(aiDraft ? { aiDraft } : {}),
+    ...(title ? { title } : {}),
   });
 }
 
 /** Opens a draft in the composer whose menu it was chosen in */
 const editHere = async (composer: MenuComposer, item: OutboxItem): Promise<void> => {
   const { missingFiles: _, ...draft } = await openDraft(item);
+  // A manifest's draft opens in its editor, wherever it was chosen
+  if (draft.manifestRef === MANIFEST_DRAFT && composer.openManifest) {
+    composer.openManifest(draft.prefill);
+    composer.draftId = draft.draftId;
+    return;
+  }
   Object.assign(
     composer,
     {

@@ -16,6 +16,7 @@
           "post": {
             "type": "StrPost",
             "props": {
+              "preview": ["photos", "venue", "rating", "review", "tags"],
               "publishFormats": [
                 {
                   "id": "kind1-note",

@@ -16,12 +16,13 @@ import {
   feedStyle,
   renderFeedThread,
 } from '@stufftr/web';
+import type { PreviewSize } from '@stufftr/web/post-previews';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type AgendaWindow, eventTimeZone, formatAgendaDate, groupEventsByDay } from '../agenda';
 import { agendaItem } from '../agendaItem';
 import { type AgendaMessages, DEFAULT_AGENDA_MESSAGES } from './agendaMessages';
-import { renderAgendaRow } from './agendaRow';
+import { agendaWhen, renderAgendaRow } from './agendaRow';
 import { agendaStyles } from './agendaStyles';
 import { renderMonthGrid } from './monthGrid';
 
@@ -39,6 +40,9 @@ export class NostrCalendarDays extends StrElement {
   @property({ attribute: false }) messages: AgendaMessages = DEFAULT_AGENDA_MESSAGES;
   /** The app's page of an event (`<str-calendar-agenda>`'s `eventHref`) */
   @property({ attribute: false }) eventHref?: (address: string) => string;
+
+  /** Events as previews in boxes of this size instead of rows (#801) */
+  @property({ attribute: false }) itemSize?: PreviewSize;
 
   /** The event open in full: its address and the day it was opened on */
   @state() _open?: { address: string; date: string };
@@ -63,6 +67,24 @@ export class NostrCalendarDays extends StrElement {
         },
       })}${isOpen && thread ? html`<div class="agenda-open">${renderFeedThread(thread, ctx)}</div>` : nothing}`;
     };
+    const size = this.itemSize;
+    if (size) void import('@stufftr/web/post-previews');
+    /** A day's events as previews, each with its time that day */
+    const previews = (events: typeof roots, date: string) => {
+      const times = new Map(
+        events.map((event) => {
+          const item = agendaItem(event, date, eventTimeZone(event, window));
+          return [event.id, agendaWhen(item, messages)];
+        })
+      );
+      const threads = events.flatMap((event) => threadByRoot.get(event) ?? []);
+      return html`<str-post-previews
+        .threads=${threads}
+        .ctx=${ctx}
+        .size=${size}
+        .times=${times}
+      ></str-post-previews>`;
+    };
     return html`
       <div class="agenda-loading" role="status">${this.loading ? messages.loading : ''}</div>
       ${this.month ? renderMonthGrid(roots, window, messages) : nothing}
@@ -79,7 +101,7 @@ export class NostrCalendarDays extends StrElement {
                 ({ date, events }) => html`
                   <section class="agenda-day" data-date=${date}>
                     <h3 class="agenda-date">${formatAgendaDate(date)}</h3>
-                    ${events.map((event) => renderEvent(event, date))}
+                    ${size ? previews(events, date) : events.map((event) => renderEvent(event, date))}
                   </section>
                 `
               )

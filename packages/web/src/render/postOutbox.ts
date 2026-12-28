@@ -11,7 +11,10 @@ import { deferredUpload } from '@stufftr/local';
 import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser';
 import '@stufftr/ui/web/split-button';
 import { spaces } from '@stufftr/local/private';
+import { isEnvelope } from '@stufftr/manifest/envelope';
 import { unencryptedFilesIn, withoutFile } from '@stufftr/posts';
+import { MANIFEST_DRAFT, manifestDraftOf } from '@stufftr/posts/browser';
+import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
 import { addFilesToComposer } from '../composerFiles';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
@@ -19,11 +22,13 @@ import { composerSpace } from '../composerSpace';
 import { renderSendAt } from '../composerSubmit';
 import './unencryptedFiles';
 import { otherVersions } from './otherVersions';
+import { MANIFEST_DRAFT_EVENT } from './postEvents';
 import { postFormat } from './postFormat';
 import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
 import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
+import { editManifestAt } from './postOther';
 import { postPublishing, postSettings } from './postSettings';
 import { drawingRender, FIELD_HOSTS, postsAround, postValuesOf } from './postsAround';
 
@@ -40,6 +45,7 @@ export interface OutboxPost extends HTMLElement {
   postType?: string;
   dTag?: string;
   aiDraft?: boolean | undefined;
+  jsonCodec?: JsonCodec;
   _m: PostMessages;
   _busy: boolean;
 }
@@ -56,11 +62,15 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
   // where it goes: its private space, or everyone on a page with a group (#785)
   const publishing = postPublishing(post);
   const { dTag, aiDraft } = postSettings(publishing);
+  // A manifest being written is kept as itself, not as its form's fields (#942)
+  const written = around.find((p) => p.jsonCodec)?.jsonCodec?.toJson(postValuesOf(drawn));
+  const own = isEnvelope(written) ? written : undefined;
   const space = publishing?.space;
   // Who is signed in, found as publishing finds it: the signer is asked (#691)
   const item = await saveComposerDraft({
-    manifest,
-    formData: postValuesOf(drawn),
+    manifest: own ? MANIFEST_DRAFT : manifest,
+    formData: own ? { ...own } : postValuesOf(drawn),
+    ...(own ? { title: String(own.metadata?.name ?? own.id ?? '') } : {}),
     draftId,
     ...(dTag !== undefined ? { dTag } : {}),
     ...(space !== undefined ? { space } : {}),
@@ -70,6 +80,13 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
   if (!item) return post._m.signInToSave;
   for (const p of around) if (p.draftId === draftId) p.draftId = item.id;
   post.draftId = item.id;
+  const saved = manifestDraftOf(item);
+  if (saved) {
+    const detail = { address: saved.address };
+    post.dispatchEvent(
+      new CustomEvent(MANIFEST_DRAFT_EVENT, { detail, bubbles: true, composed: true })
+    );
+  }
   return post._m.draftSaved;
 }
 
@@ -138,6 +155,7 @@ function menuComposer(post: OutboxPost) {
     set prefill(values: Record<string, unknown> | undefined) {
       restartPost(post, values);
     },
+    openManifest: (manifest: Record<string, unknown>) => void editManifestAt(post, manifest),
     set draftId(id: string | undefined) {
       for (const p of around) p.draftId = id;
     },

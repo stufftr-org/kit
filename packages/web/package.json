@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./post-previews": {
+      "types": "./dist/postPreviews.d.ts",
+      "import": "./dist/postPreviews.js"
+    },
     "./feed": {
       "types": "./dist/feed.d.ts",
       "import": "./dist/feed.js"
@@ -129,12 +133,15 @@
     "./dist/fieldsElement.js",
     "./dist/gallery.js",
     "./dist/index.js",
+    "./dist/listComponents.js",
     "./dist/listFilters.js",
     "./dist/listScopeBar.js",
     "./dist/localMenuItem.js",
     "./dist/noteText.js",
     "./dist/postMenu.js",
     "./dist/postMenuPanel.js",
+    "./dist/postPreview.js",
+    "./dist/postPreviews.js",
     "./dist/standardFields.js",
     "./dist/viewEdit.js",
     "./dist/viewRawData.js",

@@ -93,6 +93,7 @@ const POST_PROPS = [
   'alt',
   'titleTemplate',
   'dTagTemplate',
+  'preview',
 ] as const;
 
 const fatal = (code: string, path = '', detail?: string): LoadedEnvelope => ({

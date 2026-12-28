@@ -119,7 +119,7 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
 4. props written for an older version of a component are migrated to the current one (ADR-0024): the envelope's `components` says which version each type was written for (absent: `"0.1"`), the catalog's entries their current `version`, and `migrateEnvelope` runs the registered migrations (`registerPropsMigration` of `@stufftr/plugins/propsMigrations`) step by step; when something moved, the envelope is loaded again with them (the loader's `migrate` option), so the post and its checks read the migrated props.
    A step missing or failing leaves the element as written (`component-migration` warning); a version newer than the app's draws as written (`component-newer` warning).
 
-It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render, with the setup warnings (`hidden-required`: a `StrPost` hiding a required field with no value).
+It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render, with the setup warnings (`hidden-required`: a `StrPost` hiding a required field with no value; `preview-field`: its `preview` names a field it doesn't have).
 
 `@stufftr/render/componentVersions`: `migrateEnvelope(envelope, versionOf)` (the above, pure), `catalogVersions(catalog)` (a type's current version from a catalog), and `recordComponentVersions(envelope, versionOf)`, which a writer calls before publishing: `components` set to the current versions above `"0.1"` of the types its json-render bodies use (a type without a contract keeps its recorded version; the key left out when there's nothing to record, and the same envelope when nothing changes).
 
@@ -128,6 +128,8 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 `manifestEvent(manifest, pubkey, versionOf?)` gives its unsigned event (`envelopeToEvent`: `d`, labels, `alt`), as written.
 `publishManifest(manifest, { relays?, versionOf? })` signs and publishes it with the page's signer, giving a `Result` of `{ event, address, relays }`; it fails with the relays' errors when none took it.
 `manifestPublishTarget(id, pubkey, relays?)` says what publishing a manifest with this id does for that user (Q40.6 on #560), by `@stufftr/local`'s quorum rule (`queryRelays`, every relay up to its time limit): `{ status: 'replaces', event }` with their newest event under its d tag, `{ status: 'new' }` when enough relays answered without one, `{ status: 'unknown' }` when too few answered to tell (`PublishTarget`). `samePublished(event, manifest, versionOf?)` tells an event that already holds exactly this manifest as Publish would write it (#701). `manifestExtension(manifest, author)` is someone else's manifest as the reader's own extension of it: its id, `extends` their address (#701).
+
+`@stufftr/render/postPreview`: what a list shows of a post in a small box, as plain data: `postPreview(post, values)` gives `{ media, values }`, each value `{ id, text, long }` in the order of the post type's `preview`. `StrFeed` draws it with an `itemHeight`.
 
 `@stufftr/render/pageMenu`: a page's entries in an app's menu (#718), read from its manifest without drawing it: `pageMenu(manifest, { withEntries?, resolve? })` gives `{ name?, entries, sections }`, each section `{ id, label, icon?, entries, children }`; `entries` are the components in it with entries of their own (`withEntries`, registry ids).
 
