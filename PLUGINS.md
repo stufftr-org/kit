@@ -628,9 +628,10 @@ For each target the newest registration wins, so an app can replace a package's.
 
 ## Kind readers
 
-`registerKindReader({ id, kinds, versions?, pick?, values? })` (`@stufftr/plugins/kindReaders`): how a domain reads the posts of its kinds where `StrPost` shows one by its address (#698).
+`registerKindReader({ id, kinds, versions?, pick?, values?, place? })` (`@stufftr/plugins/kindReaders`): how a domain reads the posts of its kinds where `StrPost` shows one by its address (#698).
 `versions(address, relays)` gives the versions that make up the post, `pick(events)` the one shown (default the newest), `values(event, post)` its values for its post type (default read with the post type's `mapTo`).
 The wiki registers one for 30818: every author's version of the page's d-tag, its resolver's pick, its values from its table and tags (`wikiPageAt`).
+`place: { geohashLengths?, text? }` says the posts are about places, by their `i` and `g` tags: maps and places' cards ask for them too (`placeKinds()`). `geohashLengths` are the lengths their `g` tags have when not every prefix, `text(event)` what a post says when its content isn't text.
 The newest registration for a kind wins, so an app can replace a domain's (`readerForKind(kind)`).
 
 ## Kind publishers

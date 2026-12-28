@@ -121,7 +121,7 @@ Posts made with it, there or in the published dashboard itself, carry the dashbo
 A manifest found by id can differ from the one the event was made with (same id by another author, or a changed version), so `fetchManifestForEvent` uses it only when the event's tags fit its fields.
 The lookup reads the newest event that is an envelope, resolves its `extends`, and gives its post; an envelope without a `StrPost` gives none.
 
-An event that names no post type is drawn with its kind's (`kindPostType` of `@stufftr/manifest/kindPostTypes`): the standard post for kind 1, the article for 30023, the calendar event for 31922 and 31923, the standard wiki page for 30818 (each registered by its package's components entry, `registerKindPostType`), else a generic one for the kind: its text and its `t` topics.
+An event that names no post type is drawn with its kind's (`kindPostType` of `@stufftr/manifest/kindPostTypes`): the standard post for kind 1, the article for 30023, the calendar event for 31922 and 31923, the standard wiki page for 30818, the place review of other apps for 30360 (each registered by its package's components entry, `registerKindPostType`), else a generic one for the kind: its text and its `t` topics.
 So every event has a spec that `StrPost` draws.
 
 ## Loading and issues

@@ -3,18 +3,28 @@
  *
  * Asked by the area's geohash cells (`areaFilter`), then checked against the area itself. Of app
  * data (kind 30078, a review published as "Only the review") only posts made with a post type.
+ * Kinds that packages register as posts about places (a kind reader's `place`) are asked too, on
+ * their own when their geohashes have other lengths. Places without a name get OpenStreetMap's
+ * (`placeNames`).
  */
 
-import { areaFilter, isInBounds } from '@stufftr/core/helpers/geoArea';
+import {
+  areaFilter,
+  type GeoBounds,
+  geohashesForBounds,
+  isInBounds,
+} from '@stufftr/core/helpers/geoArea';
 import { decodeGeohash, geohashOfTags } from '@stufftr/core/helpers/geohash';
 import { fail } from '@stufftr/core/helpers/result';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { destinationOf } from '@stufftr/local/private';
 import { NAMESPACES } from '@stufftr/manifest/nip78';
+import { placeKinds, readerForKind } from '@stufftr/plugins/kindReaders';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { type MapItem, placeIds } from './mapItem';
 import type { MapSource } from './mapSource';
-import { normalizePlaceId } from './placeLinks';
+import { normalizePlaceId, osmElementOf } from './placeLinks';
+import { placeNames } from './placeNames';
 
 const PREVIEW_LENGTH = 280;
 const NAME_LENGTH = 80;
@@ -26,6 +36,20 @@ const APP_DATA_KIND = 30078;
 const tagValue = (event: SignedEvent, name: string): string | undefined =>
   event.tags.find((t) => t[0] === name && t[1])?.[1];
 
+/** What an event says in words; none for app data, else as its kind's reader says */
+function textOf(event: SignedEvent): string {
+  // App data is JSON: not something to read
+  if (event.kind === APP_DATA_KIND) return '';
+  const read = readerForKind(event.kind)?.place?.text;
+  return read ? (read(event) ?? '') : event.content;
+}
+
+const givenName = (event: SignedEvent): string =>
+  tagValue(event, 'title') ??
+  tagValue(event, 'name') ??
+  tagValue(event, 'location')?.split(',')[0]?.trim() ??
+  '';
+
 /** The place an event is about: its longest geohash, its ids and address; none without a geohash */
 export function eventToItem(event: SignedEvent): MapItem | undefined {
   const geohash = geohashOfTags(event.tags);
@@ -35,11 +59,8 @@ export function eventToItem(event: SignedEvent): MapItem | undefined {
   );
   if (event.kind === 30818) ids.push(`30818:${event.pubkey}:${tagValue(event, 'd') ?? ''}`);
   const address = tagValue(event, 'location');
-  // App data is JSON: not something to read
-  const words = event.kind === APP_DATA_KIND ? '' : event.content;
-  const text = words.replace(/\s+/g, ' ').trim();
-  const name =
-    tagValue(event, 'title') ?? tagValue(event, 'name') ?? address?.split(',')[0]?.trim() ?? '';
+  const text = textOf(event).replace(/\s+/g, ' ').trim();
+  const name = givenName(event);
   return {
     ...decodeGeohash(geohash),
     id: ids.find((id) => id.startsWith('osm:')) ?? event.id,
@@ -55,8 +76,25 @@ export function eventToItem(event: SignedEvent): MapItem | undefined {
 const keptPrivate = (item: MapItem, event: SignedEvent): MapItem =>
   destinationOf(event) === '' ? item : { ...item, privateIds: placeIds(item) };
 
+/** The places with OpenStreetMap's name where their events give none */
+async function named(items: MapItem[]): Promise<MapItem[]> {
+  const nameless = items.filter(
+    ({ id, events }) => osmElementOf(id) && events?.every((event) => !givenName(event))
+  );
+  // Which places a private post is about isn't told to OpenStreetMap
+  const ids = nameless.flatMap(({ id, privateIds }) => (privateIds?.length ? [] : [id]));
+  if (ids.length === 0) return items;
+  const names = await placeNames([...new Set(ids)].map((id) => ({ id })));
+  return items.map((item) =>
+    nameless.includes(item) ? { ...item, name: names.get(item.id) ?? item.name } : item
+  );
+}
+
 export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'whole'>> {
-  /** Default 1 and 30078 (posts made with a post type) */
+  /**
+   * Default 1, 30078 (posts made with a post type), and unless `tags` ask for more than places
+   * (`i`) the kinds registered as posts about places (`placeKinds`)
+   */
   kinds?: number[];
   authors?: string[];
   /** Tag values the events must have, e.g. `{ a: '30078:…' }` for one post type */
@@ -68,45 +106,61 @@ export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'w
   toItem?: (event: SignedEvent) => MapItem | undefined;
 }
 
+/** Posts of such kinds, e.g. other apps' reviews, carry a place's ids, not our labels or topics */
+const asksOnlyPlaces = (tags: NostrSourceOptions['tags'] = {}): boolean =>
+  Object.keys(tags).every((name) => name === 'i');
+
 export function nostrSource(options: NostrSourceOptions = {}): MapSource {
   const {
-    kinds = [1, APP_DATA_KIND],
     authors,
     tags,
+    kinds: given,
     relays,
     limit = 200,
     toItem = eventToItem,
     ...rest
   } = options;
+  const filtersFor = (bounds: GeoBounds): FetchFilter[] => {
+    const filter = {
+      limit,
+      ...(authors?.length ? { authors } : {}),
+      ...tagFiltersOf(tags),
+    };
+    // Registered kinds are known only now: their package may load after the source is made
+    const kinds = given ?? [1, APP_DATA_KIND, ...(asksOnlyPlaces(tags) ? placeKinds() : [])];
+    const lengthsOf = (kind: number) => readerForKind(kind)?.place?.geohashLengths;
+    const others = kinds.filter((kind) => kind !== APP_DATA_KIND && !lengthsOf(kind));
+    return [
+      ...(others.length > 0 ? [areaFilter(bounds, { ...filter, kinds: others })] : []),
+      ...(kinds.includes(APP_DATA_KIND)
+        ? [areaFilter(bounds, { '#L': [...NAMESPACES], ...filter, kinds: [APP_DATA_KIND] })]
+        : []),
+      ...kinds.flatMap((kind) => {
+        const lengths = lengthsOf(kind);
+        if (!lengths) return [];
+        const cells = geohashesForBounds(bounds, { lengths });
+        // An area too large for the lengths: the newest ones, then checked against it
+        return [{ ...filter, kinds: [kind], ...(cells.length ? { '#g': cells } : {}) }];
+      }),
+    ];
+  };
   return {
     id: 'nostr',
     ...rest,
     query: async ({ bounds, signal, onUpdate }) => {
-      const filter: FetchFilter = areaFilter(bounds, {
-        limit,
-        ...(authors?.length ? { authors } : {}),
-        ...tagFiltersOf(tags),
-      });
-      const others = kinds.filter((kind) => kind !== APP_DATA_KIND);
-      const filters = [
-        ...(others.length > 0 ? [{ ...filter, kinds: others }] : []),
-        ...(others.length < kinds.length
-          ? [{ '#L': [...NAMESPACES], ...filter, kinds: [APP_DATA_KIND] }]
-          : []),
-      ];
       const placesOf = (events: readonly SignedEvent[]): MapItem[] =>
         events.flatMap((event) => {
           const item = toItem(event);
           return item && isInBounds(item, bounds) ? [keptPrivate(item, event)] : [];
         });
       try {
-        const events = await fetchEvents(filters, relays, {
+        const events = await fetchEvents(filtersFor(bounds), relays, {
           waitForAll: true,
           onUpdate: (found) => {
             if (!signal.aborted) onUpdate?.(placesOf(found));
           },
         });
-        return { success: true, data: placesOf(events) };
+        return { success: true, data: await named(placesOf(events)) };
       } catch (error) {
         return fail(error);
       }

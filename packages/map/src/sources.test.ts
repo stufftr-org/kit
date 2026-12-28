@@ -1,3 +1,4 @@
+import { registerKindReader } from '@stufftr/plugins/kindReaders';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAreaCache } from './areaCache';
 import { jsonAnswer, review } from './fixtures.testHelpers';
@@ -44,12 +45,65 @@ describe('nostrSource', () => {
     fetchEvents.mockResolvedValue([inside, review('far', [['g', 'u2fkzzz']])]);
     const source = nostrSource({ tags: { a: '30078:pk:x' }, relays: ['wss://r'] });
     const answer = await source.query(query());
-    const [[filter, data], relays] = fetchEvents.mock.calls[0] ?? [];
+    const [[filter, data, ...others], relays] = fetchEvents.mock.calls[0] ?? [];
+    expect(others).toEqual([]);
     expect(filter).toMatchObject({ kinds: [1], '#a': ['30078:pk:x'], limit: 200 });
     expect(filter['#g'].length).toBeGreaterThan(0);
     expect(data).toEqual({ ...filter, kinds: [30078], '#L': ['stufftr', 'nostr-post'] });
     expect(relays).toEqual(['wss://r']);
     expect(answer.success && answer.data.every((i) => i.lat <= 50.1 && i.lon <= 14.5)).toBe(true);
+  });
+
+  describe('kinds registered as posts about places', () => {
+    registerKindReader({
+      id: 'other-reviews',
+      kinds: [30360],
+      place: {
+        geohashLengths: [4, 6],
+        text: ({ content }) => (JSON.parse(content) as { text?: string }).text,
+      },
+    });
+    const content = { text: 'Cosy' };
+    const other = {
+      ...review('3', [
+        ['d', 'osm:node:7'],
+        ['i', 'osm:node:7'],
+        ['g', 'u2fkbt3xy'],
+      ]),
+      kind: 30360,
+      content: JSON.stringify(content),
+    };
+
+    it('reads the text, never the JSON', () => {
+      expect(eventToItem(other)).toMatchObject({ id: 'osm:node:7', description: 'Cosy' });
+      const unreadable = eventToItem({ ...other, content: '{"stars":5}' });
+      expect(unreadable).toMatchObject({ name: 'osm:node:7', description: undefined });
+    });
+
+    it('asks for them by the geohashes they have, and names their places', async () => {
+      const lookUp = vi.fn(async (_url: string) =>
+        jsonAnswer([
+          { osm_type: 'node', osm_id: 7, name: 'Fuga', display_name: 'Fuga, X', lat: 1, lon: 2 },
+        ])
+      );
+      vi.stubGlobal('fetch', lookUp);
+      fetchEvents.mockResolvedValue([other]);
+      const answer = await nostrSource().query(query());
+      vi.unstubAllGlobals();
+      const [ours, , theirs] = fetchEvents.mock.calls[0]?.[0] ?? [];
+      expect(ours.kinds).toEqual([1]);
+      expect(theirs.kinds).toEqual([30360]);
+      expect(theirs['#g'].every((cell: string) => [4, 6].includes(cell.length))).toBe(true);
+      expect(lookUp).toHaveBeenCalledTimes(1);
+      expect(answer.success && answer.data.map((i) => i.name)).toEqual(['Fuga']);
+    });
+
+    it('asks for the newest ones in an area too large for their geohashes', async () => {
+      fetchEvents.mockResolvedValue([]);
+      const world = { north: 80, south: -80, east: 170, west: -170 };
+      await nostrSource().query(query({ bounds: world }));
+      expect(fetchEvents.mock.calls[0]?.[0][2]).toEqual({ kinds: [30360], limit: 200 });
+    });
   });
 });
 

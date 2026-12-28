@@ -21,6 +21,14 @@ export interface ReaderEvent {
   sig?: string;
 }
 
+/** Posts about a place, by their `i` and `g` tags, as maps ask for and show them */
+export interface PlacePosts<E extends ReaderEvent = ReaderEvent> {
+  /** The lengths their `g` tags have, when not every prefix; asked by these alone */
+  geohashLengths?: readonly number[];
+  /** What a post says in words (default its content) */
+  text?: (event: E) => string | undefined;
+}
+
 export interface KindReader<E extends ReaderEvent = ReaderEvent> {
   id: string;
   kinds: readonly number[];
@@ -30,6 +38,8 @@ export interface KindReader<E extends ReaderEvent = ReaderEvent> {
   pick?: (events: E[]) => E | undefined;
   /** Its values for a post type (default read with the post type's `mapTo`) */
   values?: (event: E, post: unknown) => Record<string, unknown>;
+  /** Its posts are about places: maps and places' cards show them */
+  place?: PlacePosts<E>;
   load?: () => Promise<unknown>;
 }
 
@@ -43,3 +53,8 @@ export const registerKindReader = <E extends ReaderEvent>(reader: KindReader<E>)
 /** The newest reader registered for a kind */
 export const readerForKind = (kind: number): KindReader | undefined =>
   [...readers.list()].reverse().find((reader) => reader.kinds.includes(kind));
+
+/** The kinds whose posts are about places, for maps and places' cards */
+export const placeKinds = (): readonly number[] => [
+  ...new Set(readers.list().flatMap((reader) => (reader.place ? reader.kinds : []))),
+];

@@ -40,8 +40,11 @@ const sources = [
 ];
 ```
 
-- `nostrSource`: `kinds` (default 1 and 30078: a review published as data only, if it was made with a post type), `authors`, `tags`, `relays`, `limit`, `toItem`.
+- `nostrSource`: `kinds` (default 1, 30078 and the kinds registered as posts about places; without those when `tags` ask for more than `i`), `authors`, `tags`, `relays`, `limit`, `toItem`.
   It asks by the area's geohash cells (`areaFilter` of `@stufftr/core/helpers/geoArea`).
+  Of kind 30078 (a review published as data only) it takes posts made with a post type.
+  A package registers a kind of posts about places with its kind reader's `place` ([PLUGINS.md](../../PLUGINS.md#kind-readers)): the map and places' cards then ask for it. Other apps' place reviews (kind 30360) come so, with `import '@stufftr/place-review/components'`.
+  Places whose posts give no name get OpenStreetMap's (`placeNames`), except those of private posts.
   Posts kept in the user's private spaces are included while a space is open (`addSpace` of `@stufftr/local/private`), as in every read.
   What only such a post tells stays with the reader: its place's ids are the item's `privateIds`, which `str-map-select`'s `links` leaves out (`openPlaceIds(item)`), and the open place's page and reviews are asked from the app's relays, not from `relays` (`placeRelays(item, relays)`); relays the place's post type names aren't told it either (`isPrivate`).
 - `overpassSource`: `filters`, `limit`, `toItem`, `locale`, `proxyUrl`.
