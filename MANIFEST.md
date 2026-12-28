@@ -1091,7 +1091,7 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
   The host app's lock (`/host/lockFilters`) wins over the manifest's `lockFilters`.
 - **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
 - **Something the reader should know** is a `StrNotice` (`text`, `label`, `kind`), with `hideable` one they can hide: bind `hidden` to the state and keep it with [`persist`](#keeping-state-persist) (`"/hidden": "device"`).
-- **Optional fields behind a header** are a `StrDisclosure` (`label`, `open`) around them: while composing, its header opens and closes them; in view mode they show as they are.
+- **Optional fields behind a header** are a `StrDisclosure` (`label`, `open`) around them: while composing, its header opens and closes them, and with `openWith` (`{ "$state": "/post/source" }`) it opens once that field is filled, e.g. from a file; in view mode they show as they are.
   With `foldIn: "view"` it folds on a page being read instead, and not in a form, e.g. around a page's lists.
   Bind `open` and show the list only then, so it asks relays once the reader opens it: `"props": { "label": "Reviews", "foldIn": "view", "open": { "$bindState": "/open/reviews" } }`, and on the list `"visible": { "$state": "/open/reviews" }`.
   A field attached to a text (`attachTo`) is the text's toolbar, inside one too; a child manifest gives it its own input with `attachTo: null`.

@@ -72,6 +72,8 @@ export interface CalendarImportMessages {
   summary: (done: number, failed: number) => string;
   failed: (reason: string) => string;
   calendarsFailed: (reason: string) => string;
+  /** Links the entry's page, by its site */
+  page: (site: string) => string;
   /** After signing in, some entries are something else than they seemed */
   checkedAgain: string;
   /** An opened entry */
@@ -139,6 +141,7 @@ export const DEFAULT_CALENDAR_IMPORT_MESSAGES: CalendarImportMessages = {
   hidden: (count) =>
     `${events(count)} marked private in the file ${count === 1 ? "isn't" : "aren't"} shown, nor searched for.`,
   nothingShown: 'No events under these filters.',
+  page: (site) => `Open on ${site}`,
   select: (title) => `Select ${title}`,
   selectAll: 'Select all shown',
   selectNone: 'Select none',

@@ -226,7 +226,7 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
           },
           sourceDisclosure: {
             type: 'StrDisclosure',
-            props: { label: 'Source' },
+            props: { label: 'Source', openWith: { $state: '/post/source' } },
             children: ['source'],
           },
           participants: {

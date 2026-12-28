@@ -159,6 +159,10 @@ registerComponent({
     {
       label: { ...text, description: 'The header that opens it' },
       open: { ...flag, description: 'true: its children show' },
+      openWith: {
+        description:
+          'A value of its children, e.g. `{ "$state": "/post/source" }`: it opens once that is filled, so it is not overlooked',
+      },
       foldIn: {
         enum: ['view'],
         description: '`view`: it folds in a view, e.g. a list there, and not in a form',
