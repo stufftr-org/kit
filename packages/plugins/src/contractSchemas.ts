@@ -81,3 +81,21 @@ export const listSourceInput = {
   },
   lockFilters,
 } satisfies Record<string, JsonSchema>;
+
+/** A list's posts as previews (#801), in boxes of this size */
+export const previewSizeInput = {
+  itemHeight: {
+    type: 'integer',
+    minimum: 32,
+    maximum: 1000,
+    description:
+      "Shows each post in a box this high (px): its fields in the order of the post type's `preview`, those that fit; a press opens it in full. Without it, posts are shown as usual",
+  },
+  itemWidth: {
+    type: 'integer',
+    minimum: 96,
+    maximum: 2000,
+    description:
+      'With `itemHeight`: boxes at least this wide (px) beside each other, never wider than the screen; without it one under another',
+  },
+};

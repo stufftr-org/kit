@@ -232,8 +232,8 @@ export interface FieldPlugin {
     context: { values: Readonly<Record<string, unknown>> }
   ) => FieldCheckResult | Promise<FieldCheckResult>;
 
-  /** Format value for display as plain text */
-  formatValue?: (value: unknown) => string;
+  /** Format value for display as plain text, e.g. in a list's preview of the post */
+  formatValue?: (value: unknown, field?: PostField) => string;
 
   /** Serialize complex value to string for Nostr tag storage */
   serializeValue?: (value: unknown, field?: PostField) => string;

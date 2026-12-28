@@ -63,6 +63,15 @@ const show = async (threads: FeedThread[], props: Record<string, unknown> = {}) 
 };
 
 describe('<str-calendar-days>', () => {
+  it('shows a day’s events as previews with their time that day (#801)', async () => {
+    const itemSize = { height: 80 };
+    await show([thread('a', '2026-10-02')], { itemSize });
+    const root = document.body.lastElementChild?.shadowRoot;
+    const previews = root?.querySelector('.agenda-day str-post-previews');
+    expect(previews).toMatchObject({ size: itemSize, times: new Map([['a', 'All day']]) });
+    expect(root?.querySelector('.agenda-row')).toBeNull();
+  });
+
   it('groups the posts by day', async () => {
     const shown = await show([thread('b', '2026-10-05'), thread('a', '2026-10-02')]);
     expect(shown).toMatchObject({

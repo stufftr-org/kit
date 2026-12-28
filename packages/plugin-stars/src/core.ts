@@ -75,10 +75,12 @@ export const starsPlugin: FieldPlugin = {
     return { type: 'number', description: `From ${min} to ${max}` };
   },
 
-  formatValue: (value: unknown): string => {
+  formatValue: (value: unknown, field?: PostField): string => {
     if (typeof value !== 'number') return '0';
-    const max = 5;
-    return '★'.repeat(value) + '☆'.repeat(Math.max(0, max - value));
+    const { max } = starsRange(field);
+    if (max > 5) return `${value}/${max}`;
+    const full = Math.round(value);
+    return '★'.repeat(full) + '☆'.repeat(Math.max(0, max - full));
   },
 
   serializeValue: (value: unknown, field?: PostField): string => {

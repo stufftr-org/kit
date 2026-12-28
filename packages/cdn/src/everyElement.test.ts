@@ -29,6 +29,9 @@ const PARTS = [
   'str-post-sync',
   // `StrPost` with an `address` shows the same
   'str-post-address',
+  // In `StrFeed` with an `itemHeight`
+  'str-post-preview',
+  'str-post-previews',
   // Adds itself to the page
   'str-activity',
   // In a chat, for an invite link

@@ -109,6 +109,9 @@ export class NostrCalendarAgenda extends StrElement {
    * there. Without it a row's title opens the event under it
    */
   @property({ attribute: false }) eventHref?: (address: string) => string;
+  /** Events as previews in boxes this high (px) instead of rows, and at least this wide (#801) */
+  @property({ type: Number, attribute: 'item-height' }) itemHeight?: number;
+  @property({ type: Number, attribute: 'item-width' }) itemWidth?: number;
   /** Removable filters (#700): the bar, the manifest's lock and the host app's */
   @property({ type: Boolean, attribute: 'filter-bar' }) filterBar = false;
   @property({ attribute: false }) lockFilters?: unknown;
@@ -238,6 +241,7 @@ export class NostrCalendarAgenda extends StrElement {
       .loading=${loading}
       .messages=${this._m}
       .eventHref=${this.eventHref}
+      .itemSize=${this.itemHeight ? { height: this.itemHeight, width: this.itemWidth } : undefined}
     ></str-calendar-days>`;
   };
 

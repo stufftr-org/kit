@@ -281,6 +281,8 @@ export interface NostrPostManifest {
    * (`bitcoin-beer`); without it, the title's (when `titleTemplate` is set)
    */
   dTagTemplate?: Template;
+  /** Field ids in the order a list shows them in a small box (#801); default: the fields' order */
+  preview?: string[];
   /**
    * Behaviour next to the data (#598): registered actions it runs or offers, e.g. creating the
    * venue's page after publishing. Fields' `attachTo` are added here when it loads
