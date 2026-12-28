@@ -1,7 +1,7 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "venue-entity-v1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "metadata": {
     "name": "Venue Entity (NIP-54 wiki)",
     "description": "Venue hub — kind:30818, filled from OpenStreetMap when a venue review is published; reviews link to it."
@@ -108,7 +108,8 @@
               "reviews-numbers",
               "reviews-add",
               "events",
-              "events-add"
+              "events-add",
+              "posts"
             ]
           },
           "facts": {
@@ -780,6 +781,17 @@
                 }
               }
             }
+          },
+          "posts": {
+            "type": "StrFeed",
+            "props": {
+              "label": "All posts about this place",
+              "kinds": [1, 30078, 30360],
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
           },
           "events": {
             "type": "StrAgenda",

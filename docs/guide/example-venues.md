@@ -33,9 +33,10 @@ The infobox (`StrWikiInfobox`) shows them as rows:
 <!--@manifest: venueEntityV1#name,opening_hours,facts-->
 
 After its fields, the page lists what links it ([lists on an entity page](/reference/manifest.md#lists-on-an-entity-page)): photos and videos, reviews with their count and mean rating, and upcoming events, each with "Add".
+Last, `posts` lists every post about the place, whatever it was made with: notes, beer reviews that name it, other apps' place reviews (kind 30360), and the reviews above again.
 `/host/event/links` is everything a post may link the page by: its address (for every author's version) and its OpenStreetMap ids, so a review of the place written before the page existed shows too.
 
-<!--@manifest: venueEntityV1#@post.children,reviews,reviews-numbers,reviews-add-->
+<!--@manifest: venueEntityV1#@post.children,reviews,reviews-numbers,reviews-add,posts-->
 
 "Add" runs `composeLinked`: it opens the review form with the page already in its `venue` field (`to: "venue"`).
 
