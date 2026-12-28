@@ -11,7 +11,7 @@
  * (`FieldPlugin.ids`); entities (`{ displayName, externalIds }`) need nothing.
  */
 
-import { isWebUrl } from '@stufftr/core/helpers/url';
+import { isWebUrl, percentEncoded } from '@stufftr/core/helpers/url';
 import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { idInLine } from '@stufftr/core/nostr/nip73';
 import { entityFromAddress, entityFromName, refAddress } from './refValues';
@@ -66,8 +66,7 @@ export function thingOf(value: unknown, field: PostField, codec?: ThingCodec): T
 }
 
 /** The link as tags and lines have it: without what ends or separates a line's ids */
-const linkOf = (url: string): string =>
-  url.replace(/[\s(),]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+const linkOf = (url: string): string => url.replace(/[\s(),]/g, percentEncoded);
 
 /** The `i` tags of ids, with their links */
 export const idTags = (ids: readonly ThingId[]): [string, ...string[]][] =>

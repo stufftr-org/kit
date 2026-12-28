@@ -200,6 +200,47 @@ describe('<str-entity> create', () => {
     ]);
   });
 
+  it('makes a page of, and adds ids to, the one picked name (#982)', async () => {
+    registerManifest(breweryManifest);
+    const picker = document.createElement('str-entity') as StrEntity;
+    picker.field = {
+      id: 'brewery',
+      type: 'ref[]',
+      schema: { maxItems: 1 },
+      input: { entityManifest: 'brewery-entity-test' },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
+    } as StrEntity['field'];
+    picker.value = [
+      { dTag: '', resolvedPubkey: '', externalIds: [], displayName: 'Kout', unlinked: true },
+    ];
+    document.body.appendChild(picker);
+    await picker.updateComplete;
+    const find = <T extends HTMLElement>(css: string) => picker.shadowRoot?.querySelector<T>(css);
+    const type = async (text: string) => {
+      const input = find<HTMLInputElement>('.id-input') as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event('change'));
+      await picker.updateComplete;
+    };
+    const ids = () => [picker.value].flat()[0]?.externalIds;
+    await type('untappd.com/b/kout/5');
+    await type('untappd:beer:5');
+    await type('just words');
+    expect(ids()).toEqual(['https://untappd.com/b/kout/5', 'untappd:beer:5']);
+    find('str-removable-chip')?.dispatchEvent(new CustomEvent('str-remove'));
+    await picker.updateComplete;
+    expect(ids()).toEqual(['untappd:beer:5']);
+
+    find('.chip-create')?.click();
+    await picker.updateComplete;
+    const form = find<DialogPost>('str-post');
+    expect(form?.values).toEqual({ name: 'Kout' });
+    await form?.publisher?.({ post: getManifest('brewery-entity-test'), values: { name: 'Kout' } });
+    expect([picker.value].flat()).toMatchObject([
+      { displayName: 'Kout', filled: true, createPage: true, externalIds: ['untappd:beer:5'] },
+    ]);
+  });
+
   it('lets the host take over with preventDefault', async () => {
     const { picker, p } = await pickerWithQuery('Other', { entityManifest: breweryManifest });
     picker.addEventListener('wiki-entity-create', (e) => e.preventDefault());

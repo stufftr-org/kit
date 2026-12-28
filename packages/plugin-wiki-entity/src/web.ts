@@ -254,7 +254,10 @@ export class StrEntity extends StrElement {
     return renderPickedChip(entity, {
       messages: this._m,
       onRemove: () => this._remove(entity),
-      onCreate: () => this._createFor(entity),
+      onCreate: getManifest(this._config.entityManifest) && (() => this._createFor(entity)),
+      onIds: namesWithoutPage(this.field)
+        ? (externalIds) => this._replace(entity, { ...entity, externalIds })
+        : undefined,
       preview: (dTag) => this._previewButton(dTag),
     });
   }
@@ -372,8 +375,13 @@ export class StrEntity extends StrElement {
   /** Replaces a found entity with the user's answer (it, confirmed; or its unlinked value) */
   private _settleMatch(entity: WikiEntityData, settled: WikiEntityData): void {
     this._previewDTag = undefined;
+    this._replace(entity, settled);
+  }
+
+  /** The value with `next` in the place of a picked entity */
+  private _replace(entity: WikiEntityData, next: WikiEntityData): void {
     this._emit(
-      takesSeveral(this.field) ? this._picked.map((e) => (e === entity ? settled : e)) : settled
+      takesSeveral(this.field) ? this._picked.map((e) => (e === entity ? next : e)) : next
     );
   }
 
@@ -399,7 +407,7 @@ export class StrEntity extends StrElement {
     const picked = this._picked;
     if (picked.length > 0 && !takesSeveral(this.field)) {
       return html`<div class="picked">${this._renderPicked(picked[0] as WikiEntityData)}</div>
-        ${this._renderPreview()}`;
+        ${this._renderCreateDialog()} ${this._renderPreview()}`;
     }
 
     const showDropdown =

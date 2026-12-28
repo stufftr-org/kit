@@ -8,6 +8,7 @@
  * follow the same rule (`gcid:…` → `gcid`).
  */
 
+import { isWebUrl, percentEncoded } from '../helpers/url';
 import { tagValue } from './tags';
 
 type Tag = [string, ...string[]];
@@ -46,6 +47,18 @@ const ONE_ID = new RegExp(`^${ID_IN_LINE}$`);
 
 /** Whether a line's brackets can hold an id or link */
 export const idInLine = (id: string): boolean => ONE_ID.test(id);
+
+/**
+ * A typed or pasted id: a web address (also without `https://`) or `scheme:value` (`untappd:beer:5`),
+ * so that it can stand in a line; undefined for anything else
+ */
+export function externalIdOfText(text: string): string | undefined {
+  const said = text.trim();
+  const typed = /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(said) ? `https://${said}` : said;
+  if (!/^https?:/i.test(typed)) return idInLine(typed) ? typed : undefined;
+  const id = isWebUrl(typed) ? typed.replace(/[(),]/g, percentEncoded) : '';
+  return idInLine(id) ? id : undefined;
+}
 
 /** A line without the ids and links in brackets at its end, and those */
 export function splitLineIds(line: string): { text: string; ids: string[] } {
