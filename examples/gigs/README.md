@@ -3,7 +3,7 @@
 Concerts and parties on Nostr: a thin static app on stufftr's packages (React, Vite and TypeScript; the packages' custom elements used in JSX), built for publishing as an nsite.
 NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players, RSVP, `.ics` import and export.
 
-- **Browse** (`#/`): gigs by city (its place and 25 km around it: the agenda's `near`), genre (`#t`) and date, as a list of days, a week or a month (`<str-calendar-agenda>`).
+- **Browse** (`#/`): gigs by city (its place and 25 km around it, and gigs without coordinates that name it: the agenda's `near` and `nearName`), genre (`#t`) and date, as a list of days, a week or a month (`<str-calendar-agenda>`).
   Cities: the venue field's own search (`<str-venue-input>` with `searchOnly` and the city level), and the ones picked before.
   The filter is in the page's link (`#/?city=…&g=…&genre=…&view=…&from=…`); "Share" sends it with the shown gigs as text (`agendaText`), "Image" as a picture (`agendaImage`), through the device's share sheet or as a copy or download.
 - **Gig** (`#/event/<naddr>`): one event, shareable, with its comments and reactions, and the photos and videos of the gig and its comments.

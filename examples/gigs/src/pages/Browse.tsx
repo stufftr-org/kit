@@ -14,6 +14,7 @@ import {
   readFilter,
   recentCities,
   rememberCity,
+  shortName,
   VIEWS,
   type ViewId,
   writeFilter,
@@ -179,6 +180,7 @@ export function Browse({ query }: { query: string }) {
         eventHref={eventLink}
         from={initial.from}
         near={city.g || undefined}
+        nearName={shortName(city.name)}
         tagFilters={tagFilters}
         view={selected.view}
         days={'days' in selected ? selected.days : undefined}

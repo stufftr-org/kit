@@ -69,6 +69,11 @@ registerComponent({
         exclusiveMinimum: 0,
         description: 'How far from `near`, in km (default 25)',
       },
+      nearName: {
+        type: 'string',
+        description:
+          "The place's name, e.g. Berlin: also events without coordinates that name it as a topic or in their location",
+      },
       calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
       manifestRelays,
       ...previewSizeInput,

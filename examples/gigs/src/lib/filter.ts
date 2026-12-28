@@ -67,7 +67,8 @@ export const recentCities = (): RecentCity[] => {
     return [];
   }
 };
-const shortName = (name: string): string => name.split(',')[0] ?? '';
+/** A city without its region and country */
+export const shortName = (name: string): string => name.split(',')[0] ?? '';
 /** The same city: one remembered before had a shorter geohash, and no region in its name */
 const isSameCity = ([a, aG]: RecentCity, [b, bG]: RecentCity): boolean =>
   shortName(a) === shortName(b) && (aG.startsWith(bG) || bG.startsWith(aG));

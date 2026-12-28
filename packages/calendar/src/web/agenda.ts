@@ -59,6 +59,7 @@ const QUERY_PROPERTIES = [
   'linkFilters',
   'near',
   'radius',
+  'nearName',
 ];
 
 /** The calendar's maintainer, whose update comments apply to its events (`naddr1…` too) */
@@ -95,6 +96,8 @@ export class NostrCalendarAgenda extends StrElement {
   @property() near?: string;
   /** Default 25 */
   @property({ type: Number }) radius?: number;
+  /** The place's name: also events without coordinates that name it (a topic, their location) */
+  @property({ attribute: 'near-name' }) nearName?: string;
   /** Alternatives, any of which an event matches: a list's links (#698) */
   @property({ attribute: false }) linkFilters?: Record<string, string[]>[];
   /** The list's heading */
@@ -190,6 +193,7 @@ export class NostrCalendarAgenda extends StrElement {
       tagFilters: tagFilters as Record<string, string[]> | undefined,
       near: this.near,
       radius: this.radius,
+      nearName: this.nearName,
       ...(this.linkFilters ? { linkFilters: this.linkFilters } : {}),
       calendarItems: calendar ? this._calendarItems : this.addresses,
     });

@@ -33,6 +33,32 @@ describe('agendaFilters', () => {
     expect(isInArea(event(), {})).toBe(true);
   });
 
+  it('finds events that only name the place, as bridges write them (#675)', () => {
+    const area = { near: encodeGeohash(52.517, 13.389, 6), nearName: 'Berlin' };
+    const event = (...tags: string[][]) => ({ tags });
+    const bridged = event(['location', 'OGH - ask a punk'], ['t', 'berlin'], ['t', 'punk']);
+    expect(isInArea(bridged, area)).toBe(true);
+    expect(isInArea(bridged, { near: area.near })).toBe(false);
+    expect(isInArea(event(['location', 'Køpi, Köpenicker Str. 137, 10179 Berlin']), area)).toBe(
+      true
+    );
+    expect(isInArea(event(['location', 'Berliner Str. 1, Hamburg']), area)).toBe(false);
+    // Coordinates say more than a name
+    expect(isInArea(event(['location', 'Berlin Bar'], ['g', 'u2fkbn']), area)).toBe(false);
+
+    const [cells, topic, anywhere] = agendaFilters({ window, ...area });
+    expect(cells?.['#g']).toContain('u33d');
+    expect(topic).toMatchObject({ '#t': ['berlin'] });
+    expect([topic?.['#g'], anywhere?.['#g'], anywhere?.['#t']]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // With a genre: one `#t`, the names are read from the window's events
+    const punk = agendaFilters({ window, ...area, tagFilters: { '#t': ['punk'] } });
+    expect(punk.map((filter) => filter['#t'])).toEqual([['punk'], ['punk']]);
+  });
+
   it("asks a calendar's events by address, whatever their tags", () => {
     const items = [`31922:${author}:fest`, `31923:${author}:talk`, `31923:${author}:meetup`];
     expect(agendaFilters({ window, calendarItems: items })).toEqual([
