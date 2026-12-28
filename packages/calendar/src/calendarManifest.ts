@@ -47,6 +47,16 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
                   userSelectable: true,
                 },
               ],
+              // Only for a post type that says which pages its venues have (`wikiEntity`), as
+              // the gigs example and calendar-event-venue-v1 do (#749)
+              actions: [
+                {
+                  id: 'location-page',
+                  action: 'create-venue-page',
+                  trigger: 'beforePublish',
+                  input: { field: 'location', default: false },
+                },
+              ],
             },
             children: [
               'imageDisclosure',

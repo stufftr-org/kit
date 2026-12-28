@@ -2,7 +2,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import type { RelayEvent } from './support/localRelay';
-import { seedEvent } from './support/seed';
+import { exampleManifest, seedEvent, seedManifest } from './support/seed';
 
 const TIMED = 31923;
 
@@ -287,3 +287,49 @@ test("An imported gig's form finds its venue and offers the venue's time (#746)"
   await expect(when.getByRole('button', { name: /same moment/ })).toHaveCount(0);
   expect(await start.inputValue()).not.toBe(before);
 });
+
+for (const isAuthor of [true, false]) {
+  const who = isAuthor ? 'its author' : 'somebody else';
+  test(`Editing a gig as ${who} can create its venue's page (#749)`, async ({
+    page,
+    signIn,
+    keys,
+    relay,
+    shot,
+  }) => {
+    await signIn(keys.a);
+    await page.route(/nominatim|overpass/, (route) => route.fulfill({ json: [] }));
+    // The type of venues' pages, published by the test's key instead of the kit's
+    const type = seedManifest(relay, keys.b, exampleManifest('venueEntityV1.json'));
+    await page.route(/examples\/gigs\/.*\.js$/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/30078:\w{64}:stufftr:venue-entity-v1/g, type);
+      await route.fulfill({ response, body });
+    });
+    const gig = allDay('no-page', 'Gig A');
+    const tags = [
+      ...gig.tags,
+      ['g', 'u2fkbn'],
+      ['i', 'osm:node:42'],
+      ['l', 'gigs-gig-v1', 'stufftr'],
+    ];
+    const owner = isAuthor ? keys.a : keys.b;
+    seedEvent(relay, owner, { ...gig, tags: [...tags, ['L', 'stufftr']] });
+    await openGigs(page, `#/event/31922:${owner.pubkey}:no-page`);
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    const form = page.locator('.view-inline-composer');
+    const box = form.getByRole('checkbox', { name: "Also create/update the venue's wiki page" });
+    await expect(box).not.toBeChecked();
+    await box.check();
+    await expect(form.locator('str-venue-wiki-publish').first()).toContainText('No wiki page yet');
+    await shot('form');
+    const submit = isAuthor ? 'Publish the changes' : 'Suggest the changes';
+    await form.getByRole('button', { name: submit }).click();
+    const mine = (kind: number) =>
+      relay.events().find((e) => e.kind === kind && e.pubkey === keys.a.pubkey);
+    await expect.poll(() => !!mine(30818)).toBe(true);
+    const address = `30818:${keys.a.pubkey}:${tagOf(mine(30818), 'd')}`;
+    if (isAuthor) await expect.poll(() => tagOf(mine(31922), 'a')).toBe(address);
+    else await expect.poll(() => mine(1111)?.content).toMatch(/^update:location:.*nostr:naddr1/);
+  });
+}

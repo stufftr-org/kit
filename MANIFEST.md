@@ -1017,6 +1017,8 @@ The author sees what will happen, an editable slug and an opt-out checkbox next 
 The action's `required: true` removes the opt-out; `linkOnly` fields of wiki pages always require it, as a page can only link the venue's page.
 The checkbox starts ticked; `default: false` starts it unticked, and an app overrides both with `configureVenuePlugin({ createPages })`, e.g. `false` for automatic imports.
 Unticked, no page is created or updated, but an existing page of the venue is still linked.
+Who suggests changes to somebody's post gets the same checkbox: ticked, they publish the page and their suggestion links it.
+`calendar-event-v1` declares the action, unticked: a post type extending it only gives its `location` a `wikiEntity`.
 A place OpenStreetMap doesn't have (placed by its address or the author's pin) gets a page too, with NIP-73's `i geo:<geohash>` as its id.
 This runs when `StrPost` publishes (`publishPost` of `@stufftr/posts`); an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` (see [`StrPost`](./packages/web/README.md#str-post)).
 
