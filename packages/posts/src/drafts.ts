@@ -38,6 +38,8 @@ export interface SaveDraftOptions {
   space?: string;
   /** An AI filled in parts of it (ADR-0029) */
   aiDraft?: boolean;
+  /** Its name in lists; default: the form's first text */
+  title?: string;
   /** The draft to replace, when editing one */
   draftId?: string;
 }
@@ -45,7 +47,7 @@ export interface SaveDraftOptions {
 /** Saves a form as a draft in `outbox`, with its photos to upload later */
 export async function saveDraftItem(
   outbox: Outbox,
-  { pubkey, manifest, formData, dTag, space, aiDraft, draftId }: SaveDraftOptions
+  { pubkey, manifest, formData, dTag, space, aiDraft, title, draftId }: SaveDraftOptions
 ): Promise<OutboxItem> {
   const deferred = deferredUploadsIn(formData);
   const previous = draftId ? (await outbox.list(pubkey)).find((i) => i.id === draftId) : undefined;
@@ -58,7 +60,7 @@ export async function saveDraftItem(
       ...(space !== undefined ? { space } : {}),
       ...(aiDraft ? { aiDraft } : {}),
     },
-    title: draftTitle(formData),
+    title: title ?? draftTitle(formData),
     ...(previous ? { id: previous.id, now: previous.createdAt } : {}),
   });
   const item: OutboxItem = {

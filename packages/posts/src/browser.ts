@@ -9,5 +9,15 @@ export {
   onAdvancedModeChange,
   setAdvancedMode,
 } from './advancedMode';
+export {
+  followManifestDrafts,
+  isManifestDraft,
+  knowOwnDraft,
+  MANIFEST_DRAFT,
+  type ManifestDraft,
+  manifestDraftOf,
+  manifestDrafts,
+} from './manifestDrafts';
+export { type LinkedManifest, manifestLink, readManifestLink } from './manifestLink';
 export { openDraft } from './openDraft';
 export { loadShownUrl, shownUrl } from './shownFile';

@@ -15,13 +15,27 @@ registerComponent({
   tagName: 'str-app-nav',
   // Its "New" finds manifests too
   load: async () => {
-    const [{ manifestMenuSearch }, { listMenuSearches, MANIFEST_SEARCH, registerMenuSearch }] =
-      await Promise.all([
-        import('@stufftr/render/manifestSearch'),
-        import('@stufftr/plugins/menu'),
-      ]);
+    const [
+      { manifestMenuSearch },
+      { listMenuSearches, MANIFEST_SEARCH, registerMenuSearch },
+      { followManifestDrafts, manifestDrafts },
+    ] = await Promise.all([
+      import('@stufftr/render/manifestSearch'),
+      import('@stufftr/plugins/menu'),
+      import('@stufftr/posts/browser'),
+    ]);
     if (!listMenuSearches().some(({ id }) => id === MANIFEST_SEARCH))
-      registerMenuSearch(manifestMenuSearch());
+      registerMenuSearch(
+        manifestMenuSearch({
+          drafts: {
+            note: 'Draft',
+            read: async () => {
+              await followManifestDrafts();
+              return manifestDrafts();
+            },
+          },
+        })
+      );
     return import('./appNav');
   },
   input: strictInput(

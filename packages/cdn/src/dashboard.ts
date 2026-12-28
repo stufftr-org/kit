@@ -32,6 +32,12 @@ export {
   registerMenuEntries,
   registerMenuSearch,
 } from '@stufftr/plugins/menu';
+export {
+  followManifestDrafts,
+  manifestDrafts,
+  manifestLink,
+  readManifestLink,
+} from '@stufftr/posts/browser';
 export { loadEventPostType, loadManifestAt } from '@stufftr/render/byAddress';
 // By subpath, not the main entry: drawing loads none of the checking (Q24 on #698)
 export { loadForRender } from '@stufftr/render/load';
