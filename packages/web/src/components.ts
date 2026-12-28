@@ -402,7 +402,14 @@ registerComponent({
   tagName: 'str-post-local',
   load: () => import('@stufftr/local/web/local'),
   input: strictInput(
-    {},
+    {
+      parts: {
+        type: 'array',
+        items: { enum: ['outbox', 'sync', 'relays', 'storage', 'kept'] },
+        description:
+          "Shows only these; default all. `relays`: the user's Nostr relays, the check for dropped posts and the relays manifests name; `kept`: where settings are kept",
+      },
+    },
     {
       description:
         'What is kept on this device: posts that wait, sync, storage, the relay check, kept settings and the relays manifests name',
@@ -410,5 +417,5 @@ registerComponent({
   ),
   viewOnly: true,
   // Nothing on a page made from a manifest opens a draft
-  properties: () => ({ noEdit: true }),
+  properties: ({ parts }) => ({ noEdit: true, ...(parts ? { parts } : {}) }),
 });

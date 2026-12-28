@@ -44,7 +44,7 @@ export interface StorageMessages {
   size: (bytes: number) => string;
 }
 
-const size = (bytes: number): string => {
+export const bytesText = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -86,5 +86,5 @@ export const DEFAULT_STORAGE_MESSAGES: StorageMessages = {
   removeAll: 'Remove all, also the only copies',
   cancel: 'Cancel',
   freed: (count, s) => `Removed ${count} events (${s}).`,
-  size,
+  size: bytesText,
 };

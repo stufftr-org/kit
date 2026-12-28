@@ -110,6 +110,8 @@ describe('settings', () => {
     expect(isSafeSetting('preset.note', 'my key is nsec1abcdef')).toBe(false);
     expect(looksSecret('gigs:api-key')).toBe(true);
     expect(looksSecret('theme')).toBe(false);
+    expect(looksSecret('kept:app#private:/pinned')).toBe(false);
+    expect(looksSecret('kept:app#private:/api-key')).toBe(true);
     expect(isSafeSetting('preset.relays', ['wss://a'])).toBe(true);
   });
 });

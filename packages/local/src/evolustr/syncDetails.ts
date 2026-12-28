@@ -27,11 +27,12 @@ export async function storageCode(ownerId: string): Promise<string> {
 /** Evolu's relays of one database, with how each does */
 const relaysOf = (state: State, database: Name, ownerId: OwnerId): SyncRelay[] =>
   syncStateToRelaySyncStates(state, database, ownerId).map((relay) => {
-    const { type } = relaySyncStateToStatus(relay);
+    const status = relaySyncStateToStatus(relay);
     const since = 'completeAt' in relay.route ? relay.route.completeAt : null;
     return {
       url: relay.transport.label,
-      status: type,
+      status: status.type,
+      ...(status.type === 'Error' ? { error: status.error.type } : {}),
       ...(since === null ? {} : { upToDateSince: Math.floor(since / 1000) }),
     };
   });
@@ -39,9 +40,11 @@ const relaysOf = (state: State, database: Name, ownerId: OwnerId): SyncRelay[] =
 export const syncDetails = async (
   state: State,
   database: { name: Name; appOwner: { id: OwnerId } },
-  keyRelays: string[]
+  keyRelays: string[],
+  bytes?: number
 ): Promise<SyncDetails> => ({
   code: await storageCode(database.appOwner.id),
+  ...(bytes === undefined ? {} : { bytes }),
   relays: relaysOf(state, database.name, database.appOwner.id),
   keyRelays,
 });

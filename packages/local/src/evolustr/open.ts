@@ -229,7 +229,10 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
     },
     details: async () => {
       const evolu = databases.current();
-      return evolu ? syncDetails(deps.syncState.get(), evolu, options.relayUrls) : undefined;
+      if (!evolu) return undefined;
+      const usage = await evolu.loadOwnerUsage(evolu.appOwner);
+      const bytes = usage.ok ? Number(usage.value?.storedBytes ?? 0) : undefined;
+      return syncDetails(deps.syncState.get(), evolu, options.relayUrls, bytes);
     },
     onDetails: (listener) => deps.syncState.subscribe(listener),
     watch: () => {

@@ -37,7 +37,11 @@ export interface SyncMessages {
   storageHint: string;
   relays: string;
   /** How a relay does; `since`: this device is up to date with it since then */
-  relayStatus: (status: RelayStatus, since: Date | undefined) => string;
+  relayStatus: (status: RelayStatus, since: Date | undefined, error?: string) => string;
+  /** Instead of `ready` when no relay takes the data; `full`: it is over the relay's limit */
+  notPassed: (full: boolean) => string;
+  /** The storage's size, e.g. "1.2 MB" */
+  size: (size: string) => string;
   noRelays: string;
   keyRelays: string;
   /** Above the parts the user can switch off */
@@ -99,13 +103,19 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
   storageHint:
     'Devices with the same code share one storage. The code is safe to show: it opens nothing.',
   relays: 'Passed between your devices by (Evolu)',
-  relayStatus: (status, since) => {
+  relayStatus: (status, since, error) => {
     if (status === 'Synced')
       return since ? `up to date since ${since.toLocaleString()}` : 'up to date';
     if (status === 'Syncing') return 'connecting…';
-    if (status === 'Error') return 'refuses something, not everything syncs';
+    if (error === 'ProtocolQuotaError') return 'full: it takes no more data from you';
+    if (status === 'Error') return `refuses the data (${error ?? 'no reason given'})`;
     return since ? `not connected, last up to date ${since.toLocaleString()}` : 'not connected';
   },
+  notPassed: (full) =>
+    full
+      ? 'Your devices don’t get each other’s changes: the relay between them takes no more data from you. Everything is still on this device.'
+      : 'Your devices don’t get each other’s changes: the relay between them refuses the data (see Details). Everything is still on this device.',
+  size: (size) => `${size}, with every change so far`,
   noRelays: 'No relay: this device syncs with no other.',
   keyRelays: 'Its encrypted key is kept on (Nostr)',
   secretsHeading: 'Keys and passwords',
