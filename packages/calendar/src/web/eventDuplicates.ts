@@ -27,20 +27,12 @@ import {
   eventFacts,
   findEventDuplicates,
 } from '../duplicates';
+import { eventDifferences } from '../eventDifferences';
 import './calendarEvent';
+import { keptApart } from './keptApart';
 
 /** How long the values rest before relays are asked */
 const REST_MS = 1200;
-
-/** Events of the post opened that would otherwise reach the form around, as if they were its own */
-const OPENED_POST_EVENTS = ['str-state-change', 'str-post-published', 'str-post-queued'];
-
-/** The dialog's content, its post's events kept from the form */
-const keptApart = (element?: Element): void => {
-  for (const type of OPENED_POST_EVENTS) {
-    element?.addEventListener(type, (event) => event.stopPropagation());
-  }
-};
 
 @customElement('str-event-duplicates')
 export class StrEventDuplicates extends StrElement {
@@ -69,6 +61,8 @@ export class StrEventDuplicates extends StrElement {
   /** The facts last asked for, to ask again only when they change */
   _asked = '';
   _searches = 0;
+  /** The form's values now: where the events found differ is said as the author types */
+  @state() _form?: EventFacts['form'];
   _searchSoon = debounced((facts: EventFacts) => void this._search(facts), REST_MS);
 
   _drawing = followDrawing(this, () => this._schedule());
@@ -101,7 +95,8 @@ export class StrEventDuplicates extends StrElement {
 
   _schedule(): void {
     const facts = this._facts();
-    const asked = facts ? JSON.stringify(facts) : '';
+    this._form = facts?.form;
+    const asked = facts ? JSON.stringify({ ...facts, form: undefined }) : '';
     if (asked === this._asked) return;
     this._asked = asked;
     this._searches++;
@@ -139,7 +134,7 @@ export class StrEventDuplicates extends StrElement {
               >
                 ${duplicateTitle(event, m)}
               </button>
-              (${m.why(reasons)})
+              (${m.why(reasons)}) ${this._renderDiffers(event)}
             </li>`
           )}
         </ul>
@@ -147,6 +142,13 @@ export class StrEventDuplicates extends StrElement {
       </div>
       ${this._open ? this._renderOpen(this._open) : nothing}
     `;
+  }
+
+  _renderDiffers(event: SignedEvent) {
+    const { post, values } = this._form ?? {};
+    const differences = post && values ? eventDifferences(post, values, event) : [];
+    if (differences.length === 0) return nothing;
+    return html`<div class="str-hint">${this._m.differs(differences.map((d) => d.label))}</div>`;
   }
 
   _renderOpen(address: string) {

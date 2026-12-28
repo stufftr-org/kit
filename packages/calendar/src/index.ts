@@ -85,6 +85,32 @@ export {
   isLikelyDuplicate,
   similarEventsText,
 } from './duplicates';
+export { type EventDifference, eventDifferences } from './eventDifferences';
+export {
+  copyAfter,
+  fileChanges,
+  type FoundEvents,
+  type ImportChoice,
+  type ImportCopy,
+  type ImportDifference,
+  type ImportEntry,
+  type ImportStatus,
+  type ImportStep,
+  importEntry,
+  importStep,
+  isPastDraft,
+  valuesWithTaken,
+} from './importEntries';
+export {
+  findImportEntries,
+  type ImportedEvent,
+  type ImportFailure,
+  type ImportReport,
+  type ImportRun,
+  type ImportTarget,
+  loadImportTarget,
+  publishImport,
+} from './importPublish';
 export { fromSource, importedFilter, sameUrl } from './imported';
 export {
   type EventDraft,

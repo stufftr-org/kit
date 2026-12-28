@@ -5,7 +5,7 @@
  * already on relays that may be the same one, each with why: from the same page (its source, on
  * any day), or on one of its days with the same link, a similar title or at the same place.
  * `eventFacts` reads what is compared from a form's values by the fields' `mapTo`, so any event
- * post type works. Relays are asked for the days and the pages only: never for typed text. All-day
+ * post type works; each event found says where it differs from them (`eventDifferences`). Relays are asked for the days and the pages only: never for typed text. All-day
  * events of apps that write no `D` day tags aren't found by day. No DOM dependencies.
  */
 
@@ -22,6 +22,7 @@ import type { KindCheckContext } from '@stufftr/plugins/kindPublishers';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { agendaFilter, type CalendarEventLike, latestByAddress } from './agenda';
 import { DEFAULT_EVENT_DUPLICATE_MESSAGES, type EventDuplicateMessages } from './duplicateMessages';
+import { type EventDifference, eventDifferences } from './eventDifferences';
 import { fromSource, importedFilter, sameUrl } from './imported';
 import { draftDates, sharesDay, titleSimilarity } from './similar';
 
@@ -39,6 +40,8 @@ export interface EventFacts {
   sources: string[];
   /** The event itself, once published: never its own duplicate (its author and `d` tag) */
   self?: { pubkey: string; d: string };
+  /** The values they were read from, for `EventDuplicate.differences` */
+  form?: { post: NostrPostManifest; values: Record<string, unknown> };
 }
 
 /** Why an event may be the same one, the surest first */
@@ -48,6 +51,11 @@ export interface EventDuplicate<T> {
   event: T;
   /** The surest first */
   reasons: DuplicateReason[];
+  /**
+   * Where the draft says something else, by field: another event after all, or better data for this
+   * one. None for facts without their `form`
+   */
+  differences: EventDifference[];
 }
 
 /** How alike titles are at least (0–1) */
@@ -92,6 +100,7 @@ export const eventFacts = (
     links: texts(of('r')).filter((link) => !sources.includes(link)),
     sources,
     ...(self ? { self } : {}),
+    form: { post, values },
   };
 };
 
@@ -154,20 +163,25 @@ export const eventDuplicates = <T extends CalendarEventLike>(
   draft: EventFacts,
   events: T[]
 ): EventDuplicate<T>[] => {
-  const { self } = draft;
-  const rank = ({ reasons }: EventDuplicate<T>) => ORDER.indexOf(reasons[0] ?? 'place');
+  const { self, form } = draft;
+  const rank = ({ reasons }: { reasons: DuplicateReason[] }) =>
+    ORDER.indexOf(reasons[0] ?? 'place');
   return latestByAddress(events)
     .filter((event) => !(self && event.pubkey === self.pubkey && dTagOf(event) === self.d))
     .map((event) => ({ event, reasons: reasonsFor(draft, event) }))
     .filter(({ reasons }) => reasons.length > 0)
-    .sort((a, b) => rank(a) - rank(b) || b.reasons.length - a.reasons.length);
+    .sort((a, b) => rank(a) - rank(b) || b.reasons.length - a.reasons.length)
+    .map((found) => ({
+      ...found,
+      differences: form ? eventDifferences(form.post, form.values, found.event) : [],
+    }));
 };
 
 /**
  * Whether it is likely the same event: enough to ask before publishing. The place alone isn't, a
  * venue can have several events in a day
  */
-export const isLikelyDuplicate = ({ reasons }: EventDuplicate<unknown>): boolean =>
+export const isLikelyDuplicate = ({ reasons }: Pick<EventDuplicate<unknown>, 'reasons'>): boolean =>
   reasons.some((reason) => reason !== 'place');
 
 /** The events on relays that may be each draft's, in the drafts' order; none when none answers */

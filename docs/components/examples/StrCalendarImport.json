@@ -1,0 +1,10 @@
+{
+  "root": "import",
+  "elements": {
+    "import": {
+      "type": "StrCalendarImport",
+      "props": { "tags": { "t": ["prague"] } },
+      "children": []
+    }
+  }
+}

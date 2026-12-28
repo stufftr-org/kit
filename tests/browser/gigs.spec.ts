@@ -1,5 +1,5 @@
 /** The gigs example: a gig's life in the app, published for real to the local relay only */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import type { RelayEvent } from './support/localRelay';
 import { seedEvent } from './support/seed';
@@ -51,4 +51,159 @@ test('A gig without performers can be edited and saved (#750)', async ({
   await expect.poll(() => tagOf(newest(), 'title')).toBe('Gig B');
   expect(newest()?.content).toBe('Doors at eight.');
   await shot('edited');
+});
+
+const vevent = (uid: string, title: string, day: string, more = ''): string =>
+  `BEGIN:VEVENT\r\nUID:${uid}\r\nSUMMARY:${title}\r\nDTSTART;VALUE=DATE:${day}\r\nLOCATION:Subzero\r\n${more}END:VEVENT\r\n`;
+
+const date = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+const day = date.replaceAll('-', '');
+
+const allDay = (d: string, title: string) => ({
+  kind: 31922,
+  created_at: Math.floor(Date.now() / 1000) - 60,
+  content: '',
+  tags: [
+    ['d', d],
+    ['title', title],
+    ['start', date],
+    ['location', 'Subzero'],
+    ['D', String(Math.floor(Date.parse(date) / 86_400_000))],
+  ],
+});
+
+const pickFile = (importer: Locator, entries: string[]): Promise<void> =>
+  importer
+    .locator('str-drop-zone')
+    .first()
+    .locator('input')
+    .setInputFiles({
+      name: 'events.ics',
+      mimeType: 'text/calendar',
+      buffer: Buffer.from(`BEGIN:VCALENDAR\r\n${entries.join('')}END:VCALENDAR`),
+    });
+
+test('Importing a calendar file: publish, add, and take over changes (#775, #745)', async ({
+  page,
+  signIn,
+  keys,
+  relay,
+  shot,
+}) => {
+  await signIn(keys.a);
+  seedEvent(relay, keys.b, allDay('theirs', 'Slayer tribute'));
+  await openGigs(page, '#/import');
+  const importer = page.locator('str-calendar-import');
+  const pick = (entries: string[]) => pickFile(importer, entries);
+  await pick([
+    vevent('1', 'Kreator', day),
+    vevent('2', 'Slayer tribute night', day),
+    vevent('3', 'Doctor', day, 'CLASS:PRIVATE\r\n'),
+    vevent('4', 'Sodom', '20200101'),
+  ]);
+  const row = (title: string) => importer.locator('.agenda-row').filter({ hasText: title });
+  await expect(row('Kreator')).toContainText('New');
+  await expect(row('Slayer')).toContainText('By others');
+  await expect(importer).not.toContainText('Doctor');
+
+  await row('Slayer').getByRole('button').click();
+  await expect(importer.locator('str-import-entry')).toContainText('The file says something else');
+  await shot('opened');
+
+  // One new, one there already: an action publishes the first and adds both, with an answer
+  await row('Kreator').getByRole('checkbox').check();
+  await row('Slayer').getByRole('checkbox').check();
+  await importer.getByRole('button', { name: 'Publish and add to…' }).click();
+  await importer.getByLabel('New calendar').fill('Metal');
+  await importer.getByRole('button', { name: 'Add', exact: true }).click();
+  await importer.getByLabel('Your answer').selectOption({ label: 'Maybe' });
+  await shot('action');
+  await importer.getByRole('button', { name: /^Go on with 2 events/ }).click();
+  await expect(importer).toContainText('2 events done.');
+  // Each relay has its copy
+  const mine = (kind: number) => [
+    ...new Map(
+      relay
+        .events()
+        .filter((event) => event.kind === kind && event.pubkey === keys.a.pubkey)
+        .map((event) => [event.id, event])
+    ).values(),
+  ];
+  expect(mine(31922).map((event) => tagOf(event, 'd'))).toEqual(['ics:1']);
+  expect(mine(31925).map((event) => tagOf(event, 'status'))).toEqual(['tentative', 'tentative']);
+  const calendar = mine(31924).sort((a, b) => b.created_at - a.created_at)[0];
+  expect(calendar?.tags.filter(([name]) => name === 'a').map(([, value]) => value)).toEqual([
+    `31922:${keys.a.pubkey}:ics:1`,
+    `31922:${keys.b.pubkey}:theirs`,
+  ]);
+  await shot('done');
+
+  // The same file later, one title changed: only that is taken over
+  await page.reload();
+  await pick([vevent('1', 'Kreator and Destruction', day)]);
+  await expect(row('Kreator')).toContainText('Changed');
+  await row('Kreator').getByRole('checkbox').check();
+  await importer.getByRole('button', { name: 'Publish 1' }).click();
+  await expect(importer).toContainText('1 event done.');
+  const newest = mine(31922).sort((a, b) => b.created_at - a.created_at)[0];
+  expect(tagOf(newest, 'title')).toBe('Kreator and Destruction');
+  expect(tagOf(newest, 'd')).toBe('ics:1');
+
+  // A second one opened in the form leaves the page standing (#745)
+  for (const title of ['Overkill', 'Exodus']) {
+    await pick([vevent(title, title, day)]);
+    await row(title).getByRole('button').click();
+    await importer.getByRole('button', { name: 'Open in the form' }).click();
+    const form = importer.locator('str-dialog str-post').first();
+    await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
+    if (title === 'Exodus') await shot('form');
+    await importer.getByRole('button', { name: 'Close' }).first().click();
+    await expect(form).toBeHidden();
+  }
+});
+
+test('Import links and actions are kept, and changes suggested to others (#775)', async ({
+  page,
+  signIn,
+  keys,
+  relay,
+  shot,
+}) => {
+  await signIn(keys.a);
+  seedEvent(relay, keys.b, allDay('theirs', 'Slayer tribute'));
+  await openGigs(page, '#/import');
+  const importer = page.locator('str-calendar-import');
+  await importer.getByRole('button', { name: 'Save a link' }).click();
+  await importer.getByLabel('Name').fill('Facebook');
+  await importer.getByLabel('Link to the .ics file').fill('webcal://calendar.example/a.ics?key=1');
+  await importer.getByRole('button', { name: 'Save', exact: true }).click();
+  // Asked once where links, actions and skipped events are kept
+  await page.getByRole('button', { name: 'Only on this device' }).click();
+  const link = importer.getByRole('link', { name: 'Facebook' });
+  await expect(link).toHaveAttribute('href', 'https://calendar.example/a.ics?key=1');
+  await shot('kept');
+
+  await pickFile(importer, [vevent('1', 'Slayer tribute night', day), vevent('2', 'Sodom', day)]);
+  const row = (title: string) => importer.locator('.agenda-row').filter({ hasText: title });
+  await row('Slayer').getByRole('button').click();
+  await importer.getByRole('checkbox', { name: /^Title/ }).check();
+  await importer.getByRole('button', { name: 'Suggest the changes' }).click();
+  await expect(row('Slayer')).toContainText('Suggested');
+  const comment = relay.events().find((event) => event.kind === 1111);
+  expect(comment?.content).toBe('update:title:Slayer tribute night');
+
+  await row('Sodom').getByRole('checkbox').check();
+  await importer.getByRole('button', { name: 'Publish and add to…' }).click();
+  await importer.getByLabel('Your answer').selectOption({ label: 'Going' });
+  await importer.getByLabel('Name, to keep it as a button').fill('Going there');
+  await importer.getByRole('button', { name: 'Go on with 1 event' }).click();
+  await expect(importer).toContainText('1 event done.');
+
+  await page.reload();
+  await expect(link).toBeVisible();
+  await pickFile(importer, [vevent('3', 'Overkill', day)]);
+  await row('Overkill').getByRole('checkbox').check();
+  await importer.getByRole('button', { name: 'Going there', exact: true }).click();
+  await expect(importer).toContainText('1 event done.');
+  expect(JSON.stringify(relay.events())).not.toContain('calendar.example');
 });

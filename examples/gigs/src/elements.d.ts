@@ -25,6 +25,7 @@ type ElementProps<E extends HTMLElement> = Partial<Omit<E, keyof HTMLElement>> &
 type Tags =
   | 'str-calendar-agenda'
   | 'str-calendar-event'
+  | 'str-calendar-import'
   | 'str-post-feed'
   | 'str-post-install'
   | 'str-post'

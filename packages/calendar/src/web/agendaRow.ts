@@ -14,6 +14,14 @@ export interface AgendaRowOptions {
   eventHref?: (address: string) => string;
   onToggle: () => void;
   messages: AgendaMessages;
+  /** Before the time, e.g. a tickbox; and after the title, e.g. a status */
+  lead?: unknown;
+  badge?: unknown;
+}
+
+/** What a list of its own adds to an event's row, and shows when it is opened */
+export interface AgendaRowParts extends Pick<AgendaRowOptions, 'lead' | 'badge'> {
+  opened?: unknown;
 }
 
 /** When an event is on the day it is listed: its time, all day, or going on since before */
@@ -34,7 +42,8 @@ export const renderAgendaRow = (item: AgendaItem, options: AgendaRowOptions): Te
         ${item.title}
       </button>`;
   return html`
-    <div class="agenda-row ${options.open ? 'open' : ''}">
+    <div class="agenda-row ${options.open ? 'open' : ''} ${options.lead ? 'led' : ''}">
+      ${options.lead ?? nothing}
       <span class="agenda-time">${when}</span>
       <span class="agenda-main">
         ${title}
@@ -46,6 +55,7 @@ export const renderAgendaRow = (item: AgendaItem, options: AgendaRowOptions): Te
             : nothing
         }
       </span>
+      ${options.badge ?? nothing}
       ${
         options.eventHref
           ? html`<button type="button" class="agenda-more" aria-expanded=${options.open ? 'true' : 'false'} @click=${options.onToggle}>

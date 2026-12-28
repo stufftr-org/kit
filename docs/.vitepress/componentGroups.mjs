@@ -61,7 +61,7 @@ export const GROUPS = [
       'StrEntities',
     ],
   ],
-  ['Calendar', ['StrAgenda', 'StrEvent', 'StrEventDuplicates']],
+  ['Calendar', ['StrAgenda', 'StrEvent', 'StrEventDuplicates', 'StrCalendarImport']],
   ['Chat', ['StrChatPanel', 'StrChat']],
   ['Map', ['StrMap', 'StrMapSettings']],
   ["The reader's device", ['StrPostLocal']],

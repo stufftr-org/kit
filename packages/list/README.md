@@ -241,6 +241,7 @@ Fires `str-list-item-select` (`{ item, list, title, page? }`; `page`: the wiki p
 The list field's input; composers set its properties (the [input contract](https://stufftr.org/kit/docs/guide/plugins)): `value`, `field`, `manifest` (to find the `saveField`'s entity manifest) and `pubkey` (the composer's; then the signer isn't asked).
 Without `pubkey` it uses `knownPublicKey()` of `@stufftr/signer`; with neither, nobody is signed in: it doesn't ask the signer (no prompt and no signer error from opening a form), says `noSigner` ("Sign in with a Nostr signer to use lists.") and loads the lists once a pubkey becomes known (`onKnownPublicKeyChange`).
 It lists the user's lists with the [field's presets](#the-list-field) first, takes new lists by name (an existing name ticks that list) and explains itself (`messages.fieldHint`), so the field needs only a label.
+`listKind` (default: bookmarks) picks other lists, e.g. calendars (`CALENDAR_LISTS`), with `messages` to name them.
 
 ### Messages
 

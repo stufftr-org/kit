@@ -6,13 +6,12 @@
  * when it is timed (`sendAt`) or its files upload later, else the relays.
  */
 
-import { formatAddress, isAddressableKind, parseAddress } from '@stufftr/core/nostr/address';
+import { isAddressableKind } from '@stufftr/core/nostr/address';
 import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
 import { publishToSpace, spaceById, spaces } from '@stufftr/local/private';
-import { NIP78_KIND } from '@stufftr/manifest/nip78';
-import { splitPostTypeRef } from '@stufftr/manifest/postTypeRef';
+import { publishedManifest } from '@stufftr/manifest/postTypeRef';
 import type { PublishOutcome, PublishRequest, ReplyTarget } from '@stufftr/posts';
 import { signedInPubkey } from '@stufftr/posts';
 import { advancedMode } from '@stufftr/posts/browser';
@@ -129,18 +128,6 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
     if (id && spaces().some((space) => space.id === id && !space.readonly)) found.space = id;
   }
   return found;
-}
-
-/**
- * A published manifest's address as `30078:<pubkey>:<d>` (an `naddr1…` too, #705), with its
- * `#<part>` when it names a post type placed inline; else undefined
- */
-function publishedManifest(ref: string | undefined): string | undefined {
-  if (!ref) return undefined;
-  const { address, part } = splitPostTypeRef(ref);
-  const parsed = parseAddress(address);
-  if (parsed?.kind !== NIP78_KIND || !parsed.d) return undefined;
-  return part ? `${formatAddress(parsed)}#${part}` : formatAddress(parsed);
 }
 
 /** The published manifest a post names: its `postType`, or the one its `.manifest` stands for */

@@ -1,6 +1,6 @@
 /**
  * @stufftr/cdn - calendar: NIP-52 calendars (<str-calendar-agenda>, <str-calendar-event>,
- * RSVP, Add to calendar, iCalendar).
+ * <str-calendar-import>, RSVP, Add to calendar, iCalendar).
  */
 
 import '@stufftr/calendar/web';
@@ -18,6 +18,7 @@ export {
   CALENDAR_EVENT_MANIFEST,
   calendarEventFilters,
   eventDates,
+  eventDifferences,
   eventDuplicates,
   eventFacts,
   eventTimeZone,
@@ -28,13 +29,17 @@ export {
   fetchRsvps,
   fetchRsvpsBy,
   findEventDuplicates,
+  findImportEntries,
   formatMonth,
   fromSource,
   groupEventsByDay,
   importedFilter,
+  importStep,
   isLikelyDuplicate,
+  loadImportTarget,
   monthGrid,
   monthWindow,
+  publishImport,
   publishRsvp,
   type RsvpStatus,
   rsvpEvent,
