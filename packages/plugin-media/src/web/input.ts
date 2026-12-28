@@ -152,7 +152,11 @@ export class StrMediaInput extends StrElement {
   }
 
   /** Adds files as if dropped (e.g. shared from another app; `addFilesToComposer`) */
-  addFiles = (files: File[]): Promise<void> => this._uploadFiles(files);
+  get addFiles(): ((files: File[]) => Promise<void>) | undefined {
+    // A field for links only takes none
+    if (this._config.allowUpload === false) return undefined;
+    return (files) => this._uploadFiles(files);
+  }
 
   /**
    * Ctrl+V / ⌘V anywhere in the field (the URL input, the focused drop zone): pasted photos and

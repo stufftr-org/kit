@@ -1,8 +1,10 @@
+import { fileDropStyles } from '@stufftr/ui/web/file-drop';
 import { css } from 'lit';
 import { composerStyle } from '../composerStyle';
 
 /** Styles of <str-field-frame> */
 export const fieldFrameStyles = [
+  fileDropStyles,
   composerStyle,
   css`
   /* Fields clearly further apart than a label and its input (UI finding 5 on #691): the page's
@@ -10,6 +12,10 @@ export const fieldFrameStyles = [
   :host {
     display: block;
     padding-block-end: var(--str-space-2);
+  }
+  /* Around the field, not over its label and text */
+  :host([drop-over]) {
+    outline-offset: 2px;
   }
   /* In view mode: empty while its post hides empty fields, or named in its post's hideFields.
      Important: the styles of what it is placed in (a disclosure's panel) win over :host (#705) */

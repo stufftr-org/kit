@@ -7,8 +7,9 @@
  */
 
 import { html } from 'lit';
-import { customElement, property, query, state } from 'lit/decorators.js';
+import { customElement, property, query } from 'lit/decorators.js';
 import { dropZoneStyles } from './dropZoneStyles';
+import { takeDroppedFiles } from './fileDrop';
 import { icon } from './icon';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
@@ -28,7 +29,7 @@ export class StrDropZone extends StrElement {
   /** `none`: the button fires `choose`, the caller picks the files */
   @property() pick: 'files' | 'none' = 'files';
 
-  @state() _over = false;
+  _stop?: () => void;
   @query('input[type=file]') _input?: HTMLInputElement;
 
   _fire(name: string, detail?: unknown): void {
@@ -40,26 +41,20 @@ export class StrDropZone extends StrElement {
     else this._input?.click();
   }
 
-  _drop(e: DragEvent): void {
-    e.preventDefault();
-    this._over = false;
-    const files = [...(e.dataTransfer?.files ?? [])];
-    if (files.length > 0 && !this.disabled) this._fire('files', files);
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._stop = takeDroppedFiles(this, () =>
+      this.disabled ? undefined : (files) => this._fire('files', files)
+    );
+  }
+
+  override disconnectedCallback(): void {
+    this._stop?.();
+    super.disconnectedCallback();
   }
 
   override render() {
-    return html`<div
-      class="drop ${this._over ? 'over' : ''}"
-      @dragover=${(e: DragEvent) => {
-        if (this.disabled) return;
-        e.preventDefault();
-        this._over = true;
-      }}
-      @dragleave=${() => {
-        this._over = false;
-      }}
-      @drop=${(e: DragEvent) => this._drop(e)}
-    >
+    return html`<div class="drop">
       ${icon('upload')}
       <button
         type="button"

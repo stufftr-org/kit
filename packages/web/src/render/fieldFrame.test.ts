@@ -4,7 +4,7 @@ import type { PostField } from '@stufftr/manifest/types';
 import { registerAction, type ToolbarAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
 import { nothing } from 'lit';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../fieldsElement';
 import './fieldFrame';
 import type { StrFieldFrame } from './fieldFrame';
@@ -394,4 +394,24 @@ describe('<str-field-frame> labels in view mode', () => {
     expect(frame._label(text, true)).toBe(nothing);
     expect(frame._label(venue, true)).not.toBe(nothing);
   });
+});
+
+describe('files dropped on a field', () => {
+  it('go to that field, not to another one of the form', async () => {
+    const frames = [frameWithTaker(), frameWithTaker()] as const;
+    const drop = Object.assign(new Event('drop', { bubbles: true, cancelable: true }), {
+      dataTransfer: { types: ['Files'], files: [new File(['x'], 'a.png')] },
+    });
+    frames[1].frame.dispatchEvent(drop);
+    expect(frames[0].addFiles).not.toHaveBeenCalled();
+    expect(frames[1].addFiles).toHaveBeenCalledOnce();
+  });
+
+  function frameWithTaker() {
+    const frame = document.createElement('str-field-frame');
+    const addFiles = vi.fn();
+    const root = frame.shadowRoot ?? frame.attachShadow({ mode: 'open' });
+    root.append(Object.assign(document.createElement('div'), { addFiles }));
+    return { frame, addFiles };
+  }
 });

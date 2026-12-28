@@ -18,14 +18,17 @@ type Menu = Element & Pick<NostrPostMenu, 'openItem' | 'composer'>;
 const isComposerMenu = (element: Element): element is Menu =>
   element.localName === 'str-post-menu' && !!(element as Partial<Menu>).composer;
 
-/** The first element that `is` one, in `root` and the shadow roots inside it */
+/** The first element that `is` one, in `root` and the shadow roots inside it, but `outside`'s */
 const findDeep = <T extends Element>(
   root: ParentNode,
-  is: (element: Element) => element is T
+  is: (element: Element) => element is T,
+  outside?: string
 ): T | undefined => {
   for (const element of root.querySelectorAll('*')) {
     if (is(element)) return element;
-    const inner = element.shadowRoot ? findDeep(element.shadowRoot, is) : undefined;
+    const { shadowRoot } = element;
+    const inner =
+      shadowRoot && element.localName !== outside ? findDeep(shadowRoot, is, outside) : undefined;
     if (inner) return inner;
   }
   return undefined;
@@ -66,6 +69,13 @@ export async function addFilesToComposer(
   await taker?.addFiles(files);
   return !!taker;
 }
+
+/**
+ * What takes files in one field: its input, or the button of a media field attached to its text.
+ * Not that of a field inside it (a group's row), which has a frame of its own
+ */
+export const fileTakerOf = (frame: Element): FileTaker | undefined =>
+  frame.shadowRoot ? findDeep(frame.shadowRoot, takesFiles, frame.localName) : undefined;
 
 /** Whether the app has this item for composers' "⋯" menus, e.g. `ai-fill` */
 export const hasComposerItem = (id: string): boolean =>

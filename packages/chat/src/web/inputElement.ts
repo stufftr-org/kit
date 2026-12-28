@@ -181,9 +181,14 @@ export class StrChatInput extends StrElement {
     this._fileError = tooLarge.length > 0 ? this.messages.tooLarge(tooLarge) : '';
   }
 
+  /** Whether photos and files can go with a message here */
+  get takesFiles(): boolean {
+    return !!formParts(this.form).files;
+  }
+
   _onPaste(e: ClipboardEvent): void {
     const pasted = [...(e.clipboardData?.files ?? [])];
-    if (!formParts(this.form).files || pasted.length === 0) return;
+    if (!this.takesFiles || pasted.length === 0) return;
     e.preventDefault();
     void this._keep(pasted);
   }
