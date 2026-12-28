@@ -87,7 +87,7 @@ const PARTS = [
   'str-media-gallery',
   'str-note-text',
   'str-payment-qr',
-  'str-manifest-card',
+  'str-open-manifest',
   'str-post-card',
   'str-post-destination',
   'str-post-embed',

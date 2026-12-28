@@ -7,6 +7,7 @@
 
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { resolveEnvelope } from '@stufftr/manifest/envelopeLoader';
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import {
   authorOf,
@@ -16,6 +17,7 @@ import {
   onRegisteredAtChange,
   parentResolver,
 } from '@stufftr/manifest/lookup';
+import { MANIFEST_POST } from '@stufftr/manifest/manifestPost';
 import { withHints } from '@stufftr/manifest/naddrHints';
 import { splitPostTypeRef, withPartOf } from '@stufftr/manifest/postTypeRef';
 import { getManifest } from '@stufftr/manifest/registered';
@@ -115,9 +117,13 @@ export interface EventPostType {
  * wasn't found (#691): a post is always drawn, never just an error
  */
 export async function loadEventPostType(
-  event: Pick<SignedEvent, 'kind' | 'pubkey' | 'tags'>,
+  event: Pick<SignedEvent, 'kind' | 'pubkey' | 'tags'> & { content?: string },
   relays?: string[]
 ): Promise<EventPostType> {
+  // A manifest's own event, which may name itself as its post type
+  if (manifestOfEvent({ content: '', ...event })) {
+    return { loaded: await loadManifestAt(MANIFEST_POST.id), ref: MANIFEST_POST.id };
+  }
   const named = postTypeRefOf(event);
   const byKind = async (missing?: string): Promise<EventPostType> => {
     const ref = kindPostType(event.kind).id;

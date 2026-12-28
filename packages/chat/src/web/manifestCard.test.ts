@@ -28,14 +28,17 @@ const shown = async (text: string) => {
   await vi.waitFor(() => expect(file.shadowRoot?.querySelector('a')).toBeTruthy());
   const sent = file.shadowRoot?.querySelector('str-chat-manifest');
   await sent?.updateComplete;
-  return sent?.shadowRoot?.querySelector('str-manifest-card')?.shadowRoot;
+  return sent?.shadowRoot;
 };
+
+const titleOf = (card?: ShadowRoot | null) =>
+  card?.querySelector('str-post-preview')?.shadowRoot?.querySelector('.title')?.textContent;
 
 it('shows a .json file with a manifest as a card, whose Open the app answers', async () => {
   const opened = vi.fn();
   const stop = registerManifestOpener(opened);
   const card = await shown(JSON.stringify(manifest));
-  await vi.waitFor(() => expect(card?.querySelector('strong')?.textContent).toBe('Notes feed'));
+  await vi.waitFor(() => expect(titleOf(card)).toBe('Notes feed'));
   card?.querySelector('button')?.click();
   expect(opened).toHaveBeenCalledWith({ manifest });
   stop();
@@ -43,7 +46,7 @@ it('shows a .json file with a manifest as a card, whose Open the app answers', a
 
 it('has no Open without an app that answers, and leaves other files as they are', async () => {
   const card = await shown(JSON.stringify(manifest));
-  await vi.waitFor(() => expect(card?.querySelector('strong')).toBeTruthy());
+  await vi.waitFor(() => expect(titleOf(card)).toBe('Notes feed'));
   expect(card?.querySelector('button')).toBeNull();
   document.body.replaceChildren();
   expect(await shown('{"a": 1}')).toBeUndefined();

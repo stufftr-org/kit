@@ -28,6 +28,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from '../baseComponent';
 import { openComposerItem } from '../composerFiles';
+import '../openManifest';
 import '@stufftr/local/web/spaces';
 import { noteTextStyles } from '../noteTextStyles';
 import { type PostDeletedDetail, renderPostMenu } from '../postMenu';

@@ -55,13 +55,14 @@ const playable = (text: string): string | undefined =>
   );
 
 /** A text, below the card of the manifest it holds (#848) */
-const textBody = (text: string, context: BodyContext): TemplateResult => {
+const textBody = (text: string, message: ChatMessage, context: BodyContext): TemplateResult => {
   const sent = manifestIn(text);
   const plain = plainBody(text, context);
   return sent
     ? html`<str-chat-manifest
         exportparts="card, button"
         .sent=${guard([text], () => sent)}
+        .message=${message}
         .messages=${context.messages}
         >${plain}</str-chat-manifest
       >`
@@ -178,5 +179,5 @@ export const messageBody = (entry: TimelineEntry, context: BodyContext): unknown
         .messages=${m}
         ?auto=${own || isPublic || context.trusted}
       ></str-chat-file>`
-  )}${caption ? textBody(caption, context) : nothing}${resharedNote(entry, m)}`;
+  )}${caption ? textBody(caption, message, context) : nothing}${resharedNote(entry, m)}`;
 };

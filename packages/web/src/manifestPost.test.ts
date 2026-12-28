@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
+import { registerManifestOpener } from '@stufftr/posts/browser';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { afterEach, expect, it, vi } from 'vitest';
 import './builtInFields';
@@ -18,16 +19,22 @@ const event = {
 };
 const name = (reviewManifest as { metadata?: { name?: string } }).metadata?.name ?? '';
 
-it('shows a manifest’s own post as what it is', async () => {
+it('shows a manifest’s own post by its name, with Open where the app answers', async () => {
+  const opened = vi.fn();
+  const stop = registerManifestOpener(opened);
   const post = document.createElement('str-post') as StrPost;
   Object.assign(post, { mode: 'view', event });
   document.body.append(post);
-  const card = () => post.shadowRoot?.querySelector('str-manifest-card');
-  await vi.waitFor(() => expect(card()?.shadowRoot?.querySelector('strong')).toBeTruthy(), {
-    timeout: 5000,
+  const card = () => post.shadowRoot?.querySelector('str-post-card')?.shadowRoot;
+  const open = () =>
+    card()?.querySelector('str-open-manifest')?.shadowRoot?.querySelector('button');
+  await vi.waitFor(() => expect(open()).toBeTruthy(), { timeout: 5000 });
+  open()?.click();
+  expect(opened).toHaveBeenCalledWith({
+    address: `30078:${pubkey}:stufftr:${reviewManifest.id}`,
   });
-  expect(card()?.shadowRoot?.textContent).toContain(name);
-  expect(card()?.address).toBe(`30078:${pubkey}:stufftr:${reviewManifest.id}`);
+  expect(post._page?.view.values).toMatchObject({ name });
+  stop();
 });
 
 it('says its name in a preview', async () => {

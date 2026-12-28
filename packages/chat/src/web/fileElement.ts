@@ -120,7 +120,7 @@ export class StrChatFile extends StrElement {
       >${m.download(name)}</a
     >`;
     return this._sent
-      ? html`<str-chat-manifest exportparts="card, button" .sent=${this._sent} .messages=${m}
+      ? html`<str-chat-manifest exportparts="card, button" .sent=${this._sent} .message=${this.message} .messages=${m}
           >${file}</str-chat-manifest
         >`
       : file;

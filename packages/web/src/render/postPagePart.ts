@@ -4,10 +4,8 @@
  * (`<str-post-address thread>`: the post drawn this way, then its comments and reactions).
  */
 
-import { addressOfEvent } from '@stufftr/core/nostr/address';
 import { destinationOf } from '@stufftr/local/private';
 import { isEnvelope } from '@stufftr/manifest/envelope';
-import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import { hostEventOf } from '@stufftr/posts';
 import { withUpdateComments } from '@stufftr/render/pageUpdates';
 import type { PostPage, PostPageInput } from '@stufftr/render/postPage';
@@ -151,16 +149,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     trustedEditors: post.trustedEditors,
     accepted: post._accepted,
   });
-  // A manifest's own post: what it is, not an app's data as a note
-  const manifest = manifestOfEvent(page.shown);
-  if (manifest) void import('../manifestCard');
-  const body = manifest
-    ? html`<str-manifest-card
-        exportparts="card, button"
-        .manifest=${manifest}
-        .address=${addressOfEvent(page.shown) ?? ''}
-      ></str-manifest-card>`
-    : html`${typeNote(post, loaded.missingType)}<str-compose-linked .relays=${post.relays}>
+  const body = html`${typeNote(post, loaded.missingType)}<str-compose-linked .relays=${post.relays}>
     <str-render
       .spec=${page.spec}
       .post=${page.post}
