@@ -24,6 +24,8 @@ vi.mock('./open', async () => {
       onFailure: () => {},
       onReopen: () => {},
       watch: () => {},
+      onDetails: () => {},
+      details: async () => undefined,
       close: () => {},
     }),
     evoluItemStore: () => ({

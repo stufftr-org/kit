@@ -76,6 +76,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const syncsItem: SyncsItem = (item) => rules.item(item);
   const syncsSetting: SyncsSetting = (name) => rules.setting(name);
   const listeners = new Set<(state: SyncState) => void>();
+  const detailListeners = new Set<() => void>();
   let current: SyncState = { state: 'off' };
   let client: Evolustr | null = null;
   let synced: ReturnType<typeof evoluItemStore> | undefined;
@@ -188,6 +189,9 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       const stops = [
         next.onOtherTab((otherTab) => {
           if (current.state === 'connecting') set({ ...current, otherTab });
+        }),
+        next.onDetails(() => {
+          for (const listener of detailListeners) listener();
         }),
         next.onStep((step) => {
           if (current.state === 'connecting') set(withStep(current, step));
@@ -362,6 +366,13 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
+      };
+    },
+    details: async () => (current.state === 'ready' ? opened?.details() : undefined),
+    onDetails: (listener) => {
+      detailListeners.add(listener);
+      return () => {
+        detailListeners.delete(listener);
       };
     },
     turnOn,

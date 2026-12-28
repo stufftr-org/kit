@@ -32,6 +32,24 @@ export type SyncState =
   | ({ state: 'vaultChanged' } & VaultChange)
   | { state: 'error'; message: string };
 
+/** One of Evolu's relays */
+export interface SyncRelay {
+  url: string;
+  status: 'Syncing' | 'Synced' | 'Disconnected' | 'Error';
+  /** Unix seconds: when this device last got up to date with it */
+  upToDateSince?: number;
+}
+
+/** What sync uses, for the user to compare between devices */
+export interface SyncDetails {
+  /** The same on every device that shares the storage; opens nothing */
+  code: string;
+  /** Evolu's relays, which pass the data between the devices */
+  relays: SyncRelay[];
+  /** The Nostr relays that keep the storage's encrypted key */
+  keyRelays: string[];
+}
+
 export interface EvolustrSyncOptions {
   /** The app's id for evolustr; default from the page's origin (`appIdFromOrigin`) */
   appId?: string;
@@ -80,6 +98,10 @@ export interface EvolustrSync {
   state: () => SyncState;
   /** Calls `listener` when the state changes, or what syncs (parts, secrets) */
   subscribe: (listener: (state: SyncState) => void) => () => void;
+  /** The storage and relays it uses, once ready */
+  details: () => Promise<SyncDetails | undefined>;
+  /** Calls `listener` when a relay's status changes */
+  onDetails: (listener: () => void) => () => void;
   /** Turns sync on (the user asked): connects, and remembers it for the next start */
   turnOn: () => Promise<SyncState>;
   /** The parts of what syncs, each with whether it's on */

@@ -13,10 +13,12 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/segmented';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { EvolustrSync, SyncState, VaultChoice } from '../evolustr/syncTypes';
+import type { EvolustrSync, SyncDetails, SyncState, VaultChoice } from '../evolustr/syncTypes';
 import { ensureKeepPrompt } from './keep';
 import { DEFAULT_SYNC_MESSAGES, type SyncMessages } from './syncMessages';
 import { syncStyles } from './syncStyles';
+
+const relayHost = (url: string): string => url.replace(/^wss?:\/\//, '').replace(/\/$/, '');
 
 @customElement('str-post-sync')
 export class NostrPostSync extends StrElement {
@@ -32,6 +34,7 @@ export class NostrPostSync extends StrElement {
   @state() _secrets: Array<{ name: string; label: string; synced: boolean }> = [];
   /** "Start over" was pressed: its warning and confirmation show */
   @state() _confirmStartNew = false;
+  @state() _details?: SyncDetails;
   _unsubscribe?: () => void;
 
   get _m(): SyncMessages {
@@ -58,12 +61,19 @@ export class NostrPostSync extends StrElement {
     this._unsubscribe?.();
     if (!this.sync) return;
     this._state = this.sync.state();
-    this._unsubscribe = this.sync.subscribe((next) => {
+    const stopState = this.sync.subscribe((next) => {
       this._state = next;
       this._confirmStartNew = false;
       void this._loadSecrets();
+      void this._loadDetails();
     });
+    const stopDetails = this.sync.onDetails(() => void this._loadDetails());
+    this._unsubscribe = () => {
+      stopState();
+      stopDetails();
+    };
     void this._loadSecrets();
+    void this._loadDetails();
   }
 
   _button(label: string, onClick: () => unknown, primary = false) {
@@ -112,6 +122,36 @@ export class NostrPostSync extends StrElement {
         >`
       )}
     </fieldset>`;
+  }
+
+  async _loadDetails(): Promise<void> {
+    this._details = await this.sync?.details().catch(() => undefined);
+  }
+
+  /** Whether the devices share one storage, and the relays between them */
+  _renderDetails() {
+    const m = this._m;
+    const details = this._details;
+    if (!details) return nothing;
+    return html`<details part="content">
+      <summary part="label">${m.details}</summary>
+      <dl class="details">
+        <dt>${m.storage}</dt>
+        <dd><code>${details.code}</code><span class="note" part="hint">${m.storageHint}</span></dd>
+        <dt>${m.relays}</dt>
+        ${details.relays.length === 0 ? html`<dd>${m.noRelays}</dd>` : nothing}
+        ${details.relays.map(
+          ({ url, status, upToDateSince: since }) => html`<dd>
+            ${relayHost(url)}
+            <span class="note" part="hint"
+              >${m.relayStatus(status, since === undefined ? undefined : new Date(since * 1000))}</span
+            >
+          </dd>`
+        )}
+        <dt>${m.keyRelays}</dt>
+        ${details.keyRelays.map((url) => html`<dd>${relayHost(url)}</dd>`)}
+      </dl>
+    </details>`;
   }
 
   async _loadSecrets(): Promise<void> {
@@ -217,6 +257,7 @@ export class NostrPostSync extends StrElement {
       return html`<span>${m.ready(s.status?.level === 'strong')}</span>
         <span class="note" part="hint">${m.notBackup}</span>
         ${this._renderParts()} ${this._renderSecrets(s.status?.level === 'strong')}
+        ${this._renderDetails()}
         <div class="str-toolbar" part="actions">${this._button(m.turnOff, () => sync?.turnOff())}</div>`;
     }
     if (s.state === 'needsUserAction') {

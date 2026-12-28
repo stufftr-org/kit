@@ -27,6 +27,8 @@ import { knownPublicKey } from '@stufftr/signer';
 import { type ConnectStep, stepTracker, trackedCapable, trackedSigner } from './connectSteps';
 import { evoluItemStore, evoluSettingsStore, type SyncEvolu } from './evoluStores';
 import { type LocalSyncSchema, localSyncSchema } from './schema';
+import { syncDetails } from './syncDetails';
+import type { SyncDetails } from './syncTypes';
 import { type VaultLookup, watchVaultLookups } from './vaultLookup';
 import { onOtherTabClosed, onWorkerEnd } from './workerWatch';
 
@@ -65,6 +67,10 @@ export type Opened =
        * or the other tab this one waited for is closed
        */
       onReopen: (listener: () => void) => () => void;
+      /** The storage and relays, once the database is open */
+      details: () => Promise<SyncDetails | undefined>;
+      /** Calls `listener` when a relay's status changes */
+      onDetails: (listener: () => void) => () => void;
       /** Tells that the database is open: from now on its worker is watched (`onReopen`) */
       watch: () => void;
       /** Ends what this holds: its database's locks and connections */
@@ -221,6 +227,11 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
         reopen.delete(listener);
       };
     },
+    details: async () => {
+      const evolu = databases.current();
+      return evolu ? syncDetails(deps.syncState.get(), evolu, options.relayUrls) : undefined;
+    },
+    onDetails: (listener) => deps.syncState.subscribe(listener),
     watch: () => {
       stops.push(onWorkerEnd(askToReopen));
     },
