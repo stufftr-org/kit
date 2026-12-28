@@ -54,7 +54,10 @@ function AlreadyThere({ found }: { found: Found | undefined }) {
 /** One draft in the composer, to check and publish */
 function DraftComposer({ draft }: { draft: IcsDraft }) {
   const ref = useRef<HTMLElementTagNameMap['str-post']>(null);
-  useEffect(() => ref.current?.scrollIntoView({ behavior: 'smooth' }), []);
+  // In braces: some browsers' scrollIntoView returns something, which React would call as a cleanup
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
   return (
     <str-post
       ref={ref}
