@@ -301,6 +301,32 @@ const withUnlinked = (field: PostField, value: unknown, unlinked: unknown): unkn
       ? listValue(unlinked)
       : unlinked;
 
+/** What an event says of its fields, as `extractPrefillFromEvent` read it */
+interface EventParts {
+  /** The JSON of structured content */
+  json: Record<string, unknown> | undefined;
+  /** The text without role lines, and what those say by field */
+  text: string;
+  named: Record<string, unknown>;
+  /** The fields whose values are all in the text: roles and groups */
+  inText: ReadonlySet<string>;
+  tagsOf: ReturnType<typeof fieldTags>;
+}
+
+/** What `field` says at one of its targets; undefined for nothing */
+function valueAtTarget(field: PostField, target: NostrTarget, parts: EventParts): unknown {
+  const { json, named, inText } = parts;
+  if (target.target === 'content') return contentValue(field, target, json, parts.text);
+  if (target.target !== 'tag' || !target.tagName) return undefined;
+  // Of several tags the first: a source's `proxy`, not the `r` others write too (#752)
+  const tags = parts.tagsOf(field, target.tagName);
+  const linked = tagValue(field, target.tagName, tags, inText.has(field.id));
+  if (target.tagName !== 'a' || inText.has(field.id)) return linked;
+  // What has no page isn't in the tag: the text or the JSON names it
+  const unlinked = named[field.id] ?? json?.[field.id];
+  return unlinked === undefined ? linked : withUnlinked(field, linked, unlinked);
+}
+
 /**
  * Extract current field values from a Nostr event for use as composer prefill.
  * Iterates over manifest fields and reads values from event content / tags
@@ -310,44 +336,25 @@ export function extractPrefillFromEvent(
   event: DisplayableEvent,
   manifest: NostrPostManifest
 ): Record<string, unknown> {
-  const parsedContent = parseStructuredContent(event);
+  const json = parseStructuredContent(event);
   // Plain-text posts: role lines (`Tasted at: nostr:naddr1…`) are their fields' values, not text
-  const roles = readPostRoles(event, manifest.fields, pluginCells);
-  const prefill: Record<string, unknown> = { ...roles.values };
-
+  const { text, values: named, tags } = readPostRoles(event, manifest.fields, pluginCells);
   const fields = getFieldsByKind(manifest, event.kind, [event.kind]);
-  const tagsOf = fieldTags(
-    fields,
-    event.kind,
-    parsedContent ? withoutStoredIds(fields, parsedContent, roles.tags) : roles.tags
-  );
   const inText = new Set(
     manifest.fields.flatMap((f) =>
       isPostRoleField(f, event.kind) || isGroupField(f) ? [f.id] : []
     )
   );
-  for (const field of fields) {
-    const target = field.mapTo.find((t) => t.kind === event.kind);
-    if (inText.has(field.id) && field.id in roles.values) continue;
-    let value: unknown;
-    if (target?.target === 'content') {
-      value = contentValue(field, target, parsedContent, roles.text);
-    } else if (target?.target === 'tag' && target.tagName) {
-      // What has no page isn't in the tag: the text or the JSON names it
-      const unlinked =
-        target.tagName === 'a' ? (roles.values[field.id] ?? parsedContent?.[field.id]) : undefined;
-      if (prefill[field.id] !== undefined && unlinked === undefined) continue;
-      // Of several tags the first: a source's `proxy`, not the `r` others write too (#752)
-      const linked = tagValue(
-        field,
-        target.tagName,
-        tagsOf(field, target.tagName),
-        inText.has(field.id)
-      );
-      value = unlinked === undefined ? linked : withUnlinked(field, linked, unlinked);
-    }
-    if (value !== undefined) prefill[field.id] = value;
-  }
+  const tagsOf = fieldTags(fields, event.kind, json ? withoutStoredIds(fields, json, tags) : tags);
+  const parts: EventParts = { json, text, named, inText, tagsOf };
 
-  return prefill;
+  // A field comes once per target: the content counts, else the first tag that says something
+  const read: Record<string, unknown> = {};
+  for (const field of fields) {
+    if (inText.has(field.id) && field.id in named) continue;
+    if (field.id in read && field.target.target !== 'content') continue;
+    const value = valueAtTarget(field, field.target, parts);
+    if (value !== undefined) read[field.id] = value;
+  }
+  return { ...named, ...read };
 }

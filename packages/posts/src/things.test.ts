@@ -65,4 +65,27 @@ describe('a field type that only says its ids', () => {
     ]);
     expect(extractPrefillFromEvent(event, post)).toEqual(values);
   });
+
+  it.each([
+    ['tag', 'content'],
+    ['content', 'tag'],
+  ] as const)('is read from the JSON, not its tags, in data-only posts (%s, %s)', (...order) => {
+    const targets = {
+      tag: { kind: 30078, target: 'tag' as const, tagName: 'a' },
+      content: { kind: 30078, target: 'content' as const, path: 'Read' },
+    };
+    const field = { ...book('Read', false), mapTo: order.map((target) => targets[target]) };
+    const event = {
+      kind: 30078,
+      content: JSON.stringify({ Read: { name: 'Dune', isbn: '1' } }),
+      tags: [['i', 'isbn:9'] as [string, string]],
+      id: '1'.repeat(64),
+      pubkey: 'a'.repeat(64),
+      created_at: 1,
+      sig: '',
+    };
+    expect(extractPrefillFromEvent(event, { ...post, fields: [field] })).toEqual({
+      Read: { name: 'Dune', isbn: '1' },
+    });
+  });
 });
