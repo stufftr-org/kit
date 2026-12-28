@@ -12,7 +12,12 @@ import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser'
 import '@stufftr/ui/web/split-button';
 import { spaces } from '@stufftr/local/private';
 import { isEnvelope } from '@stufftr/manifest/envelope';
-import { unencryptedFilesIn, withoutFile } from '@stufftr/posts';
+import {
+  draftPublish,
+  type SaveDraftOptions,
+  unencryptedFilesIn,
+  withoutFile,
+} from '@stufftr/posts';
 import { MANIFEST_DRAFT, manifestDraftOf } from '@stufftr/posts/browser';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -29,7 +34,7 @@ import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
 import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
 import { editManifestAt } from './postOther';
-import { postPublishing, postSettings } from './postSettings';
+import { type PostPublishing, placedPostType, postPublishing, postSettings } from './postSettings';
 import { drawingRender, FIELD_HOSTS, postsAround, postValuesOf } from './postsAround';
 
 /** What the outbox part reads and sets of a `StrPost` */
@@ -50,31 +55,39 @@ export interface OutboxPost extends HTMLElement {
   _busy: boolean;
 }
 
+/** A draft's post type: where it is published, else as written, else (an app's own) its fields */
+const draftType = (post: OutboxPost, publishing: PostPublishing | undefined) =>
+  postsAround<OutboxPost>(post).map(lastingPostType).find(Boolean) ??
+  postSettings(publishing).manifestRef ??
+  placedPostType(post) ??
+  drawingRender(post)?.post;
+
 /** Saves the post's values as a draft; its message, or why it couldn't */
 export async function saveDraftOf(post: OutboxPost): Promise<string> {
   const around = postsAround<OutboxPost>(post);
   const drawn = drawingRender(post);
+  const publishing = postPublishing(post);
+  const { dTag, aiDraft, ...settings } = postSettings(publishing);
   // Never this page's own ref of an inline manifest: it means nothing after a reload (#705 review)
-  const manifest = around.map(lastingPostType).find(Boolean) ?? drawn?.post;
+  const manifest = draftType(post, publishing);
   if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
   const draftId = around.find((p) => p.draftId)?.draftId;
-  // An edit of an addressable post stays one: the draft keeps its d-tag (review on #705), and
-  // where it goes: its private space, or everyone on a page with a group (#785)
-  const publishing = postPublishing(post);
-  const { dTag, aiDraft } = postSettings(publishing);
   // A manifest being written is kept as itself, not as its form's fields (#942)
   const written = around.find((p) => p.jsonCodec)?.jsonCodec?.toJson(postValuesOf(drawn));
   const own = isEnvelope(written) ? written : undefined;
   const space = publishing?.space;
   // Who is signed in, found as publishing finds it: the signer is asked (#691)
   const item = await saveComposerDraft({
-    manifest: own ? MANIFEST_DRAFT : manifest,
+    manifest: own ? MANIFEST_DRAFT : (manifest as SaveDraftOptions['manifest']),
     formData: own ? { ...own } : postValuesOf(drawn),
     ...(own ? { title: String(own.metadata?.name ?? own.id ?? '') } : {}),
     draftId,
+    // An edit of an addressable post stays one, and it goes where it would: its private space, or
+    // everyone on a page with a group (#785)
     ...(dTag !== undefined ? { dTag } : {}),
-    ...(space !== undefined ? { space } : {}),
     ...(aiDraft ? { aiDraft } : {}),
+    publish: draftPublish(settings),
+    ...(space !== undefined ? { space } : {}),
     autoPublish: true,
   });
   if (!item) return post._m.signInToSave;
@@ -88,6 +101,12 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
     );
   }
   return post._m.draftSaved;
+}
+
+/** The form empty again after its draft was saved; that one stays */
+export function writeAnother(post: OutboxPost): void {
+  for (const p of postsAround<OutboxPost>(post)) p.draftId = undefined;
+  restartPost(post);
 }
 
 /** Once published: the draft it was is removed */

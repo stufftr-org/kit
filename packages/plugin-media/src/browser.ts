@@ -19,7 +19,6 @@ export {
 export { uploadEncrypted } from './browser/uploadEncrypted';
 export {
   prepareUploadLater,
-  previewUrl,
   UPLOAD_LATER_AUTH_SECONDS,
   uploadLaterServer,
   uploadPrepared,

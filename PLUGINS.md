@@ -658,7 +658,7 @@ It declares its contract (`input`: JSON Schema; `output`: `{ events: [{ kind, re
 A manifest declares the actions it uses (`actions`, see [MANIFEST.md](./MANIFEST.md#actions)); a **field action** (`field: '<plugin id>'`) works for every field of that plugin without a declaration (`fieldActions(pluginId, { trigger } | { place })`).
 
 Places are ids.
-The kit's elements render `field-toolbar`, `event-header`, `event-menu`, `composer-menu`, `message-menu` and `entity-create` (`PLACES`, `KnownPlace`).
+The kit's elements render `field-toolbar`, `field-below`, `event-header`, `event-menu`, `composer-menu`, `message-menu` and `entity-create` (`PLACES`, `KnownPlace`).
 A package's or app's component that offers actions names its own place `<prefix>:<name>` (`calendar:day`, `list:item-menu`; `CustomPlace`, `isActionPlace` of `@stufftr/manifest/actionTypes`) and renders `actionsAt('calendar:day')`; actions register at it like at any other.
 
 Triggers, each with its own context (typed variants in `@stufftr/plugins/actions`):
@@ -677,6 +677,7 @@ Triggers, each with its own context (typed variants in `@stufftr/plugins/actions
 
 Places:
 
+- `field-below` (`BelowTextAction`): an element under the text the field is attached to, while it is written, e.g. the photos linked in it. It gets `.text` and `.field`, and changes the text with `str-text` (detail: the new text).
 - `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is attached to. Their context (and paste and drop's) says whether the post offers "On Wi-Fi only" (`uploadLater`) and whether it can go to a private space, so its files may wait to be encrypted (`encryptFiles`, #790).
   FieldAction: `{ id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?, dropLabel? }`; with a `setting` the button opens `<str-field-action-panel>` (a drop zone and a choice, e.g. the media plugin's photo quality).
 - `event-header`: a control shown with events made with the manifests `matches` accepts, a custom element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and `manifest` properties.

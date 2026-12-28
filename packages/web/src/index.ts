@@ -8,6 +8,7 @@
 import './standardFields';
 
 // Components
+export { draftOf } from './feedDrafts';
 export { addFilesToComposer, hasComposerItem, openComposerItem } from './composerFiles';
 export {
   applyPreset,

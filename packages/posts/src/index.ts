@@ -12,6 +12,7 @@ export {
   buildReactionEvent,
   buildReplyTarget,
   buildThreads,
+  isReplyEvent,
   DEFAULT_COMMENT_MANIFEST,
   DEFAULT_REACTION_OPTIONS,
   type FeedThread,
@@ -176,6 +177,7 @@ export {
 } from './queue';
 export {
   draftForComposer,
+  draftPublish,
   draftTitle,
   type OpenedDraft,
   type SaveDraftOptions,

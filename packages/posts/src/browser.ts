@@ -1,6 +1,6 @@
 /**
  * @stufftr/posts/browser - What posts keep in the browser, without a UI: the device's advanced mode
- * (`advancedMode`) and drafts (`openDraft`), and what to draw a file from (`shownUrl`)
+ * (`advancedMode`) and drafts (`openDraft`, and as posts: `draftsFor`), and what to draw a file from (`shownUrl`)
  */
 
 export {
@@ -9,6 +9,14 @@ export {
   onAdvancedModeChange,
   setAdvancedMode,
 } from './advancedMode';
+export {
+  type DraftPost,
+  draftOfEvent,
+  draftsFor,
+  followDraftPosts,
+  hasHiddenDrafts,
+} from './draftPosts';
+export { draftsInFeed, type FeedOfDrafts, type ListedDrafts } from './draftsInFeed';
 export {
   followManifestDrafts,
   isManifestDraft,

@@ -93,12 +93,26 @@ const PUBLISHING_KEYS = [
  * element placed there names none, or its page gave it the part, registered as its own (#799)
  */
 function publishedPart(element: Element, postType: string | undefined): string | undefined {
+  const placed = placedIn(element, postType);
+  const published = publishedManifest(placed?.dashboard?.src);
+  return published && `${published}#${placed?.id}`;
+}
+
+/** What placed posts read of the dashboard they are in */
+type PlacedDashboard = Element & { src?: string; _postTypes?: Readonly<Record<string, object>> };
+
+const placedIn = (element: Element, postType: string | undefined) => {
   const posts = postsAround<Element & PostPublishing>(element);
   const placed = postType === undefined ? posts[0] : posts.find(ownPostType);
   if (!placed?.specId) return undefined;
-  const src = postsAround<Element & { src?: string }>(placed, 'str-dashboard')[0]?.src;
-  const published = publishedManifest(src);
-  return published && `${published}#${placed.specId}`;
+  const [dashboard] = postsAround<PlacedDashboard>(placed, 'str-dashboard');
+  return { id: placed.specId, dashboard };
+};
+
+/** The manifest of a post type placed inline in a dashboard that isn't published, by itself */
+export function placedPostType(element: Element): object | undefined {
+  const placed = placedIn(element, postsAround<Element & PostPublishing>(element)[0]?.postType);
+  return placed?.dashboard?._postTypes?.[placed.id];
 }
 
 /**

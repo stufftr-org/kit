@@ -48,12 +48,14 @@ import { fileTakerOf } from '../composerFiles';
 import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import {
   attachedFields,
+  belowText,
   canEncryptFiles,
   type FieldPost,
   fieldPostOf,
   framesOf,
   hasOwnActions,
   isAttachedField,
+  offersDrafts,
   textCompleters,
   textEventHandler,
   toolbarActions,
@@ -268,7 +270,7 @@ export class StrFieldFrame extends StrElement {
       const at = this._at;
       const uploadLater = at?.uploadLater ?? this._posts().some((post) => post.uploadLater);
       // The post too, for inputs that use other fields (the list field's `saveField`)
-      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater} .encryptFiles=${at?.encryptFiles ?? canEncryptFiles(this)}
+      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater} .encryptFiles=${at?.encryptFiles ?? canEncryptFiles(this)} .drafts=${at?.drafts ?? offersDrafts(this)}
         .manifest=${at?.post} .formData=${at?.values() ?? {}} .activeKinds=${at?.activeKinds ?? []} .pubkey=${at?.pubkey}></${tag}>`;
     }
     const id = `input-${field.id}`;
@@ -380,12 +382,23 @@ export class StrFieldFrame extends StrElement {
     return html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}${view ? nothing : labelHint(field)}</label>`;
   }
 
+  /** What an attached field shows under the text, e.g. the photos linked in it */
+  _below({ tagName, field }: { tagName: string; field: PostField }, text: string) {
+    const tag = customTag(tagName);
+    if (!tag) return nothing;
+    const name = unsafeStatic(tag);
+    return staticHtml`<${name} exportparts="button" .text=${text} .field=${field} @str-text=${(
+      e: CustomEvent<string>
+    ) => this._changed(e.detail)}></${name}>`;
+  }
+
   /** While composing: the toolbar of the fields attached to it, its input and its consent */
   _editing(field: PostField): TemplateResult {
     const at = this._at;
     const attached = at ? attachedFields(at, field).map((f) => f.id) : [];
     return html`${at ? fieldToolbar(toolbarActions(at, field)) : nothing}
       ${this._input(field)}
+      ${at && typeof this.value === 'string' ? belowText(at, field).map((below) => this._below(below, String(this.value))) : nothing}
       ${renderFieldConsentOf(this, field.id, attached)}`;
   }
 

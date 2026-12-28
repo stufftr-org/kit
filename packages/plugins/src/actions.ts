@@ -153,6 +153,16 @@ export interface ToolbarAction extends Action {
   buttons: (field: PostField) => FieldAction[];
 }
 
+/**
+ * `place: 'field-below'`: an element under the text the field is attached to, while it is written,
+ * e.g. the photos linked in it. It gets the text (`.text`) and the attached field (`.field`), and
+ * changes the text with `str-text` (detail: the new text)
+ */
+export interface BelowTextAction extends Action {
+  place: 'field-below';
+  tagName: string;
+}
+
 // Module state: the actions registered on this page
 const actions = createRegistry<Action>();
 

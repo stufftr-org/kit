@@ -33,7 +33,7 @@ const getRootTagValue = (event: SignedEvent): string | undefined => {
 const isReactionEvent = (event: SignedEvent): boolean => event.kind === 7;
 
 /** A kind-1 reply or a NIP-22 comment (`commentRootOf`) */
-const isReplyEvent = (event: SignedEvent): boolean => commentRootOf(event) !== undefined;
+export const isReplyEvent = (event: SignedEvent): boolean => commentRootOf(event) !== undefined;
 
 const insertUniqueEvent = (events: SignedEvent[], nextEvent: SignedEvent): SignedEvent[] => {
   if (events.some((event) => event.id === nextEvent.id)) return events;

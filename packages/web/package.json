@@ -138,6 +138,7 @@
     "./dist/listScopeBar.js",
     "./dist/localMenuItem.js",
     "./dist/noteText.js",
+    "./dist/postDraft.js",
     "./dist/postMenu.js",
     "./dist/postMenuPanel.js",
     "./dist/postPreview.js",

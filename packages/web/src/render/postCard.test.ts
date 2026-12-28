@@ -4,12 +4,16 @@ import { registerManifestAt } from '@stufftr/manifest/lookup';
 import type { SignedEvent } from '@stufftr/signer';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
+import { setComposerDefaults } from '../composerDefaults';
 import './postElement';
 // The thread's page, loaded up front: a load still running when the file ends lands after teardown
 import '../addressView';
 import type { StrPostCard } from './postCard';
 import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
+
+// The plain Publish button, without ▾'s options
+setComposerDefaults({ drafts: false });
 
 vi.mock('../signer', async (original) => ({
   ...(await original<typeof import('../signer')>()),

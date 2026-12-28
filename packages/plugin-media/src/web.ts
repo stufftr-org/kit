@@ -17,6 +17,7 @@ import { mediaActions, mediaPlugin } from './core';
 import './web/input';
 import './web/view';
 import './web/gallery';
+import './web/inText';
 import { uploadPrepared } from './browser/uploadLater';
 
 // The outbox uploads files prepared to upload later (`prepareUploadLater`)
@@ -33,6 +34,13 @@ registerField({
   viewTagName: 'str-media-view',
 });
 for (const action of [...mediaActions, ...mediaTextActions]) registerAction(action);
+registerAction({
+  id: 'media-in-text',
+  label: 'Photos and videos in the text',
+  field: 'media',
+  place: 'field-below',
+  tagName: 'str-media-in-text',
+});
 
 // Re-export components for direct usage
 export { StrMediaInput } from './web/input';

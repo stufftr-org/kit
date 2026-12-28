@@ -33,6 +33,9 @@ const NONE: Record<string, readonly string[]> = {
     'str-field-frame',
     'str-note-text',
     'str-post-card',
+    'str-post-draft',
+    // Under a text field: the photos linked in it
+    'str-media-in-text',
     'str-post-preview',
     'str-post-previews',
     'str-relays-ask',

@@ -16,6 +16,8 @@ export interface AgendaMessages {
   moreEvents: (count: number) => string;
   /** A row's time: an all-day event */
   allDay: string;
+  /** On the reader's own draft */
+  draft: string;
   /** A row's time: a later day of an event that started before */
   continued: string;
   /** Opens / closes an event's full view under its row */
@@ -32,6 +34,7 @@ export const DEFAULT_AGENDA_MESSAGES: AgendaMessages = {
   navigation: 'Agenda period',
   moreEvents: (count) => `+${count} more`,
   allDay: 'All day',
+  draft: 'Draft',
   continued: 'continues',
   details: 'Details',
   close: 'Close',

@@ -8,7 +8,7 @@
  * it in the outbox.
  *
  * Without a Blossom server (nostr.build chooses the URL itself), the URL is a placeholder
- * (`pending:<sha256>.<ext>`) and nothing is signed now: the composer queues the post unsigned
+ * (`pending:<start of its sha256>.<ext>`, short as it can stand in a text) and nothing is signed now: the composer queues the post unsigned
  * (sign later), and it's signed once the file is up and its URL known.
  *
  * Uploading (`uploadPrepared`, the outbox's upload job): the file with the authorization signed
@@ -19,7 +19,7 @@
 import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { blobUrl, blossomUploadAuth, extensionOf } from '@stufftr/core/nostr/blossom';
 import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
-import { deferredUpload, deferUpload, type OutboxUpload } from '@stufftr/local';
+import { deferUpload, type OutboxUpload } from '@stufftr/local';
 import type { MediaPluginConfig } from '../core';
 import { mediaFileOf, rememberMediaFile } from '../mediaFiles';
 import { uploadFailure, uploadTargets } from '../uploadServers';
@@ -41,7 +41,7 @@ export async function uploadLaterServer(
 /** A file's placeholder URL until it's uploaded (sign later) */
 const pendingUrl = (sha256: string, type: string): string => {
   const ext = extensionOf(type);
-  return `pending:${sha256.toLowerCase()}${ext ? `.${ext}` : ''}`;
+  return `pending:${sha256.slice(0, 12).toLowerCase()}${ext ? `.${ext}` : ''}`;
 };
 
 /**
@@ -148,18 +148,4 @@ export async function uploadPrepared(
   const { alt } = mediaFileOf(upload.url);
   if (alt) rememberMediaFile({ url, alt });
   return url;
-}
-
-// Module state: previews of files not on their server yet, by URL
-const previews = new Map<string, string>();
-
-/** A URL to show a file uploaded later from, until it's on its server (the URL itself then) */
-export function previewUrl(url: string): string {
-  const known = previews.get(url);
-  if (known) return known;
-  const pending = deferredUpload(url);
-  if (!pending || typeof URL.createObjectURL !== 'function') return url;
-  const preview = URL.createObjectURL(pending.file);
-  previews.set(url, preview);
-  return preview;
 }

@@ -1,7 +1,7 @@
 # Drafts, offline and sync
 
 Besides the relays, `@stufftr/local` keeps events on the device: posts that aren't sent at once, an offline cache, and private spaces.
-Each is off until the app turns it on; a page without them keeps nothing.
+Each but drafts is off until the app turns it on; a page without them keeps nothing the user didn't save.
 What it means for the people using the app is in [Your data](/users/your-data.md).
 
 ## Posts that wait: the outbox
@@ -9,17 +9,18 @@ What it means for the people using the app is in [Your data](/users/your-data.md
 A form offers them with attributes, or every form of the page with `setComposerDefaults` (`@stufftr/web/composer-defaults`):
 
 ```html
-<str-post mode="compose" drafts schedule upload-later></str-post>
+<str-post mode="compose" schedule upload-later></str-post>
 <str-post-outbox></str-post-outbox>
 ```
 
-- **`drafts`** adds "Save draft": the values are kept on the device, unsigned, with their photos, and removed once published; `<str-post-outbox>` lists them.
+- **`drafts`** is on: every form has "Save draft", replies too (`setComposerDefaults({ drafts: false })` turns it off). The values are kept on the device, unsigned, with their photos, which upload when the post is published. `<str-post-outbox>` lists them.
+  Feeds and agendas show a draft where the post will be, marked "Draft" and only to its author, with edit, publish and delete; "My drafts" shows only them. One that can't be published yet is above the list, with what is missing. Drafts are added while drawing: they aren't in what `fetchEvents` returns.
 - **`schedule`** adds "Publish at…": the post is signed now and sent at that time while the app is open, or when it opens next (call `ensureOutboxRunner()` at app start).
 - **`upload-later`** offers "On Wi-Fi only" at photo fields: the photos wait with the post and upload on wifi or when the user asks, and the post is published after.
 
 <!--@include: ../../packages/local/README.md#open-draft-->
 
-In React: `<StrPost drafts />` and `<NostrPostOutbox onEdit={…} />`.
+In React: `<NostrPostOutbox onEdit={…} />`.
 
 ## Offline
 

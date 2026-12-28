@@ -8,6 +8,7 @@
 /** The places the kit's own elements render (`actionsAt` of `@stufftr/plugins/actions`) */
 export const PLACES = [
   'field-toolbar',
+  'field-below',
   'event-header',
   'event-menu',
   'composer-menu',

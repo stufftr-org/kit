@@ -184,6 +184,23 @@ export const extractMediaUrls = (text: string): string[] => {
   return urls;
 };
 
+/** The photos and videos linked in a text, those not uploaded yet (`pending:…`) too, in its order */
+export const mediaInText = (text: string): string[] =>
+  [...extractMediaUrls(text), ...new Set(text.match(/\bpending:[0-9a-f]+\.\w+/g))].sort(
+    (a, b) => text.indexOf(a) - text.indexOf(b)
+  );
+
+/** The text without a file's link, and without the line or space it leaves */
+export const withoutMedia = (text: string, url: string): string =>
+  text
+    .split('\n')
+    .flatMap((line) => {
+      if (!line.includes(url)) return [line];
+      const left = line.replaceAll(url, '').replaceAll(/ {2,}/g, ' ').trimEnd();
+      return left.trim() ? [left] : [];
+    })
+    .join('\n');
+
 /** The media URLs of the text the field is attached to, merged into its value */
 export function mediaFromText(
   formData: Record<string, unknown>,

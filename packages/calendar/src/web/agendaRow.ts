@@ -13,6 +13,8 @@ export interface AgendaRowOptions {
   /** The app's page of an event, e.g. `#/event/<naddr>`; without it the title opens in place */
   eventHref?: (address: string) => string;
   onToggle: () => void;
+  /** The reader's own draft: marked */
+  isDraft?: boolean;
   messages: AgendaMessages;
 }
 
@@ -37,6 +39,7 @@ export const renderAgendaRow = (item: AgendaItem, options: AgendaRowOptions): Te
     <div class="agenda-row ${options.open ? 'open' : ''}">
       <span class="agenda-time">${when}</span>
       <span class="agenda-main">
+        ${options.isDraft ? html`<span><span class="str-badge str-primary">${m.draft}</span></span>` : nothing}
         ${title}
         ${item.place ? html`<span class="agenda-place">${item.place}</span>` : nothing}
         ${

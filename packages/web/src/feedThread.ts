@@ -11,6 +11,7 @@ import { strExportParts } from '@stufftr/ui';
 import { html, type TemplateResult } from 'lit';
 import { renderReactionSummary } from './feedActions';
 import { isReplyComposerOpen, renderReplies } from './feedComments';
+import { draftOf } from './feedDrafts';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 
@@ -87,6 +88,9 @@ export const commentPostType = (
 };
 
 export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): TemplateResult => {
+  const draft = draftOf(thread.root);
+  if (draft)
+    return html`<div class="event-item"><str-post-draft exportparts=${strExportParts} .draft=${draft}></str-post-draft></div>`;
   const comment = commentPostType(ctx.commentManifest);
   const reactionSummaryWithAuthors = summarizeReactionsWithAuthors(
     thread.reactions,
@@ -126,7 +130,6 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
                 .replyTo=${ctx.activeReplyTarget}
                 .relays=${ctx.relays}
                 .schedule=${false}
-                .drafts=${false}
                 .hideParts=${MENU}
                 .messages=${ctx.sendComment ? { publish: ctx.sendComment } : {}}
                 @str-post-published=${ctx.onCommentPublished}

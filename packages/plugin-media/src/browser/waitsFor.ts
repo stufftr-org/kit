@@ -9,6 +9,8 @@ export interface WaitOffers {
   uploadLater?: boolean;
   /** "Encrypt, for a private space" (#790) */
   encryptFiles?: boolean;
+  /** Its draft can be saved: files stay on the device until it is published (#980) */
+  drafts?: boolean;
 }
 
 /**
@@ -21,5 +23,5 @@ export function waitsFor(
 ): 'wifi' | 'publish' | undefined {
   if (config.uploadLater === false) return undefined;
   if (offers.uploadLater && prefersUploadLater()) return 'wifi';
-  return offers.encryptFiles && prefersEncryptedFiles() ? 'publish' : undefined;
+  return offers.drafts || (offers.encryptFiles && prefersEncryptedFiles()) ? 'publish' : undefined;
 }

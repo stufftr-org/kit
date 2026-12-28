@@ -75,6 +75,8 @@ export class StrMediaInput extends StrElement {
   @state() private _uploadLater = prefersUploadLater();
   /** Offer "Encrypt, for a private space" (#790): the post can go to one */
   @property({ type: Boolean, attribute: 'encrypt-files' }) encryptFiles = false;
+  /** The post can be saved as a draft: files wait until it is published (#980) */
+  @property({ type: Boolean }) drafts = false;
   @state() private _encryptFiles = prefersEncryptedFiles();
   /** Why upload later didn't apply */
   @state() private _uploadNote = '';

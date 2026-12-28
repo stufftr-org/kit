@@ -63,6 +63,8 @@ export interface PostMessages extends LinkRelaysMessages {
   everyone: string;
   publishTo: (space: string) => string;
   draftSaved: string;
+  /** The button beside it: an empty form for the next post */
+  writeAnother: string;
   signInToSave: string;
   /** The publish format picker's label */
   publishAs: string;
@@ -121,7 +123,8 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   onWifiOnly: 'On Wi-Fi only',
   everyone: 'Everyone',
   publishTo: (space) => `Publish to ${space}`,
-  draftSaved: 'Draft saved in the outbox',
+  draftSaved: 'Draft saved. Only you see it.',
+  writeAnother: 'Write another',
   signInToSave: 'Sign in to publish: posts are signed with your Nostr key.',
   publishAs: 'Publish as',
   notLaterInSpace:
