@@ -62,7 +62,7 @@ describe('test mode asks no file server (#827)', () => {
   it('from the media field, which shows the photo, as the post does', async () => {
     const input = document.createElement('str-media-input') as StrMediaInput;
     document.body.append(input);
-    await input.addFiles([file()]);
+    await input.addFiles?.([file()]);
     const [url = ''] = input.value;
     expect(url).toMatch(/^https:\/\/mine\.example\/[0-9a-f]{64}\.jpg$/);
     expect(await (await dryRunFile(url))?.text()).toBe('photo');

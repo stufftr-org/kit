@@ -38,11 +38,13 @@ import { getField } from '@stufftr/plugins/fields';
 import type { RenderMode } from '@stufftr/render/components';
 import { hidesEmptyField, hidesField } from '@stufftr/render/hideEmpty';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import { takeDroppedFiles } from '@stufftr/ui/web/file-drop';
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { renderEnumInput } from '../composerEnum';
+import { fileTakerOf } from '../composerFiles';
 import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import {
   attachedFields,
@@ -133,6 +135,11 @@ export class StrFieldFrame extends StrElement {
 
   constructor() {
     super();
+    // Anywhere on the field, not only on its text or its drop zone
+    takeDroppedFiles(this, () => {
+      const taker = this.mode === 'view' ? undefined : fileTakerOf(this);
+      return taker && ((files) => void taker.addFiles(files));
+    });
     // A plugin's input changed it: touched, unless it only said the value it has (drawn first)
     this.addEventListener('str-value-changed', (e) => {
       if (e.composedPath()[0] === this) return;

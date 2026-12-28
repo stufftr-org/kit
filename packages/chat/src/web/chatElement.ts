@@ -6,6 +6,7 @@
 
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
+import { fileDropStyles, takeDroppedFiles } from '@stufftr/ui/web/file-drop';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { MessageAction } from '../actions';
@@ -58,7 +59,7 @@ const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/
 
 @customElement('str-chat')
 export class NostrChat extends ChatElement {
-  static override styles = [...strStyles, chatStyles, selectionBarStyles];
+  static override styles = [...strStyles, fileDropStyles, chatStyles, selectionBarStyles];
 
   @property() conversation?: string;
   @property() transport: TransportId | 'auto' = 'auto';
@@ -150,6 +151,10 @@ export class NostrChat extends ChatElement {
     super.connectedCallback();
     const stops = [
       followMenu(this),
+      takeDroppedFiles(this, () => {
+        const input = this.renderRoot.querySelector('str-chat-input');
+        return input?.takesFiles ? (files) => void input._keep(files) : undefined;
+      }),
       onPageLeave(() => {
         this._draftSync.flush();
         this._flushPendingDelete();
