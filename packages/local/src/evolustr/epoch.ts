@@ -17,7 +17,7 @@ const LOOK_FIRST_MS = 8000;
 /** The database's own owner, where everything was before there were epochs */
 const FIRST = 0;
 
-export const epochOwner = (evolu: Pick<SyncEvolu, 'appOwner'>, epoch: number): Owner =>
+const epochOwner = (evolu: Pick<SyncEvolu, 'appOwner'>, epoch: number): Owner =>
   epoch === FIRST ? evolu.appOwner : deriveShardOwner(evolu.appOwner, ['stufftr-sync', epoch]);
 
 const key = (pubkey: string) => `stufftr:evolustr-sync:epoch:${pubkey}`;
