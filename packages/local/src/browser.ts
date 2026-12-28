@@ -6,6 +6,7 @@
  * app's own.
  */
 
+export { ADDRESS_KEEPER, registerAddressKeeper } from './browser/addressKeeper';
 export { ensureCommunityKeepers, registerCommunityKeeper } from './browser/communityKeepers';
 export { connectionConditions, mayDownload } from './browser/connection';
 export { deviceId, notifyOutboxChanged, OUTBOX_CHANGED_EVENT } from './browser/device';

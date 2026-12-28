@@ -131,11 +131,37 @@ export async function closeChat(pubkey: string): Promise<void> {
   (await open?.catch(() => undefined))?.stop();
 }
 
+// Module state: the chat an app with several accounts shows, once it says which (`setPageChat`)
+let shown: { chat: Chat | undefined } | undefined;
+const shownListeners = new Set<() => void>();
+
 /**
- * The chat of whoever is signed in with the page's signer, until they sign out; rejects when no
- * one is
+ * Says whose chats this page shows, for every element without a `chat` of its own (`StrChat` and
+ * the menu of a manifest too): an app's active account (`accountChat`), undefined while it has
+ * none. Without it, they show the chat of whoever is signed in with the page's signer
+ */
+export function setPageChat(chat: Chat | undefined): void {
+  if (shown && shown.chat === chat) return;
+  shown = { chat };
+  for (const listener of [...shownListeners]) listener();
+}
+
+/** Whether the app says whose chats are shown, and which */
+export const shownPageChat = (): { chat: Chat | undefined } | undefined => shown;
+
+/** Calls `listener` when the app shows another account's chat; returns the stop */
+export function onPageChatChange(listener: () => void): () => void {
+  shownListeners.add(listener);
+  return () => shownListeners.delete(listener);
+}
+
+/**
+ * The chat the app shows (`setPageChat`), else of whoever is signed in with the page's signer,
+ * until they sign out; rejects when no one is
  */
 export async function pageChat(): Promise<Chat> {
+  if (shown?.chat) return shown.chat;
+  if (shown) throw new Error('Sign in first');
   const pubkey = await getPublicKey();
   if (!chats.has(pubkey)) {
     const unfollow = onKnownPublicKeyChange((now) => {

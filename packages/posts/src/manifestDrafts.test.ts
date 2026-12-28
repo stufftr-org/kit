@@ -12,6 +12,7 @@ import {
   MANIFEST_DRAFT,
   manifestDraftOf,
   manifestDrafts,
+  saveManifestDraft,
 } from './manifestDrafts';
 
 vi.mock('@stufftr/local/browser', async (original) => {
@@ -55,6 +56,15 @@ it('is not known to somebody else signed in here', async () => {
   await vi.waitFor(() => expect(isManifestDraft(address)).toBe(true));
   setKnownPublicKey('c'.repeat(64));
   await vi.waitFor(() => expect(isManifestDraft(address)).toBe(false));
+});
+
+it('keeps one a link brought, for whoever is signed in', async () => {
+  expect(await saveManifestDraft(manifest('Gigs') as never)).toBeUndefined();
+  setKnownPublicKey(me);
+  expect(await saveManifestDraft({ ...manifest('Linked'), id: 'linked' } as never)).toBe(
+    `30078:${me}:stufftr:linked`
+  );
+  await vi.waitFor(() => expect(isManifestDraft(`30078:${me}:stufftr:linked`)).toBe(true));
 });
 
 it('without an id it has no address yet', () => {

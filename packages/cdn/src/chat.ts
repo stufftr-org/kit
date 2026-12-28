@@ -45,6 +45,7 @@ export {
   notificationsAllowed,
   pageChat,
   saveChat,
+  setPageChat,
   showNotifications,
   startChatHistory,
 } from '@stufftr/chat/browser';

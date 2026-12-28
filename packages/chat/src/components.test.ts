@@ -1,4 +1,4 @@
-import { getComponent } from '@stufftr/plugins/components';
+import { getComponent, PRIVATE } from '@stufftr/plugins/components';
 import { describe, expect, it } from 'vitest';
 import './components';
 
@@ -15,11 +15,14 @@ describe('chats in a manifest (#743)', () => {
     });
   });
 
-  it('give nothing out: which chat is open is the reader’s own', () => {
-    for (const id of ['str-chat', 'str-chat-panel']) {
-      expect(getComponent(id)?.output).toBeUndefined();
-      expect(getComponent(id)?.events).toBeUndefined();
-    }
+  it('give out only to a private path: which chat is open is the reader’s own', () => {
+    expect(getComponent('str-chat-panel')?.output).toBeUndefined();
+    expect(getComponent('str-chat-panel')?.events).toBeUndefined();
+    const chat = getComponent('str-chat');
+    // A path a private input is bound to gives the rest of the manifest only `true`
+    const inputs = chat?.input?.properties as Record<string, Record<string, unknown>>;
+    for (const name of Object.keys(chat?.events ?? {})) expect(inputs[name]?.[PRIVATE]).toBe(true);
+    expect(Object.keys(chat?.output?.properties ?? {})).toEqual(Object.keys(chat?.events ?? {}));
   });
 
   it('offer no "New chat" for an empty `create`', () => {

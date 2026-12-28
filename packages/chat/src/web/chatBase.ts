@@ -4,6 +4,7 @@ import { onKnownPublicKeyChange } from '@stufftr/signer';
 import { StrElement } from '@stufftr/ui/web';
 import { html, type PropertyValues, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
+import { onPageChatChange } from '../browser/chats';
 import { signedInChat } from '../browser/signedInChat';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
@@ -29,10 +30,16 @@ export abstract class ChatElement extends StrElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._unfollow = onKnownPublicKeyChange((pubkey) => {
-      this._signedOut = !pubkey;
-      void this._connect();
-    });
+    const stops = [
+      onKnownPublicKeyChange((pubkey) => {
+        this._signedOut = !pubkey;
+        void this._connect();
+      }),
+      onPageChatChange(() => void this._connect()),
+    ];
+    this._unfollow = () => {
+      for (const stop of stops) stop();
+    };
     void this._connect();
   }
 

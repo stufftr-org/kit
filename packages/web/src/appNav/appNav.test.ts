@@ -303,7 +303,14 @@ describe('<str-app-nav>', () => {
       (menuProperties(input).pages as NavPage[]).map(({ id }) => id);
     expect(pages({})).toEqual(['chats']);
     expect(pages({ chats: false, manifests: [{ src: 'a' }], manifest: 'a' })).toEqual(['a']);
-    expect(pages({ chats: false, manifests: [{ src: 'a' }], manifest: 'b' })).toEqual(['a', 'b']);
+    const found = `30078:${'a'.repeat(64)}:stufftr:beer`;
+    const listed = { chats: false, manifests: [{ src: 'a' }] };
+    expect(pages({ ...listed, manifest: found })).toEqual(['a', found]);
+    expect(menuProperties({ create: ['dm', 'channel'] }).entryProps).toEqual({
+      'str-chat-list': { create: 'dm,channel' },
+    });
+    // One a link brought, which has no address: nothing the reader could add
+    expect(pages({ ...listed, manifest: 'link' })).toEqual(['a']);
     expect(menuProperties({ chat: 'marmot:ab' }).selected).toEqual({
       page: 'chats',
       item: 'marmot:ab',

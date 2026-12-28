@@ -10,6 +10,7 @@
     "app": {
       "type": "StrSplit",
       "props": {
+        "fill": true,
         "startSize": "20rem",
         "collapsed": {
           "$cond": {
@@ -69,7 +70,7 @@
       "type": "StrChat",
       "props": {
         "conversation": {
-          "$state": "/chat"
+          "$bindState": "/chat"
         }
       },
       "visible": {

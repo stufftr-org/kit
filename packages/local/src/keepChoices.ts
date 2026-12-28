@@ -3,7 +3,7 @@
  * device, and the questions they closed without one
  */
 
-import { DEVICE_KEEPER, readStored, writeStored } from './keep';
+import { DEVICE_KEEPER, keeperOf, readStored, writeStored } from './keep';
 import type { KeepAnswer } from './keepQuestion';
 import { availableKeepTarget } from './keepTargets';
 
@@ -98,7 +98,8 @@ export function onKeepChoicesChange(listener: () => void): () => void {
  */
 export function knownKeepPlace(requested: string, key: string): string | undefined {
   const target = availableKeepTarget(requested);
-  if (target === DEVICE_KEEPER) return DEVICE_KEEPER;
+  // This device's storage, and another place on it (the page's address): nothing to ask
+  if (keeperOf(target)?.reach === 'device') return target;
   const choice = readChoices()[key];
   if (choice?.target === target) return choice.keep === 'device' ? DEVICE_KEEPER : target;
   return unanswered.has(`${target}\n${key}`) ? DEVICE_KEEPER : undefined;

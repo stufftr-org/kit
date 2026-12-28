@@ -19,6 +19,7 @@ import './chatComponents';
 
 // Keeping a page's state between visits (`persist`, #713)
 export { keepState, persistKey } from '@stufftr/local';
+export { registerAddressKeeper } from '@stufftr/local/browser';
 // Publishing and reading pages (kind 30078, labelled `dashboard`)
 export { envelopeToEvent, eventToEnvelope, isPostType } from '@stufftr/manifest/envelopeNostr';
 export { fetchManifestAt, registerManifestAt } from '@stufftr/manifest/lookup';
@@ -37,6 +38,7 @@ export {
   manifestDrafts,
   manifestLink,
   readManifestLink,
+  saveManifestDraft,
 } from '@stufftr/posts/browser';
 export { loadEventPostType, loadManifestAt } from '@stufftr/render/byAddress';
 // By subpath, not the main entry: drawing loads none of the checking (Q24 on #698)

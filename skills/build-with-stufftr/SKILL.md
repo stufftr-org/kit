@@ -132,8 +132,21 @@ Such a page usually can't load scripts from stufftr.org or connect to relays, so
 To restyle the draft, change the page's CSS **and** `theme` and `css` at the top of its script: only these reach inside the components (step 8).
 
 No relays, sign-in, map tiles or pictures from the web work there: say so, and that the posts are made up.
-The page has a button that copies the manifest, and says where to paste it: the [manifest creator](https://stufftr.org/kit/manifest-creator/), "⋯", "JSON".
-If you can't download the components, give them the manifest as text with the same step.
+The page has a link that opens the manifest in the app, with real posts, and a button that copies it for the [manifest creator](https://stufftr.org/kit/manifest-creator/) ("⋯", "JSON").
+
+### A link that opens it
+
+Give this link with every manifest you hand over, also when you can't download the components or show a page.
+The manifest is in the link, after `#manifest=`: nothing is published. [app.stufftr.org](https://app.stufftr.org) shows it, and the person can save it as a draft there.
+
+- With a browser: `await manifestLink('https://app.stufftr.org/', manifest)` from the same script file; it compresses the manifest.
+- With Python or Node:
+
+  ```bash
+  python3 -c 'import base64,json,sys,zlib; c=zlib.compressobj(9,wbits=-15); d=c.compress(json.dumps(json.load(open(sys.argv[1])),separators=(",",":")).encode())+c.flush(); print("https://app.stufftr.org/#manifest="+base64.urlsafe_b64encode(d).decode().rstrip("="))' manifest.json
+  ```
+
+- Without running code: the manifest's JSON on one line, percent-encoded as `encodeURIComponent` does it, and only for a short one: one wrong character breaks it. For a longer one give the JSON, to paste in the app under "New", "From JSON or a file".
 
 ## 7. Signing, testing, privacy
 

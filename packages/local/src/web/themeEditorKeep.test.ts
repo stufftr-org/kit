@@ -186,6 +186,22 @@ describe('<str-theme-editor keep>', () => {
     expect(writes.at(-1)).toEqual(['theme', { roundness: 0.4 }]);
   });
 
+  it('asks and writes nothing while no theme was chosen', async () => {
+    const { keeper, writes } = testKeeper();
+    stops.push(registerKeeper('test', keeper));
+    const asked = vi.fn(async () => 'target' as const);
+    stops.push(setKeepPrompt(asked));
+    const { el } = await editor((e) => {
+      e.keep = 'test';
+    });
+    await settle();
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(THEME_KEEP_DELAY_MS * 2);
+    el.remove();
+    expect(asked).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
+  });
+
   it('asks nothing when it leaves before the theme was placed (#705 review)', async () => {
     const { keeper, writes } = testKeeper();
     stops.push(registerKeeper('test', keeper));

@@ -222,6 +222,9 @@ export class StrThemeEditor extends StrElement {
       this._kept = themeJson(theme);
       this._set(theme);
     } else {
+      // Nothing kept and nothing chosen: the page's own look isn't a choice to keep
+      if (edits === this._edits && themeJson(this.theme) === themeJson({}))
+        this._kept = themeJson({});
       this._keepSoon();
     }
   }

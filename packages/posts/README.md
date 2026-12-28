@@ -151,6 +151,7 @@ A switch for it warns before turning it on: a manifest could then replace the pr
 
 **Drafts of manifests** (#942), also in `/browser`: a draft whose post type is `MANIFEST_DRAFT` holds a manifest itself.
 After `followManifestDrafts()` the signed-in user's are known on this device at the address they will have once published, so whatever reads a manifest by its address finds them; `manifestDrafts()` lists them, `isManifestDraft(address)` tells one.
+`saveManifestDraft(manifest)` keeps one, e.g. from a link, and gives its address (undefined while nobody is signed in or it has no `id`).
 
 **A link that opens a manifest** (#920), also in `/browser`: `manifestLink(app, manifest)` puts the manifest, compressed, or a published one's address after `#manifest=`. It also reads the JSON itself, percent-encoded, which an AI can write without running code.
 `readManifestLink(location.href)` gives `{ manifest }` or `{ address }`, an error when the link is damaged, and undefined when it names none.

@@ -22,9 +22,15 @@ One that can't download files can still write the manifest: go on with the next 
 
 ## Use it
 
-1. Copy the manifest: the draft has a button for it.
-2. Open the [manifest creator](https://stufftr.org/kit/manifest-creator/), choose "⋯" at the top of the form, then "JSON", and paste it. The preview beside it now reads real relays.
-3. Switch back to "Form" to change it by hand, then publish it, or place it on your site ([embedding](/guide/embedding), [putting it online](/guide/deploying)).
+The draft has a link, "Open in the app". An AI that shows no draft can write one too: ask
+
+> Give me a link that opens it in app.stufftr.org.
+
+The manifest is in the link itself, so nothing is published or uploaded, and whoever has the link can open it.
+There it reads real relays. "Save draft" keeps it on your devices, and your menu can show it ([your own manifests](/guide/app-menu#the-reader-s-own-manifests)).
+
+To change it by hand and publish it, copy the manifest and paste it into the [manifest creator](https://stufftr.org/kit/manifest-creator/) ("⋯" at the top of the form, then "JSON") or into the app ("New", "From JSON or a file").
+You can also place it on your site ([embedding](/guide/embedding), [putting it online](/guide/deploying)).
 
 ## Give your agent the skill
 
