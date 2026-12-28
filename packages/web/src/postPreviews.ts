@@ -19,6 +19,8 @@ import './postPreview';
 import { previewsStyles } from './postPreviewStyles';
 import type { PreviewSize } from './previewLayout';
 
+export type { PreviewSize } from './previewLayout';
+
 @customElement('str-post-previews')
 export class StrPostPreviews extends StrElement {
   static override styles = [...strStyles, feedStyle, previewsStyles];
@@ -27,6 +29,11 @@ export class StrPostPreviews extends StrElement {
   @property({ attribute: false }) ctx?: FeedThreadContext;
   @property({ attribute: false }) size: PreviewSize = { height: 240 };
   @property({ type: Boolean }) loading = false;
+  /**
+   * When each is, by its event's id: said before its title, and its dates left out, e.g. the time
+   * under an agenda's day heading
+   */
+  @property({ attribute: false }) times?: ReadonlyMap<string, string>;
   /** The post open in full, by its event's id */
   @state() _open?: string;
 
@@ -58,6 +65,7 @@ export class StrPostPreviews extends StrElement {
             .event=${root}
             .comments=${replies}
             .ctx=${ctx}
+            .time=${this.times?.get(root.id)}
             @str-open=${() => (this._open = root.id)}
           ></str-post-preview>`
         )}

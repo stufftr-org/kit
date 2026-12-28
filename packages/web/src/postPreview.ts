@@ -47,6 +47,8 @@ export class StrPostPreview extends StrElement {
   /** Its replies: update comments among them are applied */
   @property({ attribute: false }) comments?: readonly DisplayableEvent[];
   @property({ attribute: false }) ctx?: FeedThreadContext;
+  /** When it is, said before its title instead of its dates */
+  @property({ attribute: false }) time?: string;
   @property({ attribute: false }) messages?: Partial<PostPreviewMessages>;
   @state() _preview?: PostPreview;
   /** Pictures that couldn't be loaded */
@@ -75,7 +77,13 @@ export class StrPostPreview extends StrElement {
   override willUpdate(): void {
     const { event, comments = [], ctx } = this;
     const drawn = event && ctx && drawnEnvelope(event, ctx);
-    const of = [event?.id, ctx?.postType, drawn?.id, ...comments.map(({ id }) => id)].join();
+    const of = [
+      event?.id,
+      this.time !== undefined,
+      ctx?.postType,
+      drawn?.id,
+      ...comments.map(({ id }) => id),
+    ].join();
     if (of === this._loadedOf) return;
     this._loadedOf = of;
     void this._load();
@@ -96,7 +104,8 @@ export class StrPostPreview extends StrElement {
     const shown = withUpdates(event, post, comments, ctx?.trustedEditors);
     const now = shown === event ? page : await loadPostPage({ ...input, events: [shown] });
     if (load !== this._loads || !now) return;
-    const hidden = new Set(ctx?.excludeFields);
+    const dates = post.fields.filter(({ type }) => this.time !== undefined && type === 'date');
+    const hidden = new Set([...(ctx?.excludeFields ?? []), ...dates.map(({ id }) => id)]);
     const preview = postPreview(post, now.view.values);
     this._preview = { ...preview, values: preview.values.filter(({ id }) => !hidden.has(id)) };
   }
@@ -140,13 +149,13 @@ export class StrPostPreview extends StrElement {
     const [title, ...lines] = previewLines(preview?.values ?? []);
     const by = [
       this.ctx?.displayName(event.pubkey),
-      this._m.date(new Date(event.created_at * 1000)),
+      this.time === undefined ? this._m.date(new Date(event.created_at * 1000)) : undefined,
     ];
     const open = () => this.dispatchEvent(new CustomEvent('str-open'));
     return html`<article class="str-card box" part="card" aria-busy=${preview ? 'false' : 'true'}>
       ${this._picture(pictures)}
       <div class="text">
-        <button type="button" class="title ${title?.[0]?.long ? 'long' : ''}" @click=${open}>${title?.[0]?.text ?? this._m.untitled}</button>
+        <button type="button" class="title ${title?.[0]?.long ? 'long' : ''}" @click=${open}>${this.time ? `${this.time} · ` : ''}${title?.[0]?.text ?? this._m.untitled}</button>
         ${lines.map((line) => html`<span class=${line[0]?.long ? 'long' : ''}>${line.map(({ text }) => text).join(' · ')}</span>`)}
         <span class="by">${by.filter(Boolean).join(' · ')}</span>
       </div>

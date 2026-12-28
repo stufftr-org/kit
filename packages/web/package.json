@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./post-previews": {
+      "types": "./dist/postPreviews.d.ts",
+      "import": "./dist/postPreviews.js"
+    },
     "./feed": {
       "types": "./dist/feed.d.ts",
       "import": "./dist/feed.js"

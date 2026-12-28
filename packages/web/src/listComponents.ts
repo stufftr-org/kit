@@ -9,6 +9,7 @@ import {
   flag,
   listSourceInput,
   manifestRelays,
+  previewSizeInput,
   text,
   texts,
 } from '@stufftr/plugins/contractSchemas';
@@ -80,20 +81,7 @@ registerComponent({
         ...texts,
         description: "Field ids its posts don't draw, e.g. what the page around it already shows",
       },
-      itemHeight: {
-        type: 'integer',
-        minimum: 32,
-        maximum: 1000,
-        description:
-          "Shows each post in a box this high (px): its fields in the order of the post type's `preview`, those that fit; a press opens it in full. Without it, posts are shown in full",
-      },
-      itemWidth: {
-        type: 'integer',
-        minimum: 96,
-        maximum: 2000,
-        description:
-          'With `itemHeight`: boxes at least this wide (px) beside each other, never wider than the screen; without it one under another',
-      },
+      ...previewSizeInput,
     },
     { description: 'A feed of posts from the relays, filtered by type, authors, tags or links' }
   ),

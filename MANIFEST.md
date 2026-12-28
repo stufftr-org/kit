@@ -671,7 +671,7 @@ For a page that isn't published yet (a place without a wiki page), the app gives
   A press opens the post in full, with its comments.
 - `StrGallery`: the photos and videos of the posts (`<str-media-gallery>`, `@stufftr/plugin-media`), wherever each kind keeps them: `imeta` tags (NIP-92; NIP-68 pictures, kind 20; NIP-71 videos, kinds 21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in JSON content.
   The same file shows once (by its hash); `self` (an address or id) puts that post's own media first, e.g. a page's own photo.
-- `StrAgenda`: calendar events from today (`@stufftr/calendar`).
+- `StrAgenda`: calendar events from today (`@stufftr/calendar`); with `itemHeight` as previews under each day, their time before the title.
 - `StrEventDuplicates`: in a calendar event's form, events already on Nostr that may be the same one (same page; same day and link, similar title or place), to open and answer there instead; the calendar event's post type places it.
 - `StrEntities` (`@stufftr/wiki`): wiki entities in their newest version, opening their page on demand: `kind` (default 30818), `dTagSuffix` (entities of one type, by the end of their d-tag, e.g. `-beer`), `role` (only entities whose [role row](#references-with-a-role), this field id, links the viewed page), e.g. a brewery's beers.
 - `StrAggregate`: numbers about the posts, see [aggregations](#aggregations).
