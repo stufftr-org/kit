@@ -73,7 +73,7 @@ export type Opened =
       /** Calls `listener` when a relay's status changes */
       onDetails: (listener: () => void) => () => void;
       /** Opens the epoch the user's devices are in (`openEpoch`), instead of the one before */
-      openEpoch: (evolu: SyncEvolu, options: EpochOptions) => Promise<Epoch>;
+      openEpoch: (evolu: SyncEvolu, options: Omit<EpochOptions, 'states'>) => Promise<Epoch>;
       /** Tells that the database is open: from now on its worker is watched (`onReopen`) */
       watch: () => void;
       /** Ends what this holds: its database's locks and connections */
@@ -247,7 +247,7 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
     onDetails: (listener) => deps.syncState.subscribe(listener),
     openEpoch: async (evolu, given) => {
       epoch?.close();
-      epoch = await openEpoch(evolu, given);
+      epoch = await openEpoch(evolu, { ...given, states: deps.syncState });
       return epoch;
     },
     watch: () => {

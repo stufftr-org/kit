@@ -6,11 +6,14 @@
  * and listens to the next: once something is there, it follows.
  */
 
-import { deriveShardOwner, type Owner } from '@evolu/common';
+import { deriveShardOwner, type Owner, type ReadonlyStore, type SyncState } from '@evolu/common';
 import { readStoredJson } from '@stufftr/core/helpers/storedJson';
+import { isSynced } from '../evolu/isSynced';
 import type { OutboxItem } from '../item';
 import { evoluItemStore, evoluSettingsStore, type SyncEvolu } from './evoluStores';
 
+/** How long the move waits for the relay, e.g. offline */
+const LOOK_FIRST_MS = 8000;
 /** The database's own owner, where everything was before there were epochs */
 const FIRST = 0;
 
@@ -66,6 +69,8 @@ export interface EpochOptions {
   device: string;
   /** The size at which the next epoch starts, in bytes as a relay counts them */
   maxBytes: number;
+  /** The database's sync state, to know what the relay has */
+  states: ReadonlyStore<SyncState | null>;
   /** Another device is in the next epoch: this one is closed, open again */
   onNext: () => void;
 }
@@ -77,18 +82,20 @@ export interface Epoch {
 
 /** Opens the epoch the user's devices are in, and starts the next one when it's big */
 export async function openEpoch(evolu: SyncEvolu, options: EpochOptions): Promise<Epoch> {
-  const { pubkey, device, maxBytes, onNext } = options;
+  const { pubkey, device, maxBytes, onNext, states } = options;
   const last = readEpoch(pubkey);
   let epoch = Math.max(last, FIRST + 1);
   const usage = await evolu.loadOwnerUsage(epochOwner(evolu, epoch));
   if (usage.ok && Number(usage.value?.storedBytes ?? 0) > maxBytes) epoch += 1;
+  const owner = epochOwner(evolu, epoch);
+  const stops = [evolu.useOwner(owner), evolu.useOwner(epochOwner(evolu, epoch + 1))];
   if (epoch !== last) {
+    // First what another device brought there already: its newer version stays
+    await isSynced(evolu, owner, states, LOOK_FIRST_MS);
     await carryOver(evolu, pubkey, [epoch - 1, epoch]);
     saveEpoch(pubkey, epoch);
   }
-  const owner = epochOwner(evolu, epoch);
   const next = storesOf(evolu, pubkey, epoch + 1);
-  const stops = [evolu.useOwner(owner), evolu.useOwner(epochOwner(evolu, epoch + 1))];
   let isClosed = false;
   const close = () => {
     if (isClosed) return;

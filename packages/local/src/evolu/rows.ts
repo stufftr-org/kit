@@ -15,11 +15,11 @@ import {
   type SharedOwner,
   type SyncState,
 } from '@evolu/common';
-import { syncStateToOwnerSyncStatus } from '@evolu/common/local-first';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import type { GroupRows } from '../private/groupStore';
 import type { GenerationKeys } from '../private/keys';
+import { isSynced } from './isSynced';
 import { type SpaceSchema, spaceSchema } from './schema';
 
 /** Any Evolu database whose schema includes the spaces' table */
@@ -43,33 +43,6 @@ const parse = (json: string | null): SignedEvent[] => {
     return [];
   }
 };
-
-const SYNC_TIMEOUT_MS = 20_000;
-/** A change just made may not have started uploading yet (ms) */
-const SETTLE_MS = 500;
-
-/** Waits until a relay has the owner's changes */
-async function isSynced(
-  evolu: SpaceEvolu,
-  owner: SharedOwner,
-  states: ReadonlyStore<SyncState | null>
-): Promise<boolean> {
-  const status = () => syncStateToOwnerSyncStatus(states.get(), evolu.name, owner.id).type;
-  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-  return new Promise((resolve) => {
-    const check = () => {
-      if (status() === 'Synced') finish(true);
-    };
-    const finish = (synced: boolean) => {
-      clearTimeout(timer);
-      unsubscribe();
-      resolve(synced);
-    };
-    const timer = setTimeout(() => finish(false), SYNC_TIMEOUT_MS);
-    const unsubscribe = states.subscribe(check);
-    check();
-  });
-}
 
 /**
  * Opens generations' rows in `evolu`, synced through `relays` (Evolu relays, `wss://…`); `states`
