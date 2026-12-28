@@ -69,7 +69,7 @@ const LINK_BATCH = 50;
 
 /**
  * The relay filters of a list's links, any of which a post may match: one per kind of link
- * (`#a`, `#e`, `#i`, and `#r` for web links, which apps write either way), each with at most 50 values; none without links. A list asks for its
+ * (`#a`, `#e`, `#i`, and `#r` for web links: a manifest may map a link to `i` or `r`), each with at most 50 values; none without links. A list asks for its
  * posts once per filter, with its other filters in each
  */
 export function listLinkFilters(source: ListSource): Record<`#${string}`, string[]>[] {

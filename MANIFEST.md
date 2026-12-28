@@ -927,7 +927,8 @@ A `ref` field mapped to an `a` tag and to the content:
 
 - Kind 1 (plain text): after the text, a NIP-27 mention line per entity, `Tasted at: nostr:naddr1…`, which other clients show as a link.
   Reading matches the line's label to the field (or, if the label changed, the next role field in order); the view shows the text without these lines and a row per role that opens the entity's page.
-  An entity without a page (e.g. a performer nobody created a page for) gets a text line instead, its name and its links and ids, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; reading gives it back as an entity without a page, and the view lists it with its links, or as the page of its type that one of its links has (`i` tag) when a page was created for it later.
+  An entity without a page (e.g. a performer nobody created a page for) gets a text line instead, its name and its links and ids, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; reading gives it back as an entity without a page, and the view lists it with its links, or as the page of its type with one of its ids or links when a page was created for it later.
+  Which tag each of them gets is the entity type's choice: a post writes what is filled in for the entity as the `mapTo` of that type's fields would on its page, a website field mapped to `r` as `r`, an id field mapped to `i` as `i`. A post and a page find each other by the values both have.
   A field its lines show isn't shown again from its tags (where the post's other `a` tags, e.g. its venue's page, would read as its entities).
 - NIP-78 (JSON): the entity's address under the field's key, `{"tasting_at": "30818:…"}`.
 - Every entity is also an `a` tag.
@@ -998,7 +999,7 @@ Search offers results of those levels (Nominatim's `addresstype`), and each gets
 | all     | `i` `iso3166:CZ` (NIP-73), `i` `wikidata:Q…` when OSM has one, `location` (the name)    |
 
 So "everything in Czechia" is one `#i: ["iso3166:CZ"]` query, whatever level was picked.
-A page is linked by its address, its `i` ids and its web links: posts have a link as an `i` or an `r` tag, lists ask for both.
+A page is linked by its address, its `i` ids and its web links: a web link is asked for as an `r` and as an `i` tag, whichever the type's manifest uses.
 A page's lists (`/host/event/links`) don't link a place or a city by its country: a gig's gallery shows what links the gig or its place, not everything in its country; only an event about a country is linked by `iso3166:` (`hostLinks` of `@stufftr/posts`): it has no `g`, and no title other than the country's name, so a musician's page doesn't list everything in their country.
 Cities and countries get no wiki pages: their identity is ISO 3166, OSM and Wikidata, and disputed areas follow OpenStreetMap.
 

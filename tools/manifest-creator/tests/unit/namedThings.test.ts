@@ -2,6 +2,7 @@
  * What a post names without a wiki page, for every field type alike (ADR-0032): the reviewed beer and
  * a photo's venue (roles: `roleVenues.test.ts`; any field type: `things.test.ts` of `@stufftr/posts`)
  */
+import '@stufftr/plugin-date/web';
 import '@stufftr/plugin-media/web';
 import '@stufftr/plugin-venue/web';
 import '@stufftr/plugin-wiki-entity/web';
@@ -11,6 +12,7 @@ import '@stufftr/plugin-markdown/web';
 import '@stufftr/plugin-stars/web';
 import '@stufftr/web/built-in-fields';
 import '@stufftr/web/components';
+import { CALENDAR_EVENT_MANIFEST } from '@stufftr/calendar';
 import { decodeGeohash } from '@stufftr/core/helpers/geohash';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import {
@@ -130,5 +132,75 @@ describe('a photo of a venue without a page', () => {
     const read = (e: typeof event) => extractPrefillFromEvent(e, media)[venueField.id];
     expect(read(event)).toMatchObject([{ name: 'Fuga, Bratislava', osmId: '1' }]);
     expect(read({ ...event, content: '' })).toMatchObject([{ osmType: 'node', osmId: '1' }]);
+  });
+});
+
+describe('a band without a page, at a gig with a link of its own', () => {
+  const performers = {
+    id: 'performers',
+    type: 'ref[]',
+    uiPlugin: 'entity',
+    metadata: { label: 'Performers' },
+    mapTo: [
+      { kind: 31923, target: 'tag', tagName: 'a' },
+      { kind: 31923, target: 'content' },
+    ],
+  } as unknown as PostField;
+  const gig = {
+    ...CALENDAR_EVENT_MANIFEST,
+    fields: [...CALENDAR_EVENT_MANIFEST.fields, performers],
+  } as NostrPostManifest;
+  const site = 'https://band.example/live_(2027)';
+  const band = {
+    dTag: '',
+    resolvedPubkey: '',
+    displayName: 'Not Proven',
+    unlinked: true as const,
+    externalIds: ['isni:0000'],
+    links: ['https://notproven.bandcamp.com', site],
+  };
+  const values = {
+    title: 'Punk night',
+    when: { start: '2027-03-05T20:00', tzid: 'Europe/Prague' },
+    performers: [band],
+  };
+  const tickets = 'https://tickets.example/1';
+
+  it('has its links as `r` and its ids as `i`, and none of them is read as the gig’s link', () => {
+    const event = publish(gig, { ...values, link: tickets }, 'timed');
+    expect(tagsOf(event, 'r', 'i')).toEqual([
+      ['r', tickets],
+      ['i', 'isni:0000'],
+      ...band.links.map((link) => ['r', link]),
+    ]);
+    const read = extractPrefillFromEvent(event, gig);
+    expect(read.link).toBe(tickets);
+    expect(read.performers).toEqual([band]);
+    expect(tagsOf(publish(gig, read, 'timed'), 'r', 'i')).toEqual(tagsOf(event, 'r', 'i'));
+
+    const without = extractPrefillFromEvent(publish(gig, values, 'timed'), gig);
+    expect(without.link).toBeUndefined();
+  });
+
+  it('is removed with its links by an update, and added with them', () => {
+    const plain = { ...band, links: ['https://notproven.bandcamp.com', 'https://band.example'] };
+    const event = publish(gig, { ...values, performers: [plain], link: tickets }, 'timed');
+    const changed = (now: unknown[], from = event) => {
+      const before = extractPrefillFromEvent(from, gig);
+      const content = formatPrefillAsUpdateComment(
+        gig,
+        31923,
+        { ...before, performers: now },
+        before
+      );
+      const comment = { ...event, id: '2'.repeat(64), kind: 1111, tags: [], content };
+      return withUpdates(from, gig, [comment], [pubkey]);
+    };
+    const removed = changed([]);
+    expect(tagsOf(removed, 'r', 'i')).toEqual([['r', tickets]]);
+    const back = changed([plain], { ...event, ...removed });
+    expect(new Set(tagsOf(back, 'r', 'i').map(String))).toEqual(
+      new Set(tagsOf(event, 'r', 'i').map(String))
+    );
   });
 });

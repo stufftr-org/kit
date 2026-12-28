@@ -18,4 +18,4 @@ The same for everything a post names without a page: a beer review whose beer ha
 
 A place saved to a list is saved by every id it has, each as a plain `i` tag, so it is found by its OpenStreetMap or its Google id. New: `placeIdsOf` of `@stufftr/map`, `others` of `<str-list-save>`, `ids.all` and `ids.from` of field plugins, `readFieldTags` of `@stufftr/posts`, `@stufftr/manifest/things`.
 
-A page's lists find posts by its web links too, written as `i` or `r` tags (a band's own website), and a post finds a page by them. `ids.all` of the `links` field says which links something is known by: profiles and websites, not songs or videos.
+What a post names without a page has its links as `r` tags and its ids as `i` tags, as the page type's manifest maps them (`links` beside `externalIds` in an entity's value, `tag` in a list item's `others`). The `links` field no longer adds `i` tags for profiles: it writes a profile's link in one form instead (`canonicalLink`, in place of `profileUrls`). A page's lists find posts by its links, and a post finds a page by them. Lists read and save links as `r` tags. `entityRows` no longer gives an event's nameless links.

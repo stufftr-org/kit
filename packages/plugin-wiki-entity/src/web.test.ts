@@ -146,7 +146,9 @@ describe('<str-entity> create', () => {
     expect(picker.value).toEqual({
       dTag: '',
       resolvedPubkey: '',
+      // As the page type's manifest writes its website (`i`)
       externalIds: ['https://moonshine.example.com'],
+      links: [],
       displayName: 'Moonshine',
       unlinked: true,
       prefill: values,

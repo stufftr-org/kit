@@ -68,10 +68,10 @@ Text with `@` (an email, a Lightning address) or spaces is not.
 | `linkProvider(link, rules?)` | The provider of a link, also of a Bandcamp page (which gets no player) |
 | `linkEntries(value, field?)`, `linksOf(value, field?)` | The entries (`LinkEntry`: `{ url, label?, icon?, description? }`), or links, of a field's value that its rules can show |
 | `parseLinkEntry(raw)`, `storedEntry(entry)` | An entry from stored data (a link, an object or its JSON); the stored form (the link alone when it has nothing else) |
-| `linksPlugin` | The plugin: `check`; one entry per tag (JSON when it has a label); profile links also written as `i` tags |
+| `linksPlugin` | The plugin: `check`; one entry per tag (JSON when it has a label) and a profile's link in one form |
 | `showsUrl(field?, own?)` | Whether a player shows its link: the element's own choice, else the field's `input.showUrl`, else the app's setting, else yes |
 | `profileLink(link)`   | The profile a link points to, in canonical form: `{ platform, url, handle? }`, or undefined for links that aren't profiles |
-| `profileUrls(links)`  | The canonical profile URLs among links, without repeats                            |
+| `canonicalLink(link)` | A profile's link in its canonical form; any other link, also to something in a profile (a track), as it is |
 | `linkFromEmbedCode(text)` | The link in a site's embed code (`<iframe src="…">`), e.g. Bandcamp's; other text as it is |
 | `isCheckableLink(link)` | Whether `checkLink` can ask about a link: Spotify, SoundCloud (profiles too), YouTube videos |
 | `checkLink(link, fetch?)` | Asks the provider (oEmbed) whether the link exists: `{ status: 'found', names }` (an artist's or channel's name, a title), `missing`, or `unknown` (can't ask, or it failed). Contacts the provider |
@@ -99,7 +99,7 @@ Field input:
 - `layout: 'cards'` for each link as a card;
 - `rules` for the field's own rules.
 
-Profile links are also written as NIP-73 `i` tags with the canonical URL, so relays find everything that links the same profile (`#i`), e.g. an artist's wiki page and the gigs that link the artist:
+A link to a profile is written in its canonical form, in the tag the manifest maps the field to, so relays find everything that links the same profile (`#r`), e.g. an artist's wiki page and the gigs that link the artist:
 
 | Platform   | Profile links                               | Canonical URL (handle)                         |
 | ---------- | ------------------------------------------- | ---------------------------------------------- |
@@ -114,7 +114,7 @@ Profile links are also written as NIP-73 `i` tags with the canonical URL, so rel
 `keepKnownLinks` and `checkSuggestedLinks` put them together for text an AI read from a post: links the post has are kept, others are checked or offered to confirm.
 Bandcamp, Instagram and Facebook don't answer browsers' requests, so their links can't be checked this way.
 
-Hosts are matched without `www.`/`m.`; handles are lowercased; queries and further path parts are dropped.
+Hosts are matched without `www.`/`m.`; handles are lowercased; queries are dropped. `profileLink` also drops further path parts; a link that has them is written as it is.
 The handles are the field's `qualifiers`: a new wiki entity whose slug is taken (another musician with the same name) gets the first free one, e.g. `doomsday-doomsdayband-musician`.
 
 ## `/web`

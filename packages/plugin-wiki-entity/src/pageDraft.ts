@@ -5,7 +5,6 @@
  * (`createEntityPage`), as the venue hub does for venues. One signature per page, with the post.
  */
 
-import { subjectIds } from '@stufftr/core/nostr/nip73';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PostField } from '@stufftr/plugins/types';
 import { manifestToWikiEvent } from '@stufftr/wiki';
@@ -15,7 +14,7 @@ import {
   type WikiEntityConfig,
   type WikiEntityData,
 } from './core';
-import { formIds } from './entityJson';
+import { idsOfPage } from './entityJson';
 import { createsPage } from './entityPage';
 
 /** What the create dialog's `StrPost` fills in: the page's tags and its values */
@@ -30,7 +29,7 @@ export const pageTags = (post: NostrPostManifest, values: Record<string, unknown
 
 /**
  * The unlinked entity a filled-in create form stands for: named by its name field, with the ids and
- * links filled in, and the form to create the page from. The author can untick the page: the post then
+ * links its page would have in tags, and the form to create the page from. The author can untick the page: the post then
  * keeps the name and ids. Of the entity it `replaces` it has the ids the form didn't show (`prefill`)
  */
 export const entityFromPageForm = (
@@ -39,17 +38,18 @@ export const entityFromPageForm = (
   replaces?: WikiEntityData,
   prefill: Record<string, unknown> = {}
 ): WikiEntityData => {
-  const shown = formIds(manifest, prefill);
-  const kept = (replaces?.externalIds ?? []).filter((id) => !shown.includes(id));
+  const { ids, links } = idsOfPage(form.event.tags);
+  const shown = idsOfPage(pageTags(manifest, prefill));
+  const kept = (before: string[] = [], inForm: string[]) =>
+    before.filter((id) => !inForm.includes(id));
   const nameField = entityNameField(manifest);
   const name = nameField ? form.formData[nameField] : undefined;
   const title = form.event.tags.find((t) => t[0] === 'title')?.[1];
   return {
     dTag: '',
     resolvedPubkey: '',
-    externalIds: [
-      ...new Set([...subjectIds(form.event.tags), ...formIds(manifest, form.formData), ...kept]),
-    ],
+    externalIds: [...new Set([...ids, ...kept(replaces?.externalIds, shown.ids)])],
+    links: [...new Set([...links, ...kept(replaces?.links, shown.links)])],
     displayName: (typeof name === 'string' && name.trim()) || title || replaces?.displayName,
     unlinked: true,
     prefill: { ...form.formData },

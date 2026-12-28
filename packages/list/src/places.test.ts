@@ -85,20 +85,37 @@ describe('what a field’s value is saved as', () => {
 });
 
 describe('places in a list', () => {
-  it('reads and writes `i` tags, and leaves the list’s other tags alone', async () => {
+  it('reads and writes `i` and `r` tags, and leaves the list’s other tags alone', async () => {
     const event = list([
       ['i', OSM, OSM_URL],
       ['r', 'https://example.com'],
+      ['t', 'pubs'],
       ['i', 'gcid:1234'],
     ]);
-    expect(parseList(event)?.items).toEqual([osm, { ...google, url: undefined }]);
+    const link = { tag: 'r', value: 'https://example.com' };
+    expect(parseList(event)?.items).toEqual([osm, link, { ...google, url: undefined }]);
     expect(withoutItem(event, osm, 5).tags).toEqual([
       ['d', 'x'],
       ['r', 'https://example.com'],
+      ['t', 'pubs'],
       ['i', 'gcid:1234'],
     ]);
     const saved = await createList({ title: 'Want to go', items: [osm] });
     expect(saved.success && saved.data.event.tags.at(-1)).toEqual(['i', OSM, OSM_URL]);
+  });
+
+  it('find the page of something saved by its link, without joining pages that share it', async () => {
+    const link = itemFor('https://pub.example');
+    expect(link).toMatchObject({ tag: 'r', value: 'https://pub.example' });
+    const pageWith = (d: string, ...tags: string[][]) => ({
+      ...wikiPage,
+      tags: [['d', d], ['r', 'https://pub.example'], ...tags],
+    });
+    const pub = pageWith('pub', ['i', OSM]);
+    const brewery = pageWith('brewery');
+    expect(sameItem(link, osm, [pub])).toBe(true);
+    const [a, b] = [pub, brewery].map((p) => itemFor(`30818:${p.pubkey}:${p.tags[0]?.[1]}`));
+    expect(a && b && sameItem(a, b, [pub, brewery])).toBe(false);
   });
 
   it('are one when a page names both ids; without the page they stay two', async () => {

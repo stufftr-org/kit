@@ -7,6 +7,7 @@
  * yet are listed too (`match`), to check in the picker's preview.
  */
 
+import { refIds } from '@stufftr/manifest/refValues';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
@@ -70,7 +71,7 @@ export class StrWikiEntityPublish extends StrElement {
             />
             ${m.createOnPublish(entity.displayName ?? '')}
           </label>
-          ${entity.externalIds.length || entity.filled ? nothing : html`<div class="hint">${m.nameOnly}</div>`}`
+          ${refIds(entity).length || entity.filled ? nothing : html`<div class="hint">${m.nameOnly}</div>`}`
       )}
     </div>`;
   }

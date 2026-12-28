@@ -10,7 +10,7 @@
  *
  * Something without a page (e.g. a performer the user didn't create a page for) gets a text
  * line with its name and ids instead, `Performers: Not Proven (https://…, https://…)`; the ids
- * are `i` tags too (`things.ts`, ADR-0032). Also that of a field that otherwise only writes an `a`
+ * are `i` tags and the links `r` tags too (`things.ts`, ADR-0032). Also that of a field that otherwise only writes an `a`
  * tag, e.g. the reviewed beer.
  */
 
@@ -23,7 +23,7 @@ import { groupTable, readGroupTables } from './groupTable';
 import { withoutGroupTags, withTagDetails } from './groupTags';
 import { fieldLabel } from './manifest';
 import { isStructuredContentKind } from './manifestMappings';
-import { entityFromName, refAddress } from './refValues';
+import { entityFromName, refAddress, refIds } from './refValues';
 import { idsOfLine, linksPages, thingOf, thingText, valueOfThing } from './things';
 import type { PostField } from './types';
 import { allowsSeveral, baseType, isListField, listValue } from './valueSchema';
@@ -194,8 +194,14 @@ function storedThing(value: unknown): unknown[] {
   const address = refAddress(value);
   if (address && ('dTag' in value || Object.keys(value).length === 1)) return [address];
   if (address || !('dTag' in value)) return [value];
-  const { displayName, externalIds } = value as { displayName?: string; externalIds?: string[] };
-  return displayName ? [entityFromName({ name: displayName, links: externalIds ?? [] })] : [];
+  const { displayName, externalIds, links } = value as {
+    displayName?: string;
+    externalIds?: string[];
+    links?: string[];
+  };
+  return displayName
+    ? [entityFromName({ name: displayName, ids: externalIds, links: links ?? [] })]
+    : [];
 }
 
 /**
@@ -228,8 +234,8 @@ const fieldValue = (field: PostField, items: unknown[]): unknown =>
   allowsSeveral(field) ? items : isListField(field) ? items.slice(0, 1) : items[0];
 
 /**
- * The event's other `i` tags on a nameless value, for a field of several entities: links of
- * picked entities and of entities the text names, which editing keeps (`withPageLinks` in
+ * The event's other `i` tags on a nameless value, for a field of several entities: ids of
+ * picked entities, which editing keeps (`withPageLinks` in
  * plugin-wiki-entity gives picked entities theirs back)
  */
 const otherLinks = (tags: string[][]) => {
@@ -244,6 +250,26 @@ const otherLinks = (tags: string[][]) => {
  * reading of their texts (`pluginCells` of `@stufftr/plugins/cells`).
  */
 export function readPostRoles(
+  event: { kind: number; content: string; tags: string[][] },
+  fields: PostField[],
+  codec?: CellCodec
+): { text: string; values: Record<string, unknown>; tags: string[][] } {
+  const read = readRolesAndGroups(event, fields, codec);
+  // A link of something named without a page isn't the event's own
+  const links = new Set(linksIn(Object.values(read.values)));
+  return { ...read, tags: read.tags.filter(([name, v = '']) => !(name === 'r' && links.has(v))) };
+}
+
+/** The links of the entities in fields' values, also in groups' rows */
+const linksIn = (value: unknown): string[] => {
+  if (typeof value !== 'object' || value === null) return [];
+  if (Array.isArray(value)) return value.flatMap(linksIn);
+  return 'unlinked' in value
+    ? refIds({ links: Reflect.get(value, 'links') })
+    : Object.values(value).flatMap(linksIn);
+};
+
+function readRolesAndGroups(
   event: { kind: number; content: string; tags: string[][] },
   fields: PostField[],
   codec?: CellCodec

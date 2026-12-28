@@ -50,18 +50,6 @@ describe('embedFor', () => {
 });
 
 describe('linksPlugin', () => {
-  it('knows something by its profiles and website, not by a song or a video', () => {
-    const ids = (links: string[]) => linksPlugin.ids?.all?.(links).map(({ id }) => id);
-    expect(
-      ids([
-        'https://m.youtube.com/@Band',
-        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-        'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
-        'https://band.example',
-      ])
-    ).toEqual(['https://www.youtube.com/@band', 'https://band.example']);
-  });
-
   const field: PostField = {
     id: 'media',
     type: 'string[]',

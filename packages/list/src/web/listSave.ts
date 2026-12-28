@@ -18,7 +18,7 @@ import '@stufftr/ui/web/popover-panel';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { hasItem, itemFor, listWithTitle, manifestListPresets } from '../core';
-import { fetchItemPages } from '../itemPages';
+import { fetchItemPages, isOutside } from '../itemPages';
 import { addToList, createList, removeFromList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
 import { loadMyLists, type MyListsState, NOT_LOADED, shownLists } from '../myLists';
@@ -63,6 +63,7 @@ export class StrListSave extends StrElement {
   get _item() {
     const item = itemFor(this.target, undefined, this.others);
     if (item.tag === 'i') return { ...item, url: this.url ?? item.url };
+    if (isOutside(item)) return item;
     return { ...item, relay: this.relay };
   }
 

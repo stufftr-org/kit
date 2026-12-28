@@ -276,7 +276,7 @@ export function manifestForEvents<T extends NostrPostManifest | undefined>(
   return visibleManifest(manifest, values) as T;
 }
 
-/** The tags without the ids of the things structured content keeps, as `readPostRoles` leaves out a line's */
+/** The tags without the ids and links of the things structured content keeps, as `readPostRoles` leaves out a line's */
 function withoutStoredIds(
   fields: ResolvedPostField[],
   content: Record<string, unknown>,
@@ -290,7 +290,7 @@ function withoutStoredIds(
       )
     )
   );
-  return tags.filter(([name, id = '']) => !(name === 'i' && ids.has(id)));
+  return tags.filter(([name = '', id = '']) => !(['i', 'r'].includes(name) && ids.has(id)));
 }
 
 /** A field's own value (its linked pages) with what the post names without one */

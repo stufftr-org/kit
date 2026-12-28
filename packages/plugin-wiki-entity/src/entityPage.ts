@@ -13,6 +13,7 @@
  */
 
 import { dTagOf } from '@stufftr/core/nostr/tags';
+import { refIds } from '@stufftr/manifest/refValues';
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PublishEvent } from '@stufftr/plugins/actions';
@@ -30,25 +31,30 @@ import {
   entityTypeAffixes,
   fetchEntityVersions,
   manifestToWikiEvent,
-  WIKI_KIND,
   type WikiEvent,
 } from '@stufftr/wiki';
 import { matchesEntityType, type WikiEntityConfig, type WikiEntityData } from './core';
 import { prefillOf } from './entityJson';
+import { pageFilters, pageIds } from './pageIds';
 
 type Tag = [string, ...string[]];
 
 /** Whether publishing creates the entity's page: unlinked, named, and wanted (`createPage`) */
 export const createsPage = (entity: WikiEntityData): boolean =>
   Boolean(entity.unlinked && entity.displayName) &&
-  (entity.createPage ?? entity.externalIds.length > 0);
+  (entity.createPage ?? refIds(entity).length > 0);
 
 /** The form data of the entity's new page: its prefill, else its name and ids */
 export const pageData = (
   entity: WikiEntityData,
   manifest: NostrPostManifest
 ): Record<string, unknown> =>
-  entity.prefill ?? prefillOf(manifest, entity.displayName ?? '', entity.externalIds);
+  entity.prefill ??
+  prefillOf(manifest, {
+    name: entity.displayName ?? '',
+    ids: entity.externalIds,
+    links: entity.links ?? [],
+  });
 
 /** The entity's page published since it was read (by its links, of its type), e.g. by another post */
 async function existingPage(
@@ -56,11 +62,9 @@ async function existingPage(
   manifest: Parameters<typeof entityTypeAffixes>[0],
   relays: string[]
 ) {
-  if (!entity.externalIds.length) return undefined;
-  const events = (await fetchEvents(
-    [{ kinds: [WIKI_KIND], '#i': entity.externalIds }],
-    relays
-  ).catch(() => [])) as WikiEvent[];
+  const filters = pageFilters(refIds(entity));
+  if (!filters.length) return undefined;
+  const events = (await fetchEvents(filters, relays).catch(() => [])) as WikiEvent[];
   const affixes = entityTypeAffixes(manifest);
   return (
     defaultResolver(events.filter((e) => matchesEntityType(dTagOf(e) ?? '', affixes))) ?? undefined
@@ -74,11 +78,7 @@ const createdPages = new Map<string, Tag>();
 export const forgetCreatedPages = (): void => createdPages.clear();
 
 const createdKey = (manifestId: string, entity: WikiEntityData): string =>
-  JSON.stringify([
-    manifestId,
-    entity.displayName?.trim().toLowerCase(),
-    [...entity.externalIds].sort(),
-  ]);
+  JSON.stringify([manifestId, entity.displayName?.trim().toLowerCase(), refIds(entity).sort()]);
 
 /** A page title's name: without its " (qualifier)", compared loosely */
 const nameKey = (title: string): string =>
@@ -101,9 +101,7 @@ async function ownPageAt(dTag: string, entity: WikiEntityData, relays: string[])
     (v) =>
       v.pubkey === pubkey &&
       nameKey(v.tags.find((t) => t[0] === 'title')?.[1] ?? '') === name &&
-      entity.externalIds.every((id) =>
-        v.tags.some((t) => (t[0] === 'i' || t[0] === 'r') && t[1] === id)
-      )
+      refIds(entity).every((id) => pageIds(v).includes(id))
   );
 }
 

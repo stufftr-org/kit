@@ -6,21 +6,23 @@
  *   Beer: Budvar (untappd:beer:5)
  *   Tasted at: nostr:naddr1… (https://www.openstreetmap.org/node/1)
  *
- * A post has the ids as NIP-73 `i` tags, and a line that names the thing with the same ids, each by
- * its link if it has one. Field plugins only say which ids a value has and make a value of a thing
+ * A post has the ids as NIP-73 `i` tags and the links as `r` tags, as the thing's page would, and a line
+ * that names the thing with the same ids and links, each id by its link if it has one. Field plugins only say which ids a value has and make a value of a thing
  * (`FieldPlugin.ids`); entities (`{ displayName, externalIds }`) need nothing.
  */
 
 import { isWebUrl } from '@stufftr/core/helpers/url';
 import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { idInLine } from '@stufftr/core/nostr/nip73';
-import { entityFromAddress, entityFromName, refAddress } from './refValues';
+import { entityFromAddress, entityFromName, refAddress, refIds } from './refValues';
 import type { PostField } from './types';
 
-/** An id outside Nostr (NIP-73 `i`), and the page about it */
+/** An id outside Nostr (NIP-73 `i`) with the page about it, or a link the thing has (`r`) */
 export interface ThingId {
   id: string;
   url?: string;
+  /** `r`: `id` is a link; default `i` */
+  tag?: 'i' | 'r';
 }
 
 export interface Thing {
@@ -32,7 +34,7 @@ export interface Thing {
 
 /** What only the field's plugin knows of its values */
 export interface ThingCodec {
-  /** The ids of a value; default: its `externalIds` */
+  /** The ids of a value; default: its `externalIds` and `links` */
   idsOf?: (value: unknown, field: PostField) => ThingId[] | undefined;
   /** The value of a thing; default: an entity */
   fromThing?: (thing: Thing, field: PostField) => unknown;
@@ -50,9 +52,13 @@ const nameOf = (value: object): string | undefined => {
   return typeof given === 'string' ? given.replace(/\s+/g, ' ').trim() || undefined : undefined;
 };
 
-const externalIds = (value: object): ThingId[] => {
-  const { externalIds: ids } = value as { externalIds?: unknown };
-  return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string').map((id) => ({ id })) : [];
+/** An entity's ids, and its links */
+const entityIds = (value: object): ThingId[] => {
+  const { externalIds, links } = value as { externalIds?: unknown; links?: unknown };
+  return [
+    ...refIds({ externalIds }).map((id) => ({ id })),
+    ...refIds({ links }).map((id) => ({ id, tag: 'r' as const })),
+  ];
 };
 
 /** The thing a value names; undefined for none, also a nameless entity (it only keeps links) */
@@ -60,7 +66,7 @@ export function thingOf(value: unknown, field: PostField, codec?: ThingCodec): T
   const page = refAddress(value);
   if (!value || typeof value !== 'object') return page ? { page, ids: [] } : undefined;
   const known = codec?.idsOf?.(value, field);
-  const ids = known ?? externalIds(value);
+  const ids = known ?? entityIds(value);
   const name = nameOf(value) ?? (page ? undefined : known?.[0]?.id);
   return page || name ? { ...(name ? { name } : {}), ...(page ? { page } : {}), ids } : undefined;
 }
@@ -69,9 +75,9 @@ export function thingOf(value: unknown, field: PostField, codec?: ThingCodec): T
 const linkOf = (url: string): string =>
   url.replace(/[\s(),]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
 
-/** The `i` tags of ids, with their links */
+/** The tags of ids: `i` with the page about it, `r` for a link */
 export const idTags = (ids: readonly ThingId[]): [string, ...string[]][] =>
-  ids.map(({ id, url }) => (url && url !== id ? ['i', id, linkOf(url)] : ['i', id]));
+  ids.map(({ id, url, tag = 'i' }) => (url && url !== id ? [tag, id, linkOf(url)] : [tag, id]));
 
 /**
  * How a line names a thing: its page's mention, else its name, then its ids. Of a page's ids not those
@@ -83,24 +89,30 @@ export function thingText({ name, page, ids }: Thing): string {
   if (!said) return '';
   const list = ids
     .filter(({ id }) => !naddr || !isWebUrl(id))
-    .map(({ id, url }) => (url ? linkOf(url) : id))
+    .map(({ id, url }) => (url || isWebUrl(id) ? linkOf(url || id) : id))
     .filter(idInLine);
   return list.length > 0 ? `${said} (${[...new Set(list)].join(', ')})` : said;
 }
 
-/** The ids a line's brackets give, by the event's tags; a link no tag has is its own id */
+/** The ids and links a line's brackets give, by the event's tags; a link no tag has is one (`r`) */
 export const idsOfLine = (inLine: readonly string[], tags: readonly string[][]): ThingId[] =>
   inLine.map((said) => {
-    const id = tags.find(([name, , url]) => name === 'i' && url === said)?.[1];
-    return id ? { id, url: said } : { id: said };
+    const tag = tags.find(
+      ([name, id = '', url]) =>
+        (name === 'i' && url === said) || ((name === 'i' || name === 'r') && linkOf(id) === said)
+    );
+    const id = tag?.[1] ?? said;
+    if (tag ? tag[0] === 'r' : isWebUrl(said)) return { id, tag: 'r' };
+    return tag?.[2] === said ? { id, url: said } : { id };
   });
 
 /** The field's value of a thing: its plugin's, else an entity */
 export function valueOfThing(thing: Thing, field: PostField, codec?: ThingCodec): unknown {
   const own = codec?.fromThing?.(thing, field);
   if (own !== undefined) return own;
-  const ids = thing.ids.map(({ id }) => id);
+  const ids = thing.ids.flatMap(({ id, tag }) => (tag === 'r' ? [] : [id]));
+  const links = thing.ids.flatMap(({ id, tag }) => (tag === 'r' ? [id] : []));
   return thing.page
     ? { ...entityFromAddress(thing.page), externalIds: ids }
-    : entityFromName({ name: thing.name ?? '', links: ids });
+    : entityFromName({ name: thing.name ?? '', ids, links });
 }

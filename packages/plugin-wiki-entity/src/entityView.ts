@@ -3,7 +3,7 @@
  * e.g. a gig's performers. A row per linked page, named by the page's title; opening a row loads
  * the page (`<str-wiki-page>`) in place, so a view with many posts loads no pages up front.
  * Entities without a page are listed by name with their links, or as their page when one of the
- * type created later has one of their links; the event's other links after them. A page the app
+ * type created later has one of their links. A page the app
  * shows on its own (`setEntityPageHref`) is linked there too ("Open page").
  */
 
@@ -35,10 +35,10 @@ export class StrWikiEntityView extends StrElement {
     css`
     :host { display: block; margin: 0.5rem 0; font-size: var(--str-text-md); }
     .label { color: var(--str-color-on-surface-variant); margin-bottom: 0.25rem; }
-    details, .named, .links { margin: 0.25rem 0; }
+    details, .named { margin: 0.25rem 0; }
     summary { cursor: pointer; font-weight: 500; }
     .named { font-weight: 500; }
-    .named a, .links a, .open { font-weight: 400; color: var(--str-color-primary); margin-left: 0.375rem; }
+    .named a, .open { font-weight: 400; color: var(--str-color-primary); margin-left: 0.375rem; }
 
   `,
   ];
@@ -91,8 +91,8 @@ export class StrWikiEntityView extends StrElement {
   override render() {
     const manifest = getManifest(this._config.entityManifest);
     const affixes = manifest ? entityTypeAffixes(manifest) : undefined;
-    const { linked, named, links } = entityRows(this.value, this._pages, affixes);
-    if (!linked.length && !named.length && !links.length) return nothing;
+    const { linked, named } = entityRows(this.value, this._pages, affixes);
+    if (!linked.length && !named.length) return nothing;
     const titles = titlesOf(this._pages);
     return html`
       ${
@@ -111,7 +111,6 @@ export class StrWikiEntityView extends StrElement {
         `
       )}
       ${named.map((entity) => html`<div class="named">${entity.name}${linkList(entity.links)}</div>`)}
-      ${links.length ? html`<div class="links">${linkList(links)}</div>` : nothing}
     `;
   }
 }

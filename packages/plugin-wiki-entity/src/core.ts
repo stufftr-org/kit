@@ -12,6 +12,7 @@ import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { isObject } from '@stufftr/core/helpers/json';
 import { checked } from '@stufftr/plugins/checks';
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
+import { refAddress } from '@stufftr/manifest/refValues';
 import { linksPages } from '@stufftr/manifest/things';
 import { templateFieldIds } from '@stufftr/manifest/template';
 import { wikiEntityInput } from './input';
@@ -38,11 +39,13 @@ export interface WikiEntityData {
   resolvedPubkey: string;
   /** All `i` tag values copied from the entity at selection time */
   externalIds: string[];
+  /** For an entity without a page: its links (`r` tags) */
+  links?: string[];
   /** Human-readable display name */
   displayName?: string;
   /**
    * An entity without a page (yet): `dTag` and `resolvedPubkey` are empty, no `a` tag is written,
-   * its links still are (`externalIds` as `i` tags). E.g. a performer read from a post.
+   * its ids and links are, by the tags its page would have them in (`externalIds` as `i`, `links` as `r`). E.g. a performer read from a post.
    */
   unlinked?: true;
   /** For an unlinked entity: form data to create its page with (its name and links) */
@@ -362,17 +365,27 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
   /**
    * extraTags implementation.
    *
-   * Emits only the `i` tags copied from the entity at selection time for
-   * cross-platform discovery. The `a` tag is handled by `serializeValue`
+   * Emits the `i` tags copied from the entity at selection time for
+   * cross-platform discovery, and the links (`r`) of one without a page. The `a` tag is handled by `serializeValue`
    * together with the field's `mapTo.tagName: 'a'` — no duplication.
    */
   extraTags: (value: unknown, field: PostField): [string, ...string[]][] => {
     const config = field.input as WikiEntityConfig | undefined;
     if (config?.emitExtraTags === false) return [];
-    const ids = pickedEntities(value).flatMap((e) =>
-      Array.isArray(e.externalIds) ? e.externalIds : []
-    );
-    return [...new Set(ids)].map((id): [string, string] => ['i', id]);
+    const entities = pickedEntities(value);
+    const unique = (tag: string, ids: string[]) =>
+      [...new Set(ids)].map((id): [string, string] => [tag, id]);
+    return [
+      ...unique(
+        'i',
+        entities.flatMap((e) => e.externalIds ?? [])
+      ),
+      // A page has its links itself
+      ...unique(
+        'r',
+        entities.flatMap((e) => (refAddress(e) ? [] : (e.links ?? [])))
+      ),
+    ];
   },
 };
 

@@ -2,7 +2,7 @@
 
 Field that links a post to wiki pages (NIP-54) of things: the beer a review is about, the performers of a gig.
 People search for a page and pick it, or fill in a new one, which is created with the post if they leave it ticked.
-Unticked, a post names the thing with the links and ids filled in (`Beer: Budvar (untappd:beer:5)`, `i` tags), so a page made later with one of them is found.
+Unticked, a post names the thing with the links and ids filled in (`Beer: Budvar (untappd:beer:5)`), in the tags its page would have them in (`externalIds` as `i`, `links` as `r`), so a page made later with one of them is found.
 The pages themselves are [`@stufftr/wiki`](../wiki/README.md)'s.
 
 ```bash

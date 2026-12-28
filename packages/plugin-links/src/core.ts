@@ -4,8 +4,8 @@
  * The `links` field plugin: a field's links (a list, `maxItems: 1` for one), each shown by the
  * rules (`rules.ts`): a player, a site's button, a QR code or a link. The field's type decides the
  * items (#651): `string[]` holds links (`r` tags, for example), `object[]` entries with a label,
- * icon and description (`LinkEntry`, in a NIP-78 post's content). Views read both. Links to
- * profiles (`profileLinks.ts`) are also written as NIP-73 `i` tags in canonical form.
+ * icon and description (`LinkEntry`, in a NIP-78 post's content). Views read both. A link to a
+ * profile is written in one form (`canonicalLink`), so events with the same one are found together.
  * No DOM dependencies.
  */
 
@@ -14,7 +14,7 @@ import { linksInput } from './input';
 import { baseType, schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { DEFAULT_LINK_RULES } from './defaultRules';
-import { profileLink, profileUrls } from './profileLinks';
+import { canonicalLink, profileLink } from './profileLinks';
 import { isShowableLink, normalizeLink, viewLink } from './rules';
 import { linkRules } from './settings';
 
@@ -165,7 +165,7 @@ export const linksPlugin: FieldPlugin = {
   serializeValue: (value: unknown): string => {
     const entry = parseLinkEntry(value);
     if (!entry) return '';
-    const stored = storedEntry(entry);
+    const stored = storedEntry({ ...entry, url: canonicalLink(entry.url) });
     return typeof stored === 'string' ? stored : JSON.stringify(stored);
   },
 
@@ -180,18 +180,4 @@ export const linksPlugin: FieldPlugin = {
   qualifiers: (value: unknown): string[] => [
     ...new Set(linksOf(value).flatMap((link) => profileLink(link)?.handle ?? [])),
   ],
-
-  /** What a link says something is known by: its profile, or its website; not a song or a video */
-  ids: {
-    schemes: [],
-    all: (value: unknown) =>
-      linksOf(value).flatMap((link) => {
-        const id = profileLink(link)?.url ?? (embedFor(link) ? undefined : link);
-        return id ? [{ id }] : [];
-      }),
-  },
-
-  /** Profile links (an artist's Bandcamp, Instagram, …) as NIP-73 `i` tags, in canonical form */
-  extraTags: (value: unknown): [string, ...string[]][] =>
-    profileUrls(linksOf(value)).map((url): [string, string] => ['i', url]),
 };
