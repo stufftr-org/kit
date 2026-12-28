@@ -9,7 +9,7 @@
  * device. Sections (#696, Q35): `section` shows only those (one id or a list; empty: all),
  * `str-sections` (`{ sections, inView }`) tells which there are and which is in view (for an app's
  * own navigation, #718), and anchors open `#<id>` and keep the URL on the section in view (#654)
- * unless `anchors="false"`. `.messages` (`DashboardMessages`) overrides its text. Parts:
+ * unless `anchors="false"`. `menu`: a "⋯" with the manifest's JSON to copy and its editor (#944). `.messages` (`DashboardMessages`) overrides its text. Parts:
  * `container`, `message`, `error`.
  */
 
@@ -63,6 +63,10 @@ export class StrDashboard extends StrElement {
         display: block;
         min-width: 0;
       }
+      .manifest-menu {
+        display: flex;
+        justify-content: flex-end;
+      }
     `,
   ];
 
@@ -93,6 +97,10 @@ export class StrDashboard extends StrElement {
   /** Anchors: `#<id>` opens a section and the URL follows the one in view; `false` turns them off */
   @property({ converter: (value: string | null) => value !== 'false' }) anchors = true;
 
+  /** A "⋯" with the manifest's JSON to copy, and its editor */
+  @property({ type: Boolean }) menu = false;
+
+  @state() _menu?: typeof import('./manifestMenu').manifestMenu;
   @state() _loaded?: LoadedRender;
   @state() _status: 'loading' | 'ready' | 'missing' = 'loading';
   @state() _host: HostState = pageHost();
@@ -151,6 +159,10 @@ export class StrDashboard extends StrElement {
 
   override willUpdate(changed: PropertyValues): void {
     if (changed.has('host')) this._host = this._hostNow();
+    if (this.menu && !this._menu)
+      void import('./manifestMenu').then((module) => {
+        this._menu = module.manifestMenu;
+      });
     // Relays given after `src`, or others: loaded again from them (review 6471440531); the
     // same relays in a new list load nothing
     const relaysChanged =
@@ -262,7 +274,7 @@ export class StrDashboard extends StrElement {
     const loaded = this._loaded;
     if (!loaded?.spec) return this._problems();
     const isDraft = this.manifest === undefined && isManifestDraft(this.src);
-    return html`${isDraft ? html`<p class="str-message" part="message">${this._m.draft}</p>` : nothing}${this._keptPlaceTemplate()}<str-render
+    return html`${this.menu ? this._menu?.(this) : nothing}${isDraft ? html`<p class="str-message" part="message">${this._m.draft}</p>` : nothing}${this._keptPlaceTemplate()}<str-render
       part="container"
       .spec=${loaded.spec as Spec}
       .post=${loaded.post}

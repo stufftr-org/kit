@@ -22,16 +22,18 @@ export interface ManifestDraft {
   /** The address it will have once published */
   address: string;
   manifest: Envelope;
+  /** The outbox's draft it is in: saving it again replaces that one */
+  draftId: string;
 }
 
 /** The manifest a draft holds, when it is a draft of one that has an id */
 export function manifestDraftOf(
-  item: Pick<OutboxItem, 'draft' | 'pubkey'>
+  item: Pick<OutboxItem, 'id' | 'draft' | 'pubkey'>
 ): ManifestDraft | undefined {
   const manifest = item.draft?.manifest === MANIFEST_DRAFT ? item.draft.formData : undefined;
   if (!isEnvelope(manifest) || typeof manifest.id !== 'string' || !manifest.id.trim()) return;
   const address = `${NIP78_KIND}:${item.pubkey}:${MANIFEST_D_TAG_PREFIX}${manifest.id.trim()}`;
-  return { address, manifest };
+  return { address, manifest, draftId: item.id };
 }
 
 // Module state: the drafts known on this page, by address, and the read that follows them
@@ -99,10 +101,9 @@ export async function saveManifestDraft(manifest: Envelope): Promise<string | un
   if (!pubkey) return undefined;
   const title = manifest.metadata?.name ?? manifest.id;
   const draft = { pubkey, manifest: MANIFEST_DRAFT, formData: { ...manifest }, title };
-  const address = manifestDraftOf({ pubkey, draft })?.address;
-  if (!address) return undefined;
-  await saveDraftItem(browserOutbox(), draft);
+  if (!manifestDraftOf({ id: '', pubkey, draft })) return undefined;
+  const saved = manifestDraftOf(await saveDraftItem(browserOutbox(), draft));
   await followManifestDrafts();
   await following;
-  return address;
+  return saved?.address;
 }

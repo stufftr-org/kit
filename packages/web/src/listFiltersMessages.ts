@@ -20,6 +20,8 @@ export interface ListFiltersMessages {
   /** The spam filter, on while the list is widened */
   spam: string;
   spamOff: string;
+  /** The reader's own follow list as the people filter */
+  youFollow: string;
 }
 
 export const DEFAULT_LIST_FILTERS_MESSAGES: ListFiltersMessages = {
@@ -38,4 +40,5 @@ export const DEFAULT_LIST_FILTERS_MESSAGES: ListFiltersMessages = {
   reset: 'Reset to the community',
   spam: 'Spam filter',
   spamOff: 'Spam filter off',
+  youFollow: 'you follow',
 };

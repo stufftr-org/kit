@@ -61,6 +61,7 @@ These pages are made from the components' code on every release.
 Start from a whole one that works and change it:
 
 - [page.json](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/page.json): an agenda beside a feed
+- [notes.json](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/notes.json): notes of people the reader follows, by topic and of everyone, with a button to write one
 - [review.json](https://stufftr.org/kit/docs/skills/build-with-stufftr/examples/review.json): a review with stars, photos, tags and a question asked only after another answer
 
 Then:
@@ -89,6 +90,7 @@ What people ask for most:
 - **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. For a number compare it: `"visible": { "$state": "/post/stars", "lte": 2 }` (also `eq`, `neq`, `lt`, `gt`, `gte`; hidden while there's no answer). A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
 - **Only one place.** Events carry a geohash in `g`: filter with `"tags": { "g": ["u2fk", "u2fh"] }`, the 4-character cells of the city. Several values of one tag mean any of them, different tags mean all. Events without a `g` tag aren't found.
+- **Only people the reader follows.** `"authors": { "$template": "3:${/host/user/pubkey}:" }` on a list. Signed out it is empty: say so with a `StrNotice` that has `"visible": { "$state": "/host/signedIn", "not": true }`.
 - **A filter the reader can't remove.** `lockFilters`. The filters still show above the list.
 
 ## 5. Check it, always
