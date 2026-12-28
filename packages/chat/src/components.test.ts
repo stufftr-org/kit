@@ -20,9 +20,12 @@ describe('chats in a manifest (#743)', () => {
     expect(getComponent('str-chat-panel')?.events).toBeUndefined();
     const chat = getComponent('str-chat');
     // A path a private input is bound to gives the rest of the manifest only `true`
-    const inputs = chat?.input?.properties as Record<string, Record<string, unknown>>;
-    for (const name of Object.keys(chat?.events ?? {})) expect(inputs[name]?.[PRIVATE]).toBe(true);
-    expect(Object.keys(chat?.output?.properties ?? {})).toEqual(Object.keys(chat?.events ?? {}));
+    expect(chat?.input).toMatchObject({ properties: { conversation: { [PRIVATE]: true } } });
+    expect(Object.keys(chat?.events ?? {})).toEqual(['conversation']);
+    expect(chat?.output).toEqual({
+      type: 'object',
+      properties: { conversation: { type: 'string' } },
+    });
   });
 
   it('offer no "New chat" for an empty `create`', () => {
