@@ -124,6 +124,8 @@ export const derivedColorDeclarations: Declarations = [
     '--str-focus-ring',
     `0 0 0 3px color-mix(in srgb, ${tokenVar('color', 'primary')} 35%, transparent)`,
   ],
+  // Inside the edge: for rows beside each other, or at the edge of what scrolls
+  ['--str-focus-ring-inset', 'inset var(--str-focus-ring)'],
 ];
 
 /** Sizes computed from the base size, radius and space */

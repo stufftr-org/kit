@@ -11,8 +11,7 @@ export const appNavStyles = css`
     color: var(--str-color-on-surface);
     overflow: hidden;
   }
-  .top,
-  .line {
+  .top {
     display: flex;
     align-items: center;
     gap: var(--str-space-2);
@@ -45,17 +44,51 @@ export const appNavStyles = css`
     min-height: 0;
     overflow-y: auto;
   }
-  .line {
+  /* A page's line and a component's entry are rows as a tree's items are (treeStyles) */
+  .line,
+  .entry {
+    display: flex;
+    align-items: center;
     gap: var(--str-space-1);
-    padding-inline-start: var(--str-space-1);
+    margin-inline: var(--str-space-2);
+    padding: 0 var(--str-space-1);
+    border-radius: var(--str-radius-md);
   }
-  .name {
+  .line:hover,
+  .entry:hover {
+    background: color-mix(in srgb, var(--str-color-on-surface) 8%, transparent);
+  }
+  .entry:has(> .str-active) {
+    background: var(--str-color-secondary-container);
+    color: var(--str-color-on-secondary-container);
+  }
+  .line {
+    min-height: 2.5rem;
+  }
+  .fold {
+    flex: none;
+    width: 1.5rem;
+    min-width: 0;
+  }
+  .line .name {
     flex: 1;
     min-width: 0;
     justify-content: start;
-    padding-inline: var(--str-space-1);
+    padding-inline: 0;
+    border-radius: var(--str-radius-md);
     color: inherit;
-    font-weight: 600;
+    font-weight: inherit;
+  }
+  .line .name:hover {
+    background: none;
+  }
+  .line:has(> .name:focus-visible),
+  .entry:has(> .str-list-item:focus-visible) {
+    box-shadow: var(--str-focus-ring-inset);
+  }
+  .line .name:focus-visible,
+  .entry > .str-list-item:focus-visible {
+    box-shadow: none;
   }
   .label {
     overflow: hidden;
@@ -68,16 +101,13 @@ export const appNavStyles = css`
     color: var(--str-color-on-surface-variant);
     font-size: var(--str-text-sm);
   }
-  /* A component's entry as a row, and its "⋯" */
-  .entry {
-    display: flex;
-    align-items: center;
-    padding-inline-end: var(--str-space-1);
-  }
   .entry > .str-list-item {
     flex: 1;
     min-width: 0;
-    padding-inline-end: var(--str-space-1);
+    padding-inline: var(--str-space-1);
+    border-radius: var(--str-radius-md);
+    background: none;
+    color: inherit;
   }
   .text {
     flex: 1;

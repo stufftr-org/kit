@@ -137,6 +137,10 @@ button.${c.listItem} {
   font: inherit;
   cursor: pointer;
 }
+button.${c.listItem}:focus-visible {
+  outline: none;
+  box-shadow: var(--str-focus-ring-inset);
+}
 button.${c.listItem}:hover,
 .${c.listItem}.str-active {
   background: color-mix(in srgb, var(--str-color-on-surface) 8%, transparent);
