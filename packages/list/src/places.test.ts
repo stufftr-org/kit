@@ -148,27 +148,30 @@ describe('what an item saved by its id is called', () => {
 });
 
 describe('something saved with every id it has (ADR-0032)', () => {
-  const both = itemFor('osm:node:1', 'https://osm.example/1', ['gcid:9']);
+  const google = 'https://maps.example/9';
+  const both = itemFor('osm:node:1', 'https://osm.example/1', [{ id: 'gcid:9', url: google }]);
   const list = (tags: string[][]) => ({ ...newBookmarksEvent('pk', 1), tags });
+  const tags = [
+    ['i', 'osm:node:1', 'https://osm.example/1'],
+    ['i', 'gcid:9', google],
+  ];
 
-  it('is one tag, read back with its ids', () => {
-    const { tags } = withItem(list([]), both, 2);
-    expect(tags).toEqual([['i', 'osm:node:1', 'https://osm.example/1', 'gcid:9']]);
-    expect(parseList(list(tags))?.items).toEqual([both]);
+  it('has a plain tag per id, all removed with it', () => {
+    const saved = withItem(list([['i', 'isbn:1']]), both, 2);
+    expect(saved.tags).toEqual([['i', 'isbn:1'], ...tags]);
+    expect(withItem(saved, both, 3)).toBe(saved);
+    expect(withoutItem(saved, both, 3).tags).toEqual([['i', 'isbn:1']]);
   });
 
-  it('is the same as the thing saved by any of them, without a page', () => {
-    const [first, second] = [itemFor('gcid:9'), itemFor('osm:node:1')];
-    expect(sameItem(both, first)).toBe(true);
-    expect(sameItem(first, second)).toBe(false);
-    const saved = list([['i', 'gcid:9']]);
-    expect(withItem(saved, both, 2)).toBe(saved);
-    expect(withoutItem(list([['i', 'osm:node:1', '', 'gcid:9']]), first, 2).tags).toEqual([]);
-    expect(distinctItems([both, first, second])).toEqual([both]);
+  it('gets the ids the list lacks, none when the list has its page', () => {
+    expect(withItem(list([['i', 'gcid:9', google]]), both, 2).tags).toEqual([tags[1], tags[0]]);
+    const saved = list([['a', '30818:pk1:maly-pivo-venue']]);
+    const place = itemFor(OSM, OSM_URL, [{ id: 'gcid:1234' }]);
+    expect(withItem(saved, place, 2, [wikiPage])).toBe(saved);
   });
 
-  it("leaves another app's extra values alone", () => {
-    const other = list([['i', 'isbn:1', '', 'read', 'wss://relay.example']]);
-    expect(parseList(other)?.items).toEqual([{ tag: 'i', value: 'isbn:1', url: undefined }]);
+  it('counts as saved by any of its ids', () => {
+    expect(sameItem(both, itemFor('gcid:9'))).toBe(true);
+    expect(sameItem(itemFor('gcid:9'), itemFor('osm:node:1'))).toBe(false);
   });
 });

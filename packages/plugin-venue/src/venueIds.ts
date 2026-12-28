@@ -11,8 +11,11 @@ import { VENUE_ID_SCHEMES } from './idSchemes';
 export function venueId(venue: IdentifiedPlace): ExternalId | undefined {
   const id = placeIdOf(venue);
   if (!id) return undefined;
-  const others = placeIdsOf(venue).slice(1);
-  const url = placeIdUrl(id, { name: venue.name?.split(',')[0]?.trim() });
+  const name = venue.name?.split(',')[0]?.trim();
+  const url = placeIdUrl(id, { name });
+  const others = placeIdsOf(venue)
+    .slice(1)
+    .map((other) => ({ id: other, url: placeIdUrl(other, { name }) }));
   return { id, url, ...(others.length > 0 ? { others } : {}) };
 }
 

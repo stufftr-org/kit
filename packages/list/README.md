@@ -45,7 +45,7 @@ Importing it registers the `list` field plugin (without an input: the web entry 
 ```typescript
 import { addToList, createList, fetchMyLists, itemFor } from "@stufftr/list";
 
-const item = itemFor("30818:<pubkey>:tap-house-venue"); // or an event id, or "osm:node:1" (then its page and its other ids)
+const item = itemFor("30818:<pubkey>:tap-house-venue"); // or an event id, or "osm:node:1" (then its page, and its other ids as `[{ id, url }]`)
 const [bookmarks, ...sets] = await fetchMyLists();
 
 const saved = await addToList(bookmarks, item);
@@ -210,7 +210,7 @@ A signer that answers without a pubkey (nobody signed in) is an error with "Try 
 | -------------------- | ----------------------- | --------------------------------------------------------------- |
 | `target`             | `string`                | What to save: an `a` address, an event id or an `i` value (`osm:node:1`) |
 | `url`                | `string`                | The page about an `i` value, saved with it |
-| `others`             | `string[]`              | The other ids of an `i` value, saved with it: `["gcid:123"]` |
+| `others`             | `{ id, url? }[]`        | The other ids of an `i` value, each saved as a tag of its own: `[{ id: "gcid:123" }]` |
 | `relay`              | `string`                | Relay hint saved with the item                                  |
 | `relays`             | `string[]`              | Relays besides the user's own (default `DEFAULT_RELAYS`)        |
 | `manifest`           | `NostrPostManifest`     | The manifest the target was made with: its `lists` come first   |

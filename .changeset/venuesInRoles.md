@@ -15,4 +15,4 @@ A venue in a role of a post (`linkOnly`, e.g. where a beer was tasted) is found 
 
 The same for everything a post names without a page: a beer review whose beer has none says its name and ids, which were lost before, and a photo names its place. The entity picker takes a name without a page (`withoutPage` of its messages).
 
-An item of a list keeps every id a place has, so a place saved by its OpenStreetMap and Google ids is one item with either. New: `placeIdsOf` of `@stufftr/map`, `others` of `<str-list-save>`, `ids.all` and `ids.from` of field plugins, `readFieldTags` of `@stufftr/posts`, `@stufftr/manifest/things`.
+A place saved to a list is saved by every id it has, each as a plain `i` tag, so it is found by its OpenStreetMap or its Google id. New: `placeIdsOf` of `@stufftr/map`, `others` of `<str-list-save>`, `ids.all` and `ids.from` of field plugins, `readFieldTags` of `@stufftr/posts`, `@stufftr/manifest/things`.

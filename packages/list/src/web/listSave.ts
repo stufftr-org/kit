@@ -11,6 +11,7 @@
  * Dispatches 'str-list-change' with { detail: { list } } after a list was published.
  */
 
+import type { ThingId } from '@stufftr/manifest/things';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/popover-panel';
@@ -37,7 +38,7 @@ export class StrListSave extends StrElement {
   /** The page about an `i` value, saved with it */
   @property() url?: string;
   /** Its other ids, for an `i` value, saved with it */
-  @property({ attribute: false }) others?: readonly string[];
+  @property({ attribute: false }) others?: readonly ThingId[];
   /** Relays besides the user's own */
   @property({ type: Array }) relays?: string[];
   /** The manifest the target was made with: its lists (`lists`) come first */

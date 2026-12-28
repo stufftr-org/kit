@@ -1,6 +1,7 @@
 /** The user's one standard bookmarks list (NIP-51), shown by most clients as "Bookmarks" */
 
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
+import type { ThingId } from '@stufftr/manifest/things';
 import type { PublishEvent } from '@stufftr/plugins/actions';
 export const BOOKMARKS_KIND = 10003;
 /** Named bookmark sets (NIP-51), many per user: "Want to go", "Favourite pubs" */
@@ -32,8 +33,8 @@ export interface ListItem {
   relay?: string;
   /** The page about it that the `i` tag names */
   url?: string;
-  /** Its other ids (`i`): the same place on another map (ADR-0032) */
-  others?: string[];
+  /** The thing's other ids, to save or remove with this one; the list has a tag for each (ADR-0032) */
+  others?: ThingId[];
 }
 
 /** A bookmarks list, bookmark set or calendar */

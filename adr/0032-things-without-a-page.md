@@ -1,6 +1,6 @@
-# ADR-0032: Things a post names without a wiki page, and every id in a list item
+# ADR-0032: Things a post names without a wiki page, and every id in a list
 
-- **Status:** Proposed
+- **Status:** Accepted (Jan, 2026-12-28, on #975)
 - **Date:** 2026-12-28
 - **Issues:** #472
 
@@ -32,18 +32,19 @@ In lists, ADR-0031 keeps one id per item, so a place saved with a Google link an
 4. **An id a line has is the line's.** Our readers don't take it for what the whole post is about (`tagsWithoutLineIds`). An id no line has goes to a field that has no line, by the id's scheme.
 5. **Never on a wiki page.** A page's `i` tags say what the page is about: a brewery with its taproom's id would be taken for the taproom's page. Things there still need a page.
 6. **The page is the author's choice** in posts; the picker also takes a name alone.
-7. **A list item keeps every id** (changes point 1 of ADR-0031): the others follow the link in the same tag.
+7. **A list has every id of a place** (changes point 1 of ADR-0031, which saved only the first): one plain `i` tag per id, like in posts, each with its page.
 
    ```json
-   ["i", "osm:node:1", "https://www.openstreetmap.org/node/1", "gcid:123"]
+   ["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]
+   ["i", "gcid:123", "https://maps.google.com/?cid=123"]
    ```
 
-   Items that share an id are one thing, also without a wiki page. The slots after the link are ours, as a list has no text that could say which ids belong together.
+   Removing the place where it is shown (a post, its page) removes all of them.
 
 ## Alternatives
 
 - **The role in the tag**, `["i", "osm:node:1", <url>, "stufftr:tasting_at"]`, as the `a` tags of roles have it: NIP-73 defines no such slot, and the text says it already.
-- **A list item's ids as tags of their own**, like in posts: relays could find the list by any id, but other apps would show the place several times and remove only one of them.
+- **A list item's other ids in the same tag**, `["i", "osm:node:1", <url>, "gcid:123"]`: one item everywhere, but the slots after the link would be one more format of ours.
 - **A hook per field type** that writes and reads its lines: every new type would do it again, a little differently.
 - **Only the first id in posts:** a search by the Google id wouldn't find the review.
 
@@ -53,5 +54,4 @@ In lists, ADR-0031 keeps one id per item, so a place saved with a Google link an
 - A typed last line that looks like a field's (`Beer: cold`) is read as its value, only when the post links no page for that field.
 - A line whose links somebody changed no longer says whose the ids are: they then read as the post's own.
 - Versions of our apps from before this show a page's line with links as text.
-- A search by the second id finds a post, but not a list.
-- A place saved once only by its OpenStreetMap id and once only by its Google id is still two items, until a wiki page or a third item has both.
+- A place saved by two ids shows twice in a list, in other apps always, in ours unless a wiki page has both ids. Removed from the list itself, only the one removed goes then.

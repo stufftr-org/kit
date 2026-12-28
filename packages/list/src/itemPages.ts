@@ -13,7 +13,10 @@ import { type ListEvent, type ListItem, WIKI_KIND } from './types';
 /** The ids an item names its thing by; none that many things share, e.g. a country */
 const idsOf = (item: ListItem): string[] =>
   identityIds(
-    (item.tag === 'i' ? [item.value, ...(item.others ?? [])] : []).map((id) => ['i', id])
+    (item.tag === 'i' ? [item.value, ...(item.others ?? []).map(({ id }) => id)] : []).map((id) => [
+      'i',
+      id,
+    ])
   );
 
 /** The d-tag of a wiki entity address (`30818:<pubkey>:<d-tag>`) */

@@ -482,7 +482,7 @@ interface FieldPlugin {
   // `loadFieldOfId(id)` of @stufftr/plugins/fields finds the field
   ids?: {
     schemes: readonly string[];
-    of?(value: unknown): { id: string; url?: string; others?: string[] } | undefined;
+    of?(value: unknown): { id: string; url?: string; others?: { id: string; url?: string }[] } | undefined;
     // For a field mapped to an `a` tag: a post names what has no page by a line of the text and `i` tags,
     // and reads it back (ADR-0032). `all`: a value's ids, `from`: the value of `{ name?, page?, ids }`
     all?(value: unknown): { id: string; url?: string }[];

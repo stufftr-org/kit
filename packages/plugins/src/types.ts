@@ -193,7 +193,7 @@ export interface FieldCheckResult {
 /** Something outside Nostr by its id: an `i` tag's value (NIP-73) and the page about it */
 export interface ExternalId extends ThingId {
   /** Its other ids: the same place on another map */
-  others?: string[];
+  others?: ThingId[];
 }
 
 /** What a field knows about the ids its values have (`FieldPlugin.ids`) */

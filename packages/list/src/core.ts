@@ -11,6 +11,7 @@ import { tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
+import type { ThingId } from '@stufftr/manifest/things';
 import type { ExternalId } from '@stufftr/plugins/types';
 import { itemKeys } from './itemPages';
 import {
@@ -31,16 +32,10 @@ const SET_KINDS = [BOOKMARK_SET_KIND, CALENDAR_KIND];
 export const listAddress = (kind: number, pubkey: string, dTag: string): string =>
   formatAddress({ kind, pubkey, d: dTag });
 
-/** An id with its scheme (`gcid:123`): not a relay or page, nor another app's marker */
-const isExternalId = (text: string): boolean => /^[a-z][a-z0-9]*:[^\s/]/.test(text);
-
 /** The item a list's tag holds; none for its other tags */
-function itemOfTag([tag, value, hint, ...rest]: string[]): ListItem | undefined {
+function itemOfTag([tag, value, hint]: string[]): ListItem | undefined {
   if (!value) return undefined;
-  if (tag === 'i') {
-    const others = rest.filter(isExternalId);
-    return { tag, value, url: hint || undefined, ...(others.length > 0 ? { others } : {}) };
-  }
+  if (tag === 'i') return { tag, value, url: hint || undefined };
   return tag === 'a' || tag === 'e' ? { tag, value, relay: hint || undefined } : undefined;
 }
 
@@ -102,7 +97,7 @@ export function distinctItems(items: ListItem[], pages: readonly ListEvent[] = [
  * The item for an `a` address (`30818:…`), an event id, or an `i` value (`osm:node:1`; `hint` is
  * then the page about it, `others` its other ids)
  */
-export function itemFor(target: string, hint?: string, others: readonly string[] = []): ListItem {
+export function itemFor(target: string, hint?: string, others: readonly ThingId[] = []): ListItem {
   if (/^\d+:/.test(target)) return { tag: 'a', value: target, relay: hint };
   if (!target.includes(':')) return { tag: 'e', value: target, relay: hint };
   return {
@@ -117,15 +112,20 @@ export function itemFor(target: string, hint?: string, others: readonly string[]
 const nextCreatedAt = (event: ListEvent, now: number): number =>
   Math.max(now, event.created_at + 1);
 
-const itemTag = ({ tag, value, relay, url, others = [] }: ListItem): string[] => {
+const itemTag = ({ tag, value, relay, url }: ListItem): string[] => {
   const hint = tag === 'i' ? url : relay;
-  // One tag per thing, so what is saved by several ids is one item in other apps too
-  if (tag === 'i' && others.length > 0) return [tag, value, hint ?? '', ...others];
   return hint ? [tag, value, hint] : [tag, value];
 };
 
+/** An item for each id of a thing: a list has one plain `i` tag per id (ADR-0032) */
+const itemsOfIds = ({ others = [], ...item }: ListItem): ListItem[] => [
+  item,
+  ...others.map(({ id, url }) => itemFor(id, url)),
+];
+
 /**
- * The list event with `item` appended (unchanged tags if it's already there). Other tags
+ * The list event with `item` appended (unchanged tags if it's already there), by every id it has and
+ * the list doesn't, unless the list has its page. Other tags
  * and the content, which may hold encrypted private items, are kept as they are.
  */
 export function withItem(
@@ -135,8 +135,12 @@ export function withItem(
   pages: readonly ListEvent[] = []
 ): ListEvent {
   const list = parseList(event);
-  if (list && hasItem(list, item, pages)) return event;
-  return { ...event, created_at: nextCreatedAt(event, now), tags: [...event.tags, itemTag(item)] };
+  const same = list?.items.filter((i) => sameItem(i, item, pages)) ?? [];
+  if (same.length > 0 && (!item.others || same.some(({ tag }) => tag === 'a'))) return event;
+  const added = itemsOfIds(item).filter((own) => !same.some((i) => sameItem(i, own)));
+  if (added.length === 0) return event;
+  const tags = [...event.tags, ...added.map(itemTag)];
+  return { ...event, created_at: nextCreatedAt(event, now), tags };
 }
 
 /** The list event without `item` (and other versions of the same wiki entity, see `sameItem`) */
