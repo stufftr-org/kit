@@ -9,7 +9,9 @@
         "tags": {
           "t": "punk"
         },
-        "limit": 20
+        "limit": 20,
+        "itemHeight": 280,
+        "itemWidth": 240
       },
       "children": []
     }

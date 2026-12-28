@@ -16,9 +16,13 @@ export interface AgendaRowOptions {
   messages: AgendaMessages;
 }
 
+/** When an event is on the day it is listed: its time, all day, or going on since before */
+export const agendaWhen = (item: AgendaItem, m: AgendaMessages): string =>
+  item.allDay ? m.allDay : item.continued ? m.continued : (item.time ?? '');
+
 export const renderAgendaRow = (item: AgendaItem, options: AgendaRowOptions): TemplateResult => {
   const { messages: m } = options;
-  const when = item.allDay ? m.allDay : item.continued ? m.continued : (item.time ?? '');
+  const when = agendaWhen(item, m);
   const title = options.eventHref
     ? html`<a class="agenda-title" href=${options.eventHref(item.address)}>${item.title}</a>`
     : html`<button

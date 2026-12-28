@@ -29,6 +29,7 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
           post: {
             type: 'StrPost',
             props: {
+              preview: ['image', 'title', 'when', 'location', 'place', 'description', 'tags'],
               publishFormats: [
                 {
                   id: 'all-day',

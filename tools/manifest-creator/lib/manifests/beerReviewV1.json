@@ -15,6 +15,7 @@
           "post": {
             "type": "StrPost",
             "props": {
+              "preview": ["media", "beer", "rating", "review", "tasting_at", "tags"],
               "publishFormats": [
                 {
                   "id": "note",

@@ -7,7 +7,12 @@ import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { listElementFilters } from '@stufftr/manifest/listFilters';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
-import { listSourceInput, manifestRelays, texts } from '@stufftr/plugins/contractSchemas';
+import {
+  listSourceInput,
+  manifestRelays,
+  previewSizeInput,
+  texts,
+} from '@stufftr/plugins/contractSchemas';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { CALENDAR_EVENT_ENVELOPE } from './calendarManifest';
 import { similarEventsText } from './duplicates';
@@ -53,6 +58,7 @@ registerComponent({
       ...listSourceInput,
       calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
       manifestRelays,
+      ...previewSizeInput,
     },
     { description: 'Calendar events (NIP-52) by day, as a list or a month, filtered like a feed' }
   ),
