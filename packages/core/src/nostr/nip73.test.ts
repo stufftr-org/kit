@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { externalIdKind, identityIds, withExternalIdKinds } from './nip73';
+import { externalIdKind, identityIds, tagsWithoutLineIds, withExternalIdKinds } from './nip73';
 
 describe('externalIdKind', () => {
   it('names the kind of NIP-73 IDs and of our own namespaces by their prefix', () => {
@@ -54,5 +54,14 @@ describe('identityIds', () => {
       'osm:node:1',
       'isbn:9780141030142',
     ]);
+  });
+});
+
+describe('tagsWithoutLineIds', () => {
+  it('leaves out the ids whose link a line of the text has, and no others', () => {
+    const osm = (id: number) => ['i', `osm:node:${id}`, `https://www.openstreetmap.org/node/${id}`];
+    const tags = [['i', 'untappd:5'], osm(1), osm(2), ['i', 'osm:node:3']];
+    const content = `Crisp, see ${osm(2)[2]}\nTasted at: Fuga (Club) (https://a.example, ${osm(1)[2]})`;
+    expect(tagsWithoutLineIds({ content, tags })).toEqual([tags[0], tags[2], tags[3]]);
   });
 });

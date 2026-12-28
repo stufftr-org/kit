@@ -34,17 +34,28 @@ export const withExternalIdKinds = <T extends readonly string[]>(tags: T[]): (T 
   return added.length ? [...tags, ...added] : tags;
 };
 
-/**
- * The field in whose role an event names something by an `i` tag, from its fourth slot
- * (`["i", "osm:node:1", <url>, "stufftr:tasting_at"]`, ADR-0032): such an id isn't what the event is
- * about, and no other field's
- */
-export const roleOfId = ([name, , , marker = '']: readonly string[]): string | undefined =>
-  name === 'i' && marker.startsWith('stufftr:') ? marker.slice('stufftr:'.length) : undefined;
+/** A line of a post that names something by its links: `Tasted at: Fuga (https://…, https://…)` */
+const LINE_LINKS = /^[^:]+:\s*\S.*\((https?:\/\/[^()]+)\)\s*$/;
 
-/** The `i` tags' ids, without those in a field's role */
-const ownIds = (tags: readonly (readonly string[])[]): string[] =>
-  tags.flatMap((tag) => (tag[0] === 'i' && tag[1] && !roleOfId(tag) ? [tag[1]] : []));
+/**
+ * An event's tags without the ids (`["i", "osm:node:1", <url>]`) whose link stands in such a line of
+ * its text: they are what the line names (where a beer was tasted, ADR-0032), not what the event is about
+ */
+export function tagsWithoutLineIds<T extends readonly string[]>(event: {
+  content: string;
+  tags: readonly T[];
+}): T[] {
+  const links = new Set(
+    event.content
+      .split('\n')
+      .flatMap((line) => LINE_LINKS.exec(line)?.[1]?.split(',') ?? [])
+      .map((link) => link.trim())
+  );
+  return event.tags.filter(([name, , url]) => !(name === 'i' && url && links.has(url)));
+}
+
+const idsOf = (tags: readonly (readonly string[])[]): string[] =>
+  tags.flatMap(([name, value]) => (name === 'i' && value ? [value] : []));
 
 /** NIP-73's country identifier (`iso3166:TH`) */
 const COUNTRY = /^iso3166:/i;
@@ -58,7 +69,7 @@ const PLACE = /^(iso3166|osm|wikidata):/i;
  * `location` is the country's
  */
 export function subjectIds(tags: readonly (readonly string[])[]): string[] {
-  const ids = ownIds(tags);
+  const ids = idsOf(tags);
   if (tagValue(tags, 'g')) return ids.filter((id) => !COUNTRY.test(id));
   const [title, location] = [tagValue(tags, 'title'), tagValue(tags, 'location')];
   const elsewhere = title !== undefined && location !== undefined && title !== location;
@@ -76,4 +87,4 @@ export const normalizeExternalId = (id: string): string =>
 
 /** The `i` ids that name one thing (a place, a book), so events with the same one are about the same */
 export const identityIds = (tags: readonly (readonly string[])[]): string[] =>
-  ownIds(tags).flatMap((id) => (SHARED.test(id) ? [] : [normalizeExternalId(id)]));
+  idsOf(tags).flatMap((id) => (SHARED.test(id) ? [] : [normalizeExternalId(id)]));

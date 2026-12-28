@@ -8,7 +8,7 @@ import { parseAddress } from '@stufftr/core/nostr/address';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { decodeNaddr, decodeProfile, encodeNaddr, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fieldParts } from '@stufftr/manifest/coordinator';
-import { applyFieldChange, fieldChange, sameTag } from '@stufftr/manifest/fieldChange';
+import { applyFieldChange, fieldChange } from '@stufftr/manifest/fieldChange';
 import { isGroupField } from '@stufftr/manifest/groupFields';
 import { itemOfText, textOfItem } from '@stufftr/manifest/itemText';
 import {
@@ -172,7 +172,7 @@ export function changeLinked(
   );
   const parts = (value: unknown) => {
     const { tags, lines } = partsOf(manifest, event.kind, field, value);
-    const own = tags.filter((tag) => !others.some((other) => sameTag(tag, other)));
+    const own = tags.filter(([n, v]) => !others.some(([name, id]) => n === name && v === id));
     return { tags: own, lines };
   };
   const value = isListField(field) ? items : items[0];

@@ -15,10 +15,14 @@ import {
   tryParseJsonObject,
 } from '@stufftr/manifest/eventUpdates';
 import { isGroupField } from '@stufftr/manifest/groupFields';
-import { getFieldsByKind, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
+import {
+  getFieldsByKind,
+  isStructuredContentKind,
+  type ResolvedPostField,
+} from '@stufftr/manifest/manifestMappings';
 import { valueAtPath } from '@stufftr/manifest/objectPath';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
-import { entityFromAddress, refAddresses } from '@stufftr/manifest/refValues';
+import { entityFromAddress, refAddress } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { allowsSeveral, baseType, isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { hasVisibilityRules, visibleManifest } from '@stufftr/manifest/visibility';
@@ -219,8 +223,9 @@ const contentValue = (
   const stored = target.path ? valueAtPath(parsedContent, target.path) : parsedContent[field.id];
   // A field that only links a venue's page stores its address (`structuredContentValue`)
   if (field.input?.linkOnly === true && stored !== undefined) {
-    const pages = refAddresses(stored).map(entityFromAddress);
-    const items = pages.length === 0 ? listValue(stored) : pages;
+    const items = listValue(stored).map((v) =>
+      typeof v === 'string' && refAddress(v) ? entityFromAddress(v) : v
+    );
     return isListField(field) ? items : items[0];
   }
   // A list is stored as its one value with `maxItems: 1`, or by an older manifest (#651)
@@ -269,9 +274,28 @@ export function manifestForEvents<T extends NostrPostManifest | undefined>(
 function withTagIds(field: PostField, value: unknown, tags: string[][]): unknown {
   const inRole = field.input?.linkOnly === true ? getField(field.uiPlugin)?.inRole : undefined;
   if (!inRole || value === undefined) return value;
-  const items = inRole.read(listValue(value), tags, field);
+  const items = inRole.read(listValue(value), tags);
   if (allowsSeveral(field)) return items;
   return isListField(field) ? items.slice(0, 1) : items[0];
+}
+
+/**
+ * The tags without the ids of what structured content keeps in a role (a venue where a beer was
+ * tasted), as `readPostRoles` leaves out those of a text's lines
+ */
+function withoutRoleIds(
+  fields: ResolvedPostField[],
+  content: Record<string, unknown>,
+  tags: string[][]
+) {
+  const links = fields.flatMap((field) => {
+    const inRole = field.input?.linkOnly === true ? getField(field.uiPlugin)?.inRole : undefined;
+    if (!inRole || field.target.target !== 'content') return [];
+    return listValue(contentValue(field, field.target, content, '')).flatMap(
+      (item) => inRole.name(item, field)?.links ?? []
+    );
+  });
+  return tags.filter(([name, , url]) => !(name === 'i' && url && links.includes(url)));
 }
 
 /**
@@ -295,7 +319,11 @@ export function extractPrefillFromEvent(
   );
 
   const fields = getFieldsByKind(manifest, event.kind, [event.kind]);
-  const tagsOf = fieldTags(fields, event.kind, roles.tags);
+  const tagsOf = fieldTags(
+    fields,
+    event.kind,
+    parsedContent ? withoutRoleIds(fields, parsedContent, roles.tags) : roles.tags
+  );
   for (const field of fields) {
     if (field.id in roles.values) continue;
     const target = field.mapTo.find((t) => t.kind === event.kind);

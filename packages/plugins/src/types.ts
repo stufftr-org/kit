@@ -276,13 +276,13 @@ export interface FieldPlugin {
    * wiki page, e.g. a venue where a beer was tasted
    */
   inRole?: {
-    /** How the post's text names it: its name and a web link; undefined for no line */
+    /** How the post's text names it: its name and web links, the links also with a page; undefined for no line */
     name: (value: unknown, field: PostField) => NamedRef | undefined;
     /**
-     * The field's items from those its lines gave (`{ displayName, externalIds }`, or pages) and the
-     * event's tags
+     * The field's items from those its lines gave (`{ displayName, externalIds }`, or pages; the
+     * line's links are `externalIds`) and the event's tags
      */
-    read: (items: unknown[], tags: string[][], field: PostField) => unknown[];
+    read: (items: unknown[], tags: string[][]) => unknown[];
   };
 
   /** Its values' ids outside Nostr, for what keeps only the id, e.g. a list's item (ADR-0031) */

@@ -109,15 +109,17 @@ A reference field mapped to an `a` tag and to the content of a plain-text kind (
 An entity without a page gets a line with its name and web links instead, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; its links are `i` tags too.
 Other clients show the lines and links; our view reads the role from the label, hides the lines and shows a row per page and per name (as a page when one created later has one of its links).
 The `.ics` export leaves them out.
-A place in a role (where a beer was tasted) also has its ids as NIP-73 `i` tags, so the post is found by the place without a wiki page ([ADR-0032](adr/0032-ids-of-venues-in-roles.md)):
+A place in a role (where a beer was tasted) also has its ids as plain NIP-73 `i` tags with their links, so the post is found by the place without a wiki page ([ADR-0032](adr/0032-ids-of-venues-in-roles.md)).
+Its line has the same links, after the name or the page's mention, and so says the role and which ids are one place's:
 
-```json
-["i", "osm:node:1", "https://www.openstreetmap.org/node/1", "stufftr:tasting_at"]
-["i", "gcid:123", "https://maps.google.com/?cid=123", "stufftr:tasting_at", "osm:node:1"]
+```
+Tasted at: Fuga, Bratislava (https://www.openstreetmap.org/node/1, https://maps.google.com/?cid=123)
+
+["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]
+["i", "gcid:123", "https://maps.google.com/?cid=123"]
 ```
 
-**Beyond the standard:** NIP-73 defines the id and the link.
-The fourth slot (the field) and the fifth (which venue the id belongs to: its page's address, else its first id) are ours; other clients can ignore them, but then take each id as what the post is about.
+Another client that reads only the tags may take the place for what the post is about.
 
 A reference field mapped only to an `a` tag shows the same rows in our view (`<str-wiki-entity-view>`), but other clients see nothing of it.
 

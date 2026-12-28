@@ -476,11 +476,11 @@ interface FieldPlugin {
   /** Its value from that text, undefined when it is none; `current` is the value it replaces */
   readUpdateText?(text: string, field: PostField, current?: unknown): unknown;
 
-  // A value in a role of a post that has no wiki page (a venue where a beer was tasted): how the
-  // text's line names it, and its items read back from the lines and the event's tags (ADR-0032)
+  // A value in a role of a post (a venue where a beer was tasted): the name (without a wiki page) and
+  // links of the text's line, and its items read back from the lines and the event's tags (ADR-0032)
   inRole?: {
     name(value: unknown, field: PostField): { name: string; links: string[] } | undefined;
-    read(items: unknown[], tags: string[][], field: PostField): unknown[];
+    read(items: unknown[], tags: string[][]): unknown[];
   };
 
   // Emit extra Nostr tags beyond the primary mapTo tag (e.g. venue emits geohash + NIP-73 tags)

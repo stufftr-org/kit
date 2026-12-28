@@ -45,4 +45,4 @@ Small points stay in their issues.
 | [0029](0029-ai-draft-label.md) | Posts drafted with AI carry a NIP-32 label (`ai-draft` in `stufftr.ai`); the order of a wiki page's versions doesn't change | Accepted |
 | [0030](0030-suggested-changes.md) | Update comments write places, people, pages and dates as text with links (`nostr:`, OpenStreetMap, `geo:`), on the same `update:<field>:<value>` lines | Accepted |
 | [0031](0031-places-in-lists.md) | A place without a wiki page is a list item by one of its ids, as an `i` tag; items a wiki page says are one place are merged when read | Accepted |
-| [0032](0032-ids-of-venues-in-roles.md) | A post's venues in roles have their ids as `i` tags that name the field; a list item keeps every id it has | Proposed |
+| [0032](0032-ids-of-venues-in-roles.md) | A post's venues in roles have their ids as plain `i` tags, the text's line says the role; a list item keeps every id it has | Proposed |

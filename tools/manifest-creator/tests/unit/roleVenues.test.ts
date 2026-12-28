@@ -1,6 +1,6 @@
 /**
  * Venues in a role (`linkOnly`) without a wiki page: the beer review keeps the ids of where the
- * beer was tasted and bought, each marked with its field (ADR-0032)
+ * beer was tasted and bought as `i` tags, and the text says which is which (ADR-0032)
  */
 import '@stufftr/list/web';
 import '@stufftr/plugin-hashtag/web';
@@ -12,7 +12,7 @@ import '@stufftr/plugin-wiki-entity/web';
 import '@stufftr/web/built-in-fields';
 import '@stufftr/web/components';
 import { decodeGeohash } from '@stufftr/core/helpers/geohash';
-import { subjectIds } from '@stufftr/core/nostr/nip73';
+import { subjectIds, tagsWithoutLineIds } from '@stufftr/core/nostr/nip73';
 import {
   buildPostEvents,
   extractPrefillFromEvent,
@@ -33,6 +33,7 @@ const pub = {
   googleCid: '9',
 };
 const shop = { ...at, name: 'Pivní galerie (Holešovice)', osmType: 'way', osmId: '2' };
+const google = 'https://maps.google.com/?cid=9';
 const osm = (id: string) => `https://www.openstreetmap.org/${id}`;
 
 const example = EXAMPLE_PARENTS.find(({ id }) => id === 'beer-review-v1');
@@ -60,23 +61,23 @@ const ownTags = (event: { tags: string[][] }) => event.tags.filter(([name]) => n
 const read = (event: ReturnType<typeof publish>) => extractPrefillFromEvent(event, post);
 
 describe('venues in a role without a page', () => {
-  it('writes their ids with the field, never where the post is, and a line in the text', () => {
+  it('writes their ids, never where the post is, and a line in the text with their links', () => {
     const event = publish({ tasting_at: [pub], purchase_at: [shop] });
     expect(ids(event)).toEqual([
       ['i', 'untappd:beer:5'],
-      ['i', 'osm:node:1', osm('node/1'), 'stufftr:tasting_at'],
-      ['i', 'gcid:9', 'https://maps.google.com/?cid=9', 'stufftr:tasting_at', 'osm:node:1'],
-      ['i', 'osm:way:2', osm('way/2'), 'stufftr:purchase_at'],
+      ['i', 'osm:node:1', osm('node/1')],
+      ['i', 'gcid:9', google],
+      ['i', 'osm:way:2', osm('way/2')],
     ]);
     expect(event.tags.filter(([name]) => name === 'g' || name === 'location')).toEqual([]);
     expect(event.content).toBe(
       [
         'Crisp.',
-        `Tasted at: ${pub.name} (${osm('node/1')})`,
+        `Tasted at: ${pub.name} (${osm('node/1')}, ${google})`,
         `Purchased at: ${shop.name} (${osm('way/2')})`,
       ].join('\n')
     );
-    expect(subjectIds(event.tags)).toEqual(['untappd:beer:5']);
+    expect(subjectIds(tagsWithoutLineIds(event))).toEqual(['untappd:beer:5']);
   });
 
   it.each(['note', 'app-data'])('reads each back in its role (%s)', (format) => {
@@ -94,18 +95,28 @@ describe('venues in a role without a page', () => {
     expect(publish(values, format).content).toBe(event.content);
   });
 
-  it('keeps a page and the ids of its venue together', () => {
+  it.each(['note', 'app-data'])('keeps a page and the ids of its venue together (%s)', (format) => {
     const wikiEntity = { pubkey, dTag: 'u-fleku-prague-venue' };
-    const event = publish({ tasting_at: [{ ...pub, wikiEntity }], purchase_at: [shop] });
-    const page = `30818:${pubkey}:u-fleku-prague-venue`;
-    expect(ids(event).map(([, id, , role, of]) => [id, role, of])).toContainEqual([
-      'osm:node:1',
-      'stufftr:tasting_at',
-      page,
-    ]);
+    const event = publish({ tasting_at: [{ ...pub, wikiEntity }], purchase_at: [shop] }, format);
+    if (format === 'note')
+      expect(event.content).toMatch(
+        /\nTasted at: nostr:naddr1\w+ \(https:\/\/www\.openstreetmap\.org\/node\/1, https:/
+      );
     const values = read(event);
     expect(values.tasting_at).toMatchObject([{ wikiEntity, osmId: '1', googleCid: '9' }]);
     expect(values.purchase_at).toMatchObject([{ osmId: '2' }]);
+    expect(JSON.stringify(values.beer)).not.toContain('osm:');
+    expect(ownTags(publish(values, format))).toEqual(ownTags(event));
+    expect(publish(values, format).content).toBe(event.content);
+  });
+
+  it('keeps a venue known only by an id, and a link with brackets in the name', () => {
+    const { name: _, ...nameless } = pub;
+    const google = { ...at, name: 'Pub (Praha)', googlePlaceId: 'ChIJ1' };
+    const values = read(publish({ tasting_at: [nameless], purchase_at: [google] }));
+    expect(values.tasting_at).toMatchObject([{ osmId: '1', googleCid: '9' }]);
+    expect(values.tasting_at).not.toHaveProperty('0.name');
+    expect(values.purchase_at).toMatchObject([{ name: 'Pub (Praha)', googlePlaceId: 'ChIJ1' }]);
   });
 
   it('names a venue without ids by its point', () => {

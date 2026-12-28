@@ -77,7 +77,7 @@ After its fields come its lists: reviews (`StrFeed`), their count and mean ratin
 
 - `beer` (`StrEntity`, `entityManifest: "beer-entity-v1"`) picks the beer's page, or creates it from inside the form: the new page is published with the review, one more event to sign.
 - `beer_lists` (`StrList`, `saveField: "beer"`) saves the beer to the author's lists ("Want to try", "Liked"), the beer page's `lists`.
-- `tasting_at` and `purchase_at` are places in roles: `StrVenue` with `linkOnly` and `wikiEntity`, so the review gets the venue page's `a` tag, if it has a page, and its ids, marked with the role, and a line in the text.
+- `tasting_at` and `purchase_at` are places in roles: `StrVenue` with `linkOnly` and `wikiEntity`, so the review gets the venue page's `a` tag, if it has a page, and its ids, and a line in the text that says the role.
 
 <!--@manifest: beerReviewV1#@post.props,beer,tasting_at-->
 
@@ -86,11 +86,11 @@ A review tasted at U Fleku, as a note, is published as (shortened):
 ```json
 {
   "kind": 1,
-  "content": "Crisp and bitter.\nTasted at: nostr:naddr1…",
+  "content": "Crisp and bitter.\nTasted at: nostr:naddr1… (https://www.openstreetmap.org/node/<id>)",
   "tags": [
     ["a", "30818:<pubkey>:pilsner-urquell-beer"],
     ["a", "30818:<pubkey>:u-fleku-praha-venue", "", "stufftr:tasting_at"],
-    ["i", "osm:node:<id>", "https://www.openstreetmap.org/node/<id>", "stufftr:tasting_at", "30818:<pubkey>:u-fleku-praha-venue"],
+    ["i", "osm:node:<id>", "https://www.openstreetmap.org/node/<id>"],
     ["rating", "4/5"],
     ["L", "stufftr"],
     ["l", "beer-review-v1", "stufftr"]

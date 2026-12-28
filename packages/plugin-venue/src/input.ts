@@ -40,7 +40,7 @@ export const venueInput: JsonSchema = {
       },
     },
     linkOnly: {
-      description: "true: only the venue page's `a` tag and the venue's ids, in the field's role",
+      description: "true: only the venue page's `a` tag and the venue's ids, without its point",
       type: 'boolean',
     },
     wikiEntity: {

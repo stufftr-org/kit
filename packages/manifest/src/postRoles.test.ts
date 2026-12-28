@@ -145,11 +145,16 @@ describe('role fields in posts', () => {
     const content = `Great beer.\n\n${line}\nPurchased at: nostr:${encodeNaddr(`30818:${pk}:shop-venue`)}`;
     const { text, roles } = parsePostRoles(content, [tasted, bought]);
     expect(text).toBe('Great beer.');
-    expect(roles.get('tasting_at')).toEqual([venue]);
-    expect(roles.get('purchase_at')).toEqual([`30818:${pk}:shop-venue`]);
+    expect(roles.get('tasting_at')).toEqual([{ address: venue, links: [] }]);
+    expect(roles.get('purchase_at')).toEqual([{ address: `30818:${pk}:shop-venue`, links: [] }]);
     // A label in another language falls back to field order
     const renamed = parsePostRoles(`Text\nOchutnáno v: nostr:${naddr}`, [tasted, bought]);
-    expect(renamed.roles.get('tasting_at')).toEqual([venue]);
+    expect(renamed.roles.get('tasting_at')).toEqual([{ address: venue, links: [] }]);
+    // The page's own links, e.g. a venue's on its maps
+    const linked = parsePostRoles(`${line} (https://a.example, https://b.example)`, [tasted]);
+    expect(linked.roles.get('tasting_at')).toEqual([
+      { address: venue, links: ['https://a.example', 'https://b.example'] },
+    ]);
   });
 
   it('the coordinator puts role lines after the text, and addresses in NIP-78 content', () => {

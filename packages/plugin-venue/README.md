@@ -75,7 +75,7 @@ A `StrVenue` element taking one place:
 
 A place from OpenStreetMap is published as its geohash with the shorter ones (as [`@stufftr/plugin-geo`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-geo/README.md)), its id and the id's type (`["i", "osm:node:123"]`, `["k", "osm:node"]`; `osm:` is [our namespace](https://stufftr.org/kit/docs/reference/nostr-conventions#external-ids-i-tags)) and its name (`["location", "U Fleku"]`).
 Reading builds the place again from these tags.
-With `wikiEntity` it also creates or links the place's wiki page, and with `linkOnly` the post gets only that page's `a` tag and the place's ids, marked with the field ([venue pages](https://stufftr.org/kit/docs/reference/manifest#venue-hub)).
+With `wikiEntity` it also creates or links the place's wiki page, and with `linkOnly` the post gets only that page's `a` tag and the place's ids, whose links its line in the text has ([venue pages](https://stufftr.org/kit/docs/reference/manifest#venue-hub)).
 
 **A place known only by its OpenStreetMap id.**
 Set the value to `{ osmType, osmId }` (`node`, `way` or `relation`) and `<str-venue-input>` fills in the rest from OpenStreetMap: its point, name and address.

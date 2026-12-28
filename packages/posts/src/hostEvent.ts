@@ -6,7 +6,7 @@
 
 import { newestBy, newestFirst, newestOf } from '@stufftr/core/helpers/compare';
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
-import { subjectIds } from '@stufftr/core/nostr/nip73';
+import { subjectIds, tagsWithoutLineIds } from '@stufftr/core/nostr/nip73';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import { addressOf } from './threads';
@@ -22,7 +22,7 @@ export interface HostLinks {
 export const hostLinks = (events: readonly SignedEvent[]): HostLinks => ({
   addresses: [...new Set(events.flatMap((e) => addressOf(e) ?? []))],
   ids: events.filter((e) => !addressOf(e)).map((e) => e.id),
-  links: [...new Set(events.flatMap((e) => subjectIds(e.tags)))],
+  links: [...new Set(events.flatMap((e) => subjectIds(tagsWithoutLineIds(e))))],
 });
 
 /**

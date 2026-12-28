@@ -4,7 +4,6 @@
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { roleOfId } from '@stufftr/core/nostr/nip73';
 import { roleLineOf } from './postRoles';
 
 /** What a post's event has of a field: its tags and its lines of the text */
@@ -18,9 +17,7 @@ export interface FieldChange {
   add: FieldParts;
 }
 
-/** The same tag, whatever its hints; ids in different fields' roles are different tags */
-export const sameTag = (a: readonly string[], b: readonly string[]): boolean =>
-  a[0] === b[0] && a[1] === b[1] && roleOfId(a) === roleOfId(b);
+const sameTag = (a: readonly string[], b: readonly string[]) => a[0] === b[0] && a[1] === b[1];
 /** The same with its details, e.g. a person's role */
 const equalTag = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((part, i) => part === b[i]);
@@ -29,7 +26,12 @@ const equalTag = (a: readonly string[], b: readonly string[]) =>
 const sameLine = (a: string, b: string): boolean => {
   if (a.trim() === b.trim()) return true;
   const [first, second] = [roleLineOf(a), roleLineOf(b)];
-  return !!first && first.label === second?.label && first.address === second.address;
+  return (
+    !!first &&
+    first.label === second?.label &&
+    first.address === second.address &&
+    first.links.join() === second.links.join()
+  );
 };
 
 const without = <T>(items: readonly T[], taken: readonly T[], same: (a: T, b: T) => boolean): T[] =>
