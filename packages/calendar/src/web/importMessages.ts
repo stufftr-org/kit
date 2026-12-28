@@ -1,9 +1,7 @@
 import type { ImportGroup, ImportStep } from '../importEntries';
+import type { ImportProblem, ImportStepCounts } from '../importStore';
 import type { RsvpStatus } from '../rsvp';
 import { DEFAULT_RSVP_MESSAGES } from './rsvpMessages';
-
-/** How many entries each step is done with */
-export type StepCounts = Readonly<Record<ImportStep, number>>;
 
 /**
  * User-facing text of <str-calendar-import>. Apps can override any of it with the element's
@@ -48,7 +46,7 @@ export interface CalendarImportMessages {
   selectAll: string;
   selectNone: string;
   /** What an action does with the entries ticked */
-  ticked: (count: number, steps: StepCounts) => string;
+  ticked: (count: number, steps: ImportStepCounts) => string;
   noneTicked: string;
   publish: (count: number) => string;
   /** Opens the calendars and answer: everything ticked is there already, or not */
@@ -200,4 +198,9 @@ export const DEFAULT_CALENDAR_IMPORT_MESSAGES: CalendarImportMessages = {
   addOne: 'Add to…',
   inForm: 'Open in the form',
   keepPublished: 'Keep as published',
+};
+
+export const problemText = ({ type, reason }: ImportProblem, m: CalendarImportMessages): string => {
+  if (type === 'notRead') return m.notRead(reason);
+  return m.failed(type === 'noPostType' ? m.noPostType : reason);
 };

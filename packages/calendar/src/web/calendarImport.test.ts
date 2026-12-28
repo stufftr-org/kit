@@ -50,7 +50,7 @@ async function imported(properties: object = {}) {
   const leaked = vi.fn();
   for (const type of ['files', 'change', 'str-state-change', 'str-post-published'])
     document.body.addEventListener(type, leaked);
-  await element._read(new File([FILE], 'a.ics'));
+  await element._store.open(new File([FILE], 'a.ics'));
   await element.updateComplete;
   const list = element.shadowRoot?.querySelector('str-import-list');
   if (!list) throw new Error('no list');
@@ -58,8 +58,10 @@ async function imported(properties: object = {}) {
   const days = () => root().querySelector('str-calendar-days')?.shadowRoot as ShadowRoot;
   const settled = () =>
     vi.waitFor(async () => {
+      await element.updateComplete;
       await list.updateComplete;
-      expect(list._searching || list._progress).toBeFalsy();
+      const { searching, progress } = element._store.get();
+      expect(searching || progress).toBeFalsy();
     });
   await settled();
   const rows = async () => {
@@ -72,7 +74,7 @@ async function imported(properties: object = {}) {
   };
   const button = (label: string) =>
     [...root().querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(label));
-  return { root, rows, button, settled, leaked, list };
+  return { root, rows, button, settled, leaked };
 }
 
 beforeEach(() => {
@@ -115,10 +117,10 @@ describe('<str-calendar-import> (#775)', () => {
   });
 
   it('publishes the ticked ones on a click only, and tells the page nothing', async () => {
-    const { button, rows, settled, leaked, list } = await imported();
+    const { button, rows, settled, leaked } = await imported();
     const [, slayer] = await rows();
     slayer?.tick.click();
-    await list.updateComplete;
+    await settled();
     expect(mocks.publishPost).not.toHaveBeenCalled();
     button('Publish 1')?.click();
     await settled();

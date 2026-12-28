@@ -54,6 +54,12 @@ export const importUrl = (text: string): string | undefined => {
   return url && /^https:/i.test(url) ? url : undefined;
 };
 
+/** A link to keep from what the user typed; undefined when it is none */
+export function importLink(name: string, text: string): Omit<ImportLink, 'id'> | undefined {
+  const url = importUrl(text);
+  return url ? { name: name.trim() || new URL(url).hostname, url } : undefined;
+}
+
 const isCalendarAddress = (address: string): boolean =>
   addressParts(address)?.kind === CALENDAR_KIND;
 

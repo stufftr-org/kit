@@ -2,15 +2,11 @@
 
 import { icon } from '@stufftr/ui/web';
 import { html, nothing, type TemplateResult } from 'lit';
-import {
-  type ImportChoice,
-  type ImportEntry,
-  type ImportGroup,
-  importStep,
-} from '../importEntries';
+import type { ImportEntry, ImportGroup } from '../importEntries';
 import type { ImportAction, ImportLink } from '../importKept';
 import { type ImportedEvent, type ImportReport, importTags } from '../importPublish';
-import type { CalendarImportMessages, StepCounts } from './importMessages';
+import type { ImportStepCounts } from '../importStore';
+import type { CalendarImportMessages } from './importMessages';
 
 const removeButton = (label: string, onClick: () => void) => html`<button
   type="button"
@@ -120,19 +116,10 @@ export function renderRowBadge(
   return badge(m.groups[entry.status], LOOKS[entry.status] ?? '', changed);
 }
 
-export function stepCounts(
-  entries: readonly ImportEntry[],
-  choices: Readonly<Record<string, ImportChoice>>
-): StepCounts {
-  const steps = entries.map((entry) => importStep(entry, choices[entry.draft.uid]));
-  const count = (step: string) => steps.filter((other) => other === step).length;
-  return { publish: count('publish'), update: count('update'), add: count('add') };
-}
-
 interface ActionsOptions {
   /** How many are ticked, and what is done with them */
   count: number;
-  steps: StepCounts;
+  steps: ImportStepCounts;
   canSelect: boolean;
   actions: readonly ImportAction[];
   report?: ImportReport | undefined;

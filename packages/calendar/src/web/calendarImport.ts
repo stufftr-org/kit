@@ -6,36 +6,31 @@
  * already, by the user or someone else. The ticked ones are published, or added to calendars and
  * answered, by a button; what a button does can be kept under a name. The file is read on the
  * device; its entries, the links and the actions stay in this element: no event or property tells
- * the page of them. Here are the file, the links and what is kept; the list is `<str-import-list>`.
+ * the page of them. It draws
+ * the import's store (`importStore`): here the file and the links, the list in `<str-import-list>`.
  */
 
-import { asError } from '@stufftr/core/helpers/result';
-import { watchKeptValue } from '@stufftr/local';
-import { loadFieldsFor } from '@stufftr/plugins/fields';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/drop-zone';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { CALENDAR_EVENT_MANIFEST } from '../calendarManifest';
-import { type IcsDraft, icsToDrafts } from '../ics';
-import { uniqueDrafts } from '../importEntries';
-import {
-  changeImportSettings,
-  IMPORT_SETTINGS_KEY,
-  type ImportLink,
-  type ImportSettings,
-  newImportId,
-  parseImportSettings,
-  readImportSettings,
-} from '../importKept';
-import type { ImportSource } from '../importPublish';
+import { createImportStore } from '../importStore';
 import { renderLinkDialog } from './importDialogs';
 import './importList';
-import type { SettleImport } from './importList';
-import { type CalendarImportMessages, DEFAULT_CALENDAR_IMPORT_MESSAGES } from './importMessages';
+import {
+  type CalendarImportMessages,
+  DEFAULT_CALENDAR_IMPORT_MESSAGES,
+  problemText,
+} from './importMessages';
 import { importStyles } from './importStyles';
 import { renderLinks } from './importTemplates';
+
+/** The dialog that asks where to keep something, loaded when it is needed */
+const loadKeepPrompt = async (): Promise<void> => {
+  const { ensureKeepPrompt } = await import('@stufftr/local/web/keep');
+  ensureKeepPrompt();
+};
 
 @customElement('str-calendar-import')
 export class StrCalendarImport extends StrElement {
@@ -50,88 +45,59 @@ export class StrCalendarImport extends StrElement {
   /** Overrides for the user-facing text (e.g. translations) */
   @property({ attribute: false }) messages?: Partial<CalendarImportMessages>;
 
-  @state() _drafts?: IcsDraft[];
-  @state() _settings: ImportSettings = parseImportSettings(undefined);
-  @state() _error = '';
   /** The dialog for a new link: open, or open with one that is no link */
   @state() _linkDialog?: 'open' | 'invalid';
 
-  _unwatch?: () => void;
-  _source: ImportSource = {};
-
-  get _m(): CalendarImportMessages {
-    return { ...DEFAULT_CALENDAR_IMPORT_MESSAGES, ...this.messages };
-  }
+  _store = createImportStore({
+    keptLabel: () => this.messages?.kept ?? DEFAULT_CALENDAR_IMPORT_MESSAGES.kept,
+    beforeKeep: loadKeepPrompt,
+  });
+  _stops: (() => void)[] = [];
 
   override connectedCallback(): void {
     super.connectedCallback();
-    const read = async () => {
-      this._settings = await readImportSettings();
-    };
-    void read();
-    this._unwatch = watchKeptValue('private', IMPORT_SETTINGS_KEY, () => void read());
+    this._stops = [this._store.subscribe(() => this.requestUpdate()), this._store.connect()];
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this._unwatch?.();
+    for (const stop of this._stops) stop();
   }
 
-  override willUpdate(changed: Map<string, unknown>): void {
+  override updated(changed: Map<string, unknown>): void {
     if (!['postType', 'tags', 'relays'].some((name) => changed.has(name))) return;
     const { postType, tags, relays } = this;
-    this._source = { postType, tags, relays };
+    this._store.setSource({ postType, tags, relays });
   }
 
-  async _read(file: File | undefined): Promise<void> {
-    if (!file) return;
-    this._error = '';
-    try {
-      // The date field writes each entry's day, for the list
-      await loadFieldsFor(CALENDAR_EVENT_MANIFEST);
-      this._drafts = uniqueDrafts(icsToDrafts(await file.text()));
-    } catch (error) {
-      this._error = this._m.notRead(asError(error).message);
-    }
-  }
-
-  _settle: SettleImport = async (change) => {
-    this._error = '';
-    const { ensureKeepPrompt } = await import('@stufftr/local/web/keep');
-    ensureKeepPrompt();
-    const kept = await changeImportSettings(change, this._m.kept);
-    if (kept.success) this._settings = kept.data;
-    else this._error = this._m.failed(kept.error.message);
-  };
-
-  _changeLinks(change: (links: ImportLink[]) => ImportLink[]): void {
-    void this._settle((settings) => ({ ...settings, links: change(settings.links) }));
-  }
-
-  _renderLinkDialog() {
+  _renderLinkDialog(m: CalendarImportMessages) {
     if (!this._linkDialog) return nothing;
     return renderLinkDialog({
       invalid: this._linkDialog === 'invalid',
-      messages: this._m,
+      messages: m,
       onClose: () => {
         this._linkDialog = undefined;
       },
       onSubmit: (link) => {
         this._linkDialog = link ? undefined : 'invalid';
-        if (link) this._changeLinks((links) => [...links, { id: newImportId(), ...link }]);
+        if (link) void this._store.addLink(link);
       },
     });
   }
 
   override render() {
-    const m = this._m;
-    const drafts = this._drafts;
+    const m = { ...DEFAULT_CALENDAR_IMPORT_MESSAGES, ...this.messages };
+    const store = this._store;
+    const state = store.get();
+    const { drafts, problem } = state;
+    // The list says the others, next to its buttons
+    const isSaidHere = problem && (!drafts?.length || problem.type === 'notRead');
     return html`<section>
-      ${renderLinks(this._settings.links, m, {
+      ${renderLinks(state.settings.links, m, {
         onAdd: () => {
           this._linkDialog = 'open';
         },
-        onRemove: (id) => this._changeLinks((links) => links.filter((link) => link.id !== id)),
+        onRemove: (id) => void store.removeLink(id),
       })}
       <str-drop-zone
         exportparts=${strExportParts}
@@ -140,23 +106,23 @@ export class StrCalendarImport extends StrElement {
         accept=".ics,text/calendar"
         @files=${(e: CustomEvent<File[]>) => {
           e.stopPropagation();
-          void this._read(e.detail[0]);
+          const [file] = e.detail;
+          if (file) void store.open(file);
         }}
       ></str-drop-zone>
-      ${this._error ? html`<p class="str-message str-error" role="alert">${this._error}</p>` : nothing}
+      ${isSaidHere ? html`<p class="str-message str-error" role="alert">${problemText(problem, m)}</p>` : nothing}
       ${
         drafts
           ? html`<str-import-list
               exportparts=${strExportParts}
-              .drafts=${drafts}
-              .settings=${this._settings}
-              .settle=${this._settle}
-              .source=${this._source}
+              .store=${store}
+              .state=${isSaidHere ? { ...state, problem: undefined } : state}
+              .tags=${this.tags}
               .messages=${m}
             ></str-import-list>`
           : nothing
       }
-      ${this._renderLinkDialog()}
+      ${this._renderLinkDialog(m)}
     </section>`;
   }
 }

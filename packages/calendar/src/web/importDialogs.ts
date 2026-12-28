@@ -4,24 +4,18 @@ import { CALENDAR_LISTS } from '@stufftr/list';
 import '@stufftr/list/web';
 import '@stufftr/ui/web/dialog';
 import { html, nothing } from 'lit';
-import { importUrl } from '../importKept';
-import { RSVP_STATUSES, type RsvpStatus } from '../rsvp';
+import { type ImportLink, importLink } from '../importKept';
+import type { NewImportAction } from '../importStore';
+import { RSVP_STATUSES } from '../rsvp';
 import { DEFAULT_CALENDAR_SAVE_MESSAGES } from './calendarMessages';
 import type { CalendarImportMessages } from './importMessages';
 
-/** What is picked in an action's dialog; `calendars` as the list input gives them */
-export interface ActionForm {
-  calendars: unknown;
-  answer?: RsvpStatus | undefined;
-  name: string;
-}
-
 interface ActionDialogOptions {
-  form: ActionForm;
+  form: NewImportAction;
   /** Events it goes on with */
   count: number;
   messages: CalendarImportMessages;
-  onChange: (form: ActionForm) => void;
+  onChange: (form: NewImportAction) => void;
   onSubmit: () => void;
   onClose: () => void;
 }
@@ -94,7 +88,7 @@ export function renderActionDialog(options: ActionDialogOptions) {
 interface LinkDialogOptions {
   invalid: boolean;
   messages: CalendarImportMessages;
-  onSubmit: (link: { name: string; url: string } | undefined) => void;
+  onSubmit: (link: Omit<ImportLink, 'id'> | undefined) => void;
   onClose: () => void;
 }
 
@@ -102,11 +96,9 @@ interface LinkDialogOptions {
 export function renderLinkDialog({ invalid, messages: m, onSubmit, onClose }: LinkDialogOptions) {
   return html`<str-dialog open heading=${m.addLink} .messages=${{ close: m.close }} @close=${onClose}>
     <form
-      @submit=${submitted((data) => {
-        const url = importUrl(String(data.get('url') ?? ''));
-        const name = String(data.get('name') ?? '').trim();
-        onSubmit(url ? { name: name || new URL(url).hostname, url } : undefined);
-      })}
+      @submit=${submitted((data) =>
+        onSubmit(importLink(String(data.get('name') ?? ''), String(data.get('url') ?? '')))
+      )}
     >
       <label class="str-field">
         <span class="str-label" part="label">${m.linkName}</span>

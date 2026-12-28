@@ -13,6 +13,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { DEFAULT_EVENT_DUPLICATE_MESSAGES } from '../duplicateMessages';
 import { duplicateTitle } from '../duplicates';
 import {
+  chooseField,
   type ImportChoice,
   type ImportDifference,
   type ImportEntry,
@@ -93,9 +94,7 @@ export class StrImportEntry extends StrElement {
       .items=${items}
       @change=${(e: CustomEvent<{ id: string; checked: boolean }>) => {
         const { id, checked } = e.detail;
-        const others = taken.filter((other) => other !== id);
-        const choice = { ...this.choice, taken: checked ? [...others, id] : others };
-        this.act?.({ type: 'choose', choice });
+        this.act?.({ type: 'choose', choice: chooseField(entry, this.choice, id, checked) });
       }}
     ></str-tick-list>`;
   }

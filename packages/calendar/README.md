@@ -95,7 +95,25 @@ Both are on by default; `<str-post no-similar>` (property `noSimilar`), or the a
 
 ### Importing a file
 
-A file's entries (`icsToDrafts`) against what is published, and publishing the ones picked. `<str-calendar-import>` is built on it.
+A file's entries (`icsToDrafts`) against what is published, and publishing the ones picked.
+
+`createImportStore({ source?, keptLabel?, beforeKeep? })` is a whole import without its UI: `<str-calendar-import>` only draws it, and so can any other UI (`subscribe` and `get` fit React's `useSyncExternalStore`).
+
+```ts
+import { createImportStore, importRows } from '@stufftr/calendar';
+
+const store = createImportStore({ source: { tags: { t: ['prague'] } } });
+store.subscribe(() => draw(importRows(store.get()))); // { draft, group, isShown, entry?, step? }
+await store.open(file);
+store.tick(uid, true);
+await store.run(store.get().ticked, { calendars: [], answer: 'tentative' });
+```
+
+`connect()` follows who is signed in and what is kept (links, actions, skipped entries), until the function it returns is called.
+`open` reads the file, `choose` and `tick` set what is done, `run` publishes, `runNew` also keeps the action, `form` gives what an entry's post form starts with.
+What went wrong is in the state (`problem`, `results`), as data: the UI words it.
+
+The same in single steps, e.g. for a script:
 
 ```ts
 import { findImportEntries, importStep, loadImportTarget, publishImport } from '@stufftr/calendar';

@@ -173,6 +173,17 @@ export function importStep(entry: ImportEntry, choice: ImportChoice = {}): Impor
   return takenOf(entry, choice).length > 0 ? 'update' : 'add';
 }
 
+/** The choice after a field is ticked, to take it over, or not */
+export const chooseField = (
+  entry: ImportEntry,
+  choice: ImportChoice,
+  id: string,
+  isTaken: boolean
+): ImportChoice => {
+  const others = takenOf(entry, choice).filter((other) => other !== id);
+  return { ...choice, taken: isTaken ? [...others, id] : others };
+};
+
 /** The d-tag the entry's event has or gets */
 export const importDTag = ({ event, isOwn, draft }: ImportEntry): string =>
   (isOwn && event && dTagOf(event)) || draft.dTag;
