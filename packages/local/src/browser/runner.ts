@@ -15,7 +15,7 @@ import { createOutbox, type Outbox, type OutboxJobs, type OutboxLock } from '../
 import { onSpacesChange, openSpaceIds, spaceSender } from '../private/spaces';
 import { combineStorage, type OutboxItemStore } from '../storage';
 import { connectionConditions, networkInformation } from './connection';
-import { deviceId } from './device';
+import { deviceId, OUTBOX_CHANGED_EVENT } from './device';
 import { indexedDbStorage, requestPersistentStorage } from './indexedDb';
 
 // Module state: the jobs packages registered, by name
@@ -124,9 +124,22 @@ export function setBrowserOutboxItems(store: OutboxItemStore): void {
 export function browserOutbox(): Outbox {
   if (!outbox) {
     const local = indexedDbStorage();
-    outbox = createOutbox(itemStore ? combineStorage(itemStore, local) : local, registeredJobs, {
+    const box = createOutbox(itemStore ? combineStorage(itemStore, local) : local, registeredJobs, {
       lock: webLock(),
     });
+    outbox = {
+      ...box,
+      // Items synced from another device too, or read only now that sync is ready
+      subscribe: (listener) => {
+        const stop = box.subscribe(listener);
+        const elsewhere = () => listener({ type: 'elsewhere' });
+        globalThis.addEventListener?.(OUTBOX_CHANGED_EVENT, elsewhere);
+        return () => {
+          stop();
+          globalThis.removeEventListener?.(OUTBOX_CHANGED_EVENT, elsewhere);
+        };
+      },
+    };
     void requestPersistentStorage();
   }
   return outbox;

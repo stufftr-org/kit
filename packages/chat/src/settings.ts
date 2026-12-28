@@ -1,5 +1,6 @@
 /**
- * Per-chat settings: the read marker, muted, pinned, the draft, and the user's default transport.
+ * Per-chat settings: the read marker, muted, pinned, and the user's default transport. The draft is
+ * read with them, and kept in the outbox (`chatDrafts`).
  * They live in a `SettingsStore` (`@stufftr/local`): on the device, or synced between the
  * user's devices with evolustr (`chatSyncPart`).
  */
@@ -10,9 +11,9 @@ import type { TransportId } from './types';
 
 export const CHAT_PREFIX = 'chat:';
 
-/** A photo or file of a draft: the list syncs, the file itself stays on the device it was added on */
+/** A photo or file of a draft; `url`: its address until it is sent (`OutboxUpload`) */
 export interface DraftFile {
-  key: string;
+  url: string;
   name: string;
   type: string;
 }
@@ -126,9 +127,6 @@ export async function updateChatSettings(
   if (change.muted === false && !('mutedUntil' in change)) kept.mutedUntil = undefined;
   if (change.muted === true && !('mutedUntil' in change)) kept.mutedUntil = undefined;
   if (change.mutedUntil !== undefined && !('muted' in change)) kept.muted = undefined;
-  // Every write here is this device's own edit: it wins. Devices' clocks differ, so a draft from
-  // another device is never compared by time (Evolu merges the synced row itself)
-  if ('draft' in change) kept.draftAt = change.draftAt ?? Date.now();
   const clean = JSON.parse(JSON.stringify(kept)) as { [key: string]: SettingValue };
   await store.set(settingName(pubkey, conversation), clean);
   return kept;
@@ -178,7 +176,7 @@ export async function setNickname(
   return next;
 }
 
-/** Removes the account's chat settings, drafts included, from the device */
+/** Removes the account's chat settings from the device */
 export async function clearChatSettings(store: SettingsStore, pubkey: string): Promise<void> {
   for (const name of Object.keys(await store.all())) {
     if (name.startsWith(`${CHAT_PREFIX}${pubkey}:`)) await store.remove(name);
@@ -186,7 +184,7 @@ export async function clearChatSettings(store: SettingsStore, pubkey: string): P
 }
 
 /** Chat settings as a part of what syncs between the user's devices (`startEvolustrSync`) */
-export const chatSyncPart = (label = 'Chats: read markers, drafts and settings'): SyncPart => ({
+export const chatSyncPart = (label = 'Chats: read markers and settings'): SyncPart => ({
   label,
   settings: (name) => name.startsWith(CHAT_PREFIX),
 });

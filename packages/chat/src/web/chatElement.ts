@@ -11,7 +11,6 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
-import { type ShownDraftFile, showDraftFiles } from '../browser/draftFiles';
 import { onPageLeave } from '../browser/pageLeave';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
@@ -20,7 +19,7 @@ import type { NavCommand } from '../keyboardNav';
 import { type OpenedConversation, openConversation } from '../openConversation';
 import { createPendingDelete } from '../pendingDelete';
 import { startsWithPeople } from '../security';
-import type { ChatSettings } from '../settings';
+import type { ChatSettings, DraftFile } from '../settings';
 import { inThread } from '../threads';
 import type { TimelineEntry } from '../timeline';
 import type {
@@ -43,7 +42,7 @@ import {
   renderPinnedBar,
   selectionActions,
 } from './chatRowContext';
-import { chatInputView, closedNote, loadForm } from './chatSend';
+import { chatInputView, closedNote, loadForm, showFiles } from './chatSend';
 import { chatStyles } from './chatStyles';
 import { type DetailsTarget, detailsView } from './details';
 import type { RowContext } from './messageRow';
@@ -92,7 +91,8 @@ export class NostrChat extends ChatElement {
   @state() _settings: ChatSettings = {};
   @state() _form: ChatForm = chatFormOf(DEFAULT_CHAT_PLUGINS);
   @state() _text = '';
-  @state() _files: readonly ShownDraftFile[] = [];
+  /** The open draft's files, loaded from this device where they are here */
+  @state() _files: readonly DraftFile[] = [];
   @state() _fileProblem = '';
   @state() _replyTo?: TimelineEntry;
   @state() _editing?: TimelineEntry;
@@ -237,8 +237,7 @@ export class NostrChat extends ChatElement {
     this._settings = await chat.settings(id);
     this._draftSync.reset();
     this._text = draftHere(this);
-    this._files = [];
-    void showDraftFiles(this);
+    void showFiles(this);
     void fetchProfiles([...members]).then(() => this.requestUpdate());
     this.dispatchEvent(new CustomEvent('chat-open', { detail: opened.conversation }));
     void this._read();
@@ -264,8 +263,7 @@ export class NostrChat extends ChatElement {
     this._draftSync.flush();
     this._reset();
     this._text = draftHere(this);
-    this._files = [];
-    void showDraftFiles(this);
+    void showFiles(this);
     void this._read();
   }
 
@@ -281,7 +279,7 @@ export class NostrChat extends ChatElement {
       void fetchProfiles([message.pubkey]).then(() => this.requestUpdate());
       void this._read();
     }
-    void refreshOpenSettings(this).then(() => showDraftFiles(this));
+    void refreshOpenSettings(this).then(() => showFiles(this));
     this.requestUpdate();
   };
 

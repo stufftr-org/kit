@@ -133,7 +133,8 @@ async function read(): Promise<void> {
   const pubkey = knownPublicKey();
   const items = await browserOutbox().list(pubkey);
   const posts = items.filter(
-    ({ state, draft }) => state === 'draft' && draft && draft.manifest !== MANIFEST_DRAFT
+    ({ state, draft }) =>
+      state === 'draft' && draft && !draft.owner && draft.manifest !== MANIFEST_DRAFT
   );
   const own = pubkey ? posts : [];
   const found = (await Promise.all(own.map(build))).flatMap((draft) => draft ?? []);

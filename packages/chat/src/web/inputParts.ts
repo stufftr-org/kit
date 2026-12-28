@@ -5,7 +5,9 @@
  * button of their own with `files-button`) and the files waiting to be sent.
  */
 
+import { deferredUpload } from '@stufftr/local';
 import type { MediaPluginConfig } from '@stufftr/plugin-media';
+import { loadShownUrl, shownUrl } from '@stufftr/posts/browser';
 import '@stufftr/web/field-action-panel';
 import type { StrIconName } from '@stufftr/ui';
 import { icon, iconOrText } from '@stufftr/ui/web';
@@ -16,6 +18,7 @@ import { fieldActions, type ToolbarAction } from '@stufftr/plugins/actions';
 import type { PanelFieldAction } from '@stufftr/web/field-action-panel';
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
+import { until } from 'lit/directives/until.js';
 import { type ChatField, formParts, writesMarkdown } from '../chatForm';
 import { fieldForm } from '../fieldMessages';
 import type { StrChatInput } from './inputElement';
@@ -221,14 +224,14 @@ export function stagedFiles(input: StrChatInput) {
   const m = input.messages;
   return html`<div class="staged">
     ${input.files.map(
-      ({ key, name, type, url }) => html`<str-removable-chip
+      ({ name, type, url }) => html`<str-removable-chip
         class="staged-file"
         part="chip"
         label=${name}
         remove-label=${m.removeFile(name)}
-        @str-remove=${() => input._fire('chat-file-remove', key)}
+        @str-remove=${() => input._fire('chat-file-remove', url)}
       >
-        ${url && type.startsWith('image/') ? html`<img slot="start" src=${url} alt="" />` : nothing}
+        ${type.startsWith('image/') && deferredUpload(url) ? html`<img slot="start" src=${shownUrl(url) ?? until(loadShownUrl(url), nothing)} alt="" />` : nothing}
       </str-removable-chip>`
     )}
   </div>`;

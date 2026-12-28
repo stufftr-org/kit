@@ -70,6 +70,11 @@ export interface OutboxDraft {
   publish?: Record<string, unknown>;
   /** Where to publish it */
   relays?: string[];
+  /**
+   * What of the app it belongs to when it is no post, e.g. a chat's draft: opened there, and not
+   * among the posts
+   */
+  owner?: string;
 }
 
 export interface OutboxItem {

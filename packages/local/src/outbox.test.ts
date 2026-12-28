@@ -123,7 +123,7 @@ describe('createOutbox', () => {
       },
     });
     const changes: string[] = [];
-    outbox.subscribe((c) => changes.push(`${c.type} ${c.item.state}`));
+    outbox.subscribe((c) => changes.push(`${c.type} ${'item' in c ? c.item.state : ''}`));
     const item = signedItem({ pubkey: 'pk', events: [entry('post')], uploads: [photo] });
     await outbox.add(item, { f1: new Blob(['jpg']) });
     expect(await outbox.list('other')).toEqual([]);

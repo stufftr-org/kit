@@ -19,13 +19,12 @@ import { fetchProfiles } from '@stufftr/signer';
 import type { SearchListPick } from '@stufftr/ui/web/search-list';
 import '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';
-import { deferredFile } from '@stufftr/plugin-media/browser';
 import { toPubkey } from '@stufftr/signer';
 import { icon } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
-import type { ShownDraftFile } from '../browser/draftFiles';
+import { filesToSend, isHere } from '../browser/draftFiles';
 import {
   type ChatField,
   type ChatForm,
@@ -37,6 +36,7 @@ import {
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { fieldMessage } from '../fieldMessages';
 import { nameOf } from '../people';
+import type { DraftFile } from '../settings';
 import { inputStyles } from './chatStyles';
 import { formatBar } from './formatBar';
 import { attachMenu, fieldDialog, filesDialog, filesPanel, stagedFiles } from './inputParts';
@@ -64,7 +64,7 @@ export class StrChatInput extends StrElement {
   @property() context = '';
   @property({ attribute: false }) people: readonly string[] = [];
   /** The draft's photos and files, sent with the text (`loadDraftFiles`) */
-  @property({ attribute: false }) files: readonly ShownDraftFile[] = [];
+  @property({ attribute: false }) files: readonly DraftFile[] = [];
   /** Said under the text box, e.g. that a file is too large */
   @property() problem = '';
   /** What can be written: the text box, files, values to attach */
@@ -126,8 +126,8 @@ export class StrChatInput extends StrElement {
   }
 
   /** The draft's files that are on the user's other device: it isn't sent without them */
-  get _elsewhere(): readonly ShownDraftFile[] {
-    return this.files.filter((file) => !file.url);
+  get _elsewhere(): readonly DraftFile[] {
+    return this.files.filter((file) => !isHere(file));
   }
 
   get _canSend(): boolean {
@@ -138,8 +138,7 @@ export class StrChatInput extends StrElement {
   _send(): void {
     const text = this.text.trim();
     if (!this._canSend) return;
-    const files = this.files.flatMap(({ url }) => deferredFile(url ?? '') ?? []);
-    this._fire('chat-send', { text, files });
+    this._fire('chat-send', { text, files: filesToSend(this.files) });
   }
 
   _problem(): string {

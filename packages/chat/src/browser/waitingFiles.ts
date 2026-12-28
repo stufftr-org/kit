@@ -1,7 +1,6 @@
 /**
  * Files to send later: without a connection, or on mobile data when the user chose "Upload
  * later" (as for posts). They wait on this device, unencrypted, and are encrypted when sent.
- * A draft's files (`draftFiles.ts`) are kept here too, and aren't sent before the user sends it.
  */
 
 import {
@@ -20,8 +19,6 @@ interface WaitingFile {
   /** The first message's id of the thread it goes into */
   thread?: string;
   file: File;
-  /** It belongs to a draft: its key there */
-  draft?: string;
 }
 
 const request = <T>(req: IDBRequest<T>): Promise<T> =>
@@ -48,36 +45,15 @@ const store = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => {
 export const shouldWait = (): boolean =>
   !navigator.onLine || (prefersUploadLater() && connectionConditions().wifi === false);
 
-const filesOf = async (pubkey: string): Promise<WaitingFile[]> => {
+const waitingOf = async (pubkey: string): Promise<WaitingFile[]> => {
   const all = (await request((await store('readonly')).getAll())) as WaitingFile[];
   return all.filter((waiting) => waiting.pubkey === pubkey);
 };
 
-const waitingOf = async (pubkey: string): Promise<WaitingFile[]> =>
-  (await filesOf(pubkey)).filter((file) => !file.draft);
-
-const draftOf = async (pubkey: string, key: string): Promise<WaitingFile | undefined> =>
-  (await filesOf(pubkey)).find((file) => file.draft === key);
-
-const remove = async ({ id }: WaitingFile): Promise<void> => {
-  if (id !== undefined) await request((await store('readwrite')).delete(id));
-};
-
-export const keepDraftFile = async (file: WaitingFile & { draft: string }): Promise<void> => {
-  await request((await store('readwrite')).add(file));
-};
-
-export const keptDraftFile = async (pubkey: string, key: string): Promise<File | undefined> =>
-  (await draftOf(pubkey, key))?.file;
-
-export async function removeDraftFile(pubkey: string, key: string): Promise<void> {
-  const file = await draftOf(pubkey, key);
-  if (file) await remove(file);
-}
-
-/** Removes the account's files: those to send later, and those of drafts */
 export async function removeWaitingFiles(pubkey: string): Promise<void> {
-  for (const file of await filesOf(pubkey)) await remove(file);
+  for (const { id } of await waitingOf(pubkey)) {
+    if (id !== undefined) await request((await store('readwrite')).delete(id));
+  }
 }
 
 export const waitingFiles = async (chat: Chat, conversation: string): Promise<number> =>
@@ -101,13 +77,13 @@ export async function sendFileLater(
 
 /** Sends it, and forgets it once it is sent */
 async function sendWaiting(chat: Chat, waiting: WaitingFile): Promise<void> {
-  const { conversation, file, thread } = waiting;
+  const { id, conversation, file, thread } = waiting;
   const root = chat.messages(conversation).find((m) => m.id === thread);
   // Not into the channel instead, where others would see it without what it answers
   if (thread && !root) return;
   const sent = await sendFile(root ? inThread(chat, root) : chat, conversation, file);
-  if (!sent.success) return;
-  await remove(waiting);
+  if (!sent.success || id === undefined) return;
+  await request((await store('readwrite')).delete(id));
   window.dispatchEvent(new Event(WAITING_FILES_EVENT));
 }
 

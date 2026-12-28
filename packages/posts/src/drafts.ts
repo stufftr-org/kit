@@ -63,17 +63,36 @@ export interface SaveDraftOptions {
   publish?: DraftPublish;
   /** Its name in lists; default: the form's first text */
   title?: string;
-  /** The draft to replace, when editing one */
+  /** The draft to replace, when editing one; its id from then on, when there is none yet */
   draftId?: string;
+  /** What of the app it belongs to, when it is no post (`OutboxDraft.owner`) */
+  owner?: string;
 }
 
 /** Saves a form as a draft in `outbox`, with its photos to upload later */
 export async function saveDraftItem(
   outbox: Outbox,
-  { pubkey, manifest, formData, dTag, space, aiDraft, publish, title, draftId }: SaveDraftOptions
+  {
+    pubkey,
+    manifest,
+    formData,
+    dTag,
+    space,
+    aiDraft,
+    publish,
+    title,
+    draftId,
+    owner,
+  }: SaveDraftOptions
 ): Promise<OutboxItem> {
   const deferred = deferredUploadsIn(formData);
   const previous = draftId ? (await outbox.list(pubkey)).find((i) => i.id === draftId) : undefined;
+  // Files on the user's other device stay the draft's while its values name them
+  const text = JSON.stringify(formData);
+  const here = new Set(deferred.map((d) => d.upload.url));
+  const elsewhere = (previous?.uploads ?? []).filter(
+    (u) => !here.has(u.url) && text.includes(u.url)
+  );
   const fresh = draftItem({
     pubkey,
     draft: {
@@ -83,16 +102,22 @@ export async function saveDraftItem(
       ...(space !== undefined ? { space } : {}),
       ...(aiDraft ? { aiDraft } : {}),
       ...(publish ? { publish: { ...publish } } : {}),
+      ...(owner ? { owner } : {}),
     },
     title: title ?? draftTitle(formData),
-    ...(previous ? { id: previous.id, now: previous.createdAt } : {}),
+    ...(draftId ? { id: draftId } : {}),
+    ...(previous ? { now: previous.createdAt } : {}),
   });
   const item: OutboxItem = {
     ...fresh,
     updatedAt: nowSeconds(),
-    uploads: deferred.map((d) => d.upload),
+    uploads: [...deferred.map((d) => d.upload), ...elsewhere],
+    ...(elsewhere.length > 0 && previous?.device ? { device: previous.device } : {}),
   };
-  return outbox.add(item, Object.fromEntries(deferred.map((d) => [d.upload.fileKey, d.file])));
+  // Saved while typing: the files already kept aren't written again
+  const kept = new Set(previous?.uploads.map((u) => u.fileKey));
+  const files = deferred.filter((d) => !kept.has(d.upload.fileKey));
+  return outbox.add(item, Object.fromEntries(files.map((d) => [d.upload.fileKey, d.file])));
 }
 
 /** What a composer needs to edit a draft */
