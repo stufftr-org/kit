@@ -6,10 +6,11 @@
 
 import {
   type AgendaWindow,
-  agendaFilter,
+  agendaFilters,
   agendaSummary,
   agendaText,
   agendaWindowFor,
+  isInArea,
 } from '@stufftr/calendar';
 import { agendaImage } from '@stufftr/calendar/browser';
 import { fetchEvents } from '@stufftr/signer';
@@ -38,11 +39,10 @@ const loadGigs = async ({ g, genre, from, days, view }: ShareOptions) => {
     ...agendaWindowFor(from, days, undefined, view),
     eventZones: true,
   };
-  const filter: Record<string, unknown> = { ...agendaFilter(window) };
-  if (g) filter['#g'] = [g];
-  if (genre) filter['#t'] = [genre];
-  const events = await fetchEvents(filter as never).catch(() => []);
-  return { window, events };
+  const near = g || undefined;
+  const filters = agendaFilters({ window, near, tagFilters: genre ? { '#t': [genre] } : {} });
+  const events = await fetchEvents(filters).catch(() => []);
+  return { window, events: events.filter((event) => isInArea(event, { near })) };
 };
 
 const MORE = (n: number) => `+${n} more gigs`;

@@ -37,6 +37,7 @@ export {
   importedFilter,
   importRows,
   importStep,
+  isInArea,
   isLikelyDuplicate,
   loadImportTarget,
   monthGrid,

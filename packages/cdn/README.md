@@ -281,7 +281,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 
 - `CALENDAR_EVENT_ENVELOPE`: the calendar event manifest, all-day or timed by publish format; `CALENDAR_EVENT_MANIFEST`: its post, as headless code reads it
-- Agenda: `agendaFilters(query)` (an agenda's relay filters), `agendaFilter(window)`, `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`, `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or the one guessed from their place), `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
+- Agenda: `agendaFilters(query)` (an agenda's relay filters; `near` and `radius`: around a place), `isInArea(event, { near, radius })` (whether what they find is), `agendaFilter(window)`, `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`, `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or the one guessed from their place), `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
 - Months: `monthWindow(month)`, `monthGrid(month)`, `shiftMonth(month, steps)`, `formatMonth(month)`
 - RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`, `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`; `rsvpsByFilter(pubkey)`, `fetchRsvpsBy(pubkey)`, `answersByAddress(events)`: one person's answers by event address
 - Calendars (kind 31924): `fetchCalendarItems(address)` (a calendar's event addresses), `calendarEventFilters(addresses)`; edited with the list functions and `{ listKind: CALENDAR_LISTS }`

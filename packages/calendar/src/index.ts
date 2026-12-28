@@ -33,7 +33,14 @@ export {
   agendaText,
   type SummaryDay,
 } from './agendaShare';
-export { AGENDA_LIMIT, type AgendaQuery, agendaFilters } from './agendaQuery';
+export {
+  AGENDA_LIMIT,
+  type AgendaArea,
+  type AgendaQuery,
+  agendaFilters,
+  isInArea,
+  NEAR_RADIUS_KM,
+} from './agendaQuery';
 export { CALENDAR_EVENT_ENVELOPE, CALENDAR_EVENT_MANIFEST } from './calendarManifest';
 export {
   calendarEventFilters,

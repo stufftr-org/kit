@@ -1,5 +1,6 @@
+import { encodeGeohash } from '@stufftr/core/helpers/geohash';
 import { describe, expect, it } from 'vitest';
-import { agendaFilters } from './agendaQuery';
+import { agendaFilters, isInArea } from './agendaQuery';
 
 const author = 'b'.repeat(64);
 const window = { from: '2026-10-21', days: 1, tzid: 'UTC' };
@@ -9,6 +10,27 @@ describe('agendaFilters', () => {
     expect(agendaFilters({ window, tagFilters: { '#g': ['u09t'], '#t': ['punk'] } })).toEqual([
       { kinds: [31922, 31923], limit: 500, '#g': ['u09t'], '#t': ['punk'], '#D': ['20747'] },
     ]);
+  });
+
+  it('asks for every cell around a place, not only the one it is in (#675, #118)', () => {
+    // Prague, near the edge of its cell
+    const near = encodeGeohash(50.0875, 14.4213, 6);
+    const [filter] = agendaFilters({ window, near });
+    const cells = filter?.['#g'] as string[];
+    expect(cells).toContain(near.slice(0, 4));
+    expect(cells.length).toBeGreaterThan(1);
+    expect(cells.every((cell) => cell.length === 4)).toBe(true);
+    const event = (geohash?: string) => ({ tags: geohash ? [['g', geohash]] : [] });
+    const at = (lat: number, lon: number) => event(encodeGeohash(lat, lon, 6));
+    // Říčany is 20 km away, Mělník 33 km
+    expect(isInArea(at(49.9917, 14.6543), { near })).toBe(true);
+    expect(isInArea(at(50.3505, 14.4741), { near })).toBe(false);
+    expect(isInArea(at(50.3505, 14.4741), { near, radius: 40 })).toBe(true);
+    // Only its city is known; no place; no area asked for
+    expect(isInArea(event(near.slice(0, 4)), { near })).toBe(true);
+    expect(isInArea(event('w4rq'), { near })).toBe(false);
+    expect(isInArea(event(), { near })).toBe(false);
+    expect(isInArea(event(), {})).toBe(true);
   });
 
   it("asks a calendar's events by address, whatever their tags", () => {

@@ -20,7 +20,7 @@ const isView = (id: string): id is ViewId => id in VIEWS;
 export interface Filter {
   /** The city's name, e.g. "Bangkok, Thailand" */
   city: string;
-  /** Its area's geohash */
+  /** Its geohash: gigs around it show */
   g: string;
   genre: string;
   view: ViewId;
@@ -28,10 +28,13 @@ export interface Filter {
   from?: string;
 }
 
+const FILTER_KEYS = ['city', 'g', 'genre', 'view', 'from'] as const;
+
 /** The filter from the page's link, else as last used */
 export const readFilter = (query: string): Filter => {
   const params = new URLSearchParams(query);
-  const has = params.has('city') || params.has('genre') || params.has('view');
+  // Any part of a filter: two people see the same from one link, whatever they used last
+  const has = FILTER_KEYS.some((key) => params.has(key));
   const get = (key: string) => (has ? params.get(key) : store.get(`gigs:${key}`)) ?? '';
   const view = get('view');
   return {
@@ -46,7 +49,7 @@ export const readFilter = (query: string): Filter => {
 /** Remembers the filter and puts it in the page's link (without reloading the page) */
 export const writeFilter = (filter: Filter): void => {
   const params = new URLSearchParams();
-  for (const key of ['city', 'g', 'genre', 'view', 'from'] as const) {
+  for (const key of FILTER_KEYS) {
     const value = filter[key];
     if (value) params.set(key, value);
     if (key !== 'from') store.set(`gigs:${key}`, value || null);
@@ -54,20 +57,27 @@ export const writeFilter = (filter: Filter): void => {
   history.replaceState(null, '', `#/?${params}`);
 };
 
-/** Cities picked before, the latest first: name → geohash */
+/** Cities picked before, the latest first: name and geohash. Several can have one name */
 const RECENT_CITIES = 8;
-export const recentCities = (): Map<string, string> => {
+type RecentCity = readonly [name: string, g: string];
+export const recentCities = (): RecentCity[] => {
   try {
-    return new Map(JSON.parse(store.get('gigs:cities') ?? '[]'));
+    return JSON.parse(store.get('gigs:cities') ?? '[]');
   } catch {
-    return new Map();
+    return [];
   }
 };
+const shortName = (name: string): string => name.split(',')[0] ?? '';
+/** The same city: one remembered before had a shorter geohash, and no region in its name */
+const isSameCity = ([a, aG]: RecentCity, [b, bG]: RecentCity): boolean =>
+  shortName(a) === shortName(b) && (aG.startsWith(bG) || bG.startsWith(aG));
 export const rememberCity = (name: string, g: string): void => {
-  const recent = [...recentCities()].filter(([n]) => n !== name);
+  const recent = recentCities().filter((city) => !isSameCity(city, [name, g]));
   store.set('gigs:cities', JSON.stringify([[name, g], ...recent].slice(0, RECENT_CITIES)));
 };
 
-/** A city's name in a search result, e.g. "Bangkok, Thailand" */
-export const cityName = ({ name, address }: VenueData): string =>
-  [address?.city ?? name?.split(',')[0], address?.country].filter(Boolean).join(', ');
+/** A city's name in a search result, e.g. "Springfield, Illinois, United States" */
+export const cityName = ({ name, address }: VenueData): string => {
+  const parts = [address?.city ?? shortName(name ?? ''), address?.state, address?.country];
+  return [...new Set(parts.filter(Boolean))].join(', ');
+};

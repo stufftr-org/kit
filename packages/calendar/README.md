@@ -170,7 +170,8 @@ Loading events by address finds all-day events of clients that write no `D` tags
 
 | Export                        | Does                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------ |
-| `agendaFilters(query)`        | Relay filters of an agenda: `{ window, kinds?, authors?, tagFilters?, calendarItems?, limit? }` → the window's `#D` day tags with the tag filters (e.g. `#g` area, `#t` genre), or a calendar's events by address; none for an empty calendar |
+| `agendaFilters(query)`        | Relay filters of an agenda: `{ window, kinds?, authors?, tagFilters?, near?, radius?, calendarItems?, limit? }` → the window's `#D` day tags with the tag filters (e.g. `#g` area, `#t` genre), or a calendar's events by address; none for an empty calendar |
+| `isInArea(event, { near, radius? })` | Whether an event is around a place: check what `near`'s filter finds with it, as its cells reach over the edge |
 | `agendaItem(event, date, tzid?)` | An event as an agenda row on a day: `{ address, title, allDay, time?, continued, place?, topics }` |
 | `agendaWindowFor(from, days, tzid, view)` | The window: `days` from `from`, or in month view the month of `from` |
 | `eventTimeZone(event, window)` | The zone an event is shown in: with the window's `eventZones`, its own `start_tzid` (a city's gigs at the city's times, wherever the viewer is), or for a timed event without one the zone guessed from its place (`guessTimeZoneOfTags`, plugin-date); else the window's `tzid` |
@@ -213,6 +214,7 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `calendar`           | One calendar (`31924:…`): its events by address, so also all-day events of clients that write no `D` tags; its maintainer's update comments apply |
 | `addresses`          | Given events by address (`31922:…`, `31923:…`), e.g. the ones the user is going to (`answersByAddress`); like `calendar`, also other clients' all-day events |
 | `kinds`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
+| `near`, `radius`     | Only events around a place: its geohash (e.g. a city's), and how far in km (default 25). Relays are asked for every geohash cell the area touches, and events farther away are left out; one placed only by its city counts when the area touches its cell. Wins over `#g` in `tagFilters` |
 | `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](https://stufftr.org/kit/docs/guide/posts#authors-from-lists) |
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled`, `.manifestRelays` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |

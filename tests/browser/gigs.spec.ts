@@ -207,3 +207,33 @@ test('Import links and actions are kept, and changes suggested to others (#775)'
   await expect(importer).toContainText('1 event done.');
   expect(JSON.stringify(relay.events())).not.toContain('calendar.example');
 });
+
+test('A city shows the gigs around it, not those of its map cell (#675)', async ({
+  page,
+  signIn,
+  keys,
+  relay,
+  shot,
+}) => {
+  await signIn(keys.a);
+  const at = (title: string, geohash: string) => {
+    const event = allDay(title.toLowerCase(), title);
+    const areas = [2, 3, 4, 5, 6].map((length) => ['g', geohash.slice(0, length)]);
+    seedEvent(relay, keys.b, { ...event, tags: [...event.tags, ...areas] });
+  };
+  // Prague's middle is in u2fk: Zbraslav is in the cell south of it, Nymburk is 45 km away
+  at('Prague gig', 'u2fkbn');
+  at('Zbraslav gig', 'u2fhr9');
+  at('Nymburk gig', 'u2ftw2');
+  await openGigs(page, `#/?city=Prague&g=u2fkbn&from=${date}`);
+  const agenda = page.locator('str-calendar-agenda');
+  await expect(agenda.getByText('Prague gig')).toBeVisible();
+  await expect(agenda.getByText('Zbraslav gig')).toBeVisible();
+  await expect(agenda.getByText('Nymburk gig')).toBeHidden();
+  await shot('Prague');
+
+  // A link with a part of the filter only isn't filled up with what was used last
+  await page.goto('about:blank');
+  await openGigs(page, `#/?from=${date}`);
+  await expect(agenda.getByText('Nymburk gig')).toBeVisible();
+});
