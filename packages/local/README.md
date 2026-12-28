@@ -434,6 +434,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `keptData()`, `onKeptDataChange(listener)`.
   `indexedDbUsage(prefixes, counted?)`: the records and about the size of the IndexedDB databases whose name starts with one of `prefixes` (with `counted`, only those object stores' records are counted).
 - `storageEstimate()`: how much this site stores here, and how much it may.
+- `registerAddressKeeper()`: the target `address`, the page's own address (`#<name>=<value>`, the name after the last `/` of the pointer), for what is open in an app: Back, a reload and links work. Texts only; only the app names it (`persist` of `<str-dashboard>`), and nothing is asked, as it doesn't leave the browser.
 - [Keepers](#keepers) in the registry (`registerKeeper`): `registerSettingsKeeper(store, target = 'private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`; it always writes only keys registered with `registerSharedSetting`, passing `isSharedSetting` as `allowed`).
   Each returns the function that takes it out again.
   `PRIVATE_SPACE_KEEPER`, `NOSTR_KEEPER`: the targets' names.

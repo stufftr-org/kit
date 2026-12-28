@@ -41,6 +41,12 @@ registerComponent({
   input: strictInput(
     {
       chats: { ...flag, description: "false: without the reader's chats" },
+      create: {
+        type: 'array',
+        items: { enum: ['dm', 'group', 'channel', 'community'] },
+        description:
+          'What "New" can start, as in `StrChatPanel`; `[]`: no chats. Default: all but `channel`',
+      },
       manifests: {
         type: 'array',
         items: object(

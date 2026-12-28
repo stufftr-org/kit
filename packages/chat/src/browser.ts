@@ -13,6 +13,7 @@ export {
   isGuest,
   pageChat,
   saveChat,
+  setPageChat,
 } from './browser/chats';
 export {
   copyText,

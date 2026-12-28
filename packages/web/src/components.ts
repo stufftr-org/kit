@@ -54,6 +54,10 @@ registerComponent({
       startMax: size('The largest the first pane gets'),
       endMax: size('The largest the second pane gets'),
       fixed: { ...flag, description: "true: the reader can't resize the panes" },
+      fill: {
+        ...flag,
+        description: 'true: as high as the screen, each pane scrolling by itself, for a whole app',
+      },
       collapsible: { ...flag, description: 'true: buttons on the bar collapse a pane' },
       collapsed: {
         enum: ['start', 'end', ''],

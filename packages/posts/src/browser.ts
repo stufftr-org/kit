@@ -17,6 +17,7 @@ export {
   type ManifestDraft,
   manifestDraftOf,
   manifestDrafts,
+  saveManifestDraft,
 } from './manifestDrafts';
 export { type LinkedManifest, manifestLink, readManifestLink } from './manifestLink';
 export { openDraft } from './openDraft';

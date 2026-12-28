@@ -26,15 +26,15 @@ Don't build a part by hand that a component does. A wrong prop is no error, the 
 :root{color-scheme:light dark;--bg:light-dark(#fff,#17171b);--ink:light-dark(#1b1b1f,#f1f1ee)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 body{margin:0 auto;max-width:48rem;padding:1rem;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
-a{color:inherit}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{font:inherit;min-height:44px;padding:0 1rem}
+a{color:inherit}.open{display:inline-block;margin-right:1rem;padding:.6rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{font:inherit;min-height:44px;padding:0 1rem}
 textarea{box-sizing:border-box;width:100%;font:.8rem/1.4 monospace}
 </style>
 </head>
 <body>
 <h1>Draft</h1>
 <p>Made-up posts, in test mode: nothing is sent.</p>
-<p>To use it, copy the manifest and open the <a href="https://stufftr.org/kit/manifest-creator/">manifest creator</a>:
-choose “⋯” at the top of the form, then “JSON”, and paste it there.</p>
+<p>“Open in the app” shows it with real posts; the manifest is in the link, nothing is published. To change it by hand and publish it,
+copy the manifest into the <a href="https://stufftr.org/kit/manifest-creator/">manifest creator</a>: “⋯” at the top of the form, then “JSON”.</p>
 <main id="drafts">Loading the components (6 MB)…</main>
 <h2 id="published" hidden>Your post, as others see it</h2>
 <div id="result"></div>
@@ -96,10 +96,12 @@ followTheme();
 dark.addEventListener('change', followTheme);
 new MutationObserver(followTheme).observe(root, { attributeFilter: ['data-theme'] });
 
-/** A manifest's heading with its copy button; the text itself when the browser refuses to copy */
-const heading = (manifest) => {
+/** A manifest's heading with its link and copy button; the text itself when the browser refuses to copy */
+const heading = (manifest, link) => {
   const title = document.createElement('h2');
   title.textContent = manifest.metadata.name;
+  const open = document.createElement('a');
+  Object.assign(open, { className: 'open', href: link, target: '_blank', rel: 'noopener', textContent: 'Open in the app' });
   const button = document.createElement('button');
   button.textContent = 'Copy manifest';
   const text = document.createElement('textarea');
@@ -114,7 +116,7 @@ const heading = (manifest) => {
       text.select();
     }
   });
-  return [title, button, text];
+  return [title, open, button, text];
 };
 
 const isForm = ({ body: [{ spec }] }) => spec.elements[spec.root].type === 'StrPost';
@@ -136,10 +138,11 @@ try {
   const page = (manifest) => Object.assign(document.createElement('str-dashboard'), { manifest });
   const form = (manifest) => Object.assign(document.createElement('str-post'), { mode: 'compose', manifest });
 
-  const drafts = manifests.map((manifest) => {
+  const links = await Promise.all(manifests.map((manifest) => kit.manifestLink('https://app.stufftr.org/', manifest)));
+  const drafts = manifests.map((manifest, i) => {
     const section = document.createElement('section');
     const element = isForm(manifest) ? form(manifest) : page(manifest);
-    section.append(...heading(manifest), element);
+    section.append(...heading(manifest, links[i]), element);
     return { manifest, section, element };
   });
   for (const { manifest, element } of drafts.filter((draft) => isForm(draft.manifest))) {

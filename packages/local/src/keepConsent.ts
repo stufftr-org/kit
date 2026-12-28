@@ -43,7 +43,7 @@ export interface KeepRequest {
  */
 const asksFor = (target: string, ask: boolean): boolean => {
   const keeper = keeperOf(target);
-  if (target === DEVICE_KEEPER || !keeper) return false;
+  if (!keeper || keeper.reach === 'device') return false;
   return ask || !(keeper.explicit || keeper.shared);
 };
 

@@ -42,7 +42,12 @@ describe('a thread in <str-chat>', () => {
     const opened = vi.fn();
     element.addEventListener('chat-thread', (e) => opened((e as CustomEvent).detail));
 
+    const bound = vi.fn();
+    element.addEventListener('str-chat-open', (e) => bound((e as CustomEvent).detail));
+
     await click('.replies');
+    const { id } = channels.general;
+    expect(bound).toHaveBeenLastCalledWith({ conversation: `${id} ${lunch.id}` });
     expect(opened).toHaveBeenLastCalledWith(lunch.id);
     expect(ids()).toEqual([lunch.id, yes.id]);
     // One level only: no thread in a thread
@@ -58,6 +63,19 @@ describe('a thread in <str-chat>', () => {
     expect(opened).toHaveBeenLastCalledWith('');
     expect(ids()).toEqual([lunch.id, hi.id]);
     expect(timeline(chat.messages(channels.general.id), me)[0]?.replies).toBe(2);
+  });
+
+  it('closes when its chat is left in a menu beside it', async () => {
+    const { element, channels } = await open();
+    const bound = vi.fn();
+    element.addEventListener('str-chat-open', (e) => bound((e as CustomEvent).detail));
+    const leave = (id: string) =>
+      document.dispatchEvent(new CustomEvent('chat-left', { detail: { id } }));
+    leave('nip17:other');
+    expect(bound).not.toHaveBeenCalled();
+    leave(channels.general.id);
+    expect(bound).toHaveBeenLastCalledWith({ conversation: '' });
+    expect(element._open).toBeUndefined();
   });
 
   it('starts from the message menu, and is joined and left with its own', async () => {

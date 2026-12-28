@@ -219,6 +219,7 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
 - `pageChat()`: the chat of whoever is signed in on the page (NIP-07).
   `accountChat(pubkey, signer)`: another account's; `closeChat(pubkey)` stops it.
+  `setPageChat(chat)`: an app with several accounts says whose chats the page shows, also in a manifest's `StrChat` and menu (undefined: nobody's).
   Messages are kept in IndexedDB; `forgetChat(pubkey)` removes them, e.g. after signing out.
 - `startChatHistory({ open, sync })`: [where messages are kept](#where-messages-are-kept).
   After signing out, `saveChat(pubkey)` moves the account's chats to the user's sync, if `canSaveChat(pubkey)`.
@@ -262,7 +263,8 @@ Without sync they stay on the device, for the next sign-in.
   Its New chat picks people in a `<str-search-box>` with `peopleSearch` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.
 - `<str-chat>`: one chat.
-  Fires `chat-open`, `chat-left` and `chat-thread` (the id of the thread's first message, or empty for the channel).
+  Fires `str-chat-open` (`{ conversation }`, an entry's id as in `chatEntryTarget`, or empty) when the reader opens a thread or another chat in it, or leaves it: what `StrChat` gives out, so a bound `conversation` follows.
+  Also `chat-open`, `chat-left` and `chat-thread` (the id of the thread's first message, or empty for the channel).
   Public ones can be read without signing in.
   `showMessage(id)` goes to a message of its `conversation`, also while that is still opening: what an app with its own menu does on `chat-message`.
   In test mode (`setDryRun`) messages aren't sent: they show "Not sent, test mode is on" with "Try again".

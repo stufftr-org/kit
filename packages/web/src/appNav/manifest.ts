@@ -3,10 +3,13 @@
  * a `StrChat` and a `StrDashboard` beside the menu show. No UI
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import type { NavPage, NavTarget } from './items';
 
+const CHAT_LIST = 'str-chat-list';
+
 /** The entry with the user's chats: entries of the chat list are chats */
-const CHATS: NavPage = { id: 'chats', label: 'Chats', icon: '💬', entries: ['str-chat-list'] };
+const CHATS: NavPage = { id: 'chats', label: 'Chats', icon: '💬', entries: [CHAT_LIST] };
 
 /** What is open, one of a chat and a manifest; `''`: not */
 export interface MenuSelection {
@@ -31,14 +34,18 @@ interface ListedManifest {
 
 /** `<str-app-nav>`'s properties for the props of a `StrAppNav` */
 export function menuProperties(input: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const { chat, manifest, section, manifests, chats = true, added, ...rest } = input;
+  const { chat, manifest, section, manifests, chats = true, create, added, ...rest } = input;
   const listed = (Array.isArray(manifests) ? manifests : []) as ListedManifest[];
-  // One that was found shows in the menu while it is open
-  const isNew = !!manifest && !listed.some(({ src }) => src === manifest);
+  // One that was found shows in the menu while it is open. One without an address (a link brought
+  // it, the app registered it) can't be added, so it doesn't
+  const isNew = !listed.some(({ src }) => src === manifest) && !!parseAddress(String(manifest));
   const all = [...listed, ...(isNew ? [{ src: String(manifest), icon: '📄', isFound: true }] : [])];
   const page = manifest || (chat ? CHATS.id : '');
   return {
     ...rest,
+    ...(Array.isArray(create)
+      ? { entryProps: { [CHAT_LIST]: { create: create.join(',') || 'none' } } }
+      : {}),
     added: Array.isArray(added) ? added : [],
     pages: [
       ...(chats ? [CHATS] : []),
