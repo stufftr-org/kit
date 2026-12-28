@@ -31,6 +31,7 @@
     "./dist/web.js",
     "./dist/entityView.js",
     "./dist/modal.js",
+    "./dist/pickedChip.js",
     "./dist/pagePublish.js"
   ],
   "scripts": {
