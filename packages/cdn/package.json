@@ -27,6 +27,7 @@
     "@stufftr/manifest": "workspace:*",
     "@stufftr/map": "workspace:*",
     "@stufftr/nsite": "workspace:*",
+    "@stufftr/place-review": "workspace:*",
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",
     "@stufftr/plugin-group": "workspace:*",

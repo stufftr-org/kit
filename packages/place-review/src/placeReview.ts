@@ -1,5 +1,5 @@
 /**
- * @stufftr/map - Place reviews as Marco drafts them (kind 30360, #473): a review of the place its
+ * @stufftr/place-review - Place reviews as Marco drafts them (kind 30360, #473): a review of the place its
  * `i` tag names, its scores (1 to 10) and text as JSON in the content. Read only: the draft may
  * still change. https://gitea.kosmos.org/raucao/marco, doc/nostr/nip-place-reviews.md
  */

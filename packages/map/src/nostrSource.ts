@@ -3,8 +3,9 @@
  *
  * Asked by the area's geohash cells (`areaFilter`), then checked against the area itself. Of app
  * data (kind 30078, a review published as "Only the review") only posts made with a post type.
- * Place reviews of other apps (kind 30360, `placeReview.ts`) are asked on their own: their
- * geohashes have other lengths. Places without a name get OpenStreetMap's (`placeNames`).
+ * Kinds that packages register as posts about places (a kind reader's `place`) are asked too, on
+ * their own when their geohashes have other lengths. Places without a name get OpenStreetMap's
+ * (`placeNames`).
  */
 
 import {
@@ -18,32 +19,29 @@ import { fail } from '@stufftr/core/helpers/result';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { destinationOf } from '@stufftr/local/private';
 import { NAMESPACES } from '@stufftr/manifest/nip78';
+import { placeKinds, readerForKind } from '@stufftr/plugins/kindReaders';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { type MapItem, placeIds } from './mapItem';
 import type { MapSource } from './mapSource';
 import { normalizePlaceId, osmElementOf } from './placeLinks';
 import { placeNames } from './placeNames';
-import { PLACE_REVIEW_KIND, readPlaceReview } from './placeReview';
 
 const PREVIEW_LENGTH = 280;
 const NAME_LENGTH = 80;
 /** Ids that say which place an event is about */
 const PLACE_ID = /^(osm|gplace|gcid):/;
 
-/** The lengths of the `g` tags a place review has at least (a longest of 9 is required) */
-const REVIEW_GEOHASHES = [4, 6];
 const APP_DATA_KIND = 30078;
 
 const tagValue = (event: SignedEvent, name: string): string | undefined =>
   event.tags.find((t) => t[0] === name && t[1])?.[1];
 
-/** What an event says in words; none for app data or a place review that can't be read */
+/** What an event says in words; none for app data, else as its kind's reader says */
 function textOf(event: SignedEvent): string {
   // App data is JSON: not something to read
   if (event.kind === APP_DATA_KIND) return '';
-  if (event.kind !== PLACE_REVIEW_KIND) return event.content;
-  const review = readPlaceReview(event.content);
-  return (review.success && review.data.text) || '';
+  const read = readerForKind(event.kind)?.place?.text;
+  return read ? (read(event) ?? '') : event.content;
 }
 
 const givenName = (event: SignedEvent): string =>
@@ -94,8 +92,8 @@ async function named(items: MapItem[]): Promise<MapItem[]> {
 
 export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'whole'>> {
   /**
-   * Default 1, 30078 (posts made with a post type), and 30360 (other apps' place reviews) unless
-   * `tags` ask for more than places (`i`)
+   * Default 1, 30078 (posts made with a post type), and unless `tags` ask for more than places
+   * (`i`) the kinds registered as posts about places (`placeKinds`)
    */
   kinds?: number[];
   authors?: string[];
@@ -108,7 +106,7 @@ export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'w
   toItem?: (event: SignedEvent) => MapItem | undefined;
 }
 
-/** Other apps' reviews carry a place's ids, not our labels or topics */
+/** Posts of such kinds, e.g. other apps' reviews, carry a place's ids, not our labels or topics */
 const asksOnlyPlaces = (tags: NostrSourceOptions['tags'] = {}): boolean =>
   Object.keys(tags).every((name) => name === 'i');
 
@@ -116,7 +114,7 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
   const {
     authors,
     tags,
-    kinds = [1, APP_DATA_KIND, ...(asksOnlyPlaces(tags) ? [PLACE_REVIEW_KIND] : [])],
+    kinds: given,
     relays,
     limit = 200,
     toItem = eventToItem,
@@ -128,17 +126,22 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
       ...(authors?.length ? { authors } : {}),
       ...tagFiltersOf(tags),
     };
-    const others = kinds.filter((kind) => kind !== PLACE_REVIEW_KIND && kind !== APP_DATA_KIND);
-    const cells = geohashesForBounds(bounds, { lengths: REVIEW_GEOHASHES });
+    // Registered kinds are known only now: their package may load after the source is made
+    const kinds = given ?? [1, APP_DATA_KIND, ...(asksOnlyPlaces(tags) ? placeKinds() : [])];
+    const lengthsOf = (kind: number) => readerForKind(kind)?.place?.geohashLengths;
+    const others = kinds.filter((kind) => kind !== APP_DATA_KIND && !lengthsOf(kind));
     return [
       ...(others.length > 0 ? [areaFilter(bounds, { ...filter, kinds: others })] : []),
       ...(kinds.includes(APP_DATA_KIND)
         ? [areaFilter(bounds, { '#L': [...NAMESPACES], ...filter, kinds: [APP_DATA_KIND] })]
         : []),
-      ...(kinds.includes(PLACE_REVIEW_KIND)
-        ? // A larger area: the newest ones, then checked against it
-          [{ ...filter, kinds: [PLACE_REVIEW_KIND], ...(cells.length ? { '#g': cells } : {}) }]
-        : []),
+      ...kinds.flatMap((kind) => {
+        const lengths = lengthsOf(kind);
+        if (!lengths) return [];
+        const cells = geohashesForBounds(bounds, { lengths });
+        // An area too large for the lengths: the newest ones, then checked against it
+        return [{ ...filter, kinds: [kind], ...(cells.length ? { '#g': cells } : {}) }];
+      }),
     ];
   };
   return {

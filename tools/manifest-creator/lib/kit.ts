@@ -17,6 +17,7 @@ import '@stufftr/list/stub';
 // The theme kept in this browser (the theme editor's `keep`)
 import '@stufftr/local/web/keep';
 import '@stufftr/map/components';
+import '@stufftr/place-review/components';
 import '@stufftr/plugin-date/stub';
 import '@stufftr/plugin-geo/web';
 import '@stufftr/plugin-group/web';

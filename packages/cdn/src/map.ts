@@ -7,6 +7,7 @@
 import '@stufftr/map/web';
 // A place's whole page (`place-type`): the pages' components, stubs until one opens
 import '@stufftr/list/components';
+import '@stufftr/place-review/components';
 import '@stufftr/plugin-venue/components';
 import '@stufftr/web/components';
 import '@stufftr/wiki/components';
@@ -34,8 +35,8 @@ export {
   ownProvider,
   paramsForView,
   queryOverpass,
-  readPlaceReview,
   setUserMapConfig,
   venueOf,
 } from '@stufftr/map';
 export { keepMapSettingsIn, locateUser, mountMap } from '@stufftr/map/browser';
+export { readPlaceReview } from '@stufftr/place-review';

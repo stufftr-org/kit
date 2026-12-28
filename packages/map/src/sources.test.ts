@@ -1,3 +1,4 @@
+import { registerKindReader } from '@stufftr/plugins/kindReaders';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAreaCache } from './areaCache';
 import { jsonAnswer, review } from './fixtures.testHelpers';
@@ -53,8 +54,16 @@ describe('nostrSource', () => {
     expect(answer.success && answer.data.every((i) => i.lat <= 50.1 && i.lon <= 14.5)).toBe(true);
   });
 
-  describe('place reviews of other apps', () => {
-    const content = { version: 1, ratings: { quality: 9 }, review: { text: 'Cosy' } };
+  describe('kinds registered as posts about places', () => {
+    registerKindReader({
+      id: 'other-reviews',
+      kinds: [30360],
+      place: {
+        geohashLengths: [4, 6],
+        text: ({ content }) => (JSON.parse(content) as { text?: string }).text,
+      },
+    });
+    const content = { text: 'Cosy' };
     const other = {
       ...review('3', [
         ['d', 'osm:node:7'],

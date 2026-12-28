@@ -49,7 +49,7 @@ Tags in the example manifests (`tools/manifest-creator/lib/examples.ts`) that no
 
 ## Place reviews of other apps
 
-Reviews here are kind 1 posts (and 30078 data copies) of a manifest. Kind 30360, one JSON review per author and OpenStreetMap place, is [a draft of the Marco maps app](https://gitea.kosmos.org/raucao/marco): maps and place cards read it, nothing here writes it (#473).
+Reviews here are kind 1 posts (and 30078 data copies) of a manifest. Kind 30360, one JSON review per author and OpenStreetMap place, is [a draft of the Marco maps app](https://gitea.kosmos.org/raucao/marco): `@stufftr/place-review` reads it for feeds, maps and place cards, nothing here writes it (#473).
 
 ## External IDs (`i` tags)
 

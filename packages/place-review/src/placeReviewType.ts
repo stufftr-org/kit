@@ -1,14 +1,14 @@
 /**
- * @stufftr/plugin-venue - How place reviews of other apps are shown (kind 30360 as Marco drafts it,
+ * @stufftr/place-review - How place reviews of other apps are shown (kind 30360 as Marco drafts it,
  * #473): the post type of the kind and the reader of its values. Read only: publishing the kind is
  * refused until its format is settled.
  */
 
 import { ENVELOPE_SCHEMA_ID, type Envelope } from '@stufftr/manifest/envelope';
-import { PLACE_REVIEW_KIND, type PlaceReview, readPlaceReview } from '@stufftr/map';
+import { venueFromTags } from '@stufftr/plugin-venue';
 import type { KindPublisher } from '@stufftr/plugins/kindPublishers';
 import type { KindReader } from '@stufftr/plugins/kindReaders';
-import { venueFromTags } from './core';
+import { PLACE_REVIEW_KIND, type PlaceReview, readPlaceReview } from './placeReview';
 
 const mapTo = (path: string) => [{ kind: PLACE_REVIEW_KIND, target: 'content', path }];
 
@@ -143,10 +143,20 @@ function reviewValues(review: PlaceReview): Record<string, unknown> {
   };
 }
 
+/** The lengths of the `g` tags a review has at least, besides its longest of 9 */
+const GEOHASH_LENGTHS = [4, 6];
+
 /** The values of a place review; of one that can't be read only its place */
 export const placeReviewReader: KindReader = {
   id: 'place-review',
   kinds: [PLACE_REVIEW_KIND],
+  place: {
+    geohashLengths: GEOHASH_LENGTHS,
+    text: (event) => {
+      const review = readPlaceReview(event.content);
+      return review.success ? review.data.text : undefined;
+    },
+  },
   values: (event) => {
     const review = readPlaceReview(event.content);
     const place = venueFromTags(event.tags, {

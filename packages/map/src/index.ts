@@ -116,12 +116,6 @@ export { chooseSelected } from './pickMode';
 export { type PlaceNameStore, type PlaceToName, placeNames } from './placeNames';
 export { findPlacePage } from './placePage';
 export {
-  PLACE_REVIEW_KIND,
-  type PlaceFamiliarity,
-  type PlaceReview,
-  readPlaceReview,
-} from './placeReview';
-export {
   defaultProviders,
   googleProvider,
   osmProvider,

@@ -2,7 +2,7 @@ import { builtInPost } from '@stufftr/manifest/envelopeLoader';
 import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import { validateManifest } from '@stufftr/manifest/manifest';
 import { publisherForKind } from '@stufftr/plugins/kindPublishers';
-import { readerForKind } from '@stufftr/plugins/kindReaders';
+import { placeKinds, readerForKind } from '@stufftr/plugins/kindReaders';
 import { describe, expect, it } from 'vitest';
 import './components';
 import { PLACE_REVIEW_ENVELOPE } from './placeReviewType';
@@ -51,6 +51,14 @@ describe('place reviews of other apps', () => {
 
   it('shows only the place of one it can’t read', () => {
     expect(Object.keys(valuesOf({ stars: 5 }) ?? {})).toEqual(['place']);
+  });
+
+  it('is a post about a place, read as its text, never the JSON', () => {
+    expect(placeKinds()).toContain(30360);
+    const text = readerForKind(30360)?.place?.text;
+    const review = { version: 1, ratings: { quality: 9 }, review: { text: 'Cosy' } };
+    expect(text?.(event(review))).toBe('Cosy');
+    expect(text?.(event({ stars: 5 }))).toBeUndefined();
   });
 
   it('refuses to publish the kind', async () => {
