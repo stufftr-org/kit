@@ -137,7 +137,7 @@ export async function addItemsToList(
   try {
     const latest = await latestEvent(list, options);
     const at = now();
-    const added = items.reduce((event, item) => withItem(event, item, at), latest);
+    const added = items.reduce((event, item) => withItem(event, item, at, options.pages), latest);
     // Already in the published list: nothing to publish
     const unchanged = added === latest && latest.created_at > 0 && parseList(latest);
     if (unchanged) return { success: true, data: unchanged };
@@ -147,7 +147,7 @@ export async function addItemsToList(
   }
 }
 
-/** Remove `item` (any version of the same wiki entity) from the newest version of `list` */
+/** Remove `item` (any version of the same wiki entity, any id of the place `options.pages` name) from the newest version of `list` */
 export async function removeFromList(
   list: BookmarkList,
   item: ListItem,
@@ -155,7 +155,7 @@ export async function removeFromList(
 ): Promise<Result<BookmarkList>> {
   try {
     const latest = await latestEvent(list, options);
-    return publishList(withoutItem(latest, item, now()), options);
+    return publishList(withoutItem(latest, item, now(), options.pages), options);
   } catch (error) {
     return fail(error);
   }

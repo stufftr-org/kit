@@ -80,6 +80,7 @@ A venue page of a place OpenStreetMap and Google don't have (placed by its addre
 A manifest can publish a post as kind 30078 instead of or next to kind 1 (`publishFormats`).
 The content is JSON keyed by field id (`{"rating": 4, "tasting_at": "30818:…"}`).
 Only apps that know the manifest show these.
+A venue field also mapped to the `g` tag of kind 30078 writes the place's tags there too (`g`, `i`, `location`), so maps and venue pages find the review; the example venue review does.
 
 With two kinds at once (`kinds: [1, 30078]`), the note (kind 1) is signed first and each other event links to it with `["e", <note id>]`, which `StrPost`'s card (`<str-post-card>`) uses to find a note's data copy (`#e`) and the feed to show the post once.
 The link has no NIP-10 marker and never goes on a note, so no client shows an event as a reply to its own copy.
@@ -143,6 +144,16 @@ Likes we published before have no `a` or `k` tag: they stay with the version the
 Bookmark sets (kind 30003) and people sets (30000) are standard; their d-tags are ours: `stufftr:<listType>:<id>` (`stufftr:venue:visited`), `stufftr:<slug of the name>` for lists created by name, or a manifest's fixed `dTag`.
 Other clients show them as normal sets.
 A user's list from before the rename (`nostr-post:<listType>:<id>`) still stands for its preset.
+
+Something without a wiki page, e.g. a place, is saved in a bookmark list or set by one of its ids, as NIP-73's `i` tag with the page about it ([ADR-0031](adr/0031-places-in-lists.md)):
+
+```json
+["i", "osm:node:8093765177", "https://www.openstreetmap.org/node/8093765177"]
+```
+
+**Beyond the standard:** NIP-51 says lists "can contain references to anything", but for bookmarks (10003, 30003) its table names only `e` (kind 1 notes) and `a` (kind 30023 articles).
+No list of it names `i` items or places.
+So our place ids, and also our wiki pages (`a` with kind 30818), may be skipped by other clients; not tested in any.
 
 ## Imported events (NIP-48)
 

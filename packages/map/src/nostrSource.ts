@@ -1,7 +1,8 @@
 /**
  * @stufftr/map - Places from Nostr events: reviews, venues, calendar events in the visible area
  *
- * Asked by the area's geohash cells (`areaFilter`), then checked against the area itself.
+ * Asked by the area's geohash cells (`areaFilter`), then checked against the area itself. Of app
+ * data (kind 30078, a review published as "Only the review") only posts made with a post type.
  */
 
 import { areaFilter, isInBounds } from '@stufftr/core/helpers/geoArea';
@@ -9,6 +10,7 @@ import { decodeGeohash, geohashOfTags } from '@stufftr/core/helpers/geohash';
 import { fail } from '@stufftr/core/helpers/result';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { destinationOf } from '@stufftr/local/private';
+import { NAMESPACES } from '@stufftr/manifest/nip78';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { type MapItem, placeIds } from './mapItem';
 import type { MapSource } from './mapSource';
@@ -18,6 +20,8 @@ const PREVIEW_LENGTH = 280;
 const NAME_LENGTH = 80;
 /** Ids that say which place an event is about */
 const PLACE_ID = /^(osm|gplace|gcid):/;
+
+const APP_DATA_KIND = 30078;
 
 const tagValue = (event: SignedEvent, name: string): string | undefined =>
   event.tags.find((t) => t[0] === name && t[1])?.[1];
@@ -31,7 +35,9 @@ export function eventToItem(event: SignedEvent): MapItem | undefined {
   );
   if (event.kind === 30818) ids.push(`30818:${event.pubkey}:${tagValue(event, 'd') ?? ''}`);
   const address = tagValue(event, 'location');
-  const text = event.content.replace(/\s+/g, ' ').trim();
+  // App data is JSON: not something to read
+  const words = event.kind === APP_DATA_KIND ? '' : event.content;
+  const text = words.replace(/\s+/g, ' ').trim();
   const name =
     tagValue(event, 'title') ?? tagValue(event, 'name') ?? address?.split(',')[0]?.trim() ?? '';
   return {
@@ -50,7 +56,7 @@ const keptPrivate = (item: MapItem, event: SignedEvent): MapItem =>
   destinationOf(event) === '' ? item : { ...item, privateIds: placeIds(item) };
 
 export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'whole'>> {
-  /** Default 1 */
+  /** Default 1 and 30078 (posts made with a post type) */
   kinds?: number[];
   authors?: string[];
   /** Tag values the events must have, e.g. `{ a: '30078:…' }` for one post type */
@@ -64,7 +70,7 @@ export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'w
 
 export function nostrSource(options: NostrSourceOptions = {}): MapSource {
   const {
-    kinds = [1],
+    kinds = [1, APP_DATA_KIND],
     authors,
     tags,
     relays,
@@ -77,18 +83,24 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
     ...rest,
     query: async ({ bounds, signal, onUpdate }) => {
       const filter: FetchFilter = areaFilter(bounds, {
-        kinds,
         limit,
         ...(authors?.length ? { authors } : {}),
         ...tagFiltersOf(tags),
       });
+      const others = kinds.filter((kind) => kind !== APP_DATA_KIND);
+      const filters = [
+        ...(others.length > 0 ? [{ ...filter, kinds: others }] : []),
+        ...(others.length < kinds.length
+          ? [{ '#L': [...NAMESPACES], ...filter, kinds: [APP_DATA_KIND] }]
+          : []),
+      ];
       const placesOf = (events: readonly SignedEvent[]): MapItem[] =>
         events.flatMap((event) => {
           const item = toItem(event);
           return item && isInBounds(item, bounds) ? [keptPrivate(item, event)] : [];
         });
       try {
-        const events = await fetchEvents(filter, relays, {
+        const events = await fetchEvents(filters, relays, {
           waitForAll: true,
           onUpdate: (found) => {
             if (!signal.aborted) onUpdate?.(placesOf(found));

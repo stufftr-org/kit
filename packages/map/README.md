@@ -40,7 +40,7 @@ const sources = [
 ];
 ```
 
-- `nostrSource`: `kinds` (default 1), `authors`, `tags`, `relays`, `limit`, `toItem`.
+- `nostrSource`: `kinds` (default 1 and 30078: a review published as data only, if it was made with a post type), `authors`, `tags`, `relays`, `limit`, `toItem`.
   It asks by the area's geohash cells (`areaFilter` of `@stufftr/core/helpers/geoArea`).
   Posts kept in the user's private spaces are included while a space is open (`addSpace` of `@stufftr/local/private`), as in every read.
   What only such a post tells stays with the reader: its place's ids are the item's `privateIds`, which `str-map-select`'s `links` leaves out (`openPlaceIds(item)`), and the open place's page and reviews are asked from the app's relays, not from `relays` (`placeRelays(item, relays)`); relays the place's post type names aren't told it either (`isPrivate`).
@@ -81,7 +81,7 @@ Give `search` your own list of `SearchProvider`s to change that.
 
 `linkFromParams(searchParams)` reads `lat`, `lng` (or `lon`), `zoom` (or `radius_km`), `venue` (a name) and `osm`; `paramsForView(view, item, searchParams)` writes them, keeping your other parameters.
 
-`osmIdentifier`, `googlePlaceIdentifier` and `googleCidIdentifier` write the ids posts keep in `i` tags, `osmElementOf(id)` reads OpenStreetMap's; `osmUrl`, `osmPointUrl`, `googleMapsPlaceUrl`, `googleMapsCidUrl` and `googleMapsUrl` link to the maps.
+`osmIdentifier`, `googlePlaceIdentifier` and `googleCidIdentifier` write the ids posts keep in `i` tags, `osmElementOf(id)` reads OpenStreetMap's; `placeIdOf(place)` picks the one id a place is named by where only one fits (OpenStreetMap's, Google's, its exact point as `geo:<geohash>`), `placeIdUrl(id)` is its page on its map and `pointOfPlaceId(id)` where a `geo:` id is; `placeNames([{ id }])` gives what OpenStreetMap calls places (one request for all, then kept on the device); `osmUrl`, `osmPointUrl`, `googleMapsPlaceUrl`, `googleMapsCidUrl` and `googleMapsUrl` link to the maps.
 `fetchOsmElement(type, id)` is what OpenStreetMap says of an element now (tags, version).
 
 `venueOf(item)` is the place as a venue field's value, to fill in a review or its wiki page.

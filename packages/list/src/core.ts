@@ -11,6 +11,8 @@ import { tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
+import type { ExternalId } from '@stufftr/plugins/types';
+import { itemKeys } from './itemPages';
 import {
   BOOKMARK_LISTS,
   BOOKMARK_SET_KIND,
@@ -29,6 +31,13 @@ const SET_KINDS = [BOOKMARK_SET_KIND, CALENDAR_KIND];
 export const listAddress = (kind: number, pubkey: string, dTag: string): string =>
   formatAddress({ kind, pubkey, d: dTag });
 
+/** The item a list's tag holds; none for its other tags */
+function itemOfTag([tag, value, hint]: string[]): ListItem | undefined {
+  if (!value) return undefined;
+  if (tag === 'i') return { tag, value, url: hint || undefined };
+  return tag === 'a' || tag === 'e' ? { tag, value, relay: hint || undefined } : undefined;
+}
+
 /**
  * The list in a kind 10003, 30003 or 31924 (calendar) event; null for other events or a set
  * without d-tag
@@ -39,9 +48,9 @@ export function parseList(event: ListEvent): BookmarkList | null {
   const dTag = isSet ? (tagValue(event.tags, 'd') ?? '') : '';
   if (isSet && !dTag) return null;
   const items: ListItem[] = [];
-  for (const [tag, value, relay] of event.tags) {
-    if ((tag === 'a' || tag === 'e') && value)
-      items.push({ tag, value, relay: relay || undefined });
+  for (const tag of event.tags) {
+    const item = itemOfTag(tag);
+    if (item) items.push(item);
   }
   return {
     address: listAddress(event.kind, event.pubkey, dTag),
@@ -56,52 +65,78 @@ export function parseList(event: ListEvent): BookmarkList | null {
   };
 }
 
-/** The d-tag of a wiki entity address (`30818:<pubkey>:<d-tag>`) */
-const wikiDTag = (address: string): string | undefined => {
-  const match = address.match(/^(\d+):[^:]*:(.+)$/);
-  return match && Number(match[1]) === WIKI_KIND ? match[2] : undefined;
-};
-
 /**
  * Whether two items are the same thing. Wiki entities are the same by d-tag, whichever
- * author's version was saved: the list shows the entity, not one version of it.
+ * author's version was saved: the list shows the entity, not one version of it. Something saved
+ * by an id is the same as its page, or as another id of it, when one of `pages` names both.
  */
-export function sameItem(a: ListItem, b: ListItem): boolean {
-  if (a.tag !== b.tag) return false;
-  if (a.value === b.value) return true;
-  const dTag = a.tag === 'a' ? wikiDTag(a.value) : undefined;
-  return dTag !== undefined && dTag === wikiDTag(b.value);
+export function sameItem(a: ListItem, b: ListItem, pages: readonly ListEvent[] = []): boolean {
+  const keys = new Set(itemKeys(a, pages));
+  return itemKeys(b, pages).some((key) => keys.has(key));
 }
 
-export const hasItem = (list: BookmarkList, item: ListItem): boolean =>
-  list.items.some((i) => sameItem(i, item));
+export const hasItem = (
+  list: BookmarkList,
+  item: ListItem,
+  pages: readonly ListEvent[] = []
+): boolean => list.items.some((i) => sameItem(i, item, pages));
 
-/** The item for an `a` address or an event id */
-export const itemFor = (target: string, relay?: string): ListItem =>
-  /^\d+:/.test(target) ? { tag: 'a', value: target, relay } : { tag: 'e', value: target, relay };
+/** `items` without those that are the same thing as an earlier one; a page stands for its ids */
+export function distinctItems(items: ListItem[], pages: readonly ListEvent[] = []): ListItem[] {
+  const distinct: ListItem[] = [];
+  for (const item of items) {
+    const at = distinct.findIndex((known) => sameItem(known, item, pages));
+    if (at === -1) distinct.push(item);
+    else if (distinct[at]?.tag === 'i' && item.tag === 'a') distinct[at] = item;
+  }
+  return distinct;
+}
+
+/**
+ * The item for an `a` address (`30818:…`), an event id, or an `i` value (`osm:node:1`; `hint` is
+ * then the page about it)
+ */
+export function itemFor(target: string, hint?: string): ListItem {
+  if (/^\d+:/.test(target)) return { tag: 'a', value: target, relay: hint };
+  if (!target.includes(':')) return { tag: 'e', value: target, relay: hint };
+  return { tag: 'i', value: target, url: hint };
+}
 
 /** A replacement must be newer than the event it replaces, even within the same second */
 const nextCreatedAt = (event: ListEvent, now: number): number =>
   Math.max(now, event.created_at + 1);
 
-const itemTag = (item: ListItem): string[] =>
-  item.relay ? [item.tag, item.value, item.relay] : [item.tag, item.value];
+const itemTag = ({ tag, value, relay, url }: ListItem): string[] => {
+  const hint = tag === 'i' ? url : relay;
+  return hint ? [tag, value, hint] : [tag, value];
+};
 
 /**
  * The list event with `item` appended (unchanged tags if it's already there). Other tags
  * and the content, which may hold encrypted private items, are kept as they are.
  */
-export function withItem(event: ListEvent, item: ListItem, now: number): ListEvent {
+export function withItem(
+  event: ListEvent,
+  item: ListItem,
+  now: number,
+  pages: readonly ListEvent[] = []
+): ListEvent {
   const list = parseList(event);
-  if (list && hasItem(list, item)) return event;
+  if (list && hasItem(list, item, pages)) return event;
   return { ...event, created_at: nextCreatedAt(event, now), tags: [...event.tags, itemTag(item)] };
 }
 
-/** The list event without `item` (and other versions of the same wiki entity) */
-export function withoutItem(event: ListEvent, item: ListItem, now: number): ListEvent {
-  const tags = event.tags.filter(
-    ([tag, value]) => !((tag === 'a' || tag === 'e') && value && sameItem({ tag, value }, item))
-  );
+/** The list event without `item` (and other versions of the same wiki entity, see `sameItem`) */
+export function withoutItem(
+  event: ListEvent,
+  item: ListItem,
+  now: number,
+  pages: readonly ListEvent[] = []
+): ListEvent {
+  const tags = event.tags.filter((tag) => {
+    const other = itemOfTag(tag);
+    return !other || !sameItem(other, item, pages);
+  });
   return { ...event, created_at: nextCreatedAt(event, now), tags };
 }
 
@@ -295,12 +330,15 @@ export function itemForEvent(event: {
 }
 
 /**
- * The wiki entities in a field's value, as list items: a venue's linked page
- * (`wikiEntity`), a picked entity (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a
- * list of those
+ * What a field's value names, as list items: a venue's linked page (`wikiEntity`), a picked entity
+ * (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a list of those. Without a page, the id its
+ * field plugin keeps it by (`idOf`: `plugin.ids.of`)
  */
-export function entityItems(value: unknown): ListItem[] {
-  if (Array.isArray(value)) return value.flatMap(entityItems);
+export function entityItems(
+  value: unknown,
+  idOf?: (value: unknown) => ExternalId | undefined
+): ListItem[] {
+  if (Array.isArray(value)) return value.flatMap((v) => entityItems(v, idOf));
   if (typeof value === 'string') return /^30818:[^:]+:.+/.test(value) ? [itemFor(value)] : [];
   if (!value || typeof value !== 'object') return [];
   const v = value as {
@@ -310,7 +348,9 @@ export function entityItems(value: unknown): ListItem[] {
     pubkey?: string;
   };
   const entity = v.wikiEntity ?? { pubkey: v.resolvedPubkey ?? v.pubkey, dTag: v.dTag };
-  return entity.pubkey && entity.dTag
-    ? [itemFor(listAddress(WIKI_KIND, entity.pubkey, entity.dTag))]
-    : [];
+  if (entity.pubkey && entity.dTag) {
+    return [itemFor(listAddress(WIKI_KIND, entity.pubkey, entity.dTag))];
+  }
+  const known = idOf?.(value);
+  return known ? [itemFor(known.id, known.url)] : [];
 }

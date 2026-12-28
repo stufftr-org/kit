@@ -35,6 +35,8 @@ describe('nostrSource', () => {
       ids: ['osm:node:12'],
       description: 'Great beer',
     });
+    const data = { ...inside, kind: 30078, content: '{"rating":4}' };
+    expect(eventToItem(data)).toMatchObject({ name: 'Bar', description: undefined });
     expect(eventToItem(review('2', [['t', 'x']]))).toBeUndefined();
   });
 
@@ -42,9 +44,10 @@ describe('nostrSource', () => {
     fetchEvents.mockResolvedValue([inside, review('far', [['g', 'u2fkzzz']])]);
     const source = nostrSource({ tags: { a: '30078:pk:x' }, relays: ['wss://r'] });
     const answer = await source.query(query());
-    const [filter, relays] = fetchEvents.mock.calls[0] ?? [];
+    const [[filter, data], relays] = fetchEvents.mock.calls[0] ?? [];
     expect(filter).toMatchObject({ kinds: [1], '#a': ['30078:pk:x'], limit: 200 });
     expect(filter['#g'].length).toBeGreaterThan(0);
+    expect(data).toEqual({ ...filter, kinds: [30078], '#L': ['stufftr', 'nostr-post'] });
     expect(relays).toEqual(['wss://r']);
     expect(answer.success && answer.data.every((i) => i.lat <= 50.1 && i.lon <= 14.5)).toBe(true);
   });
