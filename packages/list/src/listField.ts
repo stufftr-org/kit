@@ -16,7 +16,7 @@ import { thingOf } from '@stufftr/manifest/things';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PublishEvent, PublishStepAction } from '@stufftr/plugins/actions';
 import { getField, loadField } from '@stufftr/plugins/fields';
-import type { ExternalId, FieldPlugin, PostField } from '@stufftr/plugins/types';
+import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import {
   entityItems,
   itemForEvent,
@@ -73,12 +73,10 @@ function savedItems(
   manifest: NostrPostManifest | undefined
 ): ListItem[] {
   const field = manifest?.fields.find((f) => f.id === saveField);
-  if (!field) return entityItems(formData[saveField]);
-  const entityIds = (value: unknown): ExternalId | undefined => {
-    const [first, ...others] = thingOf(value, field)?.ids ?? [];
-    return first && { ...first, ...(others.length ? { others } : {}) };
-  };
-  return entityItems(formData[saveField], getField(field.uiPlugin)?.ids?.of ?? entityIds);
+  const own = field && getField(field.uiPlugin)?.ids?.of;
+  return entityItems(formData[saveField], (value) =>
+    own ? own(value, true) : field && thingOf(value, field)?.ids
+  );
 }
 
 /** What the field saves: what `input?.saveField` holds, else the post's first event */

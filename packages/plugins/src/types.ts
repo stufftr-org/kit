@@ -190,28 +190,21 @@ export interface FieldCheckResult {
   warnings: readonly string[];
 }
 
-/** Something outside Nostr by its id: an `i` tag's value (NIP-73) and the page about it */
-export interface ExternalId extends ThingId {
-  /** Its other ids: the same place on another map */
-  others?: ThingId[];
-}
-
 /** What a field knows about the ids its values have (`FieldPlugin.ids`) */
 export interface FieldIds {
   /** The ids it knows, by what comes before the first `:` (`osm`); a stub names them too */
   schemes: readonly string[];
-  /** The id a value is kept by, with its others; none when it has no id of its own */
-  of?: (value: unknown) => ExternalId | undefined;
   /**
-   * All ids a post names a value by, as exact as the field publishes it: `i` tags, and the brackets of its
-   * line in the text (`@stufftr/manifest/things`)
+   * A value's ids, the one it is best known by first: a post names it by them (`i` tags, and the brackets
+   * of its line in the text, `@stufftr/manifest/things`), as exact as the field publishes it. With
+   * `exact`, for a list: a place known only by its point has that point, not the field's area
    */
-  all?: (value: unknown) => ThingId[];
+  of?: (value: unknown, exact?: boolean) => ThingId[];
   /** The value of a thing read from a post: its name, page and ids; undefined for an entity's */
   from?: (thing: Thing) => unknown;
   /** What the ids are called, and a page to open for each; unknown ones are left out */
   describe?: (
-    ids: readonly ExternalId[]
+    ids: readonly ThingId[]
   ) => Promise<ReadonlyMap<string, { title?: string; url?: string }>>;
 }
 

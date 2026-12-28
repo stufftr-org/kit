@@ -226,7 +226,7 @@ describe('list field', () => {
     } as unknown as NostrPostManifest;
     const of = (value: unknown) => {
       const { osmId } = value as { osmId?: string };
-      return osmId ? { id: `osm:node:${osmId}` } : undefined;
+      return osmId ? [{ id: `osm:node:${osmId}` }] : [];
     };
     registerField({ id: 'known-place', type: 'geo[]', ids: { schemes: ['osm'], of } });
     expect(unsavable(f, ['new:A'], { venue: { osmId: '1' } }, manifest)).toBe(false);

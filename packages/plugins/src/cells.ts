@@ -9,7 +9,7 @@ import { getField } from './fields';
 /** Reads and writes cells with the registered plugins (`deserializeValue`, `serializeValue`) */
 export const pluginCells: CellCodec = {
   serialize: (value, field) => getField(field.uiPlugin)?.serializeValue?.(value, field),
-  idsOf: (value, field) => getField(field.uiPlugin)?.ids?.all?.(value),
+  idsOf: (value, field) => getField(field.uiPlugin)?.ids?.of?.(value),
   fromThing: (thing, field) => getField(field.uiPlugin)?.ids?.from?.(thing),
   deserialize: (text, field) => getField(field.uiPlugin)?.deserializeValue?.(text, field),
 };

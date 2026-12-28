@@ -5,8 +5,12 @@
  * book's ISBN). The page's `i` tags name the ids that belong together, so with it such items are one.
  */
 
-import { isWebUrl } from '@stufftr/core/helpers/url';
-import { identityIds, normalizeExternalId } from '@stufftr/core/nostr/nip73';
+import {
+  identityIds,
+  normalizeExternalId,
+  pageIds,
+  pageFilters as pagesWithIds,
+} from '@stufftr/core/nostr/nip73';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
@@ -19,10 +23,6 @@ const idsOf = (item: ListItem): string[] =>
   isOutside(item)
     ? identityIds([item.value, ...(item.others ?? []).map(({ id }) => id)].map((id) => ['i', id]))
     : [];
-
-/** The links a page has. Not among its `itemKeys`: a brewery and its pub may have the same website */
-const linksOf = (page: ListEvent): string[] =>
-  page.tags.flatMap(([name, link]) => (name === 'r' && link ? [link] : []));
 
 /** The d-tag of a wiki entity address (`30818:<pubkey>:<d-tag>`) */
 const wikiDTag = (item: ListItem): string | undefined => {
@@ -42,11 +42,14 @@ export function pagesOfItem(item: ListItem, pages: readonly ListEvent[]): ListEv
       page.kind === WIKI_KIND &&
       (dTag
         ? tagValue(page.tags, 'd') === dTag
-        : [...identityIds(page.tags), ...linksOf(page)].some((id) => ids.includes(id)))
+        : pageIds(page.tags).some((id) => ids.includes(normalizeExternalId(id))))
   );
 }
 
-/** What an item is known by: its own value, and what the pages about it say */
+/**
+ * What an item is known by: its own value, and what the pages about it say; not their links: a brewery
+ * and its pub may have the same website
+ */
 export function itemKeys(item: ListItem, pages: readonly ListEvent[] = []): string[] {
   const dTag = wikiDTag(item);
   const own = dTag
@@ -68,12 +71,7 @@ export function pageFilters(items: readonly ListItem[]): FetchFilter[] {
     const own = idsOf(item);
     return own.length > 0 ? [item.value, ...own] : [];
   });
-  const links = ids.filter(isWebUrl);
-  return [
-    ...(dTags.length > 0 ? [{ kinds: [WIKI_KIND], '#d': dTags }] : []),
-    ...(ids.length > 0 ? [{ kinds: [WIKI_KIND], '#i': [...new Set(ids)] }] : []),
-    ...(links.length > 0 ? [{ kinds: [WIKI_KIND], '#r': [...new Set(links)] }] : []),
-  ];
+  return [...(dTags.length > 0 ? [{ kinds: [WIKI_KIND], '#d': dTags }] : []), ...pagesWithIds(ids)];
 }
 
 /** The wiki pages of `items`, for `sameItem`; none when they can't be read */

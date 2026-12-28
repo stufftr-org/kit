@@ -8,22 +8,24 @@ describe('the ids of venues (ADR-0031)', () => {
   const at = { lat: 48.14816, lon: 17.10674, geohash: 'u2s1xy' };
 
   it('keeps a venue by its OpenStreetMap id, else its Google id, else its point', () => {
-    expect(venueIds.of?.({ ...at, osmType: 'node', osmId: '80937', googleCid: '1234' })).toEqual({
-      id: 'osm:node:80937',
-      url: 'https://www.openstreetmap.org/node/80937',
-      others: [{ id: 'gcid:1234', url: 'https://maps.google.com/?cid=1234' }],
-    });
-    expect(venueIds.of?.({ googleCid: '1234' })).toEqual({
-      id: 'gcid:1234',
-      url: 'https://maps.google.com/?cid=1234',
-    });
-    const point = venueIds.of?.(at);
+    const google = { id: 'gcid:1234', url: 'https://maps.google.com/?cid=1234' };
+    const both = { ...at, osmType: 'node', osmId: '80937', googleCid: '1234' };
+    expect(venueIds.of?.(both, true)).toEqual([
+      { id: 'osm:node:80937', url: 'https://www.openstreetmap.org/node/80937' },
+      google,
+    ]);
+    expect(venueIds.of?.({ googleCid: '1234' }, true)).toEqual([google]);
+    const [point] = venueIds.of?.(at, true) ?? [];
     expect(point?.id).toMatch(/^geo:u2s1.{5}$/);
     expect(point?.url).toContain('https://www.openstreetmap.org/?mlat=48.14');
   });
 
   it('has none for an area: a short geohash read back from a post', () => {
-    expect(venueIds.of?.({ geohash: 'u2s1xy', ...decodeGeohash('u2s1xy') })).toBeUndefined();
+    expect(venueIds.of?.({ geohash: 'u2s1xy', ...decodeGeohash('u2s1xy') }, true)).toEqual([]);
+  });
+
+  it('names a venue in a post by its point only as exactly as its field has it', () => {
+    expect(venueIds.of?.(at)?.map(({ id }) => id)).toEqual(['geo:u2s1xy']);
   });
 
   it('describes an id by its own link, never the one beside it, which only gives a name', async () => {

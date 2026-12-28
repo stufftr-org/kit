@@ -7,7 +7,7 @@
 import { newestBy, newestFirst, newestOf } from '@stufftr/core/helpers/compare';
 import { isWebUrl } from '@stufftr/core/helpers/url';
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
-import { subjectIds, tagsWithoutLineIds } from '@stufftr/core/nostr/nip73';
+import { pageLinks, subjectIds, tagsWithoutLineIds } from '@stufftr/core/nostr/nip73';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import { addressOf } from './threads';
@@ -19,19 +19,17 @@ export interface HostLinks {
   links: string[];
 }
 
-/** A wiki page's web links (`r`), e.g. a band's own website: posts name the band by them too */
-const pageLinks = (event: SignedEvent): string[] =>
-  event.kind === WIKI_KIND
-    ? event.tags.flatMap(([name, value]) => (name === 'r' && isWebUrl(value) ? [value] : []))
-    : [];
+/** What posts name an event's thing by: a wiki page's web links too, e.g. a band's own website */
+const linksOf = ({ kind, content, tags }: SignedEvent): string[] => [
+  ...subjectIds(tagsWithoutLineIds({ content, tags })),
+  ...(kind === WIKI_KIND ? pageLinks(tags).filter(isWebUrl) : []),
+];
 
 /** The links of events: their addresses (every version), the ids of those without, and what they are about (`subjectIds`, a page's web links) */
 export const hostLinks = (events: readonly SignedEvent[]): HostLinks => ({
   addresses: [...new Set(events.flatMap((e) => addressOf(e) ?? []))],
   ids: events.filter((e) => !addressOf(e)).map((e) => e.id),
-  links: [
-    ...new Set(events.flatMap((e) => [...subjectIds(tagsWithoutLineIds(e)), ...pageLinks(e)])),
-  ],
+  links: [...new Set(events.flatMap(linksOf))],
 });
 
 /**

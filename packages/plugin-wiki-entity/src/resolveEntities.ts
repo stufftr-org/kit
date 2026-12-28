@@ -11,6 +11,7 @@
  */
 
 import { formatAddress } from '@stufftr/core/nostr/address';
+import { pageFilters, pageIds } from '@stufftr/core/nostr/nip73';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { resolveManifestRef } from '@stufftr/manifest/registered';
 import type { FormJsonSuggestion } from '@stufftr/plugins/types';
@@ -31,7 +32,6 @@ import {
   type WikiEntityData,
 } from './core';
 import { type EntityItem, linkFields } from './entityJson';
-import { pageFilters, pageIds } from './pageIds';
 
 const idsOf = (item: EntityItem): string[] => [...item.ids, ...item.links];
 
@@ -50,7 +50,7 @@ const missingLinks = (
   page: WikiEvent,
   linkFieldIds: string[]
 ): Record<string, unknown> | undefined => {
-  const known = pageIds(page);
+  const known = pageIds(page.tags);
   if (idsOf(item).every((id) => known.includes(id))) return undefined;
   const prefill = Object.fromEntries(
     linkFieldIds.flatMap((id) => (id in item.prefill ? [[id, item.prefill[id]]] : []))
@@ -87,7 +87,7 @@ export async function resolveEntities(
   const suggestions: FormJsonSuggestion[] = [];
   items.forEach((item, i) => {
     const own = idsOf(item);
-    const byLink = pageOf(ofType.filter((e) => pageIds(e).some((id) => own.includes(id))));
+    const byLink = pageOf(ofType.filter((e) => pageIds(e.tags).some((id) => own.includes(id))));
     const byName = pageOf(
       ofType.filter((e) => e.tags.some((t) => t[0] === 'd' && t[1] === dTags[i]))
     );
@@ -95,8 +95,8 @@ export async function resolveEntities(
     const sameName =
       byName &&
       (own.length === 0 ||
-        pageIds(byName).length === 0 ||
-        pageIds(byName).some((id) => own.includes(id)));
+        pageIds(byName.tags).length === 0 ||
+        pageIds(byName.tags).some((id) => own.includes(id)));
     const page = byLink ?? (sameName ? byName : undefined);
     const unlinked: WikiEntityData = {
       dTag: '',

@@ -64,7 +64,7 @@ const ids = {
   schemes: ['isbn'],
   of: (value: unknown) => {
     const { isbn } = value as { isbn?: string };
-    return isbn ? { id: `isbn:${isbn}`, url: `https://books/${isbn}` } : undefined;
+    return isbn ? [{ id: `isbn:${isbn}`, url: `https://books/${isbn}` }] : [];
   },
   describe: describeIds,
 };

@@ -8,6 +8,8 @@
  * follow the same rule (`gcid:…` → `gcid`).
  */
 
+import { isWebUrl } from '../helpers/url';
+import { WIKI_KIND } from './nip54';
 import { tagValue } from './tags';
 
 type Tag = [string, ...string[]];
@@ -77,6 +79,25 @@ export function tagsWithoutLineIds<T extends readonly string[]>(event: {
 
 const idsOf = (tags: readonly (readonly string[])[]): string[] =>
   tags.flatMap(([name, value]) => (name === 'i' && value ? [value] : []));
+
+/** The links of a page (`r` tags) */
+export const pageLinks = (tags: readonly (readonly string[])[]): string[] =>
+  tags.flatMap(([name, link]) => (name === 'r' && link ? [link] : []));
+
+/** The ids and links a wiki page is found by (`pageFilters`) */
+export const pageIds = (tags: readonly (readonly string[])[]): string[] => [
+  ...idsOf(tags),
+  ...pageLinks(tags),
+];
+
+/** The filters for the wiki pages with one of `ids`; a link may be an id of the page too */
+export const pageFilters = (ids: readonly string[]) => {
+  const links = ids.filter(isWebUrl);
+  return [
+    ...(ids.length > 0 ? [{ kinds: [WIKI_KIND], '#i': [...new Set(ids)] }] : []),
+    ...(links.length > 0 ? [{ kinds: [WIKI_KIND], '#r': [...new Set(links)] }] : []),
+  ];
+};
 
 /** NIP-73's country identifier (`iso3166:TH`) */
 const COUNTRY = /^iso3166:/i;

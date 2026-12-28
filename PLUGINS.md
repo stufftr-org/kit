@@ -478,14 +478,14 @@ interface FieldPlugin {
 
   // Its values' ids outside Nostr (NIP-73 `i`), for what keeps only those: an item of a list
   // (ADR-0031). `schemes`: the ids it knows (`osm` for `osm:node:1`; a stub names them too),
-  // `of`: the id a value is kept by, with its `others`, `describe`: what ids are called and a page for each.
+  // `describe`: what ids are called and a page for each.
   // `loadFieldOfId(id)` of @stufftr/plugins/fields finds the field
   ids?: {
     schemes: readonly string[];
-    of?(value: unknown): { id: string; url?: string; others?: { id: string; url?: string }[] } | undefined;
+    // A value's ids, the best known first. `exact` (for a list): a place's point, not the field's area
+    of?(value: unknown, exact?: boolean): { id: string; url?: string }[];
     // For a field mapped to an `a` tag: a post names what has no page by a line of the text and `i` tags,
-    // and reads it back (ADR-0032). `all`: a value's ids, `from`: the value of `{ name?, page?, ids }`
-    all?(value: unknown): { id: string; url?: string }[];
+    // and reads it back (ADR-0032). `from`: the value of `{ name?, page?, ids }`
     from?(thing: Thing): unknown; // `Thing` of `@stufftr/manifest/things`
     describe?(
       ids: readonly { id: string; url?: string }[]

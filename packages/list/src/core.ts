@@ -13,7 +13,6 @@ import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78
 import { slugify } from '@stufftr/core/helpers/textNormalize';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
 import type { ThingId } from '@stufftr/manifest/things';
-import type { ExternalId } from '@stufftr/plugins/types';
 import { isOutside, itemKeys } from './itemPages';
 import {
   BOOKMARK_LISTS,
@@ -354,14 +353,14 @@ export function itemForEvent(event: {
 
 /**
  * What a field's value names, as list items: a venue's linked page (`wikiEntity`), a picked entity
- * (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a list of those. Without a page, the ids its
- * field plugin keeps it by (`idOf`: `plugin.ids.of`)
+ * (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a list of those. Without a page, its ids
+ * (`idsOf`: those its field plugin knows, `plugin.ids.of`)
  */
 export function entityItems(
   value: unknown,
-  idOf?: (value: unknown) => ExternalId | undefined
+  idsOf?: (value: unknown) => readonly ThingId[] | undefined
 ): ListItem[] {
-  if (Array.isArray(value)) return value.flatMap((v) => entityItems(v, idOf));
+  if (Array.isArray(value)) return value.flatMap((v) => entityItems(v, idsOf));
   if (typeof value === 'string') return /^30818:[^:]+:.+/.test(value) ? [itemFor(value)] : [];
   if (!value || typeof value !== 'object') return [];
   const v = value as {
@@ -374,6 +373,6 @@ export function entityItems(
   if (entity.pubkey && entity.dTag) {
     return [itemFor(listAddress(WIKI_KIND, entity.pubkey, entity.dTag))];
   }
-  const known = idOf?.(value);
-  return known ? [itemOfId(known, known.others)] : [];
+  const [first, ...others] = idsOf?.(value) ?? [];
+  return first ? [itemOfId(first, others)] : [];
 }

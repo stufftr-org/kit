@@ -10,7 +10,7 @@ describe('a field type that only says its ids', () => {
     type: 'object',
     ids: {
       schemes: ['isbn'],
-      all: (value) => {
+      of: (value) => {
         const { isbn } = value as { isbn?: string };
         return isbn ? [{ id: `isbn:${isbn}`, url: `https://books.example/${isbn}` }] : [];
       },

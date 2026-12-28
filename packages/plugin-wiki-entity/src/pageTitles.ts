@@ -6,12 +6,12 @@
  */
 
 import { newestFirst, newestOf } from '@stufftr/core/helpers/compare';
+import { pageFilters, pageIds } from '@stufftr/core/nostr/nip73';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { namedRef, refIds } from '@stufftr/manifest/refValues';
 import { fetchEvents } from '@stufftr/signer';
 import { type EntityTypeAffixes, WIKI_KIND, type WikiEvent } from '@stufftr/wiki';
 import { matchesEntityType, pickedEntities, type WikiEntityData } from './core';
-import { pageFilters, pageIds } from './pageIds';
 
 /** The entities with a page, once each */
 export const linkedEntities = (value: unknown): WikiEntityData[] => {
@@ -66,7 +66,7 @@ const withLaterPage = (entity: WikiEntityData, pages: WikiEvent[]): WikiEntityDa
   const ids = refIds(entity);
   const page =
     entity.unlinked && entity.displayName
-      ? newestOf(pages.filter((p) => pageIds(p).some((id) => ids.includes(id))))
+      ? newestOf(pages.filter((p) => pageIds(p.tags).some((id) => ids.includes(id))))
       : undefined;
   return page
     ? {

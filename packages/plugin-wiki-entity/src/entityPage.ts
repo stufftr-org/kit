@@ -12,6 +12,7 @@
  * none is free, nothing is published, so another entity's page is never overwritten.
  */
 
+import { pageFilters, pageIds } from '@stufftr/core/nostr/nip73';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { refIds } from '@stufftr/manifest/refValues';
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
@@ -35,7 +36,6 @@ import {
 } from '@stufftr/wiki';
 import { matchesEntityType, type WikiEntityConfig, type WikiEntityData } from './core';
 import { prefillOf } from './entityJson';
-import { pageFilters, pageIds } from './pageIds';
 
 type Tag = [string, ...string[]];
 
@@ -101,7 +101,7 @@ async function ownPageAt(dTag: string, entity: WikiEntityData, relays: string[])
     (v) =>
       v.pubkey === pubkey &&
       nameKey(v.tags.find((t) => t[0] === 'title')?.[1] ?? '') === name &&
-      refIds(entity).every((id) => pageIds(v).includes(id))
+      refIds(entity).every((id) => pageIds(v.tags).includes(id))
   );
 }
 
