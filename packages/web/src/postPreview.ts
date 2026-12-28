@@ -15,7 +15,9 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { until } from 'lit/directives/until.js';
+import { draftOf } from './feedDrafts';
 import { drawnEnvelope, type FeedThreadContext } from './feedThread';
+import { DEFAULT_POST_DRAFT_MESSAGES } from './postDraftMessages';
 import { DEFAULT_POST_PREVIEW_MESSAGES, type PostPreviewMessages } from './postPreviewMessages';
 import { previewStyles } from './postPreviewStyles';
 import type { SignedEvent } from './signer';
@@ -148,7 +150,7 @@ export class StrPostPreview extends StrElement {
     );
     const [title, ...lines] = previewLines(preview?.values ?? []);
     const by = [
-      this.ctx?.displayName(event.pubkey),
+      draftOf(event) ? DEFAULT_POST_DRAFT_MESSAGES.draft : this.ctx?.displayName(event.pubkey),
       this.time === undefined ? this._m.date(new Date(event.created_at * 1000)) : undefined,
     ];
     const open = () => this.dispatchEvent(new CustomEvent('str-open'));

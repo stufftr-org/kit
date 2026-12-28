@@ -56,6 +56,8 @@ export interface FieldActionContext {
   uploadLater?: boolean;
   /** The post can go to a private space: files may wait to be encrypted if the user chose it */
   encryptFiles?: boolean;
+  /** The post can be saved as a draft: its files wait on the device until it is published (#980) */
+  drafts?: boolean;
 }
 
 /** A choice in a FieldAction's panel, e.g. the media plugin's photo quality */
@@ -116,6 +118,8 @@ export interface TextareaEventContext {
   uploadLater?: boolean;
   /** The post can go to a private space: files may wait to be encrypted if the user chose it */
   encryptFiles?: boolean;
+  /** The post can be saved as a draft: its files wait on the device until it is published (#980) */
+  drafts?: boolean;
 }
 
 export interface ValidationError {

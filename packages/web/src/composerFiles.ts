@@ -7,6 +7,7 @@
 
 import { actionsAt } from '@stufftr/plugins/actions';
 import type { NostrPostMenu } from './postMenu';
+import { drawingRender, postValuesOf } from './render/postsAround';
 
 type FileTaker = Element & { addFiles: (files: File[]) => Promise<void> | void };
 
@@ -68,6 +69,21 @@ export async function addFilesToComposer(
   const taker = await waitFor(composer, takesFiles, waitMs);
   await taker?.addFiles(files);
   return !!taker;
+}
+
+/** The post drawn inside a composer once it has these values: its form is ready to be published */
+export async function composerDrawn(
+  composer: HTMLElement,
+  values: Readonly<Record<string, unknown>>
+): Promise<(HTMLElement & { _submit: () => void }) | undefined> {
+  const isDrawn = (element: Element): element is HTMLElement & { _submit: () => void } =>
+    element.localName === 'str-post' &&
+    element !== composer &&
+    Object.entries(values).every(
+      ([id, value]) =>
+        JSON.stringify(postValuesOf(drawingRender(element))[id]) === JSON.stringify(value)
+    );
+  return waitFor(composer, isDrawn, 5000);
 }
 
 /**

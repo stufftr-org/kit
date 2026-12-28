@@ -12,6 +12,7 @@ export {
   buildReactionEvent,
   buildReplyTarget,
   buildThreads,
+  isReplyEvent,
   DEFAULT_COMMENT_MANIFEST,
   DEFAULT_REACTION_OPTIONS,
   type FeedThread,

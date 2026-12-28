@@ -99,7 +99,7 @@ export async function saveComposerDraft(
 ): Promise<OutboxItem | undefined> {
   const pubkey = await signedInPubkey(composer.pubkey, composer.autoPublish ?? false);
   if (!pubkey) return undefined;
-  const { manifest, formData, dTag, space, aiDraft, title, draftId } = composer;
+  const { manifest, formData, dTag, space, aiDraft, publish, title, draftId } = composer;
   return saveDraft({
     pubkey,
     manifest,
@@ -108,6 +108,7 @@ export async function saveComposerDraft(
     draftId,
     ...(space !== undefined ? { space } : {}),
     ...(aiDraft ? { aiDraft } : {}),
+    ...(publish ? { publish } : {}),
     ...(title ? { title } : {}),
   });
 }

@@ -54,6 +54,7 @@ import {
   framesOf,
   hasOwnActions,
   isAttachedField,
+  offersDrafts,
   textCompleters,
   textEventHandler,
   toolbarActions,
@@ -268,7 +269,7 @@ export class StrFieldFrame extends StrElement {
       const at = this._at;
       const uploadLater = at?.uploadLater ?? this._posts().some((post) => post.uploadLater);
       // The post too, for inputs that use other fields (the list field's `saveField`)
-      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater} .encryptFiles=${at?.encryptFiles ?? canEncryptFiles(this)}
+      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater} .encryptFiles=${at?.encryptFiles ?? canEncryptFiles(this)} .drafts=${at?.drafts ?? offersDrafts(this)}
         .manifest=${at?.post} .formData=${at?.values() ?? {}} .activeKinds=${at?.activeKinds ?? []} .pubkey=${at?.pubkey}></${tag}>`;
     }
     const id = `input-${field.id}`;

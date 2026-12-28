@@ -44,6 +44,10 @@ Nothing leaves this device before you agree, and the question says where it woul
 - **Your Nostr settings**: shared by all the apps you let read them, so they are for harmless preferences only.
 - **A group's space**: what the group shares, its members read.
 
+## Drafts
+
+"Save draft" keeps a post on your device. It shows in the list it belongs to, marked "Draft"; nobody else sees it, and its photos aren't uploaded, until you publish it.
+
 ## Sync between your devices
 
 If a site offers sync, drafts and settings follow you to your other devices, encrypted.

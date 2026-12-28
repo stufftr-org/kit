@@ -37,6 +37,7 @@ interface PostHost extends Element {
   /** The author, for inputs that use the user's data */
   pubkey?: string;
   uploadLater?: boolean;
+  drafts?: boolean;
 }
 
 /** The post a field is in */
@@ -52,6 +53,8 @@ export interface FieldPost {
   pubkey?: string;
   /** A post around offers "On Wi-Fi only" (`uploadLater`, #721) */
   uploadLater: boolean;
+  /** A post around offers "Save draft": its files wait for publishing (#980) */
+  drafts: boolean;
   /** The post can go to a private space open here: its files may wait to be encrypted (#790) */
   encryptFiles: boolean;
 }
@@ -59,6 +62,12 @@ export interface FieldPost {
 /** Whether an element's post can go to a private space: in a `StrPost`, which uploads what waits */
 export const canEncryptFiles = (element: Element): boolean =>
   spaces().some((space) => !space.readonly) && postsAround(element).length > 0;
+
+/** Whether the post an element is in can be saved as a draft: a post around it that says no wins */
+export const offersDrafts = (element: Element): boolean => {
+  const around = postsAround<PostHost>(element);
+  return around.length > 0 && around.every((post) => post.drafts !== false);
+};
 
 /** The field frames drawn in `post` (its own, not those of a post or a group's row inside it) */
 export function framesOf(post: Element): FrameOfPost[] {
@@ -89,6 +98,7 @@ export function fieldPostOf(frame: Element): FieldPost | undefined {
     activeKinds: getActiveKinds(post, format ? { selectedFormatId: format } : {}),
     ...(host.pubkey ? { pubkey: host.pubkey } : {}),
     uploadLater: postsAround<PostHost>(frame, FIELD_HOSTS).some((p) => p.uploadLater),
+    drafts: offersDrafts(frame),
     encryptFiles: canEncryptFiles(frame),
   };
 }
@@ -137,6 +147,7 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         onUpdateField: at.set,
         uploadLater: at.uploadLater,
         encryptFiles: at.encryptFiles,
+        drafts: at.drafts,
       });
       const { onDropFiles } = action;
       return {
@@ -189,6 +200,7 @@ export function textEventHandler(
         attachedField: attached,
         uploadLater: at.uploadLater,
         encryptFiles: at.encryptFiles,
+        drafts: at.drafts,
       });
     }
   };

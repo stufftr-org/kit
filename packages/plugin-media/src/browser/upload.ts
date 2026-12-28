@@ -29,6 +29,8 @@ export interface ContentUploadContext {
   uploadLater?: boolean;
   /** The post can go to a private space: with the user's choice on, files wait for that (#790) */
   encryptFiles?: boolean;
+  /** Its draft can be saved: the file waits until it is published */
+  drafts?: boolean;
 }
 
 /**

@@ -51,7 +51,7 @@ function uploadButton(field: PostField): FieldAction {
     dropLabel: m.dropMedia,
     onDropFiles: (
       files,
-      { targetField, formData, getFormData, onUpdateField, uploadLater, encryptFiles }
+      { targetField, formData, getFormData, onUpdateField, uploadLater, encryptFiles, drafts }
     ) =>
       uploadIntoContent(files.filter(isMediaFile), targetField, {
         formData,
@@ -60,13 +60,22 @@ function uploadButton(field: PostField): FieldAction {
         attachedField: field,
         uploadLater,
         encryptFiles,
+        drafts,
       }),
     setting: qualitySetting(config),
     uploadLater: { label: m.uploadLater, hint: m.uploadLaterHint },
     ...(config.uploadLater === false
       ? {}
       : { encryptFiles: { label: m.encryptFiles, hint: m.encryptFilesHint } }),
-    onClick: ({ targetField, formData, getFormData, onUpdateField, uploadLater, encryptFiles }) => {
+    onClick: ({
+      targetField,
+      formData,
+      getFormData,
+      onUpdateField,
+      uploadLater,
+      encryptFiles,
+      drafts,
+    }) => {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = config.accept?.join(',') ?? 'image/*,video/*';
@@ -81,6 +90,7 @@ function uploadButton(field: PostField): FieldAction {
           attachedField: field,
           uploadLater,
           encryptFiles,
+          drafts,
         });
       };
       input.click();

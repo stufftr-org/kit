@@ -7,9 +7,13 @@ import { registerField } from '@stufftr/plugins/fields';
 import type { PublishRequest } from '@stufftr/posts';
 import { signEvent } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setComposerDefaults } from '../composerDefaults';
 import './postElement';
 import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
+
+// The plain Publish button, without ▾'s options
+setComposerDefaults({ drafts: false });
 
 // Publishing as StrPost does it (#698), moved from <str-post-composer>'s tests: the steps it
 // shows, publish hooks that hang, the signer it waits for, and uploads still running

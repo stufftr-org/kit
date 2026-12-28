@@ -38,6 +38,14 @@ export function renderPublishPart(
             role="status"
           >
             ${said}
+            ${
+              status?.state === 'saved' && outbox
+                ? html`<button type="button" class="str-button str-text str-small" part="button" @click=${() => {
+                    outbox.writeAnother(post);
+                    post._status = undefined;
+                  }}>${post._m.writeAnother}</button>`
+                : nothing
+            }
           </p>`
           : nothing
       }

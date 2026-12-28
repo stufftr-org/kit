@@ -11,6 +11,7 @@
 import { StrElement } from '@stufftr/ui/web';
 import {
   baseStyles,
+  draftOf,
   type FeedThread,
   type FeedThreadContext,
   feedStyle,
@@ -60,7 +61,9 @@ export class NostrCalendarDays extends StrElement {
       const thread = threadByRoot.get(event);
       return html`${renderAgendaRow(item, {
         open: isOpen,
-        eventHref: this.eventHref,
+        isDraft: !!draftOf(event),
+        // The app's page of an event reads it from the relays: a draft opens here
+        eventHref: draftOf(event) ? undefined : this.eventHref,
         messages,
         onToggle: () => {
           this._open = isOpen ? undefined : { address: item.address, date };

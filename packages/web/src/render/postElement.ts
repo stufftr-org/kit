@@ -127,7 +127,7 @@ export class StrPost extends StrElement {
   /** When to publish (unix seconds; undefined: now), as "Publish at" sets it */
   @property({ attribute: false }) sendAt?: number;
   /** Offer "Save draft": the values saved in the browser outbox */
-  @property({ type: Boolean }) drafts = composerDefaults().drafts ?? false;
+  @property({ type: Boolean }) drafts = composerDefaults().drafts ?? true;
   /** The draft the post was opened from: saving replaces it, publishing removes it */
   @property({ attribute: 'draft-id' }) draftId?: string;
   /** Offer "Upload later" at file fields: the post waits in the outbox until they're uploaded */

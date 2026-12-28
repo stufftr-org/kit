@@ -3,6 +3,7 @@ import { loadProfilesForEvents, mergeUniqueEvents, type ReplyTarget } from '@stu
 import type { NostrProfile } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
 import { html, type TemplateResult } from 'lit';
+import { draftOf } from './feedDrafts';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 
@@ -42,8 +43,10 @@ export const renderReplies = (
   return html`
     <div class="reply-list">
       <div class="reply-header str-label">Comments</div>
-      ${visibleReplies.map(
-        (reply) => html`
+      ${visibleReplies.map((reply) =>
+        draftOf(reply)
+          ? html`<str-post-draft exportparts=${strExportParts} .draft=${draftOf(reply)}></str-post-draft>`
+          : html`
           <div>
             <str-post
               exportparts=${strExportParts}

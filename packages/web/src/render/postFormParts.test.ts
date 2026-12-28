@@ -4,6 +4,7 @@ import { registerManifestAt } from '@stufftr/manifest/lookup';
 import type { PublishRequest } from '@stufftr/posts';
 import type { StrSegmented } from '@stufftr/ui/web/segmented';
 import { describe, expect, it, vi } from 'vitest';
+import { setComposerDefaults } from '../composerDefaults';
 import type { StrFieldFrame } from './fieldFrame';
 import { toggleJson, unsignedEvents } from './postJson';
 import { drawingRender, postValuesOf } from './postsAround';
@@ -12,6 +13,9 @@ import '../builtInFields';
 import './renderLoaders';
 import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
+
+// The plain Publish button, without ▾'s options
+setComposerDefaults({ drafts: false });
 
 const requests: PublishRequest[] = [];
 vi.mock('@stufftr/posts', async (original) => ({
