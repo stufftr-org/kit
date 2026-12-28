@@ -1,21 +1,71 @@
 /**
  * Settings that go to this device until the synced store is ready, then to it; back to this
  * device when sync pauses (the user signed out). Those waiting here go to the first account that
- * attaches, and leave this device: the next account doesn't get them too (#789)
+ * attaches, and leave this device: the next account doesn't get them too (#789). With a `copy`,
+ * this device also keeps what the synced store has, so it shows while sync connects (#1009).
  */
 
-import type { SettingsStore, SettingValue, SyncsSetting } from '../settings';
+import { looksSecret, memorySettings, type SettingsStore, type SyncsSetting } from '../settings';
 
-export const deferredSettings = (local: SettingsStore) => {
+/** What this device keeps of the synced settings */
+export interface SettingsCopy {
+  /** The values as the synced store had them last; never one named like a secret */
+  values: SettingsStore;
+  /** The names removed here since */
+  removed: SettingsStore;
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const clear = async (store: SettingsStore) => {
+  for (const name of Object.keys(await store.all())) await store.remove(name);
+};
+
+export const deferredSettings = (
+  local: SettingsStore,
+  copy: SettingsCopy = { values: memorySettings(), removed: memorySettings() }
+) => {
   let target: SettingsStore | undefined;
   const listeners = new Set<() => void>();
   /** The listeners' subscriptions to the synced store, ended when sync pauses */
   const attached: (() => void)[] = [];
+
+  /** Until the synced store is ready: what was set here since, over the copy */
+  const waiting: Omit<SettingsStore, 'subscribe'> = {
+    get: async (name) => {
+      const mine = await local.get(name);
+      if (mine !== undefined || (await copy.removed.get(name)) !== undefined) return mine;
+      return copy.values.get(name);
+    },
+    all: async () => {
+      const removed = await copy.removed.all();
+      const kept = Object.entries(await copy.values.all()).filter(
+        ([name]) => removed[name] === undefined
+      );
+      return { ...Object.fromEntries(kept), ...(await local.all()) };
+    },
+    set: async (name, value) => {
+      await copy.removed.remove(name);
+      return local.set(name, value);
+    },
+    remove: async (name) => {
+      // The copy keeps the value until the synced store is seen, to tell whether it changed there
+      if ((await copy.values.get(name)) !== undefined) await copy.removed.set(name, true);
+      await local.remove(name);
+    },
+  };
+
   const store: SettingsStore = {
-    get: (name) => (target ?? local).get(name),
-    all: () => (target ?? local).all(),
-    set: (name, value) => (target ?? local).set(name, value),
-    remove: (name) => (target ?? local).remove(name),
+    get: (name) => (target ?? waiting).get(name),
+    all: () => (target ?? waiting).all(),
+    set: async (name, value) => {
+      if (!target) return waiting.set(name, value);
+      // One the synced store doesn't take waits here for the next time
+      return target.set(name, value).catch(() => waiting.set(name, value));
+    },
+    remove: async (name) => {
+      if (!target) return waiting.remove(name);
+      await target.remove(name).catch(() => waiting.remove(name));
+    },
     subscribe: (listener) => {
       listeners.add(listener);
       const stop = target?.subscribe(listener);
@@ -25,26 +75,63 @@ export const deferredSettings = (local: SettingsStore) => {
       };
     },
   };
-  const attach = async (synced: SettingsStore, syncs: SyncsSetting) => {
-    // What was set here before sync was ready moves over, unless another device has it
+
+  /** The copy as `synced` is now */
+  const refresh = async (synced: SettingsStore) => {
+    const [now, held] = [await synced.all(), await copy.values.all()];
+    if (target !== synced) return;
+    for (const [name, value] of Object.entries(now)) {
+      if (!looksSecret(name) && !same(held[name], value)) await copy.values.set(name, value);
+    }
+    for (const name of Object.keys(held)) {
+      if (now[name] === undefined) await copy.values.remove(name);
+    }
+  };
+
+  /**
+   * What was set or removed here before sync was ready goes to `synced`, unless another device
+   * changed it since
+   */
+  const moveOver = async (synced: SettingsStore, syncs: SyncsSetting) => {
     const have = await synced.all();
-    const mine = await local.all();
-    for (const [name, value] of Object.entries(mine) as [string, SettingValue][]) {
+    const before = await copy.values.all();
+    const isUnchanged = (name: string) =>
+      have[name] === undefined || same(have[name], before[name]);
+    for (const [name, value] of Object.entries(await local.all())) {
       if (!syncs(name)) continue;
-      if (have[name] === undefined) await synced.set(name, value);
+      if (isUnchanged(name)) await synced.set(name, value);
       await local.remove(name);
     }
+    for (const name of Object.keys(await copy.removed.all())) {
+      if (have[name] !== undefined && isUnchanged(name)) await synced.remove(name);
+      await copy.removed.remove(name);
+    }
+  };
+
+  const attach = async (synced: SettingsStore, syncs: SyncsSetting) => {
+    await moveOver(synced, syncs);
     target = synced;
+    let refreshing = Promise.resolve();
+    const update = () => {
+      refreshing = refreshing.then(() => refresh(synced)).catch(() => {});
+    };
+    attached.push(synced.subscribe(update));
+    update();
     for (const listener of listeners) {
       attached.push(synced.subscribe(listener));
       listener();
     }
   };
-  /** Back to this device's store (sync paused) */
+  /** Back to this device's store (sync paused, or opens again) */
   const detach = () => {
     target = undefined;
     for (const stop of attached.splice(0)) stop();
     for (const listener of listeners) listener();
   };
-  return { store, attach, detach };
+  /** Takes the copy off this device */
+  const forget = async () => {
+    await clear(copy.values);
+    await clear(copy.removed);
+  };
+  return { store, attach, detach, forget };
 };

@@ -25,6 +25,9 @@ vi.mock('./open', () => ({
       },
       evolu: () => null,
       onOtherTab: () => () => {},
+      onReopen: () => {},
+      watch: () => {},
+      close: () => {},
       onStep: () => () => {},
       onFailure: (listener: (message: string) => void) => {
         client.fail = listener;

@@ -1,3 +1,4 @@
+/// <reference lib="esnext.disposable" />
 /**
  * Opening evolustr and the app's Evolu database: loaded only when the user turns sync on
  * (`startEvolustrSync`), so apps that start sync off don't load Evolu or evolustr before.
@@ -27,6 +28,7 @@ import { type ConnectStep, stepTracker, trackedCapable, trackedSigner } from './
 import { evoluItemStore, evoluSettingsStore, type SyncEvolu } from './evoluStores';
 import { type LocalSyncSchema, localSyncSchema } from './schema';
 import { type VaultLookup, watchVaultLookups } from './vaultLookup';
+import { onOtherTabClosed, onWorkerEnd } from './workerWatch';
 
 export { evoluItemStore, evoluSettingsStore };
 
@@ -58,6 +60,15 @@ export type Opened =
        * SQLite file didn't load), as the most specific message it has
        */
       onFailure: (listener: (message: string) => void) => () => void;
+      /**
+       * Calls `listener` when this has to be closed and opened again: the browser ended its worker,
+       * or the other tab this one waited for is closed
+       */
+      onReopen: (listener: () => void) => () => void;
+      /** Tells that the database is open: from now on its worker is watched (`onReopen`) */
+      watch: () => void;
+      /** Ends what this holds: its database's locks and connections */
+      close: () => void;
       /** Calls `listener` with the step connect waits on (a signer request, the relays, …) */
       onStep: (listener: (step: ConnectStep | undefined) => void) => () => void;
       /** What the relays answered when connect last looked for the vault (#677) */
@@ -143,7 +154,19 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
     ? { ok: true as const, value: options.appId }
     : appIdFromOrigin(location.origin, options.gateways ?? []);
   if (!found.ok) return { ok: false, message: found.error.message };
-  const deps = createEvoluDeps();
+  const reopen = new Set<() => void>();
+  const otherTab = new Set<(waiting: boolean) => void>();
+  const stops: (() => void)[] = [];
+  const askToReopen = () => {
+    for (const listener of reopen) listener();
+  };
+  const deps = createEvoluDeps({
+    // Without `SharedWorker` one tab syncs at a time
+    onSharedWorkerUnsupported: () => {
+      for (const listener of otherTab) listener(true);
+      stops.push(onOtherTabClosed(askToReopen));
+    },
+  });
   const run = createRun(deps);
   const databases = evoluDatabases({
     appId: found.value,
@@ -182,10 +205,29 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
     client,
     // The open database, seen through its sync tables (the app's own are the app's)
     evolu: () => (databases.current() as unknown as SyncEvolu | null) ?? null,
-    onOtherTab: (listener) =>
-      deps.evoluError.subscribe(() =>
+    onOtherTab: (listener) => {
+      otherTab.add(listener);
+      const stop = deps.evoluError.subscribe(() =>
         listener(deps.evoluError.get()?.type === 'OtherBuildRunningError')
-      ),
+      );
+      return () => {
+        otherTab.delete(listener);
+        stop();
+      };
+    },
+    onReopen: (listener) => {
+      reopen.add(listener);
+      return () => {
+        reopen.delete(listener);
+      };
+    },
+    watch: () => {
+      stops.push(onWorkerEnd(askToReopen));
+    },
+    close: () => {
+      for (const stop of stops.splice(0)) stop();
+      deps[Symbol.dispose]();
+    },
     onFailure: (listener) =>
       deps.evoluError.subscribe(() => {
         const error = deps.evoluError.get();

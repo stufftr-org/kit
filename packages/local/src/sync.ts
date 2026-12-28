@@ -62,18 +62,24 @@ export function splitItemStore(
         device: item.device ?? options.device,
         updatedOn: options.device,
       };
-      // One the synced store refuses (too big, not unlocked) stays on this device
-      const toSynced =
-        syncs(stamped) &&
-        (await synced.putItem(stamped).then(
-          () => true,
-          () => false
-        ));
-      if (toSynced) await local.removeItem(item.id).catch(() => {});
-      else {
+      if (!syncs(stamped)) {
         await local.putItem(stamped);
         await synced.removeItem(item.id).catch(() => {});
+        return;
       }
+      // Here first, and gone from here once the synced store has it: one it refuses (too big, not
+      // unlocked), or never answers for, stays on this device
+      const here = await local.putItem(stamped).then(
+        () => undefined,
+        (error: unknown) => ({ error })
+      );
+      try {
+        await synced.putItem(stamped);
+      } catch {
+        if (here) throw here.error;
+        return;
+      }
+      await local.removeItem(item.id).catch(() => {});
     },
     removeItem: async (id) => {
       await Promise.all([local.removeItem(id), synced.removeItem(id).catch(() => {})]);

@@ -22,6 +22,9 @@ vi.mock('./open', async () => {
       onOtherTab: () => {},
       onStep: () => {},
       onFailure: () => {},
+      onReopen: () => {},
+      watch: () => {},
+      close: () => {},
     }),
     evoluItemStore: () => ({
       items: async () => [],
