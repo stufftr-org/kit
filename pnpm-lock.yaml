@@ -344,6 +344,9 @@ importers:
       '@stufftr/list':
         specifier: workspace:*
         version: link:../list
+      '@stufftr/local':
+        specifier: workspace:*
+        version: link:../local
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
@@ -362,6 +365,12 @@ importers:
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
+      '@stufftr/posts':
+        specifier: workspace:*
+        version: link:../posts
+      '@stufftr/render':
+        specifier: workspace:*
+        version: link:../render
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../signer

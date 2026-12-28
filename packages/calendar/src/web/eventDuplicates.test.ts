@@ -16,7 +16,9 @@ const there = {
     ['title', 'Doom'],
   ],
 };
-const find = vi.fn(async (_drafts: EventFacts[]) => [[{ event: there, reasons: ['title'] }]]);
+const find = vi.fn(async (_drafts: EventFacts[]) => [
+  [{ event: there, reasons: ['title'], differences: [] }],
+]);
 vi.mock('../duplicates', async (original) => ({
   ...(await original<typeof import('../duplicates')>()),
   findEventDuplicates: (drafts: EventFacts[]) => find(drafts),
@@ -53,6 +55,8 @@ describe('StrEventDuplicates (#956)', () => {
     const element = await drawn('compose');
     const text = element.shadowRoot?.textContent?.replace(/\s+/g, ' ');
     expect(text).toContain('Maybe already on Nostr: Doom (same day, similar title)');
+    // The event has no date
+    expect(text).toContain('Says something else: When');
     expect(element.hidden).toBe(false);
   });
 

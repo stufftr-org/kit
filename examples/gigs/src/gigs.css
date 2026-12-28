@@ -171,14 +171,6 @@ textarea.str-input {
   width: 100%;
 }
 
-.drafts {
-  padding-left: var(--str-space-5);
-}
-
-.drafts li {
-  margin: var(--str-space-1) 0;
-}
-
 /* ── Phones: the nav gets its own scrollable row, fields take the full width ── */
 @media (max-width: 640px) {
   header {

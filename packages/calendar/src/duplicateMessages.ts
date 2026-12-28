@@ -12,6 +12,8 @@ export interface EventDuplicateMessages {
   instead: string;
   /** Why an event was found: all but `page` are about events on one of the same days */
   why: (reasons: readonly DuplicateReason[]) => string;
+  /** Where the event says something else than the form, by the fields' labels */
+  differs: (labels: readonly string[]) => string;
   /** An event without a title */
   untitled: string;
   /** The close button of an opened event */
@@ -29,6 +31,7 @@ export const DEFAULT_EVENT_DUPLICATE_MESSAGES: EventDuplicateMessages = {
       ...(reasons.includes('title') ? ['similar title'] : []),
       ...(reasons.includes('place') ? ['same place'] : []),
     ].join(', '),
+  differs: (labels) => `Says something else: ${labels.join(', ')}`,
   untitled: 'Untitled event',
   close: 'Close',
 };

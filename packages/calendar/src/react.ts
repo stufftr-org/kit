@@ -3,6 +3,7 @@
 import { strComponent } from '@stufftr/ui/react';
 import type { NostrCalendarAgenda } from './web/agenda';
 import type { NostrCalendarEvent } from './web/calendarEvent';
+import type { StrCalendarImport as StrCalendarImportElement } from './web/calendarImport';
 import type { StrCalendarSave as StrCalendarSaveElement } from './web/calendarSave';
 import type { StrEventDuplicates as StrEventDuplicatesElement } from './web/eventDuplicates';
 import type { StrEventEnhance as StrEventEnhanceElement } from './web/eventEnhance';
@@ -34,6 +35,12 @@ export const StrEventDuplicates = /* @__PURE__ */ strComponent<StrEventDuplicate
 export const StrRsvp = /* @__PURE__ */ strComponent<StrRsvpElement>(
   'str-rsvp',
   () => import('./web/rsvpButtons')
+);
+
+/** Publishes a calendar file’s events, checked against what is on relays */
+export const StrCalendarImport = /* @__PURE__ */ strComponent<StrCalendarImportElement>(
+  'str-calendar-import',
+  () => import('./web/calendarImport')
 );
 
 /** Saves an event to the reader’s calendars */

@@ -12,7 +12,7 @@ import { type ColorScheme, colorSchemes, parseColorScheme } from '@stufftr/ui';
 import { followColorScheme } from '@stufftr/ui/browser';
 import { setComposerDefaults } from '@stufftr/web';
 import { useEffect, useState } from 'react';
-import { ARTIST_MANIFEST, registerGigManifests } from './lib/manifests';
+import { ARTIST_MANIFEST, GIG_MANIFEST, registerGigManifests } from './lib/manifests';
 import { offlineCache } from './lib/offlineCache';
 // Before the outbox is used: drafts sync once the user turns sync on
 import './lib/sync';
@@ -25,7 +25,6 @@ import { ArtistComposer } from './pages/ArtistComposer';
 import { ArtistPage } from './pages/ArtistPage';
 import { Browse } from './pages/Browse';
 import { EventPage } from './pages/EventPage';
-import { ImportIcs } from './pages/ImportIcs';
 import { MyGigs } from './pages/MyGigs';
 import { Outbox } from './pages/Outbox';
 
@@ -80,7 +79,12 @@ function Page({ hash }: { hash: string }) {
     case 'mine':
       return <MyGigs />;
     case 'import':
-      return <ImportIcs />;
+      return (
+        <>
+          <h2>Import from a calendar (.ics)</h2>
+          <str-calendar-import postType={GIG_MANIFEST.id} />
+        </>
+      );
     case 'browse':
       return <Browse query={route.query} />;
   }

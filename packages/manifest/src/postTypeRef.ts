@@ -6,7 +6,9 @@
  * real address; apps that don't know the label show the dashboard as the post's manifest.
  */
 
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import type { NostrTag } from '@stufftr/core/nostr/event';
+import { NIP78_KIND } from './nip78';
 
 /** NIP-32 namespace of the label naming the part of a dashboard a post's type is */
 export const PART_LABEL_NAMESPACE = 'stufftr.part';
@@ -17,6 +19,18 @@ export function splitPostTypeRef(ref: string): { address: string; part?: string 
   if (at < 0) return { address: ref };
   const part = ref.slice(at + 1);
   return part ? { address: ref.slice(0, at), part } : { address: ref.slice(0, at) };
+}
+
+/**
+ * A published manifest's address as `30078:<pubkey>:<d>` (an `naddr1…` too, #705), with its
+ * `#<part>` when it names a post type placed inline; else undefined
+ */
+export function publishedManifest(ref: string | undefined): string | undefined {
+  if (!ref) return undefined;
+  const { address, part } = splitPostTypeRef(ref);
+  const parsed = parseAddress(address);
+  if (parsed?.kind !== NIP78_KIND || !parsed.d) return undefined;
+  return part ? `${formatAddress(parsed)}#${part}` : formatAddress(parsed);
 }
 
 /** The tags a post names its post type with: the `a` tag, and the part's label */
