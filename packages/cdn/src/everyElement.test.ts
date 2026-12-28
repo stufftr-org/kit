@@ -55,6 +55,7 @@ const PARTS = [
   'str-chat-info',
   'str-chat-lazy',
   'str-chat-list-details',
+  'str-chat-manifest',
   'str-chat-media',
   'str-chat-new',
   'str-chat-notices',
