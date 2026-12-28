@@ -124,7 +124,7 @@ Setting a seed changes everything made of it; setting one role (`--str-color-pri
 | `--str-font-family`, `--str-font-family-mono`, `--str-line-height` | system fonts, `1.5` | |
 | `--str-radius` | `8px` | `--str-radius-xs`, `-sm`, `-md`, `-lg` (4, 8, 12, 16px), `--str-radius-full` |
 | `--str-space` | `4px` | `--str-space-1` … `-6`, `-8` (multiples) |
-| | | `--str-elevation-1`, `-2`, `-3`, `--str-focus-ring`, `--str-motion-duration`, `--str-motion-easing` |
+| | | `--str-elevation-1`, `-2`, `-3`, `--str-focus-ring`, `--str-focus-ring-inset`, `--str-motion-duration`, `--str-motion-easing` |
 
 Derived tokens are computed where they are declared: on `:root`, on `.dark`, and on any element with the class `str-theme`.
 To theme only a part of the page, set the inputs on a container with `class="str-theme"`.

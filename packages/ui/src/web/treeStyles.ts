@@ -6,18 +6,45 @@ export const treeStyles = css`
     display: block;
     min-width: 0;
   }
+  /* An item is a row with round corners; Ignite UI draws its states as a layer over it */
+  igc-tree-item::part(wrapper) {
+    margin-inline: var(--str-space-2);
+    padding-inline: var(--str-space-1);
+    border-radius: var(--str-radius-md);
+  }
+  igc-tree-item::part(wrapper)::after {
+    border: 0;
+    border-radius: inherit;
+    outline: none;
+    background: none;
+  }
+  igc-tree-item::part(wrapper):hover {
+    background: color-mix(in srgb, var(--str-color-on-surface) 8%, transparent);
+  }
   /* The picked item in the theme's colors */
-  igc-tree-item::part(active) {
+  igc-tree-item::part(active),
+  igc-tree-item::part(active):hover {
     background: var(--str-color-secondary-container);
     color: var(--str-color-on-secondary-container);
   }
-  /* An item's label, its "+" and its "⋯" */
+  igc-tree-item::part(focused) {
+    box-shadow: none;
+  }
+  igc-tree-item:focus-visible::part(focused) {
+    box-shadow: var(--str-focus-ring-inset);
+  }
+  /* A long label is cut in it (.label), not the "⋯" and its focus ring */
+  igc-tree-item::part(label) {
+    flex: 1;
+    min-width: 0;
+    overflow: visible;
+  }
+  /* An item's label, and at its end the "+" and the "⋯" */
   .row {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: var(--str-space-1);
     min-width: 0;
-    max-width: 100%;
   }
   .add,
   .menu {
@@ -25,11 +52,11 @@ export const treeStyles = css`
   }
   /* One line: a long label is cut, its badges stay beside it */
   .item {
-    display: inline-flex;
+    display: flex;
+    flex: 1;
     align-items: center;
-    gap: var(--str-space-1);
+    gap: var(--str-space-2);
     min-width: 0;
-    max-width: 100%;
   }
   .label {
     min-width: 0;

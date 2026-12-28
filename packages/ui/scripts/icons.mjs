@@ -39,6 +39,8 @@ const ICONS = {
   up: 'arrow_upward',
   down: 'arrow_downward',
   back: 'arrow_back',
+  folded: 'chevron_right',
+  unfolded: 'keyboard_arrow_down',
   lock: 'lock',
   shield: 'shield_lock',
 };

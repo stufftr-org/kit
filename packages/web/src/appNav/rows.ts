@@ -3,7 +3,7 @@
 import { shortTime } from '@stufftr/core/helpers/dayTime';
 import type { MenuEntry, MenuEntryAction } from '@stufftr/plugins/menu';
 import { strExportParts } from '@stufftr/ui';
-import { avatar, iconOrText } from '@stufftr/ui/web';
+import { avatar, icon, iconOrText } from '@stufftr/ui/web';
 import '@stufftr/ui/web/menu-button';
 import '@stufftr/ui/web/tree';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -33,7 +33,7 @@ const countBadge = ({ count = 0, marked }: MenuEntry, m: AppNavMessages) =>
 
 const row = (entry: MenuEntry, context: RowsContext): TemplateResult => {
   const { messages: m, selected, open, act } = context;
-  const { id, label, note, icon, picture, detail, time, about, badges = [], actions } = entry;
+  const { id, label, note, icon: sign, picture, detail, time, about, badges = [], actions } = entry;
   const isOpen = id === selected;
   const isNew = (entry.count ?? 0) > 0 || !!entry.marked;
   return html`<div class="entry">
@@ -45,7 +45,7 @@ const row = (entry: MenuEntry, context: RowsContext): TemplateResult => {
       @click=${() => open(id)}
     >
       ${picture === undefined ? nothing : avatar(label, picture)}
-      ${icon ? html`<span aria-hidden="true">${iconOrText(icon)}</span>` : nothing}
+      ${sign ? html`<span aria-hidden="true">${iconOrText(sign)}</span>` : nothing}
       <div class="text">
         <div class="title">${label}</div>
         ${detail === undefined ? nothing : html`<div class="detail">${detail}</div>`}
@@ -128,20 +128,20 @@ interface GroupLine {
 
 /** The line of a page or section that holds components' own entries */
 export const groupLine = (line: GroupLine): TemplateResult => {
-  const { label, icon, folded, count, messages: m, header, actions, fold, open, act } = line;
+  const { label, icon: sign, folded, count, messages: m, header, actions, fold, open, act } = line;
   return html`<div class="line">
     <button
       type="button"
-      class="str-icon-button"
+      class="str-icon-button fold"
       part="button"
       aria-expanded=${folded ? 'false' : 'true'}
       aria-label=${folded ? m.show(label) : m.hide(label)}
       @click=${fold}
     >
-      <span aria-hidden="true">${folded ? '▸' : '▾'}</span>
+      ${icon(folded ? 'folded' : 'unfolded')}
     </button>
     <button type="button" class="str-button str-text name" part="item" @click=${open}>
-      ${icon ? html`<span aria-hidden="true">${iconOrText(icon)}</span>` : nothing}
+      ${sign ? html`<span aria-hidden="true">${iconOrText(sign)}</span>` : nothing}
       <span class="label">${label}</span>
       ${countBadge({ id: '', label, count }, m)}
     </button>
