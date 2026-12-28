@@ -4,6 +4,7 @@
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { roleOfId } from '@stufftr/core/nostr/nip73';
 import { roleLineOf } from './postRoles';
 
 /** What a post's event has of a field: its tags and its lines of the text */
@@ -17,7 +18,9 @@ export interface FieldChange {
   add: FieldParts;
 }
 
-const sameTag = (a: readonly string[], b: readonly string[]) => a[0] === b[0] && a[1] === b[1];
+/** The same tag, whatever its hints; ids in different fields' roles are different tags */
+export const sameTag = (a: readonly string[], b: readonly string[]): boolean =>
+  a[0] === b[0] && a[1] === b[1] && roleOfId(a) === roleOfId(b);
 /** The same with its details, e.g. a person's role */
 const equalTag = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((part, i) => part === b[i]);

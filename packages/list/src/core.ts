@@ -31,10 +31,16 @@ const SET_KINDS = [BOOKMARK_SET_KIND, CALENDAR_KIND];
 export const listAddress = (kind: number, pubkey: string, dTag: string): string =>
   formatAddress({ kind, pubkey, d: dTag });
 
+/** An id with its scheme (`gcid:123`): not a relay or page, nor another app's marker */
+const isExternalId = (text: string): boolean => /^[a-z][a-z0-9]*:[^\s/]/.test(text);
+
 /** The item a list's tag holds; none for its other tags */
-function itemOfTag([tag, value, hint]: string[]): ListItem | undefined {
+function itemOfTag([tag, value, hint, ...rest]: string[]): ListItem | undefined {
   if (!value) return undefined;
-  if (tag === 'i') return { tag, value, url: hint || undefined };
+  if (tag === 'i') {
+    const others = rest.filter(isExternalId);
+    return { tag, value, url: hint || undefined, ...(others.length > 0 ? { others } : {}) };
+  }
   return tag === 'a' || tag === 'e' ? { tag, value, relay: hint || undefined } : undefined;
 }
 
@@ -94,20 +100,27 @@ export function distinctItems(items: ListItem[], pages: readonly ListEvent[] = [
 
 /**
  * The item for an `a` address (`30818:…`), an event id, or an `i` value (`osm:node:1`; `hint` is
- * then the page about it)
+ * then the page about it, `others` its other ids)
  */
-export function itemFor(target: string, hint?: string): ListItem {
+export function itemFor(target: string, hint?: string, others: readonly string[] = []): ListItem {
   if (/^\d+:/.test(target)) return { tag: 'a', value: target, relay: hint };
   if (!target.includes(':')) return { tag: 'e', value: target, relay: hint };
-  return { tag: 'i', value: target, url: hint };
+  return {
+    tag: 'i',
+    value: target,
+    url: hint,
+    ...(others.length > 0 ? { others: [...others] } : {}),
+  };
 }
 
 /** A replacement must be newer than the event it replaces, even within the same second */
 const nextCreatedAt = (event: ListEvent, now: number): number =>
   Math.max(now, event.created_at + 1);
 
-const itemTag = ({ tag, value, relay, url }: ListItem): string[] => {
+const itemTag = ({ tag, value, relay, url, others = [] }: ListItem): string[] => {
   const hint = tag === 'i' ? url : relay;
+  // One tag per thing, so what is saved by several ids is one item in other apps too
+  if (tag === 'i' && others.length > 0) return [tag, value, hint ?? '', ...others];
   return hint ? [tag, value, hint] : [tag, value];
 };
 
@@ -331,7 +344,7 @@ export function itemForEvent(event: {
 
 /**
  * What a field's value names, as list items: a venue's linked page (`wikiEntity`), a picked entity
- * (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a list of those. Without a page, the id its
+ * (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a list of those. Without a page, the ids its
  * field plugin keeps it by (`idOf`: `plugin.ids.of`)
  */
 export function entityItems(
@@ -352,5 +365,5 @@ export function entityItems(
     return [itemFor(listAddress(WIKI_KIND, entity.pubkey, entity.dTag))];
   }
   const known = idOf?.(value);
-  return known ? [itemFor(known.id, known.url)] : [];
+  return known ? [itemFor(known.id, known.url, known.others)] : [];
 }

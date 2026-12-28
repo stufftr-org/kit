@@ -14,6 +14,7 @@
  */
 
 import { decodeNaddr, encodeNaddr } from '@stufftr/core/nostr/nip19';
+import { roleOfId } from '@stufftr/core/nostr/nip73';
 import type { CellCodec } from './groupCell';
 import { groupFields, groupRows, groupValue, isGroupField } from './groupFields';
 import { groupTable, readGroupTables } from './groupTable';
@@ -49,7 +50,7 @@ export const isPostRoleField = (field: PostField, kind: number): boolean =>
  * `<label>: <name> (<links>)` per entity without one, also when the post's text names it (a
  * guess whether it does could drop a name)
  */
-export function roleLines(field: PostField, value: unknown): string[] {
+export function roleLines(field: PostField, value: unknown, codec?: CellCodec): string[] {
   const label = fieldLabel(field);
   return (Array.isArray(value) ? value : [value]).flatMap((v) => {
     const address = refAddress(v);
@@ -57,7 +58,7 @@ export function roleLines(field: PostField, value: unknown): string[] {
       const naddr = encodeNaddr(address);
       return naddr ? [`${label}: nostr:${naddr}`] : [];
     }
-    const named = namedRef(v);
+    const named = namedRef(v) ?? codec?.nameOf?.(v, field);
     if (!named) return [];
     return [`${label}: ${named.name}${named.links.length ? ` (${named.links.join(', ')})` : ''}`];
   });
@@ -144,7 +145,9 @@ export function plainTextContent(
     .map((field) => formData[field.id])
     .filter((value) => value !== undefined && value !== null && !isEmptyList(value))
     .map((value) => (Array.isArray(value) ? value.join(', ') : value));
-  const lines = fields.filter(isRole).flatMap((field) => roleLines(field, formData[field.id]));
+  const lines = fields
+    .filter(isRole)
+    .flatMap((field) => roleLines(field, formData[field.id], codec));
   if (tables.length === 0) return [...text, ...lines].join('\n');
   return [text.join('\n'), ...tables, lines.join('\n')].filter(Boolean).join('\n\n');
 }
@@ -185,7 +188,9 @@ const fieldValue = (field: PostField, items: unknown[]): unknown =>
  */
 const otherLinks = (tags: string[][], named: NamedRef[]) => {
   const claimed = new Set(named.flatMap((n) => n.links));
-  const ids = tags.flatMap((t) => (t[0] === 'i' && t[1] && !claimed.has(t[1]) ? [t[1]] : []));
+  const ids = tags.flatMap((t) =>
+    t[0] === 'i' && t[1] && !roleOfId(t) && !claimed.has(t[1]) ? [t[1]] : []
+  );
   return ids.length ? [{ dTag: '', resolvedPubkey: '', externalIds: ids, unlinked: true }] : [];
 };
 

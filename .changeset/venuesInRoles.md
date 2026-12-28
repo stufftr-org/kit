@@ -1,0 +1,16 @@
+---
+"@stufftr/core": patch
+"@stufftr/manifest": patch
+"@stufftr/list": patch
+"@stufftr/map": patch
+"@stufftr/plugins": patch
+"@stufftr/plugin-venue": patch
+"@stufftr/plugin-wiki-entity": patch
+"@stufftr/posts": patch
+"@stufftr/web": patch
+"@stufftr/cdn": patch
+---
+
+A venue in a role of a post (`linkOnly`, e.g. where a beer was tasted) is found and shown without a wiki page: the post gets the place's ids as `i` tags that name the field, and its text the place's name with a map link (ADR-0032). Its page is no longer always created: the author chooses, as the post type's `default` says. Wiki pages still link the pages of such venues. A post shows the label of such a venue ("Tasted at").
+
+An item of a list keeps every id a place has, so a place saved by its OpenStreetMap and Google ids is one item with either. New: `placeIdsOf` of `@stufftr/map`, `others` of `<str-list-save>`, `inRole` of field plugins.

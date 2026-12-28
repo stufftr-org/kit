@@ -363,7 +363,9 @@ export class StrFieldFrame extends StrElement {
   /** Its label; none in view mode for a post's text or a plugin that shows its own */
   _label(field: PostField, view: boolean): TemplateResult | typeof nothing {
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
+    // A venue in a role only writes a line there: its label says which one it is
     const isText =
+      field.input?.linkOnly !== true &&
       field.mapTo.some((target) => target.target === 'content') &&
       !field.mapTo.every((target) => target.target === 'content' && target.path);
     if (view && (plugin?.viewWithoutLabel || isText)) return nothing;

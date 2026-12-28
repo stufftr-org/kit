@@ -15,6 +15,8 @@ export const pluginTags = {
     getField(field.uiPlugin)?.serializeValue?.(value, field),
   extraTagsFn: (value: unknown, field: PostField): [string, ...string[]][] | undefined =>
     getField(field.uiPlugin)?.extraTags?.(value, field),
+  nameOf: (value: unknown, field: PostField) =>
+    getField(field.uiPlugin)?.inRole?.name(value, field),
 };
 
 /** The media a field takes (`input.accept`, e.g. `image/*`); undefined: any value */

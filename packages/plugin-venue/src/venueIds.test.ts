@@ -11,6 +11,7 @@ describe('the ids of venues (ADR-0031)', () => {
     expect(venueIds.of?.({ ...at, osmType: 'node', osmId: '80937', googleCid: '1234' })).toEqual({
       id: 'osm:node:80937',
       url: 'https://www.openstreetmap.org/node/80937',
+      others: ['gcid:1234'],
     });
     expect(venueIds.of?.({ googleCid: '1234' })).toEqual({
       id: 'gcid:1234',

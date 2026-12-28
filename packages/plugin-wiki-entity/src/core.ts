@@ -7,6 +7,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { roleOfId } from '@stufftr/core/nostr/nip73';
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { isObject } from '@stufftr/core/helpers/json';
@@ -319,7 +320,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     const suffix = entityTypeSuffix(field);
     const ofType = suffix ? linked.filter((e) => e.dTag.endsWith(suffix)) : [];
     const entities = ofType.length > 0 ? ofType : linked;
-    const ids = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1] as string);
+    const ids = tags.filter((t) => t[0] === 'i' && t[1] && !roleOfId(t)).map((t) => t[1] as string);
     if (takesSeveral(field)) {
       // The `i` tags can't be told apart by entity: kept on a nameless unlinked value, so editing
       // the event keeps the links of picked and unlinked entities alike (`withPageLinks` gives

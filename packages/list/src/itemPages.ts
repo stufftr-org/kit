@@ -10,8 +10,11 @@ import { tagValue } from '@stufftr/core/nostr/tags';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
 
-/** The id an item names its thing by; none for one many things share, e.g. a country */
-const idOf = (item: ListItem): string | undefined => identityIds([[item.tag, item.value]])[0];
+/** The ids an item names its thing by; none that many things share, e.g. a country */
+const idsOf = (item: ListItem): string[] =>
+  identityIds(
+    (item.tag === 'i' ? [item.value, ...(item.others ?? [])] : []).map((id) => ['i', id])
+  );
 
 /** The d-tag of a wiki entity address (`30818:<pubkey>:<d-tag>`) */
 const wikiDTag = (item: ListItem): string | undefined => {
@@ -24,12 +27,14 @@ const pageKey = (dTag: string): string => `${WIKI_KIND}::${dTag}`;
 /** The pages among `pages` about an item: the entity's versions, or those with the item's id */
 export function pagesOfItem(item: ListItem, pages: readonly ListEvent[]): ListEvent[] {
   const dTag = wikiDTag(item);
-  const id = idOf(item);
-  if (!dTag && !id) return [];
+  const ids = idsOf(item);
+  if (!dTag && ids.length === 0) return [];
   return pages.filter(
     (page) =>
       page.kind === WIKI_KIND &&
-      (dTag ? tagValue(page.tags, 'd') === dTag : !!id && identityIds(page.tags).includes(id))
+      (dTag
+        ? tagValue(page.tags, 'd') === dTag
+        : identityIds(page.tags).some((id) => ids.includes(id)))
   );
 }
 
@@ -45,15 +50,15 @@ export function itemKeys(item: ListItem, pages: readonly ListEvent[] = []): stri
     pageKey(tagValue(page.tags, 'd') ?? ''),
     ...identityIds(page.tags),
   ]);
-  return [own, ...said];
+  return [own, ...idsOf(item), ...said];
 }
 
 /** The filters for the wiki pages of `items`: by d-tag, and by the ids */
 export function pageFilters(items: readonly ListItem[]): FetchFilter[] {
   const dTags = [...new Set(items.flatMap((item) => wikiDTag(item) ?? []))];
   const ids = items.flatMap((item) => {
-    const id = idOf(item);
-    return id ? [item.value, id] : [];
+    const own = idsOf(item);
+    return own.length > 0 ? [item.value, ...own] : [];
   });
   return [
     ...(dTags.length > 0 ? [{ kinds: [WIKI_KIND], '#d': dTags }] : []),

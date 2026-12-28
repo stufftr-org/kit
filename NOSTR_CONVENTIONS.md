@@ -109,6 +109,16 @@ A reference field mapped to an `a` tag and to the content of a plain-text kind (
 An entity without a page gets a line with its name and web links instead, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; its links are `i` tags too.
 Other clients show the lines and links; our view reads the role from the label, hides the lines and shows a row per page and per name (as a page when one created later has one of its links).
 The `.ics` export leaves them out.
+A place in a role (where a beer was tasted) also has its ids as NIP-73 `i` tags, so the post is found by the place without a wiki page ([ADR-0032](adr/0032-ids-of-venues-in-roles.md)):
+
+```json
+["i", "osm:node:1", "https://www.openstreetmap.org/node/1", "stufftr:tasting_at"]
+["i", "gcid:123", "https://maps.google.com/?cid=123", "stufftr:tasting_at", "osm:node:1"]
+```
+
+**Beyond the standard:** NIP-73 defines the id and the link.
+The fourth slot (the field) and the fifth (which venue the id belongs to: its page's address, else its first id) are ours; other clients can ignore them, but then take each id as what the post is about.
+
 A reference field mapped only to an `a` tag shows the same rows in our view (`<str-wiki-entity-view>`), but other clients see nothing of it.
 
 ## Update comments
@@ -149,15 +159,16 @@ Bookmark sets (kind 30003) and people sets (30000) are standard; their d-tags ar
 Other clients show them as normal sets.
 A user's list from before the rename (`nostr-post:<listType>:<id>`) still stands for its preset.
 
-Something without a wiki page, e.g. a place, is saved in a bookmark list or set by one of its ids, as NIP-73's `i` tag with the page about it ([ADR-0031](adr/0031-places-in-lists.md)):
+Something without a wiki page, e.g. a place, is saved in a bookmark list or set by its id, as NIP-73's `i` tag with the page about it, then its other ids ([ADR-0031](adr/0031-places-in-lists.md), [ADR-0032](adr/0032-ids-of-venues-in-roles.md)):
 
 ```json
-["i", "osm:node:8093765177", "https://www.openstreetmap.org/node/8093765177"]
+["i", "osm:node:8093765177", "https://www.openstreetmap.org/node/8093765177", "gcid:123"]
 ```
 
 **Beyond the standard:** NIP-51 says lists "can contain references to anything", but for bookmarks (10003, 30003) its table names only `e` (kind 1 notes) and `a` (kind 30023 articles).
 No list of it names `i` items or places.
 So our place ids, and also our wiki pages (`a` with kind 30818), may be skipped by other clients; not tested in any.
+The ids after the link are ours too.
 
 ## Imported events (NIP-48)
 

@@ -20,7 +20,7 @@ import { valueAtPath } from '@stufftr/manifest/objectPath';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
 import { entityFromAddress, refAddresses } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
-import { baseType, isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { allowsSeveral, baseType, isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { hasVisibilityRules, visibleManifest } from '@stufftr/manifest/visibility';
 import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
@@ -220,7 +220,8 @@ const contentValue = (
   // A field that only links a venue's page stores its address (`structuredContentValue`)
   if (field.input?.linkOnly === true && stored !== undefined) {
     const pages = refAddresses(stored).map(entityFromAddress);
-    return pages.length === 0 ? stored : isListField(field) ? pages : pages[0];
+    const items = pages.length === 0 ? listValue(stored) : pages;
+    return isListField(field) ? items : items[0];
   }
   // A list is stored as its one value with `maxItems: 1`, or by an older manifest (#651)
   return isListField(field) && stored !== undefined ? listValue(stored) : stored;
@@ -264,6 +265,15 @@ export function manifestForEvents<T extends NostrPostManifest | undefined>(
   return visibleManifest(manifest, values) as T;
 }
 
+/** The items of a field in a role with what the event's tags say of them (`FieldPlugin.inRole`) */
+function withTagIds(field: PostField, value: unknown, tags: string[][]): unknown {
+  const inRole = field.input?.linkOnly === true ? getField(field.uiPlugin)?.inRole : undefined;
+  if (!inRole || value === undefined) return value;
+  const items = inRole.read(listValue(value), tags, field);
+  if (allowsSeveral(field)) return items;
+  return isListField(field) ? items.slice(0, 1) : items[0];
+}
+
 /**
  * Extract current field values from a Nostr event for use as composer prefill.
  * Iterates over manifest fields and reads values from event content / tags
@@ -276,7 +286,13 @@ export function extractPrefillFromEvent(
   const parsedContent = parseStructuredContent(event);
   // Plain-text posts: role lines (`Tasted at: nostr:naddr1…`) are their fields' values, not text
   const roles = readPostRoles(event, manifest.fields, pluginCells);
-  const prefill: Record<string, unknown> = { ...roles.values };
+  const prefill: Record<string, unknown> = Object.fromEntries(
+    manifest.fields.flatMap((field) =>
+      field.id in roles.values
+        ? [[field.id, withTagIds(field, roles.values[field.id], event.tags)]]
+        : []
+    )
+  );
 
   const fields = getFieldsByKind(manifest, event.kind, [event.kind]);
   const tagsOf = fieldTags(fields, event.kind, roles.tags);
@@ -285,7 +301,7 @@ export function extractPrefillFromEvent(
     const target = field.mapTo.find((t) => t.kind === event.kind);
     let value: unknown;
     if (target?.target === 'content') {
-      value = contentValue(field, target, parsedContent, roles.text);
+      value = withTagIds(field, contentValue(field, target, parsedContent, roles.text), event.tags);
     } else if (target?.target === 'tag' && target.tagName && prefill[field.id] === undefined) {
       // Of several tags the first: a source's `proxy`, not the `r` others write too (#752)
       value = tagValue(field, target.tagName, tagsOf(field, target.tagName));

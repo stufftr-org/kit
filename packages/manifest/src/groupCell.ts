@@ -10,7 +10,13 @@
 import { isObject } from '@stufftr/core/helpers/json';
 import { decodeNaddr, decodeProfile, encodeNaddr, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fieldOptionLabel, matchFieldOption } from './enumOptions';
-import { entityFromAddress, entityFromName, namedRef, refAddress } from './refValues';
+import {
+  entityFromAddress,
+  entityFromName,
+  type NamedRef,
+  namedRef,
+  refAddress,
+} from './refValues';
 import type { PostField } from './types';
 import { baseType, isListField } from './valueSchema';
 
@@ -20,6 +26,8 @@ export interface CellCodec {
   serialize?: (value: unknown, field: PostField) => string | undefined;
   /** The value of a plugin's text (`deserializeValue`) */
   deserialize?: (text: string, field: PostField) => unknown;
+  /** How a role's line names a value without a page (`roleLines`); default: `namedRef` */
+  nameOf?: (value: unknown, field: PostField) => NamedRef | undefined;
   /** Plain text so it stays text in the kind's markup; default: pipes and backslashes */
   escape?: (text: string) => string;
   /** A referenced entity in the kind's own link syntax (a wiki page's `[name][d-tag]`) */

@@ -12,7 +12,7 @@ import { parseAddress } from '@stufftr/core/nostr/address';
 import { getManifest, type ManifestReference } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import type { OsmElement } from '@stufftr/map';
-import { placeNameKey } from '@stufftr/map';
+import { placeIdsOf, placeNameKey } from '@stufftr/map';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import {
   type EntityTypeAffixes,
@@ -102,14 +102,17 @@ export function mergeOsmFields(
   return merged;
 }
 
-/** External identifiers of a venue as `i` values (`osm:`, `gplace:`, `gcid:`: our namespaces) */
+/** Whether the field is a wiki page's: there `i` tags say what the page itself is about */
+export const isOnWikiPage = (field: PostField): boolean =>
+  !!field.mapTo?.some(({ kind }) => kind === 30818);
+
 /**
  * Whether publishing always creates/updates the venue's page: its `create-venue-page` declaration
- * requires it (`input.required`), or the post has nothing else for the venue (`linkOnly`: only
- * the page's `a` tag). Otherwise the author may untick it next to the publish button
+ * requires it (`input.required`), or it is a venue in a role on a wiki page (`linkOnly`), which can
+ * only link the venue's page. Otherwise the author may untick it next to the publish button
  */
 export const venuePageRequired = (field: PostField, input: Record<string, unknown> = {}): boolean =>
-  input.required === true || field.input?.linkOnly === true;
+  input.required === true || (field.input?.linkOnly === true && isOnWikiPage(field));
 
 /**
  * Whether publishing creates/updates venues' pages when nobody chose: the app's
@@ -145,13 +148,8 @@ export const canHaveVenuePage = (venue: VenueData): boolean =>
 export const venuePageKey = (venue: VenueData): string =>
   venueIdentifiers(venue).join(',') || `${venue.name?.split(',')[0]?.trim()}@${venue.geohash}`;
 
-export function venueIdentifiers(venue: VenueData): string[] {
-  const ids: string[] = [];
-  if (venue.osmType && venue.osmId) ids.push(`osm:${venue.osmType}:${venue.osmId}`);
-  if (venue.googlePlaceId) ids.push(`gplace:${venue.googlePlaceId}`);
-  if (venue.googleCid) ids.push(`gcid:${venue.googleCid}`);
-  return ids;
-}
+/** External identifiers of a venue as `i` values (`osm:`, `gplace:`, `gcid:`: our namespaces) */
+export const venueIdentifiers = (venue: VenueData): string[] => placeIdsOf(venue);
 
 /** Hub tags for a venue entity: its identifiers, area, address and OSM attribution */
 export function venueEntityTags(venue: VenueData, osm: OsmElement | null): Tag[] {

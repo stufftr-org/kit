@@ -1,6 +1,6 @@
 # ADR-0031: Places in lists by their ids
 
-- **Status:** Accepted (Jan, 2026-12-27, on #970)
+- **Status:** Accepted (Jan, 2026-12-27, on #970); [ADR-0032](0032-ids-of-venues-in-roles.md) proposes to change point 1 (one id per item)
 - **Date:** 2026-12-27
 - **Issues:** #472
 

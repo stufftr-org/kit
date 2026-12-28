@@ -1,13 +1,16 @@
-/** @stufftr/plugin-venue - A venue by one id, for what keeps only that (a list's item, ADR-0031) */
+/** @stufftr/plugin-venue - A venue by its ids, for what keeps only those (a list's item, ADR-0031, ADR-0032) */
 
-import { type IdentifiedPlace, placeIdOf, placeIdUrl, placeNames } from '@stufftr/map';
+import { type IdentifiedPlace, placeIdOf, placeIdsOf, placeIdUrl, placeNames } from '@stufftr/map';
 import type { ExternalId, FieldIds } from '@stufftr/plugins/types';
 import { VENUE_ID_SCHEMES } from './idSchemes';
 
-/** The venue's id and its page on its map; none for an area */
+/** The venue's id, its page on its map and its other ids; none for an area */
 export function venueId(venue: IdentifiedPlace): ExternalId | undefined {
   const id = placeIdOf(venue);
-  return id ? { id, url: placeIdUrl(id, { name: venue.name?.split(',')[0]?.trim() }) } : undefined;
+  if (!id) return undefined;
+  const others = placeIdsOf(venue).slice(1);
+  const url = placeIdUrl(id, { name: venue.name?.split(',')[0]?.trim() });
+  return { id, url, ...(others.length > 0 ? { others } : {}) };
 }
 
 /** What a place is called that has no known name, English defaults */

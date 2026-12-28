@@ -6,6 +6,7 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 
+import type { NamedRef } from '@stufftr/manifest/refValues';
 import type { FieldInput, FieldType, PostField } from '@stufftr/manifest/types';
 
 // The manifest's own types, for plugins (one definition, in @stufftr/manifest)
@@ -193,13 +194,15 @@ export interface FieldCheckResult {
 export interface ExternalId {
   id: string;
   url?: string;
+  /** Its other ids: the same place on another map */
+  others?: string[];
 }
 
 /** What a field knows about the ids its values have (`FieldPlugin.ids`) */
 export interface FieldIds {
   /** The ids it knows, by what comes before the first `:` (`osm`); a stub names them too */
   schemes: readonly string[];
-  /** The one id a value is kept by; none when it has no id of its own */
+  /** The id a value is kept by, with its others; none when it has no id of its own */
   of?: (value: unknown) => ExternalId | undefined;
   /** What the ids are called, and a page to open for each; unknown ones are left out */
   describe?: (
@@ -267,6 +270,20 @@ export interface FieldPlugin {
 
   /** Its value from that text; undefined when it is none. `current`: the value it replaces */
   readUpdateText?: (text: string, field: PostField, current?: unknown) => unknown;
+
+  /**
+   * A value in a role of a post (a field mapped to an `a` tag and the text, MANIFEST.md) that has no
+   * wiki page, e.g. a venue where a beer was tasted
+   */
+  inRole?: {
+    /** How the post's text names it: its name and a web link; undefined for no line */
+    name: (value: unknown, field: PostField) => NamedRef | undefined;
+    /**
+     * The field's items from those its lines gave (`{ displayName, externalIds }`, or pages) and the
+     * event's tags
+     */
+    read: (items: unknown[], tags: string[][], field: PostField) => unknown[];
+  };
 
   /** Its values' ids outside Nostr, for what keeps only the id, e.g. a list's item (ADR-0031) */
   ids?: FieldIds;

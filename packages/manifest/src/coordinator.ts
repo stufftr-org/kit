@@ -68,6 +68,8 @@ export interface CoordinatorConfig {
    * (e.g. venue plugin emits NIP-73 "i" tags and "location" alongside the "g" geohash).
    */
   extraTagsFn?: (value: unknown, field: PostField) => [string, ...string[]][] | undefined;
+  /** How plain text names a value in a role that has no page (`CellCodec.nameOf`), by its plugin */
+  nameOf?: CellCodec['nameOf'];
 }
 
 /**
@@ -336,6 +338,7 @@ const createEventForKind = (
 
   const content = buildContentForKind(kind, contentFields, formData, {
     serialize: config.tagSerializer,
+    nameOf: config.nameOf,
   });
 
   // Role fields (isPostRoleField): mapped to an `a` tag and to plain-text content
@@ -363,7 +366,7 @@ export function fieldParts(
   kind: number,
   fieldId: string,
   value: unknown,
-  config: Pick<CoordinatorConfig, 'tagSerializer' | 'extraTagsFn'> = {}
+  config: Pick<CoordinatorConfig, 'tagSerializer' | 'extraTagsFn' | 'nameOf'> = {}
 ): FieldParts {
   const fields = getFieldsByKind(manifest, kind, [kind]).filter((f) => f.id === fieldId);
   const { tags, content } = createEventForKind(kind, fields, { [fieldId]: value }, config);

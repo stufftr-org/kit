@@ -32,6 +32,8 @@ export interface ListItem {
   relay?: string;
   /** The page about it that the `i` tag names */
   url?: string;
+  /** Its other ids (`i`): the same place on another map (ADR-0032) */
+  others?: string[];
 }
 
 /** A bookmarks list, bookmark set or calendar */

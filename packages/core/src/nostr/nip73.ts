@@ -34,6 +34,18 @@ export const withExternalIdKinds = <T extends readonly string[]>(tags: T[]): (T 
   return added.length ? [...tags, ...added] : tags;
 };
 
+/**
+ * The field in whose role an event names something by an `i` tag, from its fourth slot
+ * (`["i", "osm:node:1", <url>, "stufftr:tasting_at"]`, ADR-0032): such an id isn't what the event is
+ * about, and no other field's
+ */
+export const roleOfId = ([name, , , marker = '']: readonly string[]): string | undefined =>
+  name === 'i' && marker.startsWith('stufftr:') ? marker.slice('stufftr:'.length) : undefined;
+
+/** The `i` tags' ids, without those in a field's role */
+const ownIds = (tags: readonly (readonly string[])[]): string[] =>
+  tags.flatMap((tag) => (tag[0] === 'i' && tag[1] && !roleOfId(tag) ? [tag[1]] : []));
+
 /** NIP-73's country identifier (`iso3166:TH`) */
 const COUNTRY = /^iso3166:/i;
 /** A place's ids: its country's, and our namespaces for the place itself (OpenStreetMap, Wikidata) */
@@ -46,7 +58,7 @@ const PLACE = /^(iso3166|osm|wikidata):/i;
  * `location` is the country's
  */
 export function subjectIds(tags: readonly (readonly string[])[]): string[] {
-  const ids = tags.flatMap(([name, value]) => (name === 'i' && value ? [value] : []));
+  const ids = ownIds(tags);
   if (tagValue(tags, 'g')) return ids.filter((id) => !COUNTRY.test(id));
   const [title, location] = [tagValue(tags, 'title'), tagValue(tags, 'location')];
   const elsewhere = title !== undefined && location !== undefined && title !== location;
@@ -64,6 +76,4 @@ export const normalizeExternalId = (id: string): string =>
 
 /** The `i` ids that name one thing (a place, a book), so events with the same one are about the same */
 export const identityIds = (tags: readonly (readonly string[])[]): string[] =>
-  tags.flatMap(([name, value]) =>
-    name === 'i' && value && !SHARED.test(value) ? [normalizeExternalId(value)] : []
-  );
+  ownIds(tags).flatMap((id) => (SHARED.test(id) ? [] : [normalizeExternalId(id)]));

@@ -4,7 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m.signerMock));
 
 import { registerField } from '@stufftr/plugins/fields';
-import { distinctItems, entityItems, itemFor, parseList, sameItem, withoutItem } from './core';
+import {
+  distinctItems,
+  entityItems,
+  itemFor,
+  newBookmarksEvent,
+  parseList,
+  sameItem,
+  withItem,
+  withoutItem,
+} from './core';
 import { fetchItemPages } from './itemPages';
 import { fetchItemInfo } from './itemTitles';
 import { addToList, createList, removeFromList } from './lists';
@@ -135,5 +144,31 @@ describe('what an item saved by its id is called', () => {
     // Nobody here knows `osm:` ids: its id is shown
     expect([...titles]).toEqual([['isbn:1', 'Book isbn:1']]);
     expect([...urls]).toEqual([['isbn:1', 'https://books/isbn:1']]);
+  });
+});
+
+describe('something saved with every id it has (ADR-0032)', () => {
+  const both = itemFor('osm:node:1', 'https://osm.example/1', ['gcid:9']);
+  const list = (tags: string[][]) => ({ ...newBookmarksEvent('pk', 1), tags });
+
+  it('is one tag, read back with its ids', () => {
+    const { tags } = withItem(list([]), both, 2);
+    expect(tags).toEqual([['i', 'osm:node:1', 'https://osm.example/1', 'gcid:9']]);
+    expect(parseList(list(tags))?.items).toEqual([both]);
+  });
+
+  it('is the same as the thing saved by any of them, without a page', () => {
+    const [first, second] = [itemFor('gcid:9'), itemFor('osm:node:1')];
+    expect(sameItem(both, first)).toBe(true);
+    expect(sameItem(first, second)).toBe(false);
+    const saved = list([['i', 'gcid:9']]);
+    expect(withItem(saved, both, 2)).toBe(saved);
+    expect(withoutItem(list([['i', 'osm:node:1', '', 'gcid:9']]), first, 2).tags).toEqual([]);
+    expect(distinctItems([both, first, second])).toEqual([both]);
+  });
+
+  it("leaves another app's extra values alone", () => {
+    const other = list([['i', 'isbn:1', '', 'read', 'wss://relay.example']]);
+    expect(parseList(other)?.items).toEqual([{ tag: 'i', value: 'isbn:1', url: undefined }]);
   });
 });

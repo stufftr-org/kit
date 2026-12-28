@@ -36,6 +36,8 @@ export class StrListSave extends StrElement {
   @property() relay?: string;
   /** The page about an `i` value, saved with it */
   @property() url?: string;
+  /** Its other ids, for an `i` value, saved with it */
+  @property({ attribute: false }) others?: readonly string[];
   /** Relays besides the user's own */
   @property({ type: Array }) relays?: string[];
   /** The manifest the target was made with: its lists (`lists`) come first */
@@ -58,7 +60,7 @@ export class StrListSave extends StrElement {
   }
 
   get _item() {
-    const item = itemFor(this.target);
+    const item = itemFor(this.target, undefined, this.others);
     if (item.tag === 'i') return { ...item, url: this.url ?? item.url };
     return { ...item, relay: this.relay };
   }
