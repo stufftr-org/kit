@@ -4,12 +4,13 @@
  */
 
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
+import { type MediaPluginConfig, maxFiles } from '@stufftr/plugin-media';
 import { toPubkey } from '@stufftr/signer';
 import { html } from 'lit';
+import { addDraftFiles, removeDraftFiles } from '../browser/draftFiles';
 import { sendWithFiles } from '../browser/sendFile';
-import { filePlace } from '../browser/stagedFiles';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
-import { type ChatForm, chatFormOf, parseChatForm, showsPlugin } from '../chatForm';
+import { type ChatForm, chatFormOf, formParts, parseChatForm, showsPlugin } from '../chatForm';
 import type { ChatMessages } from '../chatMessages';
 import type { NavCommand } from '../keyboardNav';
 import { edit, textMessage } from '../messages';
@@ -27,6 +28,24 @@ const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   return textMessage(text, { ...(to ? { replyTo: to.message } : {}), mentions });
 };
 
+/** Files for the open chat's draft, or its thread's; too large ones are named under the text box */
+async function addFiles(element: NostrChat, files: readonly File[]): Promise<void> {
+  const { _chat: chat, _open: open, _threadRoot: root } = element;
+  const field = formParts(element._form).files;
+  if (!chat || !open || !field) return;
+  const tooLarge = await addDraftFiles(chat, open.id, files, {
+    thread: root?.id,
+    config: field.input as MediaPluginConfig | undefined,
+    max: maxFiles(field),
+  });
+  element._fileProblem = tooLarge.length > 0 ? element._m.tooLarge(tooLarge) : '';
+}
+
+async function removeFiles(element: NostrChat, keys: readonly string[]): Promise<void> {
+  const { _chat: chat, _open: open, _threadRoot: root } = element;
+  if (chat && open) await removeDraftFiles(chat, open.id, keys, root?.id);
+}
+
 async function sendFromInput(
   element: NostrChat,
   text: string,
@@ -40,16 +59,24 @@ async function sendFromInput(
     return;
   }
   const id = element._open?.id;
+  const thread = element._threadRoot?.id;
+  const sent = element._files.map((file) => file.key);
   const chat = await element._writer();
   if (!chat || !id) return;
+  element._fileProblem = '';
   if (shouldWait()) {
     // Offline or waiting for wifi: the files go later, each on its own, the text now
-    for (const file of files) await sendFileLater(chat, id, file, element._threadRoot?.id);
+    for (const file of files) await sendFileLater(chat, id, file, thread);
+    await removeDraftFiles(chat, id, sent, thread);
     if (draft) await element._send(draft);
     return;
   }
   element._uploading = true;
-  element._report(await sendWithFiles(chat, id, files, draft));
+  const result = await sendWithFiles(chat, id, files, draft);
+  element._report(result);
+  // Not sent: the photos stay in the draft, and the text comes back to them
+  if (result.success) await removeDraftFiles(chat, id, sent, thread);
+  else if (element._open?.id === id && !element._text) element._setDraft(text, true);
   element._uploading = false;
 }
 
@@ -97,7 +124,8 @@ export function chatInputView(
       exportparts="input, button, primary, hint"
       .text=${element._text}
       .context=${context}
-      .place=${filePlace(element._chat?.pubkey ?? '', conversation.id, element._threadRoot?.id)}
+      .files=${element._files}
+      .problem=${element._fileProblem}
       .people=${people.filter((p) => p !== element._chat?.pubkey)}
       .form=${element._form}
       .mentions=${showsPlugin(element._viewPlugins, 'profile')}
@@ -115,6 +143,8 @@ export function chatInputView(
         detail.draft
           ? void element._send(detail.draft)
           : void sendFromInput(element, detail.text ?? '', detail.files)}
+      @chat-files-add=${(e: CustomEvent<File[]>) => void addFiles(element, e.detail)}
+      @chat-file-remove=${(e: CustomEvent<string>) => void removeFiles(element, [e.detail])}
       @chat-cancel=${() => element._cancel()}
     ></str-chat-input>`;
 }

@@ -109,7 +109,7 @@ An app built with npm (Vite) serves the files from its own site and needs none o
   Private posts need it.
 
 They register `<str-chat>`, `<str-chat-list>`, `<str-chat-panel>` and `<str-account-switcher>`.
-Exports: `accountChat`, `addChatTransport`, `addFilesToChat`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `makeRumor`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `pictureOf`, `pubkeysFromText`, `registerAction`, `saveChat`, `setPageChat`, `shareIntoChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `threadReply`, `typedContent`, `typedMessage`.
+Exports: `accountChat`, `addChatTransport`, `addDraftFiles`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `makeRumor`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `pictureOf`, `pubkeysFromText`, `registerAction`, `saveChat`, `setPageChat`, `shareIntoChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `threadReply`, `typedContent`, `typedMessage`.
 See [@stufftr/chat](../chat/README.md).
 
 ## What's Included
@@ -396,7 +396,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 **Installable app** (`split/pwa.js`; [@stufftr/pwa](../pwa/README.md))
 
-- `registerServiceWorker(url?)`, `pwaUpdates()`, `onShare(listener)`, `takeSharedPayload()`, `shareIntoPage(payload)`, `SHARE_EVENT`, `sharedText`, `sharedLinks`, `isEmptyShare`, `installState()`, `promptInstall()`, `isStandalone()`, `buildWebManifest`, `shareTargetEntry`, `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
+- `registerServiceWorker(url?)`, `pwaUpdates()`, `onShare(listener)`, `takeSharedPayload()`, `shareIntoPage(payload)`, `SHARE_EVENT`, `sharedText`, `sharedLinks`, `isEmptyShare`, `registerShareAction`, `installState()`, `promptInstall()`, `isStandalone()`, `buildWebManifest`, `shareTargetEntry`, `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
 - `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr.org/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`).
   For a worker of your own make, its parts: `appShellHandler(plan, sites?)`, `shareTargetHandler({ action?, page? })`, `handleFetch(event, handlers)`, `precache(plan)`, `deleteOldCaches(plan, app?)`, `onUpdateMessage(event)`, `putShare(payload)`, `builtPrecachePlan()` (see [@stufftr/pwa](../pwa/README.md))
 

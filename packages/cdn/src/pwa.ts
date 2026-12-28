@@ -10,6 +10,8 @@ import '@stufftr/pwa/web';
 export {
   buildWebManifest,
   isEmptyShare,
+  registerShareAction,
+  type ShareAction,
   type SharedFile,
   type SharedPayload,
   sharedLinks,

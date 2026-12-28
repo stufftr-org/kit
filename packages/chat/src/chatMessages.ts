@@ -2,9 +2,10 @@
 
 import type { MarkdownFormat } from '@stufftr/plugin-markdown';
 import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
+import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
 import type { SecurityLevel } from './types';
 
-export interface ChatMessages extends DetailsMessages {
+export interface ChatMessages extends DetailsMessages, FileMessages {
   signIn: string;
   signInHint: string;
   loading: string;
@@ -54,8 +55,6 @@ export interface ChatMessages extends DetailsMessages {
   formats: Partial<Record<MarkdownFormat, string>>;
   file: string;
   /** Files left out for their size (each up to the media field's `maxSize`) */
-  tooLarge: (names: readonly string[]) => string;
-  removeFile: (name: string) => string;
   uploading: string;
   waiting: (count: number) => string;
   sendNow: string;
@@ -245,6 +244,7 @@ export interface ChatMessages extends DetailsMessages {
 
 export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_DETAILS_MESSAGES,
+  ...DEFAULT_FILE_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
   loading: 'Loading…',
@@ -295,8 +295,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   hideFormatting: 'Hide formatting',
   formats: {},
   file: 'Photo or file',
-  tooLarge: (names) => `Too large to send: ${names.join(', ')}`,
-  removeFile: (name) => `Remove ${name}`,
   uploading: 'Uploading…',
   waiting: (count) =>
     count === 1 ? '1 file waits for a connection' : `${count} files wait for a connection`,

@@ -83,16 +83,15 @@ export interface DraftHost {
 }
 
 /** Reloads settings for the open chat and applies a remote draft when the user isn't mid-edit */
-export function refreshOpenSettings(host: DraftHost): void {
+export async function refreshOpenSettings(host: DraftHost): Promise<void> {
   const { _chat: chat, _open: open } = host;
   if (!chat || !open) return;
-  void chat.settings(open.id).then((next) => {
-    if (host._open?.id !== open.id) return;
-    const prev = host._settings;
-    host._settings = next;
-    if (host._threadRoot) return;
-    if (shouldApplySyncedDraft(prev, next, !!host._editing, host._draftSync.isDirty())) {
-      host._text = next.draft ?? '';
-    }
-  });
+  const next = await chat.settings(open.id);
+  if (host._open?.id !== open.id) return;
+  const prev = host._settings;
+  host._settings = next;
+  if (host._threadRoot) return;
+  if (shouldApplySyncedDraft(prev, next, !!host._editing, host._draftSync.isDirty())) {
+    host._text = next.draft ?? '';
+  }
 }

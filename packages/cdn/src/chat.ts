@@ -36,7 +36,7 @@ export {
 export {
   accountChat,
   addChatTransport,
-  addFilesToChat,
+  addDraftFiles,
   allowNotifications,
   browserChatSigner,
   canSaveChat,

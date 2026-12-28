@@ -6,7 +6,6 @@
  */
 
 import type { MediaPluginConfig } from '@stufftr/plugin-media';
-import { deferredFile } from '@stufftr/plugin-media/browser';
 import '@stufftr/web/field-action-panel';
 import type { StrIconName } from '@stufftr/ui';
 import { icon, iconOrText } from '@stufftr/ui/web';
@@ -147,7 +146,7 @@ function pickFiles(input: StrChatInput, accept?: readonly string[]): void {
   picker.type = 'file';
   picker.multiple = true;
   if (accept?.length) picker.accept = accept.join(',');
-  picker.onchange = () => void input._keep([...(picker.files ?? [])]);
+  picker.onchange = () => input._keep([...(picker.files ?? [])]);
   picker.click();
 }
 
@@ -203,7 +202,7 @@ export function filesDialog(input: StrChatInput) {
       }}
       @files=${(e: CustomEvent<File[]>) => {
         close();
-        void input._keep(e.detail);
+        input._keep(e.detail);
       }}
     ></str-drop-zone>
     <str-choice-list
@@ -218,21 +217,19 @@ export function filesDialog(input: StrChatInput) {
 
 /** The files waiting to go with the message: a preview each, and remove */
 export function stagedFiles(input: StrChatInput) {
-  if (input._staged.length === 0) return nothing;
+  if (input.files.length === 0) return nothing;
   const m = input.messages;
   return html`<div class="staged">
-    ${input._staged.map((url) => {
-      const file = deferredFile(url);
-      const name = file?.name ?? '';
-      return html`<str-removable-chip
+    ${input.files.map(
+      ({ key, name, type, url }) => html`<str-removable-chip
         class="staged-file"
         part="chip"
         label=${name}
         remove-label=${m.removeFile(name)}
-        @str-remove=${() => input._stage(input._staged.filter((u) => u !== url))}
+        @str-remove=${() => input._fire('chat-file-remove', key)}
       >
-        ${file?.type.startsWith('image/') ? html`<img slot="start" src=${url} alt="" />` : nothing}
-      </str-removable-chip>`;
-    })}
+        ${url && type.startsWith('image/') ? html`<img slot="start" src=${url} alt="" />` : nothing}
+      </str-removable-chip>`
+    )}
   </div>`;
 }

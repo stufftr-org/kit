@@ -1,9 +1,10 @@
 /**
- * What another app shared (or the page got otherwise) into a chat the user chooses: files wait in
- * its input and the text is its draft. Nothing is sent before they press Send.
+ * What another app shared (or the page got otherwise) into a chat the user chooses: it becomes that
+ * chat's draft, text and files. Nothing is sent before they press Send. The app offers it as a
+ * share action (`registerShareAction` of `@stufftr/pwa`).
  */
 
-import { addFilesToChat } from '../browser/stagedFiles';
+import { addDraftFiles } from '../browser/draftFiles';
 import type { Chat } from '../chat';
 
 export interface ShareIntoChatMessages {
@@ -37,6 +38,6 @@ export async function shareIntoChat(
   const { draft } = await chat.settings(id);
   const text = [draft, shared.text].filter(Boolean).join('\n');
   if (shared.text) await chat.configure(id, { draft: text });
-  if (shared.files?.length) await addFilesToChat(chat.pubkey, id, shared.files);
+  if (shared.files?.length) await addDraftFiles(chat, id, shared.files);
   return id;
 }
