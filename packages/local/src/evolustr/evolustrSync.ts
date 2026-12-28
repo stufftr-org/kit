@@ -49,6 +49,8 @@ const SLOW_CONNECT_MS = 20_000;
 
 /** How long a change waits for the next one before it's sent */
 const SETTLE_MS = 5000;
+/** `maxBytes` */
+const MAX_BYTES = 100_000;
 
 const nostr = (): Nip07 | undefined => (globalThis as { nostr?: Nip07 }).nostr;
 
@@ -171,8 +173,18 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     // The database is one account's: only its items move over, another account's on this
     // device stay here (#789)
     owner = client?.status()?.pubkey;
-    synced = stores.evoluItemStore(evolu, owner);
     opened?.watch();
+    const storage = owner
+      ? (
+          await opened?.openEpoch(evolu, {
+            pubkey: owner,
+            device,
+            maxBytes: options.maxBytes ?? MAX_BYTES,
+            onNext: () => void followEpoch(),
+          })
+        )?.owner
+      : undefined;
+    synced = stores.evoluItemStore(evolu, owner, storage);
     copyIsOf(owner);
     if (owner) {
       await itemsBridge.attach(synced, owner);
@@ -181,9 +193,16 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     synced.onChange(notifyOutboxChanged);
     notifyOutboxChanged();
     if (keep) await moveKept();
-    await settingsBridge.attach(stores.evoluSettingsStore(evolu), syncsSetting);
+    await settingsBridge.attach(stores.evoluSettingsStore(evolu, storage), syncsSetting);
     remember(true);
     return put({ state: 'ready', status: client?.status() ?? null });
+  };
+
+  /** Another device moved to a fresh storage: this one goes there too */
+  const followEpoch = async () => {
+    if (current.state !== 'ready') return;
+    detach();
+    await becameReady().catch(() => {});
   };
 
   const handle = async (result: ConnectResult, put: Put): Promise<SyncState> => {

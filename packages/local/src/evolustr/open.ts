@@ -25,6 +25,7 @@ import {
 } from '@evolustr/core';
 import { knownPublicKey } from '@stufftr/signer';
 import { type ConnectStep, stepTracker, trackedCapable, trackedSigner } from './connectSteps';
+import { type Epoch, type EpochOptions, openEpoch } from './epoch';
 import { evoluItemStore, evoluSettingsStore, type SyncEvolu } from './evoluStores';
 import { type LocalSyncSchema, localSyncSchema } from './schema';
 import { syncDetails } from './syncDetails';
@@ -71,6 +72,8 @@ export type Opened =
       details: () => Promise<SyncDetails | undefined>;
       /** Calls `listener` when a relay's status changes */
       onDetails: (listener: () => void) => () => void;
+      /** Opens the epoch the user's devices are in (`openEpoch`), instead of the one before */
+      openEpoch: (evolu: SyncEvolu, options: EpochOptions) => Promise<Epoch>;
       /** Tells that the database is open: from now on its worker is watched (`onReopen`) */
       watch: () => void;
       /** Ends what this holds: its database's locks and connections */
@@ -163,6 +166,7 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
   const reopen = new Set<() => void>();
   const otherTab = new Set<(waiting: boolean) => void>();
   const stops: (() => void)[] = [];
+  let epoch: Epoch | undefined;
   const askToReopen = () => {
     for (const listener of reopen) listener();
   };
@@ -230,16 +234,28 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
     details: async () => {
       const evolu = databases.current();
       if (!evolu) return undefined;
-      const usage = await evolu.loadOwnerUsage(evolu.appOwner);
+      const storage = epoch?.owner ?? evolu.appOwner;
+      const usage = await evolu.loadOwnerUsage(storage);
       const bytes = usage.ok ? Number(usage.value?.storedBytes ?? 0) : undefined;
-      return syncDetails(deps.syncState.get(), evolu, options.relayUrls, bytes);
+      return syncDetails(
+        deps.syncState.get(),
+        { name: evolu.name, owner: storage },
+        options.relayUrls,
+        bytes
+      );
     },
     onDetails: (listener) => deps.syncState.subscribe(listener),
+    openEpoch: async (evolu, given) => {
+      epoch?.close();
+      epoch = await openEpoch(evolu, given);
+      return epoch;
+    },
     watch: () => {
       stops.push(onWorkerEnd(askToReopen));
     },
     close: () => {
       for (const stop of stops.splice(0)) stop();
+      epoch?.close();
       deps[Symbol.dispose]();
     },
     onFailure: (listener) =>

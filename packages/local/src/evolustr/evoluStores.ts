@@ -5,7 +5,13 @@
  * row deleted.
  */
 
-import { createIdFromString, createQueryBuilder, type Evolu } from '@evolu/common';
+import {
+  createIdFromString,
+  createQueryBuilder,
+  type Evolu,
+  type Owner,
+  type OwnerId,
+} from '@evolu/common';
 import { ok } from '@stufftr/core/helpers/result';
 import type { OutboxItem } from '../item';
 import type { SettingsStore, SettingValue } from '../settings';
@@ -14,16 +20,23 @@ import { type LocalSyncSchema, localSyncSchema } from './schema';
 
 const query = createQueryBuilder(localSyncSchema);
 
-const itemsQuery = query((db) =>
-  db
-    .selectFrom('strOutboxItem')
-    .select(['itemId', 'pubkey', 'json'])
-    .where('isDeleted', 'is not', 1)
-);
+const itemsQuery = (ownerId: OwnerId) =>
+  query((db) =>
+    db
+      .selectFrom('strOutboxItem')
+      .select(['itemId', 'pubkey', 'json'])
+      .where('ownerId', '=', ownerId)
+      .where('isDeleted', 'is not', 1)
+  );
 
-const settingsQuery = query((db) =>
-  db.selectFrom('strSetting').select(['name', 'value']).where('isDeleted', 'is not', 1)
-);
+const settingsQuery = (ownerId: OwnerId) =>
+  query((db) =>
+    db
+      .selectFrom('strSetting')
+      .select(['name', 'value'])
+      .where('ownerId', '=', ownerId)
+      .where('isDeleted', 'is not', 1)
+  );
 
 /** Any Evolu database whose schema includes the sync tables (the app's own, merged) */
 export type SyncEvolu = Evolu<LocalSyncSchema>;
@@ -76,17 +89,20 @@ const saved = (mutate: (done: Done) => void): Promise<void> =>
 
 /**
  * Outbox items in Evolu; `onChange` hears changes from any device. With `owner` (the database's
- * account), another account's item is refused: it stays on the device (`splitItemStore`, #789)
+ * account), another account's item is refused: it stays on the device (`splitItemStore`, #789).
+ * `storage`: whose rows they are in the database (`openEpoch`); default the database's own
  */
 export function evoluItemStore(
   evolu: SyncEvolu,
-  owner?: string
+  owner?: string,
+  storage: Owner = evolu.appOwner
 ): OutboxItemStore & {
   onChange: (listener: () => void) => () => void;
 } {
+  const items = itemsQuery(storage.id);
   return {
     items: async (pubkey) => {
-      const rows = await evolu.loadQuery(itemsQuery);
+      const rows = await evolu.loadQuery(items);
       return rows
         .filter((r) => pubkey === undefined || r.pubkey === pubkey)
         .map((r) => parse<OutboxItem>(r.json))
@@ -108,22 +124,30 @@ export function evoluItemStore(
             // A row removed before (the item moved to the device) comes back
             isDeleted: 0,
           },
-          done
+          { ...done, owner: storage }
         )
       );
     },
     removeItem: (id) =>
       saved((done) =>
-        evolu.update('strOutboxItem', { id: itemRowId(id) as never, isDeleted: 1 }, done)
+        evolu.update(
+          'strOutboxItem',
+          { id: itemRowId(id) as never, isDeleted: 1 },
+          { ...done, owner: storage }
+        )
       ),
-    onChange: (listener) => evolu.subscribeQuery(itemsQuery)(listener),
+    onChange: (listener) => evolu.subscribeQuery(items)(listener),
   };
 }
 
 /** Settings in Evolu (only those the app syncs: `splitSettings`) */
-export function evoluSettingsStore(evolu: SyncEvolu): SettingsStore {
+export function evoluSettingsStore(
+  evolu: SyncEvolu,
+  storage: Owner = evolu.appOwner
+): SettingsStore {
+  const settings = settingsQuery(storage.id);
   const all = async (): Promise<Record<string, SettingValue>> => {
-    const rows = await evolu.loadQuery(settingsQuery);
+    const rows = await evolu.loadQuery(settings);
     const values: Record<string, SettingValue> = {};
     for (const r of rows) {
       const value = parse<SettingValue>(r.value);
@@ -144,15 +168,19 @@ export function evoluSettingsStore(evolu: SyncEvolu): SettingsStore {
             value: JSON.stringify(value),
             isDeleted: 0,
           },
-          done
+          { ...done, owner: storage }
         )
       );
       return ok(undefined);
     },
     remove: (name) =>
       saved((done) =>
-        evolu.update('strSetting', { id: settingRowId(name) as never, isDeleted: 1 }, done)
+        evolu.update(
+          'strSetting',
+          { id: settingRowId(name) as never, isDeleted: 1 },
+          { ...done, owner: storage }
+        )
       ),
-    subscribe: (listener) => evolu.subscribeQuery(settingsQuery)(listener),
+    subscribe: (listener) => evolu.subscribeQuery(settings)(listener),
   };
 }
