@@ -62,6 +62,21 @@ async function carryOver(
   }
 }
 
+/** About how many bytes what an epoch has now takes on a relay */
+async function liveBytes(evolu: SyncEvolu, pubkey: string, epoch: number): Promise<number> {
+  const { items, settings } = storesOf(evolu, pubkey, epoch);
+  const values = [...(await items.items(pubkey)), ...Object.entries(await settings.all())];
+  const encoder = new TextEncoder();
+  // Its id, name and encryption come to some 300 bytes a row
+  return values.reduce((all, v) => all + encoder.encode(JSON.stringify(v)).length + 300, 0);
+}
+
+/**
+ * Only what was replaced or removed stays behind. While most of an epoch is what is there now, the
+ * next one would be as big at once, and the next after it
+ */
+export const movePaysOff = (storedBytes: number, live: number): boolean => storedBytes > 2 * live;
+
 export interface EpochOptions {
   /** The account */
   pubkey: string;
@@ -86,7 +101,8 @@ export async function openEpoch(evolu: SyncEvolu, options: EpochOptions): Promis
   const last = readEpoch(pubkey);
   let epoch = Math.max(last, FIRST + 1);
   const usage = await evolu.loadOwnerUsage(epochOwner(evolu, epoch));
-  if (usage.ok && Number(usage.value?.storedBytes ?? 0) > maxBytes) epoch += 1;
+  const stored = usage.ok ? Number(usage.value?.storedBytes ?? 0) : 0;
+  if (stored > maxBytes && movePaysOff(stored, await liveBytes(evolu, pubkey, epoch))) epoch += 1;
   const owner = epochOwner(evolu, epoch);
   const stops = [evolu.useOwner(owner), evolu.useOwner(epochOwner(evolu, epoch + 1))];
   if (epoch !== last) {
