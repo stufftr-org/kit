@@ -29,7 +29,7 @@ const DRAFT_FILES = 'https://draft.invalid/';
 
 /** A draft's values with its files that aren't uploaded yet (`pending:…`) at addresses to draw them */
 export const withDraftFiles = (values: Record<string, unknown>): Record<string, unknown> =>
-  JSON.parse(JSON.stringify(values).replaceAll(/\bpending:(?=[0-9a-f]{64})/g, DRAFT_FILES));
+  JSON.parse(JSON.stringify(values).replaceAll(/\bpending:(?=[0-9a-f]{12})/g, DRAFT_FILES));
 
 const fileOnDevice = (url: string): Blob | undefined =>
   deferredUpload(url.replace(DRAFT_FILES, 'pending:'))?.file;

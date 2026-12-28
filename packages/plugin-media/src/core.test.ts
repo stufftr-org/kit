@@ -7,9 +7,11 @@ import {
   isRetryableUpload,
   mediaActions,
   mediaFromText,
+  mediaInText,
   mediaPlugin,
   mediaShownAs,
   scaledSize,
+  withoutMedia,
 } from './core';
 import { eventMedia } from './eventMedia';
 
@@ -139,5 +141,21 @@ describe('values that are not files (#759)', () => {
   it("can't be published", () => {
     for (const url of bad) expect(checkNow(mediaPlugin, [url], field)?.errors).toHaveLength(1);
     expect(checkNow(mediaPlugin, [photo, inline, 'pending:1'], field)?.errors ?? []).toEqual([]);
+  });
+});
+
+describe('photos in a text', () => {
+  const later = 'pending:e28c246e1354.jpg';
+  const photo = 'https://a.example/b.png';
+
+  it('are found in its order, those that upload later too', () => {
+    expect(mediaInText(`Look ${later}\n${photo} https://a.example/page`)).toEqual([later, photo]);
+  });
+
+  it('are taken out with the line or space they leave', () => {
+    expect(withoutMedia(`Look at this\n${later}\nand ${photo} here`, later)).toBe(
+      `Look at this\nand ${photo} here`
+    );
+    expect(withoutMedia(`and ${photo} here`, photo)).toBe('and here');
   });
 });

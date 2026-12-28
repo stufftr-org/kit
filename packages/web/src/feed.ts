@@ -2,6 +2,7 @@
  * @stufftr/web - <str-post-feed>: a list of Nostr events, with removable filters (#700)
  */
 
+import { newestEvery } from '@stufftr/core/helpers/newestEvery';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import type { ScopeOverride } from '@stufftr/manifest/listScope';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
@@ -39,7 +40,6 @@ import { type FeedLayout, type FeedThreadContext, renderFeedThread } from './fee
 import type { ScopeChangeDetail } from './listFilters';
 import type { ListFiltersMessages } from './listFiltersMessages';
 import { effectiveScope, listLabel, scopeBar, scopedEvents } from './listScopeBar';
-import { newestEvery } from './newestEvery';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 import './render/postElement';

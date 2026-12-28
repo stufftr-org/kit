@@ -37,8 +37,11 @@ export interface DraftPublish {
 }
 
 /** A draft's `DraftPublish`; a sign-later item's `publish` has other keys, and isn't one */
-export function draftPublishOf(item: Pick<OutboxItem, 'draft'>): DraftPublish {
-  const { replyTo, format, extraTags } = (item.draft?.publish ?? {}) as DraftPublish;
+export const draftPublishOf = (item: Pick<OutboxItem, 'draft'>): DraftPublish =>
+  draftPublish((item.draft?.publish ?? {}) as DraftPublish);
+
+/** What a draft keeps of its form's settings, the empty ones left out */
+export function draftPublish({ replyTo, format, extraTags }: DraftPublish): DraftPublish {
   return {
     ...(replyTo ? { replyTo } : {}),
     ...(format ? { format } : {}),

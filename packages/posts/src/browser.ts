@@ -16,6 +16,7 @@ export {
   followDraftPosts,
   hasHiddenDrafts,
 } from './draftPosts';
+export { draftsInFeed, type FeedOfDrafts, type ListedDrafts } from './draftsInFeed';
 export {
   followManifestDrafts,
   isManifestDraft,

@@ -48,6 +48,7 @@ import { fileTakerOf } from '../composerFiles';
 import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import {
   attachedFields,
+  belowText,
   canEncryptFiles,
   type FieldPost,
   fieldPostOf,
@@ -381,12 +382,23 @@ export class StrFieldFrame extends StrElement {
     return html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}${view ? nothing : labelHint(field)}</label>`;
   }
 
+  /** What an attached field shows under the text, e.g. the photos linked in it */
+  _below({ tagName, field }: { tagName: string; field: PostField }, text: string) {
+    const tag = customTag(tagName);
+    if (!tag) return nothing;
+    const name = unsafeStatic(tag);
+    return staticHtml`<${name} exportparts="button" .text=${text} .field=${field} @str-text=${(
+      e: CustomEvent<string>
+    ) => this._changed(e.detail)}></${name}>`;
+  }
+
   /** While composing: the toolbar of the fields attached to it, its input and its consent */
   _editing(field: PostField): TemplateResult {
     const at = this._at;
     const attached = at ? attachedFields(at, field).map((f) => f.id) : [];
     return html`${at ? fieldToolbar(toolbarActions(at, field)) : nothing}
       ${this._input(field)}
+      ${at && typeof this.value === 'string' ? belowText(at, field).map((below) => this._below(below, String(this.value))) : nothing}
       ${renderFieldConsentOf(this, field.id, attached)}`;
   }
 

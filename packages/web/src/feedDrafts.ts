@@ -4,13 +4,14 @@
  * are kept in loads with the first list.
  */
 
-import { buildThreads, type FeedThread, isReplyEvent, mergeUniqueEventsById } from '@stufftr/posts';
-import type { DraftPost } from '@stufftr/posts/browser';
+import { buildThreads, mergeUniqueEventsById } from '@stufftr/posts';
+import type { DraftPost, ListedDrafts } from '@stufftr/posts/browser';
 import { type FetchFilter, getPublicKey, type SignedEvent } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { FeedMessages } from './feedMessages';
 
-let drafts: typeof import('./draftTypes') | undefined;
+// Loaded with the first list: the drafts' logic, which draws nothing
+let drafts: typeof import('@stufftr/posts/browser') | undefined;
 
 /** The draft an event stands for, if it is one */
 export const draftOf = (event: Pick<SignedEvent, 'id'>): DraftPost | undefined =>
@@ -20,9 +21,13 @@ export const draftOf = (event: Pick<SignedEvent, 'id'>): DraftPost | undefined =
 export function followDrafts(list: { requestUpdate(): void }): () => void {
   let stop: (() => void) | undefined;
   let isOver = false;
-  void Promise.all([import('./draftTypes'), import('./postDraft')]).then(([loaded]) => {
+  void Promise.all([
+    import('@stufftr/posts/browser'),
+    import('@stufftr/render/draftType'),
+    import('./postDraft'),
+  ]).then(([loaded, { loadDraftType }]) => {
     drafts = loaded;
-    if (!isOver) stop = loaded.followDraftPosts(loaded.loadDraftType, () => list.requestUpdate());
+    if (!isOver) stop = loaded.followDraftPosts(loadDraftType, () => list.requestUpdate());
   });
   return () => {
     isOver = true;
@@ -41,32 +46,20 @@ export interface DraftsList {
   _onlyDrafts: boolean;
 }
 
-export interface ListedDrafts {
-  threads: FeedThread[];
-  unfinished: DraftPost[];
-  /** How many drafts are in the list */
-  count: number;
-}
-
-/** The list's threads with the drafts that belong in it, their replies to its posts too */
-export function threadsWithDrafts(list: DraftsList): ListedDrafts {
-  const { events, interactionEvents, itemFilter, _filters: filters } = list;
-  const found = (filters && drafts?.draftsFor(filters)) ?? [];
-  const posts = found
-    .flatMap(({ event }) => event ?? [])
-    .filter((event) => !itemFilter || itemFilter(event));
-  const replies = (drafts?.draftsFor({}) ?? [])
-    .flatMap(({ event }) => event ?? [])
-    .filter(isReplyEvent);
-  const all = buildThreads([...events, ...posts], [...interactionEvents, ...replies]);
-  const unfinished = found.filter(({ event }) => !event);
-  const isOnly = list._onlyDrafts && posts.length + unfinished.length > 0;
-  return {
-    threads: isOnly ? all.filter(({ root }) => draftOf(root)) : all,
-    unfinished,
-    count: posts.length + unfinished.length,
+/** The list's threads with the drafts that belong in it (without any until they have loaded) */
+export const threadsWithDrafts = (list: DraftsList): ListedDrafts =>
+  drafts?.draftsInFeed({ ...listOf(list), isOnlyDrafts: list._onlyDrafts }) ?? {
+    threads: buildThreads(list.events, list.interactionEvents),
+    unfinished: [],
+    count: 0,
   };
-}
+
+const listOf = ({ events, interactionEvents, _filters: filters, itemFilter }: DraftsList) => ({
+  events,
+  interactionEvents,
+  ...(filters ? { filters } : {}),
+  ...(itemFilter ? { itemFilter } : {}),
+});
 
 /** Shows what a draft's form in the list published (another post's is left alone) */
 export function takePublishedDraft(list: DraftsList, e: Event): void {

@@ -12,7 +12,12 @@ import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser'
 import '@stufftr/ui/web/split-button';
 import { spaces } from '@stufftr/local/private';
 import { isEnvelope } from '@stufftr/manifest/envelope';
-import { type SaveDraftOptions, unencryptedFilesIn, withoutFile } from '@stufftr/posts';
+import {
+  draftPublish,
+  type SaveDraftOptions,
+  unencryptedFilesIn,
+  withoutFile,
+} from '@stufftr/posts';
 import { MANIFEST_DRAFT, manifestDraftOf } from '@stufftr/posts/browser';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -57,26 +62,12 @@ const draftType = (post: OutboxPost, publishing: PostPublishing | undefined) =>
   placedPostType(post) ??
   drawingRender(post)?.post;
 
-/** How the draft is published: its d-tag (an edit's), label, reply target, format and tags */
-function draftSettings(publishing: PostPublishing | undefined) {
-  const { dTag, aiDraft, replyTo, format, extraTags } = postSettings(publishing);
-  const publish = {
-    ...(replyTo ? { replyTo } : {}),
-    ...(format ? { format } : {}),
-    ...(extraTags ? { extraTags } : {}),
-  };
-  return {
-    ...(dTag !== undefined ? { dTag } : {}),
-    ...(aiDraft ? { aiDraft } : {}),
-    ...(Object.keys(publish).length > 0 ? { publish } : {}),
-  };
-}
-
 /** Saves the post's values as a draft; its message, or why it couldn't */
 export async function saveDraftOf(post: OutboxPost): Promise<string> {
   const around = postsAround<OutboxPost>(post);
   const drawn = drawingRender(post);
   const publishing = postPublishing(post);
+  const { dTag, aiDraft, ...settings } = postSettings(publishing);
   // Never this page's own ref of an inline manifest: it means nothing after a reload (#705 review)
   const manifest = draftType(post, publishing);
   if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
@@ -93,7 +84,9 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
     draftId,
     // An edit of an addressable post stays one, and it goes where it would: its private space, or
     // everyone on a page with a group (#785)
-    ...draftSettings(publishing),
+    ...(dTag !== undefined ? { dTag } : {}),
+    ...(aiDraft ? { aiDraft } : {}),
+    publish: draftPublish(settings),
     ...(space !== undefined ? { space } : {}),
     autoPublish: true,
   });

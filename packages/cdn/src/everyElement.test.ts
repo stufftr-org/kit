@@ -29,9 +29,11 @@ const PARTS = [
   'str-post-sync',
   // `StrPost` with an `address` shows the same
   'str-post-address',
-  // In `StrFeed` with an `itemHeight`
   // In a feed: the reader's own drafts
   'str-post-draft',
+  // Under a text field: the photos linked in it
+  'str-media-in-text',
+  // In `StrFeed` with an `itemHeight`
   'str-post-preview',
   'str-post-previews',
   // Adds itself to the page

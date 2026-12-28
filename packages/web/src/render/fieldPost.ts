@@ -12,6 +12,7 @@ import { fieldsAttachedTo } from '@stufftr/manifest/manifestActions';
 import { getActiveKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import {
+  type BelowTextAction,
   type CompletionAction,
   fieldActions,
   type TextEventAction,
@@ -165,6 +166,17 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
     })
   );
 }
+
+/** The elements under a text field: the attached fields' `field-below` actions */
+export const belowText = (
+  at: FieldPost,
+  field: PostField
+): { tagName: string; field: PostField }[] =>
+  attachedFields(at, field).flatMap((attached) =>
+    fieldActions<BelowTextAction>(attached.uiPlugin, { place: 'field-below' }).map(
+      ({ tagName }) => ({ tagName, field: attached })
+    )
+  );
 
 /** Completions while typing (`@` mentions): the attached fields' `completion` actions */
 export const textCompleters = (at: FieldPost, field: PostField): Completer[] =>

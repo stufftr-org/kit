@@ -45,9 +45,9 @@ describe('a draft as the post it will be (#980)', () => {
   });
 
   it('draws its files from the device, at addresses no server has', () => {
-    const file = `pending:${'c'.repeat(64)}.png`;
+    const file = `pending:${'c'.repeat(12)}.png`;
     const { event } = draftPostOf(draft({ text: `Poster ${file}` }), note);
-    expect(event?.content).toBe(`Poster https://draft.invalid/${'c'.repeat(64)}.png`);
+    expect(event?.content).toBe(`Poster https://draft.invalid/${'c'.repeat(12)}.png`);
   });
 
   it('answers what its form answered', () => {

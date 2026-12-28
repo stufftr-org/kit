@@ -177,6 +177,7 @@ export {
 } from './queue';
 export {
   draftForComposer,
+  draftPublish,
   draftTitle,
   type OpenedDraft,
   type SaveDraftOptions,
