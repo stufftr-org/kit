@@ -225,11 +225,32 @@ test('A city shows the gigs around it, not those of its map cell (#675)', async 
   at('Prague gig', 'u2fkbn');
   at('Zbraslav gig', 'u2fhr9');
   at('Nymburk gig', 'u2ftw2');
+  // Without coordinates: the city is a topic, or in the location's words
+  const bridged = (title: string, tags: string[][]) => {
+    const event = allDay(title.toLowerCase(), title);
+    const others = event.tags.filter(([name]) => name !== 'location');
+    seedEvent(relay, keys.b, { ...event, tags: [...others, ...tags] });
+  };
+  bridged('Tagged gig', [
+    ['location', 'ask a punk'],
+    ['t', 'prague'],
+  ]);
+  bridged('Named gig', [['location', 'Subzero, Prague 3']]);
+  bridged('Elsewhere gig', [
+    ['location', 'OGH'],
+    ['t', 'berlin'],
+  ]);
   await openGigs(page, `#/?city=Prague&g=u2fkbn&from=${date}`);
   const agenda = page.locator('str-calendar-agenda');
   await expect(agenda.getByText('Prague gig')).toBeVisible();
   await expect(agenda.getByText('Zbraslav gig')).toBeVisible();
+  await expect(agenda.getByText('Tagged gig')).toBeVisible();
+  await expect(agenda.getByText('Named gig')).toBeVisible();
   await expect(agenda.getByText('Nymburk gig')).toBeHidden();
+  await expect(agenda.getByText('Elsewhere gig')).toBeHidden();
+  // Somebody else's gig can be edited where it is opened in the list too
+  await agenda.locator('.agenda-row').filter({ hasText: 'Tagged gig' }).getByRole('button').click();
+  await expect(agenda.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
   await shot('Prague');
 
   // A link with a part of the filter only isn't filled up with what was used last
@@ -268,10 +289,16 @@ test("An imported gig's form finds its venue and offers the venue's time (#746)"
       .replace(/DTEND[^\r\n]*/, `DTEND:${day}T210000Z`),
   ]);
   await importer.locator('.agenda-row').getByRole('button').click();
+  await expect(importer.getByRole('link', { name: 'Open on facebook.com' })).toHaveAttribute(
+    'href',
+    link
+  );
   await importer.getByRole('button', { name: 'Open in the form' }).click();
   const form = importer.locator('str-dialog str-post').first();
   const when = form.locator('str-field-frame').filter({ hasText: 'When' }).first();
-  // Said once: as its source
+  // Said once: as its source, which is shown as it is filled
+  await expect(form.getByRole('textbox', { name: 'Source' })).toHaveValue(link);
+  await expect(form.getByRole('textbox', { name: 'Source' })).toBeVisible();
   await expect(form.getByRole('textbox', { name: 'Description' })).toHaveValue('Doors');
   const timed = when.getByRole('button', { name: 'Timed', exact: true });
   await expect(timed).toHaveAttribute('aria-pressed', 'true');

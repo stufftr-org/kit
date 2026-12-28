@@ -181,6 +181,7 @@ export function Browse({ query }: { query: string }) {
         from={initial.from}
         near={city.g || undefined}
         nearName={shortName(city.name)}
+        editable
         tagFilters={tagFilters}
         view={selected.view}
         days={'days' in selected ? selected.days : undefined}
