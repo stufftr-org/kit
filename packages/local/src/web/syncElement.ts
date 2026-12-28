@@ -15,6 +15,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { EvolustrSync, SyncDetails, SyncState, VaultChoice } from '../evolustr/syncTypes';
 import { ensureKeepPrompt } from './keep';
+import { bytesText } from './storageMessages';
 import { DEFAULT_SYNC_MESSAGES, type SyncMessages } from './syncMessages';
 import { syncStyles } from './syncStyles';
 
@@ -137,14 +138,18 @@ export class NostrPostSync extends StrElement {
       <summary part="label">${m.details}</summary>
       <dl class="details">
         <dt>${m.storage}</dt>
-        <dd><code>${details.code}</code><span class="note" part="hint">${m.storageHint}</span></dd>
+        <dd><code>${details.code}</code><span class="note" part="hint">${m.storageHint}</span>${
+          details.bytes === undefined
+            ? nothing
+            : html`<span class="note" part="hint">${m.size(bytesText(details.bytes))}</span>`
+        }</dd>
         <dt>${m.relays}</dt>
         ${details.relays.length === 0 ? html`<dd>${m.noRelays}</dd>` : nothing}
         ${details.relays.map(
-          ({ url, status, upToDateSince: since }) => html`<dd>
+          ({ url, status, error, upToDateSince: since }) => html`<dd>
             ${relayHost(url)}
             <span class="note" part="hint"
-              >${m.relayStatus(status, since === undefined ? undefined : new Date(since * 1000))}</span
+              >${m.relayStatus(status, since === undefined ? undefined : new Date(since * 1000), error)}</span
             >
           </dd>`
         )}
@@ -242,6 +247,16 @@ export class NostrPostSync extends StrElement {
       </div>`;
   }
 
+  /** Synced, or that the devices don't get the data: every relay refuses it (#1016) */
+  _renderReady(strong: boolean) {
+    const relays = this._details?.relays ?? [];
+    if (relays.length === 0 || relays.some((r) => r.status !== 'Error')) {
+      return html`<span>${this._m.ready(strong)}</span>`;
+    }
+    const isFull = relays.every((r) => r.error === 'ProtocolQuotaError');
+    return html`<span class="str-message str-error" part="error">${this._m.notPassed(isFull)}</span>`;
+  }
+
   _renderState() {
     const m = this._m;
     const s = this._state;
@@ -254,7 +269,7 @@ export class NostrPostSync extends StrElement {
     if (s.state === 'connecting') return this._renderConnecting(s);
     if (s.state === 'signedOut') return html`<span class="note" part="hint">${m.signedOut}</span>`;
     if (s.state === 'ready') {
-      return html`<span>${m.ready(s.status?.level === 'strong')}</span>
+      return html`${this._renderReady(s.status?.level === 'strong')}
         <span class="note" part="hint">${m.notBackup}</span>
         ${this._renderParts()} ${this._renderSecrets(s.status?.level === 'strong')}
         ${this._renderDetails()}

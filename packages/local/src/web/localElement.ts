@@ -22,6 +22,9 @@ import './storageElement';
 import './syncElement';
 import { onRunningPartsChange, runningParts } from '../browser/running';
 
+/** What it can show: `relays` is the relay check and the relays named by pages */
+export type LocalPart = 'outbox' | 'sync' | 'relays' | 'storage' | 'kept';
+
 @customElement('str-post-local')
 export class NostrPostLocal extends StrElement {
   static override styles = [
@@ -43,6 +46,9 @@ export class NostrPostLocal extends StrElement {
 
   /** Leaves out drafts' Edit: no composer here opens them */
   @property({ type: Boolean, attribute: 'no-edit' }) noEdit = false;
+
+  /** Only these parts (#1015); default all */
+  @property({ attribute: false }) parts?: readonly LocalPart[];
 
   /** Text of "Relays named by pages" (#705) */
   @property({ attribute: false }) relaysMessages?: Partial<ManifestRelaysMessages>;
@@ -69,13 +75,14 @@ export class NostrPostLocal extends StrElement {
 
   override render() {
     const { cache, sync } = runningParts();
+    const shows = (part: LocalPart) => this.parts?.includes(part) ?? true;
     const relays = { ...DEFAULT_MANIFEST_RELAYS_MESSAGES, ...this.relaysMessages };
     return html`<div class="sections" part="container">
-      <str-post-outbox exportparts=${strExportParts} ?no-edit=${this.noEdit}></str-post-outbox>
-      ${sync ? html`<str-post-sync exportparts=${strExportParts} .sync=${sync}></str-post-sync>` : nothing}
-      <str-post-storage exportparts=${strExportParts} .cache=${cache}></str-post-storage>
+      ${shows('outbox') ? html`<str-post-outbox exportparts=${strExportParts} ?no-edit=${this.noEdit}></str-post-outbox>` : nothing}
+      ${sync && shows('sync') ? html`<str-post-sync exportparts=${strExportParts} .sync=${sync}></str-post-sync>` : nothing}
+      ${shows('storage') ? html`<str-post-storage exportparts=${strExportParts} .cache=${cache}></str-post-storage>` : nothing}
       ${
-        cache
+        cache && shows('relays')
           ? html`<str-post-relay-health
               exportparts=${strExportParts}
               show-status
@@ -83,10 +90,14 @@ export class NostrPostLocal extends StrElement {
             ></str-post-relay-health>`
           : nothing
       }
-      <str-kept-settings exportparts=${strExportParts}></str-kept-settings>
-      ${manifestRelaysPart(relays, () => {
-        this._relaysFailed = true;
-      })}
+      ${shows('kept') ? html`<str-kept-settings exportparts=${strExportParts}></str-kept-settings>` : nothing}
+      ${
+        shows('relays')
+          ? manifestRelaysPart(relays, () => {
+              this._relaysFailed = true;
+            })
+          : nothing
+      }
       ${this._relaysFailed ? html`<p class="str-message str-error" part="error">${relays.notSaved}</p>` : nothing}
     </div>`;
   }

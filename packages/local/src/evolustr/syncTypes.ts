@@ -36,6 +36,8 @@ export type SyncState =
 export interface SyncRelay {
   url: string;
   status: 'Syncing' | 'Synced' | 'Disconnected' | 'Error';
+  /** With `Error`: Evolu's name of it, e.g. `ProtocolQuotaError` (the relay's limit per user) */
+  error?: string;
   /** Unix seconds: when this device last got up to date with it */
   upToDateSince?: number;
 }
@@ -44,6 +46,8 @@ export interface SyncRelay {
 export interface SyncDetails {
   /** The same on every device that shares the storage; opens nothing */
   code: string;
+  /** The bytes a relay counts for it, with every change so far; undefined: not known */
+  bytes?: number;
   /** Evolu's relays, which pass the data between the devices */
   relays: SyncRelay[];
   /** The Nostr relays that keep the storage's encrypted key */
