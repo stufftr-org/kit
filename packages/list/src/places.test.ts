@@ -1,9 +1,9 @@
-// Places saved to lists by their ids, without a wiki page (#472, ADR-0031)
+// Things saved to lists by their ids, without a wiki page (#472, ADR-0031)
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m.signerMock));
 
-import { decodeGeohash } from '@stufftr/core/helpers/geohash';
+import { registerField } from '@stufftr/plugins/fields';
 import { distinctItems, entityItems, itemFor, parseList, sameItem, withoutItem } from './core';
 import { fetchItemPages } from './itemPages';
 import { fetchItemInfo } from './itemTitles';
@@ -13,7 +13,7 @@ import type { ListEvent } from './types';
 
 const OSM = 'osm:node:80937';
 const OSM_URL = 'https://www.openstreetmap.org/node/80937';
-const osm = itemFor(OSM);
+const osm = itemFor(OSM, OSM_URL);
 const google = itemFor('gcid:1234');
 const page = itemFor('30818:pk1:maly-pivo-venue');
 
@@ -41,39 +41,37 @@ const list = (tags: string[][]): ListEvent => ({
   tags: [['d', 'x'], ...tags],
 });
 
-const memory = (names: Record<string, string> = {}) => ({
-  names,
-  read() {
-    return this.names;
-  },
-  write(next: Record<string, string>) {
-    this.names = next;
-  },
-});
-
 beforeEach(() => {
   relay.reset();
-  vi.unstubAllGlobals();
+  describeIds.mockClear();
 });
 
-describe('what a venue value is saved as', () => {
-  const at = { lat: 48.14816, lon: 17.10674, geohash: 'u2s1xy' };
+// A field that knows ids, as the venue field knows places' (registered as a stub at first)
+const describeIds = vi.fn(async (ids: readonly { id: string }[]) => {
+  const known = ids.filter(({ id }) => id !== 'isbn:404');
+  return new Map(known.map(({ id }) => [id, { title: `Book ${id}`, url: `https://books/${id}` }]));
+});
+const ids = {
+  schemes: ['isbn'],
+  of: (value: unknown) => {
+    const { isbn } = value as { isbn?: string };
+    return isbn ? { id: `isbn:${isbn}`, url: `https://books/${isbn}` } : undefined;
+  },
+  describe: describeIds,
+};
+const load = vi.fn(async () => {
+  registerField({ id: 'book', type: 'object', ids });
+});
+registerField({ id: 'book', type: 'object', ids: { schemes: ids.schemes }, load });
 
-  it('is its page, else its OpenStreetMap id, else its Google id, else its point', () => {
+describe('what a field’s value is saved as', () => {
+  it('is its page, else the id its field plugin keeps it by', () => {
     const wikiEntity = { pubkey: 'pk1', dTag: 'maly-pivo-venue' };
-    const both = { ...at, osmType: 'node', osmId: '80937', googleCid: '1234' };
-    expect(entityItems({ ...both, wikiEntity })).toEqual([page]);
-    expect(entityItems(both)).toEqual([{ tag: 'i', value: OSM, url: OSM_URL }]);
-    expect(entityItems({ googleCid: '1234' })).toEqual([
-      { tag: 'i', value: 'gcid:1234', url: 'https://maps.google.com/?cid=1234' },
+    expect(entityItems({ isbn: '1', wikiEntity }, ids.of)).toEqual([page]);
+    expect(entityItems([{ isbn: '1' }, {}], ids.of)).toEqual([
+      { tag: 'i', value: 'isbn:1', url: 'https://books/1' },
     ]);
-    const [point] = entityItems(at);
-    expect(point?.value).toMatch(/^geo:u2s1.{5}$/);
-    expect(point?.url).toContain('https://www.openstreetmap.org/?mlat=48.14');
-  });
-
-  it('is nothing for an area: a short geohash read back from a post', () => {
-    expect(entityItems({ geohash: 'u2s1xy', ...decodeGeohash('u2s1xy') })).toEqual([]);
+    expect(entityItems({ isbn: '1' })).toEqual([]);
   });
 });
 
@@ -120,38 +118,22 @@ describe('places in a list', () => {
   });
 });
 
-describe('what a place is called', () => {
+describe('what an item saved by its id is called', () => {
   it('has the title of its page', async () => {
     relay.events.push(wikiPage);
-    const { titles, pages } = await fetchItemInfo([osm], { store: memory() });
+    const { titles, pages } = await fetchItemInfo([osm]);
     expect(titles.get(OSM)).toBe('Maly pivo');
     expect(pages).toHaveLength(1);
+    expect(describeIds).not.toHaveBeenCalled();
   });
 
-  it('else its name on OpenStreetMap, asked once for all and kept on the device', async () => {
-    const answer = [
-      { osm_type: 'node', osm_id: 80937, name: 'malý pivo', display_name: 'malý pivo, Bratislava' },
-      { osm_type: 'way', osm_id: 7, display_name: 'Fuga, Bratislava' },
-    ];
-    const fetchFn = vi.fn(async (_url: string) => ({ ok: true, json: async () => answer }));
-    vi.stubGlobal('fetch', fetchFn);
-    const store = memory();
-    const items = [osm, itemFor('osm:way:7'), itemFor('osm:node:404')];
-    const { titles } = await fetchItemInfo(items, { store });
-    expect(Object.fromEntries(titles)).toEqual({ [OSM]: 'malý pivo', 'osm:way:7': 'Fuga' });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-    expect(fetchFn.mock.calls[0]?.[0]).toContain('osm_ids=N80937%2CW7%2CN404');
-    await fetchItemInfo([osm], { store });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-  });
-
-  it('a Google place’s is in its link, a point’s is where it is', async () => {
-    const [place] = entityItems({ googlePlaceId: 'ChIJ1', name: 'Fuga & co, Bratislava' });
-    if (!place) throw new Error('no item');
-    const point = itemFor('geo:u2s1xyz12');
-    const { titles } = await fetchItemInfo([place, point, google], { store: memory() });
-    expect(titles.get('gplace:ChIJ1')).toBe('Fuga & co');
-    expect(titles.get(point.value)).toMatch(/^48\.\d+, 17\.\d+$/);
-    expect(titles.has('gcid:1234')).toBe(false);
+  it('else what the field plugin that knows its scheme says, loaded and asked once for all', async () => {
+    const items = [itemFor('isbn:1', 'https://evil'), itemFor('isbn:404'), osm];
+    const { titles, urls } = await fetchItemInfo(items);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(describeIds).toHaveBeenCalledTimes(1);
+    // Nobody here knows `osm:` ids: its id is shown
+    expect([...titles]).toEqual([['isbn:1', 'Book isbn:1']]);
+    expect([...urls]).toEqual([['isbn:1', 'https://books/isbn:1']]);
   });
 });

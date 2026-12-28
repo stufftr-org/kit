@@ -1,22 +1,17 @@
 /**
- * @stufftr/list - which items are one place
+ * @stufftr/list - which items are one thing
  *
- * A place can be saved by its wiki page, its OpenStreetMap id or its Google id, whichever the user
- * had. The page's `i` tags name the ids that belong together, so with it such items are one.
+ * A thing can be saved by its wiki page or by any id it has (a place's on OpenStreetMap or Google, a
+ * book's ISBN). The page's `i` tags name the ids that belong together, so with it such items are one.
  */
 
+import { identityIds, normalizeExternalId } from '@stufftr/core/nostr/nip73';
 import { tagValue } from '@stufftr/core/nostr/tags';
-import { normalizePlaceId } from '@stufftr/map';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
 
-/** Ids of one place each; `geo:` on a page is an area, shared by its neighbours */
-const PLACE_ID = /^(osm|gplace|gcid):/;
-
-const pageIds = (page: ListEvent): string[] =>
-  page.tags.flatMap(([tag, value]) =>
-    tag === 'i' && value && PLACE_ID.test(value) ? [normalizePlaceId(value)] : []
-  );
+/** The id an item names its thing by; none for one many things share, e.g. a country */
+const idOf = (item: ListItem): string | undefined => identityIds([[item.tag, item.value]])[0];
 
 /** The d-tag of a wiki entity address (`30818:<pubkey>:<d-tag>`) */
 const wikiDTag = (item: ListItem): string | undefined => {
@@ -26,35 +21,40 @@ const wikiDTag = (item: ListItem): string | undefined => {
 
 const pageKey = (dTag: string): string => `${WIKI_KIND}::${dTag}`;
 
-/** The pages among `pages` about an item: the entity's versions, or those with the place's id */
+/** The pages among `pages` about an item: the entity's versions, or those with the item's id */
 export function pagesOfItem(item: ListItem, pages: readonly ListEvent[]): ListEvent[] {
   const dTag = wikiDTag(item);
-  const id = item.tag === 'i' ? normalizePlaceId(item.value) : undefined;
-  if (!dTag && !(id && PLACE_ID.test(id))) return [];
+  const id = idOf(item);
+  if (!dTag && !id) return [];
   return pages.filter(
     (page) =>
       page.kind === WIKI_KIND &&
-      (dTag ? tagValue(page.tags, 'd') === dTag : !!id && pageIds(page).includes(id))
+      (dTag ? tagValue(page.tags, 'd') === dTag : !!id && identityIds(page.tags).includes(id))
   );
 }
 
 /** What an item is known by: its own value, and what the pages about it say */
 export function itemKeys(item: ListItem, pages: readonly ListEvent[] = []): string[] {
   const dTag = wikiDTag(item);
-  const own = dTag ? pageKey(dTag) : item.tag === 'i' ? normalizePlaceId(item.value) : item.value;
+  const own = dTag
+    ? pageKey(dTag)
+    : item.tag === 'i'
+      ? normalizeExternalId(item.value)
+      : item.value;
   const said = pagesOfItem(item, pages).flatMap((page) => [
     pageKey(tagValue(page.tags, 'd') ?? ''),
-    ...pageIds(page),
+    ...identityIds(page.tags),
   ]);
   return [own, ...said];
 }
 
-/** The filters for the wiki pages of `items`: by d-tag, and by the places' ids */
+/** The filters for the wiki pages of `items`: by d-tag, and by the ids */
 export function pageFilters(items: readonly ListItem[]): FetchFilter[] {
   const dTags = [...new Set(items.flatMap((item) => wikiDTag(item) ?? []))];
-  const ids = items.flatMap((item) =>
-    item.tag === 'i' && PLACE_ID.test(item.value) ? [item.value, normalizePlaceId(item.value)] : []
-  );
+  const ids = items.flatMap((item) => {
+    const id = idOf(item);
+    return id ? [item.value, id] : [];
+  });
   return [
     ...(dTags.length > 0 ? [{ kinds: [WIKI_KIND], '#d': dTags }] : []),
     ...(ids.length > 0 ? [{ kinds: [WIKI_KIND], '#i': [...new Set(ids)] }] : []),

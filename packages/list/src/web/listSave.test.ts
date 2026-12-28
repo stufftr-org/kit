@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('../testRelay.testHelpers').then((m) => m.signerMock));
 
+import { registerField } from '@stufftr/plugins/fields';
 import { createList } from '../lists';
 import { relay } from '../testRelay.testHelpers';
 import './listSave';
@@ -278,15 +279,16 @@ describe('a place without a page (#472)', () => {
     const el = await openSave('osm:way:7');
     checkboxes(el)[0]?.dispatchEvent(new Event('change'));
     await settle();
-    expect(relay.events.at(-1)?.tags).toEqual([
-      ['i', 'osm:way:7', 'https://www.openstreetmap.org/way/7'],
-    ]);
+    expect(relay.events.at(-1)?.tags).toEqual([['i', 'osm:way:7']]);
     relay.events.push(page);
     const byPage = await openSave('30818:pk2:fuga-venue');
     expect(checkboxes(byPage)[0]?.checked).toBe(true);
   });
 
-  it('shows once in the list, linked to its map until it has a page', async () => {
+  it('shows once in the list, linked as its field plugin says until it has a page', async () => {
+    const describe = async (ids: readonly { id: string }[]) =>
+      new Map(ids.map(({ id }) => [id, { title: 'A place', url: `https://maps.example/${id}` }]));
+    registerField({ id: 'known-place', type: 'geo', ids: { schemes: ['gcid'], describe } });
     const google = { tag: 'i' as const, value: 'gcid:9', url: 'https://evil.example' };
     await createList({ title: 'Want to go', items: [google] });
     const shown = async () => {
@@ -299,8 +301,8 @@ describe('a place without a page (#472)', () => {
     };
     const title = (el: StrListView) => el.shadowRoot?.querySelector<HTMLElement>('.item-title');
     const before = await shown();
-    expect(title(before)?.getAttribute('href')).toBe('https://maps.google.com/?cid=9');
-    expect(title(before)?.textContent).toBe('Place on Google Maps');
+    expect(title(before)?.getAttribute('href')).toBe('https://maps.example/gcid:9');
+    expect(title(before)?.textContent).toBe('A place');
 
     relay.events.push(page);
     await createList({ title: 'Want to go', items: [{ tag: 'i', value: 'osm:way:7' }] });

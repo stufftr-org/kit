@@ -31,7 +31,6 @@ export {
   fetchItemInfo,
   fetchItemTitles,
   type ItemInfo,
-  type ItemInfoOptions,
   itemFilters,
 } from './itemTitles';
 export { type ListTitleNames, listTitle, listTitles } from './listTitles';

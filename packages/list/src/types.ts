@@ -78,7 +78,7 @@ export interface ListRelayOptions {
    */
   publish?: PublishEvent;
   /**
-   * Wiki pages that may say two items are one place (`fetchItemPages`): then it isn't added twice,
+   * Wiki pages that may say two items are one thing (`fetchItemPages`): then it isn't added twice,
    * and removing it removes both
    */
   pages?: readonly ListEvent[];

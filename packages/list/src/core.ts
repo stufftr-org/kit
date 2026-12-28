@@ -11,7 +11,7 @@ import { tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
-import { type IdentifiedPlace, placeIdOf, placeIdUrl } from '@stufftr/map';
+import type { ExternalId } from '@stufftr/plugins/types';
 import { itemKeys } from './itemPages';
 import {
   BOOKMARK_LISTS,
@@ -67,8 +67,8 @@ export function parseList(event: ListEvent): BookmarkList | null {
 
 /**
  * Whether two items are the same thing. Wiki entities are the same by d-tag, whichever
- * author's version was saved: the list shows the entity, not one version of it. A place saved by
- * an id is the same as its page, or as another id of it, when one of `pages` names both.
+ * author's version was saved: the list shows the entity, not one version of it. Something saved
+ * by an id is the same as its page, or as another id of it, when one of `pages` names both.
  */
 export function sameItem(a: ListItem, b: ListItem, pages: readonly ListEvent[] = []): boolean {
   const keys = new Set(itemKeys(a, pages));
@@ -94,12 +94,12 @@ export function distinctItems(items: ListItem[], pages: readonly ListEvent[] = [
 
 /**
  * The item for an `a` address (`30818:…`), an event id, or an `i` value (`osm:node:1`; `hint` is
- * then the page about it, by default the place's on its map)
+ * then the page about it)
  */
 export function itemFor(target: string, hint?: string): ListItem {
   if (/^\d+:/.test(target)) return { tag: 'a', value: target, relay: hint };
   if (!target.includes(':')) return { tag: 'e', value: target, relay: hint };
-  return { tag: 'i', value: target, url: hint ?? placeIdUrl(target) };
+  return { tag: 'i', value: target, url: hint };
 }
 
 /** A replacement must be newer than the event it replaces, even within the same second */
@@ -330,12 +330,15 @@ export function itemForEvent(event: {
 }
 
 /**
- * What a field's value names, as list items: a venue's linked page (`wikiEntity`), else the place's
- * id (OpenStreetMap's, Google's or its point, `placeIdOf`); a picked entity (`dTag` +
- * `resolvedPubkey`/`pubkey`), an address, or a list of those
+ * What a field's value names, as list items: a venue's linked page (`wikiEntity`), a picked entity
+ * (`dTag` + `resolvedPubkey`/`pubkey`), an address, or a list of those. Without a page, the id its
+ * field plugin keeps it by (`idOf`: `plugin.ids.of`)
  */
-export function entityItems(value: unknown): ListItem[] {
-  if (Array.isArray(value)) return value.flatMap(entityItems);
+export function entityItems(
+  value: unknown,
+  idOf?: (value: unknown) => ExternalId | undefined
+): ListItem[] {
+  if (Array.isArray(value)) return value.flatMap((v) => entityItems(v, idOf));
   if (typeof value === 'string') return /^30818:[^:]+:.+/.test(value) ? [itemFor(value)] : [];
   if (!value || typeof value !== 'object') return [];
   const v = value as {
@@ -348,7 +351,6 @@ export function entityItems(value: unknown): ListItem[] {
   if (entity.pubkey && entity.dTag) {
     return [itemFor(listAddress(WIKI_KIND, entity.pubkey, entity.dTag))];
   }
-  const place = value as IdentifiedPlace;
-  const id = placeIdOf(place);
-  return id ? [itemFor(id, placeIdUrl(id, { name: place.name?.split(',')[0]?.trim() }))] : [];
+  const known = idOf?.(value);
+  return known ? [itemFor(known.id, known.url)] : [];
 }

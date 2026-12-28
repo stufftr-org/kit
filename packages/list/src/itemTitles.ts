@@ -2,14 +2,16 @@
  * @stufftr/list - what a list item is called
  *
  * Items are addresses or ids; to show them, fetch their events and take a title.
- * Wiki entities are looked up by d-tag (every author's version), like the list compares them; a
- * place saved by its id has the title of its wiki page, else its name on its map (`placeNames`).
+ * Wiki entities are looked up by d-tag (every author's version), like the list compares them;
+ * something saved by its id has the title of its wiki page, else what the field plugin that knows
+ * such ids calls it (`ids`, e.g. the venue field for `osm:node:1`).
  */
 
 import { newestOf } from '@stufftr/core/helpers/compare';
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
-import { type PlaceNameStore, placeNames } from '@stufftr/map';
+import { loadFieldOfId } from '@stufftr/plugins/fields';
+import type { FieldPlugin } from '@stufftr/plugins/types';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { pageFilters, pagesOfItem } from './itemPages';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
@@ -36,7 +38,7 @@ export function itemFilters(items: ListItem[]): FetchFilter[] {
   return filters;
 }
 
-/** The newest of `events` that `item` refers to; for a place's id, the place's wiki page */
+/** The newest of `events` that `item` refers to; for an id, the wiki page that has it */
 export function eventForItem(item: ListItem, events: ListEvent[]): ListEvent | undefined {
   if (item.tag === 'i') return newestOf(pagesOfItem(item, events));
   const address = item.tag === 'a' ? parseAddress(item.value) : undefined;
@@ -53,33 +55,49 @@ export function eventForItem(item: ListItem, events: ListEvent[]): ListEvent | u
 export interface ItemInfo {
   /** By item value; items that weren't found are left out */
   titles: Map<string, string>;
-  /** The wiki pages found, which say which items are one place (`sameItem`, `distinctItems`) */
+  /** Pages to open for items saved by an id without a wiki page, by item value */
+  urls: Map<string, string>;
+  /** The wiki pages found, which say which items are one thing (`sameItem`, `distinctItems`) */
   pages: ListEvent[];
 }
 
-export interface ItemInfoOptions {
-  relays?: string[];
-  /** Where names of places are kept on the device; default `localStorage` when there is one */
-  store?: PlaceNameStore;
+/** What field plugins say about `items` saved by an id: an id no plugin knows is left out */
+async function describeIds(items: readonly ListItem[]) {
+  const byField = new Map<FieldPlugin, ListItem[]>();
+  for (const item of items) {
+    const field = await loadFieldOfId(item.value).catch(() => undefined);
+    if (field?.ids?.describe) byField.set(field, [...(byField.get(field) ?? []), item]);
+  }
+  const found = await Promise.all(
+    [...byField].map(([field, own]) =>
+      field.ids
+        ?.describe?.(own.map(({ value, url }) => ({ id: value, url })))
+        .catch(() => undefined)
+    )
+  );
+  return new Map(found.flatMap((described) => [...(described ?? [])]));
 }
 
 /** What `items` are called, and the wiki pages about them */
 export async function fetchItemInfo(
   items: ListItem[],
-  { relays = DEFAULT_RELAYS, store }: ItemInfoOptions = {}
+  { relays = DEFAULT_RELAYS }: { relays?: string[] } = {}
 ): Promise<ItemInfo> {
   const filters = itemFilters(items);
   const events = filters.length > 0 ? await fetchEvents(filters, relays, { waitForAll: true }) : [];
   const titles = new Map<string, string>();
+  const urls = new Map<string, string>();
   const unnamed: ListItem[] = [];
   for (const item of items) {
     const event = eventForItem(item, events);
     if (event) titles.set(item.value, eventTitle(event));
     else if (item.tag === 'i') unnamed.push(item);
   }
-  const places = unnamed.map(({ value, url }) => ({ id: value, url }));
-  for (const [id, name] of await placeNames(places, store)) titles.set(id, name);
-  return { titles, pages: events.filter((event) => event.kind === WIKI_KIND) };
+  for (const [id, { title, url }] of await describeIds(unnamed)) {
+    if (title) titles.set(id, title);
+    if (url) urls.set(id, url);
+  }
+  return { titles, urls, pages: events.filter((event) => event.kind === WIKI_KIND) };
 }
 
 /** Titles of `items`, by item value; items that weren't found are left out */

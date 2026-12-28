@@ -3,8 +3,8 @@
  *
  * A field of a post manifest where the author picks lists; once the post is published,
  * its `list-save` field action saves to them what the field named by `input?.saveField` holds (the
- * wiki page of the review's venue, which the venue field may just have created, or the place's id
- * when it has none), or without it the post itself. Nothing is added to the post's events.
+ * wiki page of the review's venue, which the venue field may just have created, or without one the
+ * id its field plugin keeps it by), or without it the post itself. Nothing is added to the post's events.
  * With a hooks-only publish format (`kinds: []`) a manifest only saves, e.g. a place.
  *
  * The lists offered first: the saved entity's manifest's `lists`, or without
@@ -14,6 +14,7 @@
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PublishEvent, PublishStepAction } from '@stufftr/plugins/actions';
+import { getField, loadField } from '@stufftr/plugins/fields';
 import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import {
   entityItems,
@@ -64,13 +65,30 @@ export async function fieldPresets(
   );
 }
 
-/** What the field saves: the entity or place of `input?.saveField`, else the post's first event */
+/** What `saveField` holds, as list items; its field plugin (`uiPlugin` in `manifest`) knows its ids */
+function savedItems(
+  saveField: string,
+  formData: Record<string, unknown>,
+  manifest: NostrPostManifest | undefined
+): ListItem[] {
+  const plugin = manifest?.fields.find((f) => f.id === saveField)?.uiPlugin;
+  return entityItems(formData[saveField], plugin ? getField(plugin)?.ids?.of : undefined);
+}
+
+/** What the field saves: what `input?.saveField` holds, else the post's first event */
 export function itemsToSave(
   field: PostField,
-  ctx: { formData: Record<string, unknown>; events: Array<Parameters<typeof itemForEvent>[0]> }
+  ctx: {
+    formData: Record<string, unknown>;
+    events: Array<Parameters<typeof itemForEvent>[0]>;
+    /** The post's manifest: without it, only wiki pages are found in `saveField` */
+    manifest?: NostrPostManifest;
+  }
 ): ListItem[] {
   const saveField = field.input?.saveField;
-  if (typeof saveField === 'string') return entityItems(ctx.formData[saveField]);
+  if (typeof saveField === 'string') {
+    return savedItems(saveField, ctx.formData, ctx.manifest);
+  }
   const item = ctx.events[0] && itemForEvent(ctx.events[0]);
   return item ? [item] : [];
 }
@@ -90,12 +108,17 @@ export const choiceName = (
 
 /**
  * Ticked lists that can't be saved to (#691): `input?.saveField`'s value has nothing to save yet
- * (no place yet, or only an area); none when there is something, or nothing is ticked
+ * (neither a page nor an id); none when there is something, or nothing is ticked
  */
-export function unsavable(field: PostField, value: unknown, formData: Record<string, unknown>) {
+export function unsavable(
+  field: PostField,
+  value: unknown,
+  formData: Record<string, unknown>,
+  manifest?: NostrPostManifest
+) {
   const saveField = field.input?.saveField;
   if (typeof saveField !== 'string' || listChoices(value).length === 0) return false;
-  return entityItems(formData[saveField]).length === 0;
+  return savedItems(saveField, formData, manifest).length === 0;
 }
 
 /**
@@ -113,7 +136,7 @@ export async function saveToChoices(
   } = {}
 ): Promise<void> {
   if (items.length === 0 || choices.length === 0) return;
-  // The place may be in the list by another id, or by its page
+  // It may be in the list by another id, or by its page
   const pages = await fetchItemPages(items, options.relays);
   const failed: string[] = [];
   for (const choice of choices) {
@@ -162,7 +185,7 @@ export const listFieldPlugin: FieldPlugin = {
 /**
  * The list field's field action (#598): once the post is published, saves to the lists the
  * author picked what `input.saveField` holds (e.g. the review's venue: its page, which the venue
- * field may just have created, else the place's id), or without it the post itself
+ * field may just have created, else its id), or without it the post itself
  */
 export const listSaveAction: PublishStepAction = {
   id: 'list-save',
@@ -175,7 +198,9 @@ export const listSaveAction: PublishStepAction = {
     const relays = field.input?.relays;
     const presets = await fieldPresets(field, manifest);
     const choices = listChoices(value);
-    const items = itemsToSave(field, { formData, events });
+    const plugin = manifest?.fields.find((f) => f.id === field.input?.saveField)?.uiPlugin;
+    if (plugin) await loadField(plugin).catch(() => undefined);
+    const items = itemsToSave(field, { formData, events, manifest });
     // Never skipped silently: the post says which lists it couldn't save to (#691)
     if (items.length === 0 && choices.length > 0) {
       const names = choices.map((choice) => choiceName(choice, { presets, pubkey }));
@@ -184,7 +209,7 @@ export const listSaveAction: PublishStepAction = {
       // Without `saveField` the post is saved: a format that only runs its actions publishes none
       const why =
         typeof saveField === 'string'
-          ? `${what ? `the ${what.toLowerCase()}` : 'it'} has no page and no exact place`
+          ? `${what ? `the ${what.toLowerCase()}` : 'it'} has no page and no id`
           : 'no post was published';
       throw new Error(`Not saved to ${names.join(', ')}: ${why}`);
     }
