@@ -10,7 +10,9 @@ The kit is there so that a short manifest gives a running app, a page on nsite o
 Code written beside it can't be copied like that, and isn't safe to copy.
 These rules come before all others here, and hold for apps, sites, examples and tools in every repo built on the kit.
 
-1. **Search first,** by what it does, not by name: the open issues and PRs (somebody may have it), the components (`docs/components/examples`, MANIFEST.md), the packages, the docs and READMEs, the text in `*Messages.ts`.
+1. **Search first,** by what it does, not by name: the open issues and PRs of all our repos (somebody may have planned it, or be building it now), the components (`docs/components/examples`, MANIFEST.md), the packages, the docs and READMEs, the text in `*Messages.ts`.
+   All repos at once, first `is:pr`, then `is:issue`: `gh api -X GET search/issues -f q="<words> is:open is:pr org:stufftr-org user:saintego" -q '.items[] | .html_url + " " + .title'`.
+   The same before you propose something or write an issue: name the plans you found, and if yours goes against one, say so first.
 2. **Use what you find,** in this order: as it is; extended; moved to where both can use it.
    Something new comes last.
    What replaces an old path deletes it in the same PR.
