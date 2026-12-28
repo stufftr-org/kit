@@ -6,7 +6,8 @@ export const disclosureStyles = css`
     display: block;
   }
   /* No box of its own: with all its content hidden it leaves no gap either */
-  :host([mode='view']) {
+  :host([mode='view']:not([fold-in='view'])),
+  :host([fold-in='view']:not([mode='view'])) {
     display: contents;
   }
   igc-expansion-panel {

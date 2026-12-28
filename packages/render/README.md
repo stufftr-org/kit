@@ -105,7 +105,7 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
   - `params`: an action's params that don't fit its contract (json-render doesn't check them); params with an expression are checked when they run.
 
   The severity is `event` for a field's contract prop (the post's events would change) and `presentation` otherwise.
-- Beside the catalog, `specIssues` checks `visible` (json-render's strict shape; JSON Pointers that parse; inside a post only `/post/…` and `/host/…`: `visible`, `visible-path`) and each check's `type` (json-render's functions, `rule`, and the app's own: `check-type`), with `conditionIssues` and `CHECK_TYPES` of `specChecks`.
+- Beside the catalog, `specIssues` checks `visible` (json-render's strict shape; JSON Pointers that parse; inside a post only `/post/…`, `/host/…` and what an element of the post binds with `$bindState`: `visible`, `visible-path`) and each check's `type` (json-render's functions, `rule`, and the app's own: `check-type`), with `conditionIssues` and `CHECK_TYPES` of `specChecks`.
 - `registryLookup`: the renderer's components from the catalog: a field's element is its plugin's `inputTagName` (`viewTagName` in view mode) with `.value`, `.field` (a `PostField` built from its props, `postFieldOf`) and `.error`; a component's is its `tagName`.
   `/web` sets it as `<str-render>`'s default.
 

@@ -410,7 +410,7 @@ import '@stufftr/ui/web/disclosure';
 html`<str-disclosure label="Links"><str-field-frame …></str-field-frame></str-disclosure>`;
 ```
 
-- `label`: the header; `open`: whether the content shows (reflected as an attribute); `mode="view"` shows the content as it is, without the header (a post shown, not composed).
+- `label`: the header; `open`: whether the content shows (reflected as an attribute); `mode="view"` shows the content as it is, without the header (a post shown, not composed). `fold-in="view"` is the other way round: it folds with `mode="view"`, e.g. a page's lists, and not in a form.
 - Its children are the content (the default slot), e.g. optional fields of a post (`StrDisclosure`).
 - Fires `str-toggle` with `{ open }` when the user opens or closes it.
 - Drawn by Ignite UI's expansion panel, with its keyboard handling and a compact header; until that has loaded, as `<details>`.

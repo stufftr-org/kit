@@ -37,4 +37,17 @@ describe('<str-disclosure>', () => {
     expect(el.shadowRoot?.querySelector('summary, igc-expansion-panel')).toBeNull();
     expect(el.shadowRoot?.querySelector('slot')).not.toBeNull();
   });
+
+  it('with fold-in="view" folds in view mode and not in a form', async () => {
+    const el = document.createElement('str-disclosure') as StrDisclosure;
+    el.label = 'Reviews';
+    el.foldIn = 'view';
+    el.mode = 'view';
+    document.body.append(el);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('summary')?.textContent).toBe('Reviews');
+    el.mode = 'compose';
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('summary')).toBeNull();
+  });
 });

@@ -159,11 +159,15 @@ registerComponent({
     {
       label: { ...text, description: 'The header that opens it' },
       open: { ...flag, description: 'true: its children show' },
+      foldIn: {
+        enum: ['view'],
+        description: '`view`: it folds in a view, e.g. a list there, and not in a form',
+      },
     },
     {
       required: ['label'],
       description:
-        "Its children behind a header that opens them, e.g. a post's optional fields; in a view they show as they are",
+        "Its children behind a header that opens them, e.g. a post's optional fields; in a view they show as they are, unless `foldIn` says so",
     }
   ),
   takesMode: true,

@@ -2,7 +2,8 @@
  * @stufftr/render - Checks of a spec that json-render's own don't make (#694):
  *
  * - `visible`: json-render's strict condition shape (known operators only), JSON Pointers that
- *   parse, and inside a post only its own state (`/post/…`) and the host's (`/host/…`); a group's
+ *   parse, and inside a post only its own state (`/post/…`), the host's (`/host/…`) and what an
+ *   element of the post writes (`$bindState`, e.g. whether a `StrDisclosure` is open); a group's
  *   field reads the other fields of its row with `$item`, not at `/post/…` (#907);
  * - `checks`: each check's `type` is a function the renderer has (json-render's, `rule`, or the
  *   app's own).
@@ -58,8 +59,19 @@ const ownPath = (path: string) =>
   path === HOST_PATH ||
   path.startsWith(`${HOST_PATH}/`);
 
+/** The state paths the props of `ids` write (`$bindState`) */
+const boundPaths = (spec: Spec, ids: ReadonlySet<string>): Set<unknown> =>
+  new Set(
+    [...ids].flatMap((id) =>
+      Object.values(spec.elements[id]?.props ?? {}).map(
+        (value) => (value as { $bindState?: unknown } | null)?.$bindState
+      )
+    )
+  );
+
 function visibleIssues(spec: Spec, posts: ReadonlySet<string>): SpecIssue[] {
   const siblings = groupSiblings(spec);
+  const bound = boundPaths(spec, posts);
   return Object.entries(spec.elements).flatMap(([id, element]) => {
     if (element.visible === undefined) return [];
     const path = pointer('elements', id, 'visible');
@@ -84,8 +96,8 @@ function visibleIssues(spec: Spec, posts: ReadonlySet<string>): SpecIssue[] {
           },
         ];
       }
-      if (posts.has(id) && !ownPath(state)) {
-        const message = `"${state}" is outside the post: only /post/… and /host/… are read there`;
+      if (posts.has(id) && !ownPath(state) && !bound.has(state)) {
+        const message = `"${state}" is outside the post: only /post/…, /host/… and what its elements bind are read there`;
         return [{ severity: 'presentation' as const, code: 'visible-path', path, message }];
       }
       const inRow = state.startsWith('/post/') ? state.slice('/post/'.length) : '';
