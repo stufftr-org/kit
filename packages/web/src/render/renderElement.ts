@@ -82,7 +82,7 @@ export class StrRender extends StrElement {
   @property({ attribute: false }) post?: NostrPostManifest;
   /**
    * The post types a page places inline, by element id (`inlineParts` of
-   * `@stufftr/render/postTypePart`, from `loadForRender`'s `merged`): each is a form (#799)
+   * `@stufftr/manifest/postTypePart`, from `loadForRender`'s `merged`): each is a form (#799)
    */
   @property({ attribute: false }) postTypes?: Readonly<Record<string, Envelope>>;
   /** What publishing the root post may produce (`loadForRender`'s `output`) */

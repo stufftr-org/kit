@@ -11,13 +11,13 @@
 import type { Result } from '@stufftr/core/helpers/result';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { buildManifestATag } from '@stufftr/manifest/nip78';
+import { partAsManifest, withPartPublished } from '@stufftr/manifest/postTypePart';
 import { catalogVersions } from '@stufftr/render/componentVersions';
 import {
   migrateComponent,
   type OutdatedComponent,
   unchangedOutdated,
 } from '@stufftr/render/outdatedComponents';
-import { partAsManifest, withPartPublished } from '@stufftr/render/postTypePart';
 import { manifestEvent, manifestToPublish } from '@stufftr/render/publishManifest';
 import { registeredCatalog } from '@stufftr/render/registry';
 

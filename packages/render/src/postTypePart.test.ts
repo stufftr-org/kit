@@ -10,7 +10,7 @@ import {
   partAsManifest,
   postTypePart,
   withPartPublished,
-} from './postTypePart';
+} from '@stufftr/manifest/postTypePart';
 
 const address = `30078:${'b'.repeat(64)}:stufftr:prague-gigs`;
 const dashboard = {
