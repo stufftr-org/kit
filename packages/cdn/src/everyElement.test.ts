@@ -44,6 +44,8 @@ const PARTS = [
   'str-post-private',
   'str-ai-fill',
   'str-calendar-days',
+  'str-import-entry',
+  'str-import-list',
   'str-calendar-save',
   'str-chat-details',
   'str-chat-disappearing',

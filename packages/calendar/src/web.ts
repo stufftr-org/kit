@@ -7,6 +7,7 @@
  * - <str-calendar-event>: one event by address, also the kind view of 31922/31923: a post
  *   linking an event shows it
  * - <str-event-duplicates>: in an event's form, events that may be the same one
+ * - <str-calendar-import>: publishes a calendar file's events
  * - event actions on events made with calendar manifests: RSVP (<str-rsvp>), Add to calendar
  *   (<str-calendar-save>), `.ics` (<str-ics-download>), Enhance with AI (<str-event-enhance>)
  */
@@ -20,6 +21,7 @@ import { publishesCalendarEvents } from './calendars';
 import './web/agenda';
 import './web/calendarEvent';
 import './web/rsvpButtons';
+import './web/calendarImport';
 import './web/calendarSave';
 import './web/eventDuplicates';
 import './web/icsDownload';
@@ -64,6 +66,11 @@ export { NostrCalendarAgenda } from './web/agenda';
 export { NostrCalendarDays } from './web/agendaDays';
 export { type AgendaMessages, DEFAULT_AGENDA_MESSAGES } from './web/agendaMessages';
 export { NostrCalendarEvent } from './web/calendarEvent';
+export {
+  type CalendarImportMessages,
+  DEFAULT_CALENDAR_IMPORT_MESSAGES,
+} from './web/importMessages';
+export { StrCalendarImport } from './web/calendarImport';
 export { StrCalendarSave } from './web/calendarSave';
 export {
   DEFAULT_CALENDAR_SAVE_MESSAGES,

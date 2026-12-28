@@ -24,6 +24,7 @@ describe('components for dashboards', () => {
         "str-app-nav",
         "str-article",
         "str-button",
+        "str-calendar-import",
         "str-chat",
         "str-chat-panel",
         "str-combo",

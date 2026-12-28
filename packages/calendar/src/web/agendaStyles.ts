@@ -125,6 +125,11 @@ export const agendaStyles = css`
     flex-direction: column;
   }
 
+  /* Room for the tickbox and the status beside it on a phone */
+  .agenda-row.led .agenda-main {
+    min-width: 7rem;
+  }
+
   /* Both classes: more specific than the look plain buttons get (baseStyles) */
   .agenda-row .agenda-title {
     min-height: 0;

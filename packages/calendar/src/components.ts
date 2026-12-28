@@ -10,7 +10,9 @@ import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
   listSourceInput,
   manifestRelays,
+  postType,
   previewSizeInput,
+  tags,
   texts,
 } from '@stufftr/plugins/contractSchemas';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
@@ -87,6 +89,32 @@ registerComponent({
       manifestRelays,
     },
     { required: ['address'], description: 'One calendar event (NIP-52) by its address' }
+  ),
+});
+
+// A calendar's file published as posts, checked against what is on relays (#775)
+registerComponent({
+  id: 'str-calendar-import',
+  tagName: 'str-calendar-import',
+  load: () => import('./web/calendarImport'),
+  input: strictInput(
+    {
+      postType: {
+        ...postType,
+        description:
+          "The post type its events are published as: its manifest's address (30078:<pubkey>:stufftr:<id>), or the app's id; default: calendar events",
+      },
+      tags: {
+        ...tags,
+        description:
+          'Tags each event gets, by tag name, e.g. {"t": ["prague"]}; the user sees them',
+      },
+      relays: { ...texts, description: "Relay URLs besides the user's own" },
+    },
+    {
+      description:
+        "Publishes events from a calendar file (.ics) the user picks: lists what is new, changed or there already, and adds them to the user's calendars",
+    }
   ),
 });
 

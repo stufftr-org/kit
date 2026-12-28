@@ -45,6 +45,7 @@ describe('eventFacts', () => {
       places: ['Subzero'],
       links: ['https://tickets.example/doom'],
       sources: ['https://www.facebook.com/events/1/'],
+      form: { post: CALENDAR_EVENT_MANIFEST, values },
     });
     const post = {
       id: 'x',

@@ -41,8 +41,10 @@ const NONE: Record<string, readonly string[]> = {
     'str-relays-ask',
     'str-unencrypted-files',
   ],
-  'parts of a field’s input or of an agenda, which draw them': [
+  'parts of a field’s input, an agenda or a calendar import, which draw them': [
     'str-calendar-days',
+    'str-import-entry',
+    'str-import-list',
     'str-markdown-toolbar',
     'str-venue-entity-create',
     'str-venue-page-draft',
