@@ -6,7 +6,7 @@
  *   the manifest's label (`["l", "<id>", "stufftr"]`), so relays filter by `#l`;
  * - `manifests`: manifest ids, the same way (posts made with any of them);
  * - `links`: what the posts link to, any of them: addresses (`#a`), event ids (`#e`) or other
- *   identifiers (NIP-73 `i` values, an entity page's links); one relay filter per kind of link
+ *   identifiers (NIP-73 `i` values, an entity page's links; web links also as `#r`); one relay filter per kind of link
  *   (`listLinkFilters`), so a post linking any of them is found;
  * - `tags`: tag values by tag name (`{ "t": "punk" }`).
  *
@@ -14,6 +14,7 @@
  */
 
 import { isEventId } from '@stufftr/core/helpers/hex';
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { addressParts } from '@stufftr/core/nostr/address';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { eventUsesManifest, parseManifestATag, parseManifestDTag } from './nip78';
@@ -68,13 +69,13 @@ const LINK_BATCH = 50;
 
 /**
  * The relay filters of a list's links, any of which a post may match: one per kind of link
- * (`#a`, `#e`, `#i`), each with at most 50 values; none without links. A list asks for its
+ * (`#a`, `#e`, `#i`, and `#r` for web links: a manifest may map a link to `i` or `r`), each with at most 50 values; none without links. A list asks for its
  * posts once per filter, with its other filters in each
  */
 export function listLinkFilters(source: ListSource): Record<`#${string}`, string[]>[] {
   const links = [...new Set(strings(source.links))];
-  return (['a', 'e', 'i'] as const).flatMap((tag) => {
-    const values = links.filter((link) => linkTag(link) === tag);
+  return (['a', 'e', 'i', 'r'] as const).flatMap((tag) => {
+    const values = links.filter((link) => (tag === 'r' ? isWebUrl(link) : linkTag(link) === tag));
     return Array.from({ length: Math.ceil(values.length / LINK_BATCH) }, (_, i) => ({
       [`#${tag}`]: values.slice(i * LINK_BATCH, (i + 1) * LINK_BATCH),
     }));
@@ -105,6 +106,6 @@ export function matchesList(event: { tags: readonly string[][] }, source: ListSo
   const links = strings(source.links);
   return (
     links.length === 0 ||
-    event.tags.some((t) => ['a', 'e', 'i'].includes(t[0] ?? '') && links.includes(t[1] ?? ''))
+    event.tags.some((t) => ['a', 'e', 'i', 'r'].includes(t[0] ?? '') && links.includes(t[1] ?? ''))
   );
 }

@@ -16,6 +16,7 @@ import {
 } from '@stufftr/core/helpers/geoArea';
 import { decodeGeohash, geohashOfTags } from '@stufftr/core/helpers/geohash';
 import { fail } from '@stufftr/core/helpers/result';
+import { tagsWithoutLineIds } from '@stufftr/core/nostr/nip73';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { destinationOf } from '@stufftr/local/private';
 import { NAMESPACES } from '@stufftr/manifest/nip78';
@@ -54,7 +55,8 @@ const givenName = (event: SignedEvent): string =>
 export function eventToItem(event: SignedEvent): MapItem | undefined {
   const geohash = geohashOfTags(event.tags);
   if (!geohash) return undefined;
-  const ids = event.tags.flatMap((t) =>
+  // A place a line of the text names (where it was bought) isn't where the event is
+  const ids = tagsWithoutLineIds(event).flatMap((t) =>
     t[0] === 'i' && t[1] && PLACE_ID.test(t[1]) ? [normalizePlaceId(t[1])] : []
   );
   if (event.kind === 30818) ids.push(`30818:${event.pubkey}:${tagValue(event, 'd') ?? ''}`);

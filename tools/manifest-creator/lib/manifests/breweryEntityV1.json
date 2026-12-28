@@ -1,7 +1,7 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "brewery-entity-v1",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "metadata": {
     "name": "Brewery Entity (NIP-54 wiki)",
     "description": "Collaborative wiki entity for a brewery — kind:30818."
@@ -283,7 +283,7 @@
             "props": {
               "label": "External IDs",
               "placeholder": "untappd:brewery:3264",
-              "description": "The brewery on other sites, as namespace:id (e.g. untappd:brewery:3264), so other apps can match it",
+              "description": "The brewery on another site, so other apps can match it: an id as namespace:id (e.g. untappd:brewery:3264) or the link of its page there",
               "type": "string",
               "mapTo": [
                 {

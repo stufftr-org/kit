@@ -142,6 +142,9 @@ export { selectedFormatFor } from './formatSelect';
 // The names of the pages a new post can link (`composeLinked`, #698)
 export { loadPageNames } from './pageNames';
 
+// Reading a field's value from an event's tags
+export { readFieldTags } from './fieldTags';
+
 // Editing a post with update comments
 export {
   appliedUpdates,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linksPlugin } from './core';
-import { profileLink, profileUrls } from './profileLinks';
+import { canonicalLink, profileLink } from './profileLinks';
 
 describe('profileLink', () => {
   it.each([
@@ -50,22 +50,23 @@ describe('profileLink', () => {
   });
 });
 
-describe('profile links as i tags', () => {
-  it('writes each profile once, in canonical form', () => {
-    const links = [
-      'https://doomsday.bandcamp.com/',
+describe('links in tags', () => {
+  it('writes a profile in its one form, and any other link as it is', () => {
+    const same = [
       'https://doomsday.bandcamp.com/track/a',
+      'https://soundcloud.com/doomsday/some-track',
       'https://www.youtube.com/watch?v=abcdefgh',
+      'https://band.example/About',
     ];
-    expect(profileUrls(links)).toEqual(['https://doomsday.bandcamp.com']);
-    const field = {
-      id: 'media',
-      type: 'string[]' as const,
-      input: { value: { schema: { maxItems: 1 } } },
-      uiPlugin: 'links',
-      mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 'r' }],
-    };
-    expect(linksPlugin.extraTags?.(links, field)).toEqual([['i', 'https://doomsday.bandcamp.com']]);
+    for (const link of same) expect(canonicalLink(link)).toBe(link);
+    expect(canonicalLink('https://open.spotify.com/intl-es/artist/4Z8W?si=1')).toBe(
+      'https://open.spotify.com/artist/4Z8W'
+    );
+    expect(linksPlugin.serializeValue?.('http://m.facebook.com/Band/?ref=x')).toBe(
+      'https://www.facebook.com/band'
+    );
+    // Nothing beside the tag the manifest maps the field to
+    expect(linksPlugin.extraTags).toBeUndefined();
   });
 });
 

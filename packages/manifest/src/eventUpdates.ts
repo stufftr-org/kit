@@ -10,7 +10,7 @@ import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { matchFieldOption } from './enumOptions';
 import { getFieldsByKind, isStructuredContentKind } from './manifestMappings';
 import { setValueAtPath } from './objectPath';
-import { isPostRoleField, parsePostRoles } from './postRoles';
+import { lineFields, parsePostRoles } from './postRoles';
 import type { NostrPostManifest, PostField } from './types';
 
 export const UPDATE_COMMENT_PATTERN = /^update\s*:\s*([^:]+?)\s*:\s*([\s\S]+)$/i;
@@ -239,7 +239,7 @@ export const applyUpdateCommentsToEvent = (
     getFieldsByKind(manifest, event.kind, [event.kind]).map((field) => [field.id, field])
   );
   if (fieldsById.size === 0) return event;
-  const roleFields = manifest.fields.filter((field) => isPostRoleField(field, event.kind));
+  const roleFields = lineFields(manifest.fields, event.kind);
 
   // Only trust update comments of the event's editors (eventEditors): third parties can't
   // inject `update:...` lines that alter rendering, unless the viewer accepted one

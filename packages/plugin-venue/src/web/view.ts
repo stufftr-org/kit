@@ -15,6 +15,7 @@ import {
   type ManifestReference,
   resolveManifestRef,
 } from '@stufftr/manifest/registered';
+import type { ThingId } from '@stufftr/manifest/things';
 import {
   googleMapsCidUrl,
   googleMapsPlaceUrl,
@@ -34,7 +35,7 @@ import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { VenueData } from '../core';
 import { googleEmbedUrl } from '../googleEmbed';
-import { venueId } from '../venueIds';
+import { idsOfVenue, venueIds } from '../venueIds';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
 import { findVenuePage } from '../wikiSync';
@@ -83,6 +84,9 @@ export class StrVenueView extends StrElement {
     return { ...DEFAULT_VENUE_VIEW_MESSAGES, ...this.messages };
   }
 
+  /** The name of a place the post gives only the id of, e.g. a photo's (ADR-0032) */
+  @state() private _name?: string;
+
   /** The place of a link-only venue, loaded from its venue page */
   @state() private _fromPage?: VenueData;
   private _loadingFor?: unknown;
@@ -99,6 +103,7 @@ export class StrVenueView extends StrElement {
     }
     this._fromPage = undefined;
     this._foundPage = undefined;
+    this._name = undefined;
     const value = this.value;
     if (!needsPage(value) || !this.field || value === this._loadingFor) return;
     this._loadingFor = value;
@@ -126,7 +131,8 @@ export class StrVenueView extends StrElement {
     }
 
     // A link-only venue: its place comes from its page, once loaded
-    const v = this._fromPage ?? (this.value as VenueData);
+    const known = this._fromPage ?? (this.value as VenueData);
+    const v = !known.name && this._name ? { ...known, name: this._name } : known;
 
     return html`
       <div class="place">
@@ -176,7 +182,7 @@ export class StrVenueView extends StrElement {
    */
   private _renderActions(v: VenueData) {
     const page = v.wikiEntity ?? this._foundPage;
-    const place = page || !this.isPublic ? undefined : venueId(v);
+    const [place, ...others] = page || !this.isPublic ? [] : idsOfVenue(v, true);
     if (!page && !place) return nothing;
     const target = page ? `30818:${page.pubkey}:${page.dTag}` : place?.id;
     const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
@@ -192,6 +198,7 @@ export class StrVenueView extends StrElement {
         class="venue-action"
         .target=${target}
         .url=${place?.url}
+        .others=${others}
         .manifest=${manifest}
       ></${tag}>`;
     });
@@ -213,8 +220,18 @@ export class StrVenueView extends StrElement {
     if (v === this._lookedFor) return;
     this._stopWaiting?.();
     this._lookedFor = v;
-    if (v.wikiEntity || !this._mayHavePage(v)) return;
-    this._stopWaiting = whenOnScreen(this, () => this._lookUp(v));
+    const maybePage = !v.wikiEntity && this._mayHavePage(v);
+    const id = v.name || v.wikiEntity ? undefined : idsOfVenue(v, true)[0];
+    if (!maybePage && !id) return;
+    this._stopWaiting = whenOnScreen(this, () => {
+      if (maybePage) this._lookUp(v);
+      if (id) void this._lookUpName(v, id);
+    });
+  }
+
+  private async _lookUpName(v: VenueData, id: ThingId): Promise<void> {
+    const found = await venueIds.describe?.([id]);
+    if (this._lookedFor === v) this._name = found?.get(id.id)?.title;
   }
 
   private _lookUp(v: VenueData): void {

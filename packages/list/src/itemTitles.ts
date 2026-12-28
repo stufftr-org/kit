@@ -13,7 +13,7 @@ import { tagValue } from '@stufftr/core/nostr/tags';
 import { loadFieldOfId } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
-import { pageFilters, pagesOfItem } from './itemPages';
+import { isOutside, pageFilters, pagesOfItem } from './itemPages';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
 
 /** An event's `title` tag, else its d-tag, else the start of its content */
@@ -40,7 +40,7 @@ export function itemFilters(items: ListItem[]): FetchFilter[] {
 
 /** The newest of `events` that `item` refers to; for an id, the wiki page that has it */
 export function eventForItem(item: ListItem, events: ListEvent[]): ListEvent | undefined {
-  if (item.tag === 'i') return newestOf(pagesOfItem(item, events));
+  if (isOutside(item)) return newestOf(pagesOfItem(item, events));
   const address = item.tag === 'a' ? parseAddress(item.value) : undefined;
   const isItem = (event: ListEvent): boolean => {
     if (item.tag === 'e') return event.id === item.value;
@@ -91,7 +91,7 @@ export async function fetchItemInfo(
   for (const item of items) {
     const event = eventForItem(item, events);
     if (event) titles.set(item.value, eventTitle(event));
-    else if (item.tag === 'i') unnamed.push(item);
+    else if (isOutside(item)) unnamed.push(item);
   }
   for (const [id, { title, url }] of await describeIds(unnamed)) {
     if (title) titles.set(id, title);

@@ -106,9 +106,24 @@ Proposed in [ADR-0025](adr/0025-keeping-values.md).
 ## Roles in plain text
 
 A reference field mapped to an `a` tag and to the content of a plain-text kind (kind 1, NIP-52 calendar events) appends one line per entity after the text, `<field label>: nostr:naddr1…` (NIP-27), e.g. a gig's `Performers: nostr:naddr1…`.
-An entity without a page gets a line with its name and web links instead, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; its links are `i` tags too.
+An entity without a page gets a line with its name and web links instead, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; its links are `r` tags too.
 Other clients show the lines and links; our view reads the role from the label, hides the lines and shows a row per page and per name (as a page when one created later has one of its links).
 The `.ics` export leaves them out.
+What a post names (a place, a beer, a performer) also has its ids as plain NIP-73 `i` tags, with their links if they have any, and its web links as `r` tags (`i` only where the manifest of its page type maps the field to `i`), so the post is found by the thing without a wiki page ([ADR-0032](adr/0032-things-without-a-page.md)).
+Its line has the same links or ids, after the name or the page's mention, and so says the role and which ids are one thing's:
+
+```
+Tasted at: Fuga, Bratislava (https://www.openstreetmap.org/node/1, https://maps.google.com/?cid=123)
+Beer: Budvar (untappd:beer:5)
+
+["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]
+["i", "gcid:123", "https://maps.google.com/?cid=123"]
+["i", "untappd:beer:5"]
+```
+
+A field that only links a page (the reviewed beer) has such a line only without a page.
+Another client that reads only the tags may take a role's place for what the post is about.
+
 A reference field mapped only to an `a` tag shows the same rows in our view (`<str-wiki-entity-view>`), but other clients see nothing of it.
 
 ## Update comments
@@ -149,10 +164,11 @@ Bookmark sets (kind 30003) and people sets (30000) are standard; their d-tags ar
 Other clients show them as normal sets.
 A user's list from before the rename (`nostr-post:<listType>:<id>`) still stands for its preset.
 
-Something without a wiki page, e.g. a place, is saved in a bookmark list or set by one of its ids, as NIP-73's `i` tag with the page about it ([ADR-0031](adr/0031-places-in-lists.md)):
+Something without a wiki page, e.g. a place, is saved in a bookmark list or set by its ids, each as NIP-73's `i` tag with the page about it, and its links as `r` tags ([ADR-0031](adr/0031-places-in-lists.md), [ADR-0032](adr/0032-things-without-a-page.md)):
 
 ```json
 ["i", "osm:node:8093765177", "https://www.openstreetmap.org/node/8093765177"]
+["i", "gcid:123", "https://maps.google.com/?cid=123"]
 ```
 
 **Beyond the standard:** NIP-51 says lists "can contain references to anything", but for bookmarks (10003, 30003) its table names only `e` (kind 1 notes) and `a` (kind 30023 articles).

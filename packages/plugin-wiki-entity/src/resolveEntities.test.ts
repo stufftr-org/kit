@@ -12,16 +12,12 @@ const { wikiEntityPickerPlugin } = await import('./core');
 const { entityItems, entityJsonSchema } = await import('./entityJson');
 const { resolveEntities } = await import('./resolveEntities');
 
-// A link field plugin writing `i` tags for its links (as plugin-links does for profiles)
+// A link field plugin writing links in one form (as plugin-links does for profiles)
 registerField({
   id: 'links',
   type: 'string',
   jsonSchema: () => ({ type: 'array', items: { type: 'string' } }),
-  extraTags: (value) =>
-    (Array.isArray(value) ? value : [value]).map((v): [string, string] => [
-      'i',
-      String(v).toLowerCase(),
-    ]),
+  serializeValue: (value) => String(value).toLowerCase(),
 });
 
 const MUSICIAN = {
@@ -58,7 +54,7 @@ const page = (dTag: string, title: string, ids: string[] = []) => ({
   created_at: 1,
   content: '',
   sig: '',
-  tags: [['d', dTag], ['title', title], ...ids.map((id) => ['i', id])],
+  tags: [['d', dTag], ['title', title], ...ids.map((id) => ['r', id])],
 });
 
 const IG = 'https://www.instagram.com/doomsday';
@@ -69,7 +65,7 @@ describe('entityJsonSchema / entityItems', () => {
     expect(Object.keys(schema.properties as object)).toEqual(['title', 'genres', 'media']);
   });
 
-  it("reads items with their links' ids, and plain names", () => {
+  it('reads items with their links as the page has them, and plain names', () => {
     expect(
       entityItems(
         [{ title: 'Doomsday', media: ['https://www.Instagram.com/doomsday'] }, 'Other'],
@@ -78,10 +74,11 @@ describe('entityJsonSchema / entityItems', () => {
     ).toEqual([
       {
         name: 'Doomsday',
-        ids: [IG],
+        ids: [],
+        links: [IG],
         prefill: { title: 'Doomsday', media: ['https://www.Instagram.com/doomsday'] },
       },
-      { name: 'Other', ids: [], prefill: { title: 'Other' } },
+      { name: 'Other', ids: [], links: [], prefill: { title: 'Other' } },
     ]);
   });
 });
@@ -101,6 +98,7 @@ describe('resolveEntities', () => {
     expect(fetchEvents.mock.calls.at(-1)?.[0]).toEqual([
       { kinds: [30818], '#d': ['doomsday-musician', 'other-musician', 'nobody-yet-musician'] },
       { kinds: [30818], '#i': [IG] },
+      { kinds: [30818], '#r': [IG] },
     ]);
     expect(entities.map((e) => [e.displayName, e.dTag, e.unlinked])).toEqual([
       ['Doomsday', 'doomsday-band-musician', undefined],
@@ -124,7 +122,8 @@ describe('resolveEntities', () => {
     expect(entities[0]?.match?.instead).toEqual({
       dTag: '',
       resolvedPubkey: '',
-      externalIds: [IG],
+      externalIds: [],
+      links: [IG],
       displayName: 'Doomsday',
       unlinked: true,
       prefill: { title: 'Doomsday', media: [IG] },
@@ -140,7 +139,7 @@ describe('resolveEntities', () => {
     expect(entities[0]).toMatchObject({
       unlinked: true,
       displayName: 'Doomsday',
-      externalIds: [IG],
+      links: [IG],
     });
   });
 
@@ -148,7 +147,7 @@ describe('resolveEntities', () => {
     fetchEvents.mockResolvedValueOnce([page('doomsday-musician', 'Doomsday')]);
     const items = entityItems([{ title: 'Doomsday', media: [IG] }], MUSICIAN);
     const { entities, suggestions } = await resolveEntities(items, { entityManifest: MUSICIAN });
-    expect(entities[0]).toMatchObject({ dTag: 'doomsday-musician', externalIds: [IG] });
+    expect(entities[0]).toMatchObject({ dTag: 'doomsday-musician', externalIds: [] });
     expect(suggestions).toEqual([
       {
         label: 'Doomsday',
@@ -176,16 +175,23 @@ describe('wikiEntityPickerPlugin', () => {
     });
   });
 
-  it('writes no a tag for unlinked entities, but their links as i tags', () => {
+  it('writes no a tag for unlinked entities, but their ids as i and links as r tags', () => {
     const unlinked = {
       dTag: '',
       resolvedPubkey: '',
-      externalIds: [IG],
+      externalIds: ['isni:1'],
+      links: [IG],
       displayName: 'X',
       unlinked: true as const,
     };
     expect(wikiEntityPickerPlugin.serializeValue?.(unlinked)).toBe('');
-    expect(wikiEntityPickerPlugin.extraTags?.([unlinked], field)).toEqual([['i', IG]]);
+    expect(wikiEntityPickerPlugin.extraTags?.([unlinked], field)).toEqual([
+      ['i', 'isni:1'],
+      ['r', IG],
+    ]);
+    // Its page, once there, has the links itself
+    const page = { ...unlinked, wikiEntity: { pubkey: 'a'.repeat(64), dTag: 'x' } };
+    expect(wikiEntityPickerPlugin.extraTags?.([page], field)).toEqual([['i', 'isni:1']]);
     expect(checkResult(wikiEntityPickerPlugin, [unlinked], field).success).toBe(true);
   });
 

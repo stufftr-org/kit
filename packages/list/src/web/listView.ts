@@ -21,6 +21,7 @@ import { dTagOf } from '@stufftr/core/nostr/tags';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { distinctItems } from '../core';
+import { isOutside } from '../itemPages';
 import { eventForItem, fetchItemInfo } from '../itemTitles';
 import { deleteList, removeFromList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
@@ -125,7 +126,7 @@ export class StrListView extends StrElement {
 
   /** The address of the wiki page of something saved by its id */
   _pageOf(item: ListItem): string | undefined {
-    const page = item.tag === 'i' ? eventForItem(item, this._pages) : undefined;
+    const page = isOutside(item) ? eventForItem(item, this._pages) : undefined;
     return page && formatAddress({ kind: page.kind, pubkey: page.pubkey, d: dTagOf(page) ?? '' });
   }
 

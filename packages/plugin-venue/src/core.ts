@@ -21,6 +21,7 @@ import {
   nominatimLookup,
   nominatimSearch,
   osmIdentifier,
+  placeIdsOf,
 } from '@stufftr/map';
 import { checked, checkNow } from '@stufftr/plugins/checks';
 import { venueInput } from './input';
@@ -53,8 +54,8 @@ export interface VenuePluginConfig {
   /** What the field can stand for: `['country', 'city', 'place']`; default exact places */
   levels?: VenueLevel[];
   /**
-   * Only link the venue's wiki page (`a` tag, plus its role), without the
-   * venue's own tags (`i`, `g`, `location`): for venues in a role, e.g. where a
+   * Only the venue's wiki page (`a` tag) and its ids (`i` tags), both marked with
+   * the field's role, without `g` and `location`: for venues in a role, e.g. where a
    * beer was tasted, so several venues in one post don't mix. Needs `wikiEntity`.
    */
   linkOnly?: boolean;
@@ -229,8 +230,8 @@ export const venuePlugin: FieldPlugin = {
         ? { success: false, error: { field: field.id, message: invalid, code: 'INVALID_VENUE' } }
         : { success: true, data: undefined };
     }
-    // A link-only venue read back from a post or page: only its wiki page
-    if (isLinkOnly(field) && (value as VenueData | null)?.wikiEntity) {
+    // A link-only venue read back from a post or page: only its wiki page or ids
+    if (isLinkOnly(field) && isKnownVenue(value)) {
       return { success: true, data: undefined };
     }
     if (!value || typeof value !== 'object') {
@@ -321,13 +322,25 @@ export const venuePlugin: FieldPlugin = {
    * Reads "g", "i" (osm/gplace), and "location" tags.
    */
   resolveFromTags: (tags: string[][], field: PostField): unknown => {
-    const venue = isLinkOnly(field) ? linkedPage(tags, field) : venueFromTags(tags, field);
+    if (isLinkOnly(field)) {
+      const page = linkedPage(tags, field);
+      return page ? (isListField(field) ? [page] : page) : null;
+    }
+    const venue = venueFromTags(tags, field);
     if (!venue) return null;
     return isListField(field) ? [venue] : venue;
   },
 };
 
-/** A link-only field's venue: its wiki page, the only tag it writes (#752) */
+/** Whether a value names a place that can be looked up: by its page or an id */
+const isKnownVenue = (value: unknown): boolean => {
+  const venue = value as VenueData | null;
+  return (
+    !!venue && typeof venue === 'object' && (!!venue.wikiEntity || placeIdsOf(venue).length > 0)
+  );
+};
+
+/** A link-only field's venue: its wiki page (#752) */
 const linkedPage = (tags: string[][], field: PostField) => {
   const page = venuePageOf(tags, field);
   return page ? entityFromAddress(`30818:${page.pubkey}:${page.dTag}`) : null;
@@ -370,8 +383,20 @@ export function venueAt(geohash: string): VenueData {
   return { geohash, lat, lon };
 }
 
+/** What an id says of a venue: `osm:node:12345`, `gplace:…`, `gcid:…`, `iso3166:CZ`, `wikidata:Q1` */
+export function idParts(id: string): Partial<VenueData> {
+  const [scheme, ...rest] = id.split(':');
+  const value = rest.join(':');
+  if (scheme === 'osm' && rest.length > 1) {
+    return { osmType: rest[0] as VenueData['osmType'], osmId: rest.slice(1).join(':') };
+  }
+  if (scheme === 'gplace') return { googlePlaceId: value };
+  if (scheme === 'gcid') return { googleCid: value };
+  if (scheme === 'iso3166') return { countryCode: value };
+  return scheme === 'wikidata' ? { wikidata: value } : {};
+}
+
 /** One venue from all event tags: "g", "i" (osm/gplace) and "location"; null for none */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: parser handles multiple interoperable tag formats
 export function venueFromTags(tags: string[][], field: PostField): VenueData | null {
   const geohash = geohashOfTags(tags) ?? '';
 
@@ -381,27 +406,7 @@ export function venueFromTags(tags: string[][], field: PostField): VenueData | n
 
   const venue: VenueData = geohash ? venueAt(geohash) : { geohash, lat: 0, lon: 0 };
 
-  // Extract `i` tag identifiers
-  for (const tag of tags) {
-    if (tag[0] !== 'i' || !tag[1]) continue;
-
-    if (tag[1].startsWith('osm:')) {
-      // Format: "osm:node:12345" or "osm:way:12345" or "osm:relation:12345"
-      const parts = tag[1].split(':');
-      if (parts.length >= 3) {
-        venue.osmType = parts[1] as VenueData['osmType'];
-        venue.osmId = parts.slice(2).join(':');
-      }
-    } else if (tag[1].startsWith('gplace:')) {
-      venue.googlePlaceId = tag[1].slice('gplace:'.length);
-    } else if (tag[1].startsWith('gcid:')) {
-      venue.googleCid = tag[1].slice('gcid:'.length);
-    } else if (tag[1].startsWith('iso3166:')) {
-      venue.countryCode = tag[1].slice('iso3166:'.length);
-    } else if (tag[1].startsWith('wikidata:')) {
-      venue.wikidata = tag[1].slice('wikidata:'.length);
-    }
-  }
+  for (const [name, id = ''] of tags) if (name === 'i') Object.assign(venue, idParts(id));
 
   // Extract human-readable location: the last `location` tag, the venue's own (posts write
   // their fields' tags first, then plugins' extra tags; e.g. a calendar event's free-text

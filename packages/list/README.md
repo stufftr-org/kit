@@ -13,8 +13,8 @@ Using only the logic, you never import `/web`.
 ## What it does
 
 - **Lists**: the user's bookmarks list (kind 10003, the one other clients show as "Bookmarks") and bookmark sets (kind 30003, named, as many as they like)
-- **Items**: `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`), `e` tags (event ids) and `i` tags (NIP-73: something outside Nostr)
-- **Without a wiki page**, a thing is saved by the id its field plugin keeps it by ([`ids`](../../PLUGINS.md#field-plugin-reference)), e.g. a venue by its OpenStreetMap id, Google id or exact point (`["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]`, [ADR-0031](../../adr/0031-places-in-lists.md)).
+- **Items**: `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`), `e` tags (event ids) and something outside Nostr: `i` tags (NIP-73) and `r` tags (a link)
+- **Without a wiki page**, a thing is saved by the id its field plugin keeps it by ([`ids`](../../PLUGINS.md#field-plugin-reference)), e.g. a venue by its OpenStreetMap id, Google id or exact point, a picked beer by the ids filled in for it (`["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]`, [ADR-0031](../../adr/0031-places-in-lists.md)).
   Items that a wiki page says are one thing (its `i` tags) show once, aren't added twice and are removed together
 - **Wiki entities** are one item whichever author's version was saved: the list stores the address of the version the user saw (like reviews cite entities) and shows the entity by its d-tag, so it shows the current page, and saving another version of it doesn't add it twice
 - **Manifest lists**: a manifest names the lists for events made with it (`lists`, e.g. "Want to go" and "Visited" for venues, "Saved reviews" for reviews, see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#saving-to-lists)).
@@ -45,7 +45,7 @@ Importing it registers the `list` field plugin (without an input: the web entry 
 ```typescript
 import { addToList, createList, fetchMyLists, itemFor } from "@stufftr/list";
 
-const item = itemFor("30818:<pubkey>:tap-house-venue"); // or an event id, or "osm:node:1"
+const item = itemFor("30818:<pubkey>:tap-house-venue"); // or an event id, or "osm:node:1" (then its page, and its other ids as `[{ id, url }]`, a link with `tag: "r"`)
 const [bookmarks, ...sets] = await fetchMyLists();
 
 const saved = await addToList(bookmarks, item);
@@ -210,6 +210,7 @@ A signer that answers without a pubkey (nobody signed in) is an error with "Try 
 | -------------------- | ----------------------- | --------------------------------------------------------------- |
 | `target`             | `string`                | What to save: an `a` address, an event id or an `i` value (`osm:node:1`) |
 | `url`                | `string`                | The page about an `i` value, saved with it |
+| `others`             | `{ id, url?, tag? }[]`  | The other ids of an `i` value, each saved as a tag of its own: `[{ id: "gcid:123" }]`; a link (`r`) with `tag: "r"` |
 | `relay`              | `string`                | Relay hint saved with the item                                  |
 | `relays`             | `string[]`              | Relays besides the user's own (default `DEFAULT_RELAYS`)        |
 | `manifest`           | `NostrPostManifest`     | The manifest the target was made with: its `lists` come first   |

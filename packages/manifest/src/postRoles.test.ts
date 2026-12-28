@@ -91,7 +91,7 @@ describe('role fields in posts', () => {
     // Also when the text names it: a guess could drop the name
     expect(lines[2]).toBe('Performers: Doom (https://doom.example)');
     expect(roleLines(performers, { ...notProven, externalIds: ['untappd:beer:1'] })).toEqual([
-      'Performers: Not Proven',
+      'Performers: Not Proven (untappd:beer:1)',
     ]);
 
     const read = readPostRoles(
@@ -127,11 +127,11 @@ describe('role fields in posts', () => {
   });
 
   it('read a name line only by its label, and keep other text with colons', () => {
-    const { text, named } = parsePostRoles('Doors: 20:00\nNote: bring cash', [tasted]);
+    const { text, things } = parsePostRoles('Doors: 20:00\nNote: bring cash', [tasted]);
     expect(text).toBe('Doors: 20:00\nNote: bring cash');
-    expect(named.size).toBe(0);
-    expect(parsePostRoles('Hi\nTasted at: Home (CZ)', [tasted]).named.get('tasting_at')).toEqual([
-      { name: 'Home (CZ)', links: [] },
+    expect(things.size).toBe(0);
+    expect(parsePostRoles('Hi\nTasted at: Home (CZ)', [tasted]).things.get('tasting_at')).toEqual([
+      { name: 'Home (CZ)', ids: [] },
     ]);
   });
 
@@ -143,13 +143,18 @@ describe('role fields in posts', () => {
     expect(line).toMatch(/^Tasted at: nostr:naddr1/);
     const naddr = line.split('nostr:')[1];
     const content = `Great beer.\n\n${line}\nPurchased at: nostr:${encodeNaddr(`30818:${pk}:shop-venue`)}`;
-    const { text, roles } = parsePostRoles(content, [tasted, bought]);
+    const { text, things } = parsePostRoles(content, [tasted, bought]);
     expect(text).toBe('Great beer.');
-    expect(roles.get('tasting_at')).toEqual([venue]);
-    expect(roles.get('purchase_at')).toEqual([`30818:${pk}:shop-venue`]);
+    expect(things.get('tasting_at')).toEqual([{ page: venue, ids: [] }]);
+    expect(things.get('purchase_at')).toEqual([{ page: `30818:${pk}:shop-venue`, ids: [] }]);
     // A label in another language falls back to field order
     const renamed = parsePostRoles(`Text\nOchutnáno v: nostr:${naddr}`, [tasted, bought]);
-    expect(renamed.roles.get('tasting_at')).toEqual([venue]);
+    expect(renamed.things.get('tasting_at')).toEqual([{ page: venue, ids: [] }]);
+    // The page's own links, e.g. a venue's on its maps
+    const linked = parsePostRoles(`${line} (https://a.example, https://b.example)`, [tasted]);
+    expect(linked.things.get('tasting_at')).toEqual([
+      { page: venue, ids: ['https://a.example', 'https://b.example'] },
+    ]);
   });
 
   it('the coordinator puts role lines after the text, and addresses in NIP-78 content', () => {

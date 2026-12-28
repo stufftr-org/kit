@@ -30,7 +30,7 @@ import {
 import { ruleErrors } from './manifestRules';
 import { manifestLabelTags, NAMESPACE } from './nip78';
 import { setValueAtPath } from './objectPath';
-import { plainTextContent, structuredContentValue } from './postRoles';
+import { plainTextContent, structuredContentValue, unlinkedValues } from './postRoles';
 import { postTypeRefTags } from './postTypeRef';
 import { refAddresses } from './refValues';
 import { DEFAULT_SCHEMA_MESSAGES, requiredFieldText } from './schemaMessages';
@@ -68,6 +68,8 @@ export interface CoordinatorConfig {
    * (e.g. venue plugin emits NIP-73 "i" tags and "location" alongside the "g" geohash).
    */
   extraTagsFn?: (value: unknown, field: PostField) => [string, ...string[]][] | undefined;
+  /** The ids of a value outside Nostr (`ThingCodec`), by its plugin */
+  idsOf?: CellCodec['idsOf'];
 }
 
 /**
@@ -326,20 +328,34 @@ const createEventForKind = (
 ): UnsignedNostrEvent => {
   const tags: NostrTag[] = [];
 
-  // A group in plain text is a table in the content (#558)
-  const contentFields = fields.filter(
-    (f) => f.target.target === 'content' || (f.target.target === 'table' && isGroupField(f))
-  );
+  // A group in plain text is a table in the content (#558), and a field that only links pages names
+  // there what has none (ADR-0032)
+  const unlinked = unlinkedValues(fields, kind, formData);
+  const contentFields = fields.flatMap((f): ResolvedPostField[] => {
+    if (f.id in unlinked) return [{ ...f, target: { kind, target: 'content' } }];
+    const { target } = f.target;
+    return target === 'content' || (target === 'table' && isGroupField(f)) ? [f] : [];
+  });
   const tagFields = fields.filter((f) => f.target.target === 'tag');
 
   addAddressableDTagIfNeeded(kind, tagFields, tags, config.dTag);
 
-  const content = buildContentForKind(kind, contentFields, formData, {
-    serialize: config.tagSerializer,
-  });
+  const content = buildContentForKind(
+    kind,
+    contentFields,
+    { ...formData, ...unlinked },
+    {
+      serialize: config.tagSerializer,
+      idsOf: config.idsOf,
+    }
+  );
 
   // Role fields (isPostRoleField): mapped to an `a` tag and to plain-text content
-  const roleIds = new Set(isStructuredContentKind(kind) ? [] : contentFields.map((f) => f.id));
+  const roleIds = new Set(
+    isStructuredContentKind(kind)
+      ? []
+      : contentFields.flatMap(({ id }) => (id in unlinked ? [] : [id]))
+  );
   appendTagMappings(tagFields, formData, config, tags, roleIds);
   appendExtraTags(tagFields, formData, config.extraTagsFn, tags);
   appendGroupTags(kind, fields, formData, config, tags);
@@ -363,7 +379,7 @@ export function fieldParts(
   kind: number,
   fieldId: string,
   value: unknown,
-  config: Pick<CoordinatorConfig, 'tagSerializer' | 'extraTagsFn'> = {}
+  config: Pick<CoordinatorConfig, 'tagSerializer' | 'extraTagsFn' | 'idsOf'> = {}
 ): FieldParts {
   const fields = getFieldsByKind(manifest, kind, [kind]).filter((f) => f.id === fieldId);
   const { tags, content } = createEventForKind(kind, fields, { [fieldId]: value }, config);

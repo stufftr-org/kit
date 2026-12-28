@@ -400,7 +400,7 @@ Limits are in the value's schema:
 | `StrQr`              | `string[]` | `maxItems` (`1`: one code) | Each value (a `lightning:`, `bitcoin:` or `nostr:` URI, or an `https:` link) shows as a QR code made locally, with Copy and an Open link                                                         |
 | `StrPayment`         | `string[]` | `maxItems` (`1`: one way to pay) | `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
 | `StrProfile`         | `profile[]` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
-| `StrVenue`           | `geo[]`  | `maxItems` (`1`: one venue) | Like `StrGeo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page type, an id, address or inline manifest, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
+| `StrVenue`           | `geo[]`  | `maxItems` (`1`: one venue) | Like `StrGeo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page type, an id, address or inline manifest, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and the venue's ids, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
 | `StrGroup`           | `object` / `object[]` | `minItems`, `maxItems` (rows) | Its fields are its children, see [groups](#groups) |
 | `StrSpec`            | `object[]` |                        | A manifest's body (`[{ format, spec }]`) edited as a tree and its elements' forms, with the post's other values as the rest of the manifest (`@stufftr/plugin-spec`); its check blocks publishing on fatal issues, the rest are warnings. `relays`: where a post type placed inline is published as its own (default: the user's) |
 | `StrList`            | `string[]` |                        | `saveField`: the field whose value is saved (a venue field's page, or the place's id when it has none; an entity field's entity); without it, the post itself. `relays`: read and saved to besides the user's own ([public ones only](#dashboards)). The value: list addresses and `new:<title>`. See [saving to lists](#saving-to-lists) |
@@ -928,15 +928,20 @@ A `ref` field mapped to an `a` tag and to the content:
 
 - Kind 1 (plain text): after the text, a NIP-27 mention line per entity, `Tasted at: nostr:naddr1…`, which other clients show as a link.
   Reading matches the line's label to the field (or, if the label changed, the next role field in order); the view shows the text without these lines and a row per role that opens the entity's page.
-  An entity without a page (e.g. a performer nobody created a page for) gets a text line instead, its name and web links, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; reading gives it back as an entity without a page, and the view lists it with its links, or as the page of its type that one of its links has (`i` tag) when a page was created for it later.
+  An entity without a page (e.g. a performer nobody created a page for) gets a text line instead, its name and its links and ids, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; reading gives it back as an entity without a page, and the view lists it with its links, or as the page of its type with one of its ids or links when a page was created for it later.
+  Which tag each of them gets is the entity type's choice: a post writes what is filled in for the entity as the `mapTo` of that type's fields would on its page, a website field mapped to `r` as `r`, an id field mapped to `i` as `i`. A post and a page find each other by the values both have.
   A field its lines show isn't shown again from its tags (where the post's other `a` tags, e.g. its venue's page, would read as its entities).
 - NIP-78 (JSON): the entity's address under the field's key, `{"tasting_at": "30818:…"}`.
 - Every entity is also an `a` tag.
   On plain-text kinds a role's tag names the role in its fourth slot, `["a", "30818:…", "", "stufftr:tasting_at"]` (the `stufftr:` prefix keeps it apart from NIP-10 markers), and an entity in two roles gets a tag per role.
   Reading still goes by the lines' labels; reading by the marker, so the labels can be translated, comes with [#24](https://github.com/stufftr-org/kit/issues/24).
   A reference field without a content mapping (the reviewed beer) gets the `a` tags no role claims, and writes plain ones.
+  What it has without a page is named by a line all the same, `Beer: Budvar (untappd:beer:5)`, and in NIP-78 by its name and ids under the field's id ([ADR-0032](adr/0032-things-without-a-page.md)).
 - A field's mappings on the kind being published all apply (here the `a` tag and the content).
-- Venues in a role use a `StrVenue` field with `linkOnly: true` and `wikiEntity` instead of a picker: the author searches OpenStreetMap, the [venue hub](#venue-hub) creates or links the venue's page when publishing, and the post gets only the page's `a` tag and the role, no `i`/`g`/`location` tags, so several venues (tasted at, purchased at) don't mix.
+- Venues in a role use a `StrVenue` field with `linkOnly: true` and `wikiEntity` instead of a picker: the author searches OpenStreetMap, the [venue hub](#venue-hub) links the venue's page when publishing, or creates it when the author wants one, and the post gets the page's `a` tag and the venue's ids as NIP-73 `i` tags: `["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]` ([ADR-0032](adr/0032-things-without-a-page.md)).
+  So the post is found by each of its places; it gets no `g` or `location` tags.
+  The venue's line has the links of its ids, so several venues (tasted at, purchased at) don't mix: `Tasted at: nostr:naddr1… (https://www.openstreetmap.org/node/1)`, or without a page `Tasted at: U Fleků, … (https://www.openstreetmap.org/node/1)`.
+  On a wiki page the ids aren't written, as a page's `i` tags say what the page itself is about; there the venue's page is always created or linked.
   The composer builds the post again after the hooks ran, with the linked page in its role (`runPublishHooks`).
 
 ### Descriptions that instruct the AI
@@ -995,6 +1000,7 @@ Search offers results of those levels (Nominatim's `addresstype`), and each gets
 | all     | `i` `iso3166:CZ` (NIP-73), `i` `wikidata:Q…` when OSM has one, `location` (the name)    |
 
 So "everything in Czechia" is one `#i: ["iso3166:CZ"]` query, whatever level was picked.
+A page is linked by its address, its `i` ids and its web links: a web link is asked for as an `r` and as an `i` tag, whichever the type's manifest uses.
 A page's lists (`/host/event/links`) don't link a place or a city by its country: a gig's gallery shows what links the gig or its place, not everything in its country; only an event about a country is linked by `iso3166:` (`hostLinks` of `@stufftr/posts`): it has no `g`, and no title other than the country's name, so a musician's page doesn't list everything in their country.
 Cities and countries get no wiki pages: their identity is ISO 3166, OSM and Wikidata, and disputed areas follow OpenStreetMap.
 
@@ -1006,7 +1012,7 @@ In a private post the row is always there and the page is looked up only when th
 The review or page links to it with an `a` tag.
 The post type declares it as a `create-venue-page` [action](#actions) naming the field.
 The author sees what will happen, an editable slug and an opt-out checkbox next to the publish button: a page is one more event to sign, and without it the post keeps the venue's own tags, so a page made later still finds it.
-The action's `required: true` removes the opt-out; `linkOnly` fields always require it, as their post has nothing but the page's link.
+The action's `required: true` removes the opt-out; `linkOnly` fields of wiki pages always require it, as a page can only link the venue's page.
 The checkbox starts ticked; `default: false` starts it unticked, and an app overrides both with `configureVenuePlugin({ createPages })`, e.g. `false` for automatic imports.
 Unticked, no page is created or updated, but an existing page of the venue is still linked.
 A place OpenStreetMap doesn't have (placed by its address or the author's pin) gets a page too, with NIP-73's `i geo:<geohash>` as its id.

@@ -26,7 +26,12 @@ const equalTag = (a: readonly string[], b: readonly string[]) =>
 const sameLine = (a: string, b: string): boolean => {
   if (a.trim() === b.trim()) return true;
   const [first, second] = [roleLineOf(a), roleLineOf(b)];
-  return !!first && first.label === second?.label && first.address === second.address;
+  return (
+    !!first &&
+    first.label === second?.label &&
+    first.address === second.address &&
+    first.ids.join() === second.ids.join()
+  );
 };
 
 const without = <T>(items: readonly T[], taken: readonly T[], same: (a: T, b: T) => boolean): T[] =>

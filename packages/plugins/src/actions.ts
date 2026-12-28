@@ -69,7 +69,7 @@ export interface Action {
   tagName?: string;
   /**
    * At `event-header`: its element also takes a thing that has no event, by its `i` value as
-   * `.target` (a place without a page, `osm:node:1`), e.g. Save to lists. Else it isn't offered there
+   * `.target` (a place without a page, `osm:node:1`; `.url` the page about it, `.others` its other ids), e.g. Save to lists. Else it isn't offered there
    */
   takesIds?: boolean;
   /** Attributes set on the element */

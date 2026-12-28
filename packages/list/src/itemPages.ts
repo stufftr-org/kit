@@ -5,13 +5,24 @@
  * book's ISBN). The page's `i` tags name the ids that belong together, so with it such items are one.
  */
 
-import { identityIds, normalizeExternalId } from '@stufftr/core/nostr/nip73';
+import {
+  identityIds,
+  normalizeExternalId,
+  pageIds,
+  pageFilters as pagesWithIds,
+} from '@stufftr/core/nostr/nip73';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
 
-/** The id an item names its thing by; none for one many things share, e.g. a country */
-const idOf = (item: ListItem): string | undefined => identityIds([[item.tag, item.value]])[0];
+/** Whether an item is something outside Nostr, by an id or a link */
+export const isOutside = (item?: ListItem): boolean => item?.tag === 'i' || item?.tag === 'r';
+
+/** The ids and links an item names its thing by; none that many things share, e.g. a country */
+const idsOf = (item: ListItem): string[] =>
+  isOutside(item)
+    ? identityIds([item.value, ...(item.others ?? []).map(({ id }) => id)].map((id) => ['i', id]))
+    : [];
 
 /** The d-tag of a wiki entity address (`30818:<pubkey>:<d-tag>`) */
 const wikiDTag = (item: ListItem): string | undefined => {
@@ -24,16 +35,21 @@ const pageKey = (dTag: string): string => `${WIKI_KIND}::${dTag}`;
 /** The pages among `pages` about an item: the entity's versions, or those with the item's id */
 export function pagesOfItem(item: ListItem, pages: readonly ListEvent[]): ListEvent[] {
   const dTag = wikiDTag(item);
-  const id = idOf(item);
-  if (!dTag && !id) return [];
+  const ids = idsOf(item);
+  if (!dTag && ids.length === 0) return [];
   return pages.filter(
     (page) =>
       page.kind === WIKI_KIND &&
-      (dTag ? tagValue(page.tags, 'd') === dTag : !!id && identityIds(page.tags).includes(id))
+      (dTag
+        ? tagValue(page.tags, 'd') === dTag
+        : pageIds(page.tags).some((id) => ids.includes(normalizeExternalId(id))))
   );
 }
 
-/** What an item is known by: its own value, and what the pages about it say */
+/**
+ * What an item is known by: its own value, and what the pages about it say; not their links: a brewery
+ * and its pub may have the same website
+ */
 export function itemKeys(item: ListItem, pages: readonly ListEvent[] = []): string[] {
   const dTag = wikiDTag(item);
   const own = dTag
@@ -45,20 +61,17 @@ export function itemKeys(item: ListItem, pages: readonly ListEvent[] = []): stri
     pageKey(tagValue(page.tags, 'd') ?? ''),
     ...identityIds(page.tags),
   ]);
-  return [own, ...said];
+  return [own, ...idsOf(item), ...said];
 }
 
 /** The filters for the wiki pages of `items`: by d-tag, and by the ids */
 export function pageFilters(items: readonly ListItem[]): FetchFilter[] {
   const dTags = [...new Set(items.flatMap((item) => wikiDTag(item) ?? []))];
   const ids = items.flatMap((item) => {
-    const id = idOf(item);
-    return id ? [item.value, id] : [];
+    const own = idsOf(item);
+    return own.length > 0 ? [item.value, ...own] : [];
   });
-  return [
-    ...(dTags.length > 0 ? [{ kinds: [WIKI_KIND], '#d': dTags }] : []),
-    ...(ids.length > 0 ? [{ kinds: [WIKI_KIND], '#i': [...new Set(ids)] }] : []),
-  ];
+  return [...(dTags.length > 0 ? [{ kinds: [WIKI_KIND], '#d': dTags }] : []), ...pagesWithIds(ids)];
 }
 
 /** The wiki pages of `items`, for `sameItem`; none when they can't be read */

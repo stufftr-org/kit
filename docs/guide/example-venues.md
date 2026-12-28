@@ -60,8 +60,8 @@ Publishing then goes:
 ## Photos and events
 
 `venue-media-v1` extends the photos post type of `@stufftr/plugin-media` (`media-post-v1`, `MEDIA_POST_ENVELOPE`).
-It adds only a venue field, with `linkOnly`: the post gets the page's `a` tag and none of the place's tags, and a page is always created or linked, as the link is all the post has.
-The page's gallery (`StrGallery`) finds these posts by that link.
+It adds only a venue field, with `linkOnly`: the post gets the page's `a` tag and the place's ids, without `g` and `location`; the author may leave out creating a page.
+The page's gallery (`StrGallery`) finds these posts by that link or those ids.
 
 <!--@manifest: venueMediaV1#venue-->
 

@@ -6,7 +6,7 @@
 import { decodeNaddr, encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { itemOfText, textOfItem } from '@stufftr/manifest/itemText';
 import { entityFromAddress } from '@stufftr/manifest/refValues';
-import { osmIdentifier, osmUrl } from '@stufftr/map';
+import { osmIdentifier, osmUrl, placeIdsOf } from '@stufftr/map';
 import type { PostField } from '@stufftr/plugins/types';
 import { pageAddress, type VenueData, venueFromTags, venueTags } from './core';
 
@@ -17,9 +17,8 @@ export function venueText(value: unknown, field: PostField): string {
   const venue = value as VenueData;
   const page = encodeNaddr(pageAddress(venue));
   const osm = venue.osmType && venue.osmId ? osmUrl(venue.osmType, venue.osmId) : undefined;
-  const others = venueTags(venue, field).flatMap(([name, id = '']) =>
-    name === 'i' && !id.startsWith('osm:') ? [id] : []
-  );
+  const tagged = venueTags(venue, field).flatMap(([name, id = '']) => (name === 'i' ? [id] : []));
+  const others = [...placeIdsOf(venue), ...tagged].filter((id) => !/^(osm|geo):/.test(id));
   return textOfItem({
     name: venue.name ?? '',
     ids: [

@@ -230,17 +230,30 @@ describe('syncVenueEntity', () => {
   });
 
   it.each([
-    ['required', { required: true }, {}],
-    ['linkOnly', {}, { linkOnly: true }],
-  ])('ignores the opt-out when the page is required (%s)', async (_, input, fieldInput) => {
+    ['required', { required: true }, {}, [{ kind: 1 }]],
+    ['linkOnly on a wiki page', {}, { linkOnly: true }, [{ kind: 30818 }]],
+  ])('ignores the opt-out when the page is required (%s)', async (_, input, fieldInput, mapTo) => {
     const required = {
       id: 'venue',
       type: 'geo[]',
       uiPlugin: 'venue',
       input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'venue-entity-test', ...fieldInput },
+      mapTo,
     } as never;
     const tags = await sync(venue, required, input, false);
     expect(tags[0]?.[0]).toBe('a');
     expect(signEvent).toHaveBeenCalled();
+  });
+
+  it('makes no page for a venue in a role of a post unless the author wants one', async () => {
+    const inRole = {
+      id: 'tasting_at',
+      type: 'geo[]',
+      uiPlugin: 'venue',
+      input: { wikiEntity: 'venue-entity-test', linkOnly: true },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
+    } as never;
+    expect(await sync(venue, inRole, { default: false })).toEqual([]);
+    expect(signEvent).not.toHaveBeenCalled();
   });
 });

@@ -102,16 +102,21 @@ function pointId({ lat, lon, geohash = '' }: IdentifiedPlace): string | undefine
   return isMiddle && geohash.length < POINT_LENGTH - 1 ? undefined : `geo:${point}`;
 }
 
+/** The ids OpenStreetMap and Google know a place by, in that order; none for only a point */
+export function placeIdsOf(place: IdentifiedPlace): string[] {
+  const { osmType, osmId, googlePlaceId, googleCid } = place;
+  // Some values hold the type in the id too (`node:1`)
+  const osm = String(osmId ?? '').replace(/^(node|way|relation):/, '');
+  return [
+    ...(osmType && osm ? [osmIdentifier(osmType, osm)] : []),
+    ...(googlePlaceId ? [googlePlaceIdentifier(googlePlaceId)] : []),
+    ...(googleCid ? [googleCidIdentifier(googleCid)] : []),
+  ];
+}
+
 /**
  * The one id a place is named by where only one fits (an item of a list): OpenStreetMap's, else
  * Google's, else its exact point as NIP-73's `geo:<geohash>`; none for an area
  */
-export function placeIdOf(place: IdentifiedPlace): string | undefined {
-  if (place.osmType && place.osmId) {
-    // Some values hold the type in the id too (`node:1`)
-    return osmIdentifier(place.osmType, String(place.osmId).replace(/^(node|way|relation):/, ''));
-  }
-  if (place.googlePlaceId) return googlePlaceIdentifier(place.googlePlaceId);
-  if (place.googleCid) return googleCidIdentifier(place.googleCid);
-  return pointId(place);
-}
+export const placeIdOf = (place: IdentifiedPlace): string | undefined =>
+  placeIdsOf(place)[0] ?? pointId(place);

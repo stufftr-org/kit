@@ -3,6 +3,7 @@
 import type { PostField } from '@stufftr/manifest/types';
 import { registerAction, type ToolbarAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
+import { nothing } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../fieldsElement';
 import './fieldFrame';
@@ -376,6 +377,23 @@ it('<str-field-frame> in view: a choice by its label, a part of JSON content wit
   const part = { kind: 30078, target: 'content', path: 'known' } as const;
   expect(await shown([part])).toEqual(['Knows it', 'First visit']);
   expect(await shown([{ kind: 1, target: 'content' }, part])).toEqual([undefined, 'First visit']);
+});
+
+describe('<str-field-frame> labels in view mode', () => {
+  it('leaves out the text’s label, not that of a venue in a role, which also writes a line there', () => {
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    const mapTo = [{ kind: 1, target: 'content' as const }];
+    const text: PostField = { id: 'review', type: 'string', uiPlugin: '', mapTo };
+    const venue: PostField = {
+      id: 'tasting_at',
+      type: 'geo[]',
+      uiPlugin: '',
+      mapTo,
+      input: { linkOnly: true },
+    };
+    expect(frame._label(text, true)).toBe(nothing);
+    expect(frame._label(venue, true)).not.toBe(nothing);
+  });
 });
 
 describe('files dropped on a field', () => {
