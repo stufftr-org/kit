@@ -74,6 +74,7 @@ export default defineConfig({
     }
   },
   themeConfig: {
+    logo: '/favicon.svg',
     nav: [
       { text: 'Guide', link: `/${GUIDE[0].path}` },
       { text: 'Components', link: '/components/' },
