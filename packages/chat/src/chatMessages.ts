@@ -443,7 +443,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
     'Your copy is in your own sync too: it is on your other devices, and comes back when you sign in again.',
   historyDevice:
     'Your copy is only in this browser. Turn sync on under "On this device" to keep it there too.',
-  syncWaits: 'Your private chats are in your sync. Unlock it to have them here.',
+  syncWaits: 'Your sync is locked. Unlock it to get the chats it keeps from your other devices.',
   syncOpen: 'Unlock',
   notifyOffer: 'Get notified of new messages?',
   syncOffer: 'Keep your chats on your other devices too?',

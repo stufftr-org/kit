@@ -7,6 +7,7 @@ import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import { toPubkey } from '@stufftr/signer';
 import { html } from 'lit';
 import { sendWithFiles } from '../browser/sendFile';
+import { filePlace } from '../browser/stagedFiles';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
 import { type ChatForm, chatFormOf, parseChatForm, showsPlugin } from '../chatForm';
 import type { ChatMessages } from '../chatMessages';
@@ -96,6 +97,7 @@ export function chatInputView(
       exportparts="input, button, primary, hint"
       .text=${element._text}
       .context=${context}
+      .place=${filePlace(element._chat?.pubkey ?? '', conversation.id, element._threadRoot?.id)}
       .people=${people.filter((p) => p !== element._chat?.pubkey)}
       .form=${element._form}
       .mentions=${showsPlugin(element._viewPlugins, 'profile')}

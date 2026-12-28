@@ -45,7 +45,7 @@ export interface ChatSettings {
   disappearAfter?: number;
   /** In the list: a community's channels, or a channel's threads, are hidden */
   folded?: boolean;
-  /** The user chose a less secure transport here, knowing it */
+  /** The user chose a less secure transport here, knowing it, or closed the offer of a better one */
   acceptedDowngrade?: boolean;
   /** A change of it names only what is new: the other threads, and their other settings, stay */
   threads?: Record<string, ThreadSettings>;

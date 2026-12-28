@@ -452,7 +452,7 @@ html`<str-copy .text=${address}></str-copy>`;
 The `str-button` primitive as an element, for places that draw elements from data (a manifest's `StrButton`, whose `press` is the element's `click`).
 In templates of your own, use `<button class="str-button str-filled">`.
 
-- `label`; `icon`: a name of the icons, or a short text (an emoji); `variant`: `filled` (default), `outlined` or `text`; `disabled`.
+- `label`; `icon`: a name of the icons, or a short text (an emoji); `variant`: `filled` (default), `outlined`, `text`, or `icon` (only the icon; the label is read out); `disabled`.
 - A press is a `click` on the element; a disabled one doesn't fire it.
 - Part: `button`.
 

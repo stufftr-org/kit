@@ -83,7 +83,7 @@ native wrapper's page).
 
 - `registerServiceWorker(url?, { type?, scope? })`: registers the worker (default `./sw.js`,
   classic) and watches for new versions; `pwaUpdates()`: `state()` (`none`, `available`,
-  `applying`), `subscribe`, `apply()` (takes the new version and reloads), `check()`. Without
+  `applying`), `subscribe`, `apply()` (takes the new version and reloads), `check()` (also done by itself: when the app comes back to the screen or online, and every half hour while it's open). Without
   service workers (http, some wrappers) the page works as it is.
 - `onShare(listener)`: each share: the one the page was opened with (`takeSharedPayload()`), then
   any dispatched later as `SHARE_EVENT` (`shareIntoPage(payload)`: a native wrapper, the page's

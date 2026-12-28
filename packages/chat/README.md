@@ -225,6 +225,8 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
   After signing out, `saveChat(pubkey)` moves the account's chats to the user's sync, if `canSaveChat(pubkey)`.
   If that fails, they stay in this browser.
   `pageChat` does this by itself.
+- `shareIntoChat(chat, { text?, files? })` (`/web`): asks which chat, puts the files into its input and the text into its draft, and resolves to its id to open it; for shares from other apps (`onShare` of `@stufftr/pwa/browser`).
+- `addFilesToChat(pubkey, conversation, files)`: puts files into a chat's input, to be sent with its next message (what another app shared); nothing is sent by it. Files wait with their chat and thread until a reload.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
 - `sendFile(chat, conversation, file)`, `sendWithFiles(chat, conversation, files, text?)`, `loadFile`: through the user's media servers (Blossom), or public ones that take encrypted files when theirs don't.
   `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.

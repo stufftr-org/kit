@@ -20,12 +20,13 @@ import type { SearchListPick } from '@stufftr/ui/web/search-list';
 import '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';
 import { type MediaPluginConfig, maxFiles } from '@stufftr/plugin-media';
-import { deferredFile, keepFiles, releaseDeferred } from '@stufftr/plugin-media/browser';
+import { deferredFile } from '@stufftr/plugin-media/browser';
 import { toPubkey } from '@stufftr/signer';
 import { icon } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
+import { addStagedFiles, filesIn, onStagedFiles, stageFiles } from '../browser/stagedFiles';
 import {
   type ChatField,
   type ChatForm,
@@ -63,6 +64,8 @@ export class StrChatInput extends StrElement {
   /** Why the text box has something above it: the message replied to or edited */
   @property() context = '';
   @property({ attribute: false }) people: readonly string[] = [];
+  /** Where its files wait (`filePlace`): another chat or thread has its own */
+  @property({ attribute: false }) place = '';
   /** What can be written: the text box, files, values to attach */
   @property({ attribute: false }) form: ChatForm = chatFormOf(DEFAULT_CHAT_PLUGINS);
   /** `@` suggests the chat's people */
@@ -95,11 +98,26 @@ export class StrChatInput extends StrElement {
   /** What went wrong keeping files (too large), shown under the text box until the next ones */
   @state() _fileError = '';
   /** Photos and files to send with the message (their local URLs, `deferFile`) */
-  @state() _staged: readonly string[] = [];
+  get _staged(): readonly string[] {
+    return filesIn(this.place);
+  }
+  _stopFiles?: () => void;
   /** The text when Escape closed the list of matches: it stays closed until the text changes */
   @state() _dismissed?: string;
   /** The text box: formatted as it's typed when the text field writes Markdown, else plain */
   @query('.text') _box?: HTMLTextAreaElement | StrMarkdownWysiwyg;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._stopFiles = onStagedFiles((place) => {
+      if (place === this.place) this.requestUpdate();
+    });
+  }
+
+  override disconnectedCallback(): void {
+    this._stopFiles?.();
+    super.disconnectedCallback();
+  }
 
   override updated(changed: PropertyValues<this>): void {
     if (changed.has('form') && formParts(this.form).files && !this._mediaReady) {
@@ -127,8 +145,7 @@ export class StrChatInput extends StrElement {
 
   /** The files waiting to be sent are these; the others are forgotten */
   _stage(urls: readonly string[]): void {
-    for (const url of this._staged) if (!urls.includes(url)) releaseDeferred(url);
-    this._staged = urls;
+    stageFiles(this.place, urls);
   }
 
   _send(): void {
@@ -176,8 +193,7 @@ export class StrChatInput extends StrElement {
     const field = formParts(this.form).files;
     if (!field || files.length === 0) return;
     const config = field.input as MediaPluginConfig | undefined;
-    const { urls, tooLarge } = await keepFiles(files, config, this._staged.length, maxFiles(field));
-    this._stage([...this._staged, ...urls]);
+    const { tooLarge } = await addStagedFiles(this.place, files, config, maxFiles(field));
     this._fileError = tooLarge.length > 0 ? this.messages.tooLarge(tooLarge) : '';
   }
 

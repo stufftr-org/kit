@@ -1,6 +1,6 @@
 /** The conversation's header, and the choices about its security */
 
-import { avatar } from '@stufftr/ui/web';
+import { avatar, icon } from '@stufftr/ui/web';
 import { chatActions } from '../chatEntries';
 import { transportName } from '../security';
 import '@stufftr/ui/web/copy';
@@ -82,7 +82,7 @@ export const chatHeader = (context: HeaderContext) => {
       </div>
     </button>
     <span class="str-badge ${LEVEL_TONE[level]}" part="badge" title=${m.levelHints[level]}
-      >${level === 'public' ? nothing : html`<span aria-hidden="true">🔒 </span>`}<span class="level-text"
+      >${level === 'public' ? nothing : icon(level === 'high' ? 'shield' : 'lock')}<span class="level-text"
         >${m.levels[level]}</span
       ></span
     >

@@ -39,4 +39,5 @@ export {
 } from './browser/notify';
 export { fileUrl, loadFile, sendFile, sendWithFiles } from './browser/sendFile';
 export { browserChatSigner, canEncrypt } from './browser/signer';
+export { addFilesToChat } from './browser/stagedFiles';
 export { sendFileLater, sendWaitingFiles, waitingFiles } from './browser/waitingFiles';

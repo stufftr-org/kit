@@ -61,6 +61,22 @@ export function settingsKeeper(store: SettingsStore, prefix = ''): Keeper {
         return failed(error);
       }
     },
+    watch: (key, onChange) => {
+      // The store tells of any setting's change: passed on only when this one's value differs
+      let last: string | undefined;
+      let latest = 0;
+      const look = async (first = false): Promise<void> => {
+        const turn = ++latest;
+        const value = await store.get(prefix + key).catch(() => undefined);
+        const now = JSON.stringify(value);
+        if (turn !== latest || now === last) return;
+        last = now;
+        if (!first) onChange();
+      };
+      const stop = store.subscribe(() => void look());
+      void look(true);
+      return stop;
+    },
     reach: 'devices',
   };
 }
