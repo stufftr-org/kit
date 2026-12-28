@@ -8,9 +8,11 @@
  * NIP-73 ids (`i` tags) the links give, to look the entities' pages up (`resolveEntities`).
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { parseFormJson } from '@stufftr/manifest/formJson';
 import { getFieldTargets } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { isListType } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import { formJsonSchema } from '@stufftr/plugins/formJson';
 import { nameFieldId } from '@stufftr/wiki';
@@ -68,6 +70,38 @@ const idsOf = (field: PostField, value: unknown): string[] => {
   return isIdField
     ? (Array.isArray(value) ? value : [value]).filter((v) => typeof v === 'string')
     : [];
+};
+
+/** The `i` tag values a page's form gives; a link that gives none (its own website) is its own id */
+export const formIds = (manifest: NostrPostManifest, values: Record<string, unknown>): string[] => [
+  ...new Set(
+    linkFields(manifest).flatMap((field) =>
+      [values[field.id]].flat().flatMap((value) => {
+        const ids = idsOf(field, value);
+        return ids.length || !isWebUrl(value) ? ids : [value];
+      })
+    )
+  ),
+];
+
+/** Form data for a new page: its name, and each id in the first link field that takes it */
+export const prefillOf = (
+  manifest: NostrPostManifest,
+  name: string,
+  ids: readonly string[]
+): Record<string, unknown> => {
+  const nameId = nameOf(manifest);
+  const prefill: Record<string, unknown> = nameId ? { [nameId]: name } : {};
+  for (const id of ids) {
+    const field = linkFields(manifest).find((f) => {
+      const list = isListType(f.type);
+      const takes = isWebUrl(id) || !list;
+      return takes && (list || prefill[f.id] === undefined);
+    });
+    if (!field) continue;
+    prefill[field.id] = isListType(field.type) ? [prefill[field.id] ?? [], id].flat() : id;
+  }
+  return prefill;
 };
 
 /** One entity given as an object in `entityJsonSchema`'s shape */

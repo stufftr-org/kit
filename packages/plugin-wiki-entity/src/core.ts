@@ -54,7 +54,7 @@ export interface WikiEntityData {
   createPage?: boolean;
   /**
    * For an unlinked entity: its page was filled in in the picker's create dialog (`prefill`) and is
-   * published with the post; other pickers of the type offer it (`plannedEntities`, #668)
+   * published with the post unless unticked (`createPage`); other pickers of the type offer it (`plannedEntities`, #668)
    */
   filled?: true;
   /**

@@ -39,10 +39,6 @@ export const urlKey = (url: string): string => {
   return `${host.toLowerCase()}${rest.replace(/\/+$/, '')}`;
 };
 
-/** A character as an address has it: `(` → `%28` (`encodeURIComponent` leaves brackets) */
-export const percentEncoded = (char: string): string =>
-  `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`;
-
 /** An address as shown: `https://www.example.com/a/` → `example.com/a` */
 export const shortUrl = (url: string): string =>
   url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');

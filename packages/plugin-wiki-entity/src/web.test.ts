@@ -34,6 +34,9 @@ vi.mock('@stufftr/signer', async (original) => ({
 }));
 
 import './web';
+import type { WikiEntityData } from './core';
+import { createsPage } from './entityPage';
+import type { StrWikiEntityPublish } from './pagePublish';
 import type { StrEntity } from './web';
 
 /** An entity type as an envelope: its fields as `StrText`s of a `StrPost` (a body to draw) */
@@ -170,75 +173,69 @@ describe('<str-entity> create', () => {
     expect(form.values).toEqual({ name: 'bitcoin' });
   });
 
-  it('takes the name without a page, in a post but not on a wiki page (ADR-0032)', async () => {
-    const nameButton = async (kind: number) => {
-      const { picker } = await pickerWithQuery('bitcoin', {
-        entityManifest: 'brewery-entity-test',
-      });
-      picker.field = {
-        ...(picker.field as NonNullable<StrEntity['field']>),
-        mapTo: [{ kind, target: 'tag', tagName: 'a' }],
-      };
-      await picker.updateComplete;
-      const list = picker.shadowRoot?.querySelector('str-search-list');
-      await list?.updateComplete;
-      const button = (list?.shadowRoot ?? list)?.querySelector<HTMLElement>('.name-btn');
-      return { picker, button };
-    };
-    expect((await nameButton(30818)).button).toBeFalsy();
-    const { picker, button } = await nameButton(1);
-    button?.click();
-    expect([picker.value].flat()).toEqual([
-      {
-        dTag: '',
-        resolvedPubkey: '',
-        externalIds: [],
-        displayName: 'bitcoin',
-        unlinked: true,
-        createPage: false,
-      },
-    ]);
-  });
-
-  it('makes a page of, and adds ids to, the one picked name (#982)', async () => {
+  it('takes a name and ids from the form, the page only when ticked (#982)', async () => {
     registerManifest(breweryManifest);
     const picker = document.createElement('str-entity') as StrEntity;
-    picker.field = {
+    const field = {
       id: 'brewery',
       type: 'ref[]',
       schema: { maxItems: 1 },
       input: { entityManifest: 'brewery-entity-test' },
       mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
-    } as StrEntity['field'];
+    };
+    picker.field = field as StrEntity['field'];
     picker.value = [
-      { dTag: '', resolvedPubkey: '', externalIds: [], displayName: 'Kout', unlinked: true },
+      {
+        ...{ dTag: '', resolvedPubkey: '', displayName: 'Kout', unlinked: true },
+        externalIds: ['https://kout.example', 'untappd:brewery:5'],
+      },
     ];
     document.body.appendChild(picker);
-    await picker.updateComplete;
-    const find = <T extends HTMLElement>(css: string) => picker.shadowRoot?.querySelector<T>(css);
-    const type = async (text: string) => {
-      const input = find<HTMLInputElement>('.id-input') as HTMLInputElement;
-      input.value = text;
-      input.dispatchEvent(new Event('change'));
+    const form = async () => {
       await picker.updateComplete;
+      picker.shadowRoot?.querySelector<HTMLElement>('.chip-create')?.click();
+      await picker.updateComplete;
+      return picker.shadowRoot?.querySelector<DialogPost>('str-post');
     };
-    const ids = () => [picker.value].flat()[0]?.externalIds;
-    await type('untappd.com/b/kout/5');
-    await type('untappd:beer:5');
-    await type('just words');
-    expect(ids()).toEqual(['https://untappd.com/b/kout/5', 'untappd:beer:5']);
-    find('str-removable-chip')?.dispatchEvent(new CustomEvent('str-remove'));
-    await picker.updateComplete;
-    expect(ids()).toEqual(['untappd:beer:5']);
+    const add = async (values: Record<string, unknown>) =>
+      (await form())?.publisher?.({ post: getManifest('brewery-entity-test'), values });
+    const picked = () => [picker.value].flat()[0] as WikiEntityData;
 
-    find('.chip-create')?.click();
+    // The form opens over the one picked, with its id; the one it has no field for is kept
+    expect((await form())?.values).toEqual({ name: 'Kout', website: 'https://kout.example' });
+    await add({ name: 'Kout', website: 'untappd:brewery:7' });
+    expect(picked()).toMatchObject({
+      externalIds: ['untappd:brewery:7', 'untappd:brewery:5'],
+      createPage: true,
+    });
+
+    const summary = async (kind: number) => {
+      const element = document.createElement('str-wiki-entity-publish') as StrWikiEntityPublish;
+      element.value = picker.value ?? null;
+      const mapTo = [{ kind, target: 'tag', tagName: 'a' }];
+      element.field = { ...field, mapTo } as unknown as StrWikiEntityPublish['field'];
+      element.addEventListener('str-value-changed', (e) => {
+        picker.value = (e as CustomEvent).detail.value;
+      });
+      document.body.appendChild(element);
+      await element.updateComplete;
+      return element.shadowRoot?.querySelector<HTMLInputElement>('input');
+    };
+    // On a wiki page it can't be unticked: a page can't name one without a page
+    expect(await summary(30818)).toBeFalsy();
+    const tick = await summary(1);
+    expect(tick?.checked).toBe(true);
+    tick?.click();
+    expect(createsPage(picked())).toBe(false);
     await picker.updateComplete;
-    const form = find<DialogPost>('str-post');
-    expect(form?.values).toEqual({ name: 'Kout' });
-    await form?.publisher?.({ post: getManifest('brewery-entity-test'), values: { name: 'Kout' } });
-    expect([picker.value].flat()).toMatchObject([
-      { displayName: 'Kout', filled: true, createPage: true, externalIds: ['untappd:beer:5'] },
-    ]);
+    expect(picker.shadowRoot?.querySelector('.selected-slug')?.textContent).toBe('no page yet');
+    // Edited again, it stays unticked
+    await add({ name: 'Kout na Šumavě' });
+    expect(picked()).toMatchObject({
+      displayName: 'Kout na Šumavě',
+      externalIds: ['untappd:brewery:5'],
+      createPage: false,
+    });
   });
 
   it('lets the host take over with preventDefault', async () => {

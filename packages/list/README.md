@@ -14,7 +14,7 @@ Using only the logic, you never import `/web`.
 
 - **Lists**: the user's bookmarks list (kind 10003, the one other clients show as "Bookmarks") and bookmark sets (kind 30003, named, as many as they like)
 - **Items**: `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`), `e` tags (event ids) and `i` tags (NIP-73: something outside Nostr)
-- **Without a wiki page**, a thing is saved by the id its field plugin keeps it by ([`ids`](../../PLUGINS.md#field-plugin-reference)), e.g. a venue by its OpenStreetMap id, Google id or exact point (`["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]`, [ADR-0031](../../adr/0031-places-in-lists.md)).
+- **Without a wiki page**, a thing is saved by the id its field plugin keeps it by ([`ids`](../../PLUGINS.md#field-plugin-reference)), e.g. a venue by its OpenStreetMap id, Google id or exact point, a picked beer by the ids filled in for it (`["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]`, [ADR-0031](../../adr/0031-places-in-lists.md)).
   Items that a wiki page says are one thing (its `i` tags) show once, aren't added twice and are removed together
 - **Wiki entities** are one item whichever author's version was saved: the list stores the address of the version the user saw (like reviews cite entities) and shows the entity by its d-tag, so it shows the current page, and saving another version of it doesn't add it twice
 - **Manifest lists**: a manifest names the lists for events made with it (`lists`, e.g. "Want to go" and "Visited" for venues, "Saved reviews" for reviews, see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#saving-to-lists)).

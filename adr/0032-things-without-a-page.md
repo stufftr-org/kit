@@ -31,7 +31,7 @@ In lists, ADR-0031 keeps one id per item, so a place saved with a Google link an
 3. **Structured content** (kind 30078) has no lines: its JSON keeps the thing with its name and ids, under the field's id.
 4. **An id a line has is the line's.** Our readers don't take it for what the whole post is about (`tagsWithoutLineIds`). An id no line has goes to a field that has no line, by the id's scheme.
 5. **Never on a wiki page.** A page's `i` tags say what the page is about: a brewery with its taproom's id would be taken for the taproom's page. Things there still need a page.
-6. **The page is the author's choice** in posts; the picker also takes a name alone.
+6. **The page is the author's choice** in posts, by one checkbox next to the publish button for every type. What it is without a page comes from the same form: the page's name and ids.
 7. **A list has every id of a place** (changes point 1 of ADR-0031, which saved only the first): one plain `i` tag per id, like in posts, each with its page.
 
    ```json

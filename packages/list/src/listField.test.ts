@@ -75,6 +75,19 @@ describe('list field', () => {
         relay: undefined,
       },
     ]);
+    // One without a page, by its ids
+    const unlinked = { dTag: '', resolvedPubkey: '', displayName: 'Kout', unlinked: true };
+    const manifest = { id: 'm', version: '1', fields: [{ id: 'beer', type: 'ref[]', mapTo: [] }] };
+    const saved = (externalIds: string[]) =>
+      itemsToSave(field({ saveField: 'beer' }), {
+        formData: { beer: [{ ...unlinked, externalIds }] },
+        events: [],
+        manifest: manifest as never,
+      });
+    expect(saved(['untappd:beer:5', 'https://kout.example'])).toEqual([
+      { tag: 'i', value: 'untappd:beer:5', others: [{ id: 'https://kout.example' }] },
+    ]);
+    expect(saved([])).toEqual([]);
     expect(itemsToSave(field(), ctx)).toEqual([{ tag: 'e', value: 'post1', relay: undefined }]);
   });
 

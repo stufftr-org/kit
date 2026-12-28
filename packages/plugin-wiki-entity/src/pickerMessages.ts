@@ -15,11 +15,9 @@ export interface WikiEntityMessages {
   /** "Create" when an entity with the name exists */
   createAnother: (query: string) => string;
   distinctSlug: string;
-  /** Picks the name as it is: the post names it, no page is made */
-  withoutPage: (query: string) => string;
   /** Title of the create dialog; `typeName` from the manifest, if it has one */
   createDialogTitle: (typeName?: string) => string;
-  /** The create dialog's button: the page isn't published yet, but with the post */
+  /** The create dialog's button: nothing is published yet; the page, unless unticked, with the post */
   addWithPost: string;
   /** The entity type has no body to draw a form from (a flat manifest) */
   noBody: (typeName?: string) => string;
@@ -30,10 +28,6 @@ export interface WikiEntityMessages {
   close: string;
   /** Shown on a picked entity that has no page yet */
   noPage: string;
-  /** The field for a link or id of an entity without a page */
-  addId: string;
-  /** What was typed there is neither */
-  notAnId: string;
   /** Creates the page of a picked entity that has none */
   createPage: string;
   /** An entity whose page was filled in in the create dialog: published with the post */
@@ -65,9 +59,8 @@ export const DEFAULT_WIKI_ENTITY_MESSAGES: WikiEntityMessages = {
   create: (query) => `+ Create "${query}"`,
   createAnother: (query) => `+ Create another "${query}"`,
   distinctSlug: 'with a distinct slug',
-  withoutPage: (query) => `Use "${query}" without a page`,
   createDialogTitle: (typeName) => `Create ${typeName ?? 'entity'}`,
-  addWithPost: 'Add: published with the post',
+  addWithPost: 'Add to the post',
   noBody: (typeName) =>
     `${typeName ?? 'This entity type'} has no form to fill in here: its manifest has fields but no body`,
   versions: (count) => `${count} version${count === 1 ? '' : 's'}`,
@@ -76,8 +69,6 @@ export const DEFAULT_WIKI_ENTITY_MESSAGES: WikiEntityMessages = {
   remove: 'Remove',
   close: 'Close',
   noPage: 'no page yet',
-  addId: 'Add a link or id (optional)',
-  notAnId: 'Enter a link (https://…) or an id like isbn:9780765382030',
   createPage: 'Create page',
   pageWithPost: 'page published with the post',
   editPage: 'Edit page',

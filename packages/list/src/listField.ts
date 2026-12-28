@@ -12,10 +12,11 @@
  */
 
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
+import { thingOf } from '@stufftr/manifest/things';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PublishEvent, PublishStepAction } from '@stufftr/plugins/actions';
 import { getField, loadField } from '@stufftr/plugins/fields';
-import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
+import type { ExternalId, FieldPlugin, PostField } from '@stufftr/plugins/types';
 import {
   entityItems,
   itemForEvent,
@@ -65,14 +66,19 @@ export async function fieldPresets(
   );
 }
 
-/** What `saveField` holds, as list items; its field plugin (`uiPlugin` in `manifest`) knows its ids */
+/** What `saveField` holds, as list items; its field plugin (`uiPlugin` in `manifest`) knows its ids, an entity has its own */
 function savedItems(
   saveField: string,
   formData: Record<string, unknown>,
   manifest: NostrPostManifest | undefined
 ): ListItem[] {
-  const plugin = manifest?.fields.find((f) => f.id === saveField)?.uiPlugin;
-  return entityItems(formData[saveField], plugin ? getField(plugin)?.ids?.of : undefined);
+  const field = manifest?.fields.find((f) => f.id === saveField);
+  if (!field) return entityItems(formData[saveField]);
+  const entityIds = (value: unknown): ExternalId | undefined => {
+    const [first, ...others] = thingOf(value, field)?.ids ?? [];
+    return first && { ...first, ...(others.length ? { others } : {}) };
+  };
+  return entityItems(formData[saveField], getField(field.uiPlugin)?.ids?.of ?? entityIds);
 }
 
 /** What the field saves: what `input?.saveField` holds, else the post's first event */

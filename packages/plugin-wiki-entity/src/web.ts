@@ -11,7 +11,7 @@
  */
 
 import { debounced } from '@stufftr/core/helpers/debounced';
-import { entityFromName } from '@stufftr/manifest/refValues';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { drawnAs, getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import './entityView';
@@ -30,10 +30,11 @@ import {
   type EntityTypeAffixes,
   type WikiEntityData,
   type WikiEntityConfig,
+  createTarget,
   entityDataOf,
   entityPrefill,
   entityTypeAffixes,
-  namesWithoutPage,
+  entityTypeDTag,
   pickedEntities,
   pickerValue,
   takesSeveral,
@@ -42,8 +43,9 @@ import {
 import { DEFAULT_WIKI_ENTITY_MESSAGES, type WikiEntityMessages } from './pickerMessages';
 import { needsPageLinks, withPageLinks } from './eventLinks';
 import { renderModal } from './modal';
+import { pageData } from './entityPage';
 import { entityFromPageForm, type PageForm, plannedEntities, withEntity } from './pageDraft';
-import { createOptions, plannedHeading, plannedOption, resultOption } from './pickerResults';
+import { plannedHeading, plannedOption, resultOption } from './pickerResults';
 import { confirmMatch, rejectMatch } from './entityMatch';
 import { isShown, renderMatchActions, renderPickedChip } from './pickedChip';
 import { type EntitySearchResult, searchEntities } from './search';
@@ -63,7 +65,7 @@ export class StrEntity extends StrElement {
   value?: WikiEntityData | WikiEntityData[];
 
   @property({ attribute: false })
-  field?: Pick<PostField, 'id'> & Partial<PostField>;
+  field?: { id: string; type?: string; required?: boolean; input?: Record<string, unknown> };
 
   /** The form's manifest and data (the composer's): pages filled in in other fields (#668) */
   @property({ attribute: false }) manifest?: NostrPostManifest;
@@ -245,8 +247,7 @@ export class StrEntity extends StrElement {
 
   /** Opens the create dialog for an unlinked entity, with its name and links */
   private _createFor(entity: WikiEntityData): void {
-    const prefill = (manifest: NostrPostManifest) =>
-      entity.prefill ?? entityPrefill(manifest, entity.displayName ?? '');
+    const prefill = (manifest: NostrPostManifest) => pageData(entity, manifest);
     this._creating = creating(this._config.entityManifest, prefill, entity) ?? this._creating;
   }
 
@@ -255,9 +256,6 @@ export class StrEntity extends StrElement {
       messages: this._m,
       onRemove: () => this._remove(entity),
       onCreate: getManifest(this._config.entityManifest) && (() => this._createFor(entity)),
-      onIds: namesWithoutPage(this.field)
-        ? (externalIds) => this._replace(entity, { ...entity, externalIds })
-        : undefined,
       preview: (dTag) => this._previewButton(dTag),
     });
   }
@@ -281,15 +279,37 @@ export class StrEntity extends StrElement {
     this._creating = creating(this._config.entityManifest, prefill) ?? this._creating;
   }
 
-  /** Picks what was typed as a name: the post's text says it, and no page is made */
-  private _onNameOnly(): void {
-    const entity: WikiEntityData = {
-      ...entityFromName({ name: this._query.trim(), links: [] }),
-      createPage: false,
-    };
-    this._results = [];
-    this._query = '';
-    this._emit(takesSeveral(this.field) ? withEntity(this._picked, entity) : entity);
+  /** The d-tag "+ Create" will produce, when the type adds a prefix/suffix */
+  private _createDTagHint() {
+    const affixes = this._affixes;
+    if (!affixes.prefix && !affixes.suffix) return nothing;
+    return html`<span class="create-dtag">${entityTypeDTag(this._query, affixes)}</span>`;
+  }
+
+  /**
+   * "+ Create" below the results, also when some entities matched (they may not
+   * be the one the user wants). If the name's d-tag is taken, it offers to create
+   * another entity with that name; the composer then asks for a distinct slug.
+   */
+  private _renderCreateOption() {
+    const { dTag, exists } = createTarget(
+      this._query,
+      this._results.map((r) => dTagOf(r.event) ?? ''),
+      this._affixes
+    );
+    const m = this._m;
+    return html`
+      ${
+        this._results.length === 0
+          ? html`<div class="status-row">${m.noResults(this._query)}</div>`
+          : nothing
+      }
+      ${exists ? html`<div class="status-row">${m.alreadyExists(dTag)}</div>` : nothing}
+      <button class="create-btn" type="button" @click=${() => this._onCreateRequest()}>
+        ${exists ? m.createAnother(this._query) : m.create(this._query)}
+        ${exists ? html`<span class="create-dtag">${m.distinctSlug}</span>` : this._createDTagHint()}
+      </button>
+    `;
   }
 
   /** Select the entity a plugin's create form created or found */
@@ -307,7 +327,7 @@ export class StrEntity extends StrElement {
   private _onPageFilled(form: PageForm): void {
     const dialog = this._creating;
     if (!dialog) return;
-    const entity = entityFromPageForm(dialog.manifest, form, dialog.replaces);
+    const entity = entityFromPageForm(dialog.manifest, form, dialog.replaces, dialog.prefill);
     // Picked: the search that offered "+ Create" is done (#668)
     this._results = [];
     this._query = '';
@@ -375,13 +395,8 @@ export class StrEntity extends StrElement {
   /** Replaces a found entity with the user's answer (it, confirmed; or its unlinked value) */
   private _settleMatch(entity: WikiEntityData, settled: WikiEntityData): void {
     this._previewDTag = undefined;
-    this._replace(entity, settled);
-  }
-
-  /** The value with `next` in the place of a picked entity */
-  private _replace(entity: WikiEntityData, next: WikiEntityData): void {
     this._emit(
-      takesSeveral(this.field) ? this._picked.map((e) => (e === entity ? next : e)) : next
+      takesSeveral(this.field) ? this._picked.map((e) => (e === entity ? settled : e)) : settled
     );
   }
 
@@ -444,10 +459,7 @@ export class StrEntity extends StrElement {
             ${plannedHeading(planned, this._m)}`}
           .below=${
             !this._searching && this._query.length >= this._minLen
-              ? createOptions(this._query, this._results, this._affixes, this._m, {
-                  onCreate: () => this._onCreateRequest(),
-                  onNameOnly: namesWithoutPage(this.field) ? () => this._onNameOnly() : undefined,
-                })
+              ? this._renderCreateOption()
               : nothing
           }
           @str-search-list-pick=${this._onPick}

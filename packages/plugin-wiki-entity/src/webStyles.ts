@@ -35,14 +35,6 @@ export const pickerStyles = css`
   .selected.unlinked .selected-slug { font-family: inherit; font-style: italic; }
   .selected.unconfirmed { border-style: dashed; border-color: var(--str-color-warning); }
   .selected.unconfirmed .selected-slug { font-family: inherit; color: var(--str-color-warning); }
-  .ids {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--str-space-2);
-    margin-top: var(--str-space-2);
-  }
-  .id-input { flex: 1; min-width: 12rem; }
   .match-actions { margin-top: var(--str-space-4); }
 
   /* ── Picker wrapper ── */

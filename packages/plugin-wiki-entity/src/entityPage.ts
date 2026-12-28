@@ -14,6 +14,7 @@
 
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PublishEvent } from '@stufftr/plugins/actions';
 import { getField } from '@stufftr/plugins/fields';
 import type { PostField } from '@stufftr/plugins/types';
@@ -32,12 +33,8 @@ import {
   WIKI_KIND,
   type WikiEvent,
 } from '@stufftr/wiki';
-import {
-  entityPrefill,
-  matchesEntityType,
-  type WikiEntityConfig,
-  type WikiEntityData,
-} from './core';
+import { matchesEntityType, type WikiEntityConfig, type WikiEntityData } from './core';
+import { prefillOf } from './entityJson';
 
 type Tag = [string, ...string[]];
 
@@ -46,11 +43,12 @@ export const createsPage = (entity: WikiEntityData): boolean =>
   Boolean(entity.unlinked && entity.displayName) &&
   (entity.createPage ?? entity.externalIds.length > 0);
 
-/** The form data of the entity's new page: its prefill, else its name */
+/** The form data of the entity's new page: its prefill, else its name and ids */
 export const pageData = (
   entity: WikiEntityData,
-  manifest: Parameters<typeof entityPrefill>[0]
-): Record<string, unknown> => entity.prefill ?? entityPrefill(manifest, entity.displayName ?? '');
+  manifest: NostrPostManifest
+): Record<string, unknown> =>
+  entity.prefill ?? prefillOf(manifest, entity.displayName ?? '', entity.externalIds);
 
 /** The entity's page published since it was read (by its links, of its type), e.g. by another post */
 async function existingPage(
@@ -103,7 +101,9 @@ async function ownPageAt(dTag: string, entity: WikiEntityData, relays: string[])
     (v) =>
       v.pubkey === pubkey &&
       nameKey(v.tags.find((t) => t[0] === 'title')?.[1] ?? '') === name &&
-      entity.externalIds.every((id) => v.tags.some((t) => t[0] === 'i' && t[1] === id))
+      entity.externalIds.every((id) =>
+        v.tags.some((t) => (t[0] === 'i' || t[0] === 'r') && t[1] === id)
+      )
   );
 }
 

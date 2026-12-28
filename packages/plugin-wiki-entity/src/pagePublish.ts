@@ -2,8 +2,8 @@
  * @stufftr/plugin-wiki-entity - <str-wiki-entity-publish>: next to the publish button
  * (publishSummaryTagName), a checkbox per picked entity without a page: create its page when the
  * post is published (`createPage`, see `createEntityPage`). Ticked for entities with links; one
- * known only by its name is left for the user to tick; one whose page was filled in in the picker's
- * dialog isn't listed: that was the choice (#668). Pages found automatically and not checked
+ * known only by its name is left for the user to tick; one filled in in the picker's dialog is ticked.
+ * Unticked, a post names it with its ids (ADR-0032). Pages found automatically and not checked
  * yet are listed too (`match`), to check in the picker's preview.
  */
 
@@ -11,7 +11,7 @@ import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { pickedEntities, type WikiEntityData } from './core';
+import { namesWithoutPage, pickedEntities, type WikiEntityData } from './core';
 import { isUnconfirmed } from './entityMatch';
 import { createsPage } from './entityPage';
 import { DEFAULT_WIKI_ENTITY_MESSAGES, type WikiEntityMessages } from './pickerMessages';
@@ -49,7 +49,11 @@ export class StrWikiEntityPublish extends StrElement {
   override render() {
     const m = { ...DEFAULT_WIKI_ENTITY_MESSAGES, ...this.messages };
     const picked = pickedEntities(this.value);
-    const withoutPage = picked.filter((e) => e.unlinked && e.displayName && !e.filled);
+    // A wiki page can't name an entity without a page: one filled in there always gets it
+    const optional = namesWithoutPage(this.field ?? undefined);
+    const withoutPage = picked.filter(
+      (e) => e.unlinked && e.displayName && (optional || !e.filled)
+    );
     const unconfirmed = picked.filter(isUnconfirmed);
     if (!withoutPage.length && !unconfirmed.length) return nothing;
     return html`<div class="pages str-card" part="card">
@@ -66,7 +70,7 @@ export class StrWikiEntityPublish extends StrElement {
             />
             ${m.createOnPublish(entity.displayName ?? '')}
           </label>
-          ${entity.externalIds.length ? nothing : html`<div class="hint">${m.nameOnly}</div>`}`
+          ${entity.externalIds.length || entity.filled ? nothing : html`<div class="hint">${m.nameOnly}</div>`}`
       )}
     </div>`;
   }

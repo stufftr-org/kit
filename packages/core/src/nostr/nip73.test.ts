@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  externalIdKind,
-  externalIdOfText,
-  identityIds,
-  tagsWithoutLineIds,
-  withExternalIdKinds,
-} from './nip73';
+import { externalIdKind, identityIds, tagsWithoutLineIds, withExternalIdKinds } from './nip73';
 
 describe('externalIdKind', () => {
   it('names the kind of NIP-73 IDs and of our own namespaces by their prefix', () => {
@@ -62,22 +56,6 @@ describe('identityIds', () => {
       'osm:node:1',
       'isbn:9780141030142',
     ]);
-  });
-});
-
-describe('externalIdOfText', () => {
-  it('takes links, also as people type them, and ids', () => {
-    expect(externalIdOfText(' https://untappd.com/b/x/5 ')).toBe('https://untappd.com/b/x/5');
-    expect(externalIdOfText('untappd.com/b/x/5')).toBe('https://untappd.com/b/x/5');
-    expect(externalIdOfText('https://en.wikipedia.org/wiki/A_(b),c')).toBe(
-      'https://en.wikipedia.org/wiki/A_%28b%29%2Cc'
-    );
-    expect(externalIdOfText('untappd:beer:5')).toBe('untappd:beer:5');
-  });
-
-  it('takes nothing else', () => {
-    for (const text of ['', 'Budvar', 'Budvar 12', 'https://', 'beer: cold'])
-      expect(externalIdOfText(text)).toBeUndefined();
   });
 });
 
