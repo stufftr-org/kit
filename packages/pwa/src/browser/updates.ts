@@ -12,7 +12,10 @@ export interface PwaUpdates {
   subscribe(listener: (state: UpdateState) => void): () => void;
   /** Takes the new version and reloads */
   apply(): void;
-  /** Asks the server for a new version now (also done when the app comes back to the screen) */
+  /**
+   * Asks the server for a new version now (also done when the app comes back to the screen or
+   * online, and every half hour while it's open)
+   */
   check(): Promise<void>;
 }
 
@@ -21,6 +24,11 @@ export interface RegisterOptions {
   type?: 'classic' | 'module';
   scope?: string;
 }
+
+/** How long an app that stays open waits before it looks for a new version again */
+const CHECK_EVERY_MS = 30 * 60_000;
+/** A new version that hasn't taken over by then: the page reloads anyway */
+const APPLY_WAIT_MS = 4000;
 
 let state: UpdateState = 'none';
 let registration: ServiceWorkerRegistration | undefined;
@@ -52,12 +60,19 @@ export const pwaUpdates = (): PwaUpdates => ({
     };
   },
   apply: () => {
-    const waiting = registration?.waiting;
-    if (!waiting) return;
+    if (state === 'applying') return;
     set('applying');
-    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
-      once: true,
-    });
+    let isReloading = false;
+    const reload = () => {
+      if (isReloading) return;
+      isReloading = true;
+      location.reload();
+    };
+    const waiting = registration?.waiting;
+    // Another window of the app took it already: this one only has to load it
+    if (!waiting) return reload();
+    navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+    setTimeout(reload, APPLY_WAIT_MS);
     waiting.postMessage(PWA_MESSAGE.skipWaiting);
   },
   check: async () => {
@@ -82,9 +97,12 @@ export async function registerServiceWorker(
       ...(options.scope ? { scope: options.scope } : {}),
     });
     watch(registration);
-    document.addEventListener('visibilitychange', () => {
+    const look = () => {
       if (document.visibilityState === 'visible') void updates.check();
-    });
+    };
+    document.addEventListener('visibilitychange', look);
+    addEventListener('online', look);
+    setInterval(look, CHECK_EVERY_MS);
   } catch {
     // no service worker: the app works online as a page
   }

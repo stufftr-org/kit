@@ -76,7 +76,10 @@
       "visible": {
         "$state": "/chat"
       },
-      "children": []
+      "children": [],
+      "slots": {
+        "back": ["chatBack"]
+      }
     },
     "page": {
       "type": "StrDashboard",
@@ -97,7 +100,39 @@
       "type": "StrButton",
       "props": {
         "label": "Back",
-        "variant": "text"
+        "icon": "back",
+        "variant": "icon"
+      },
+      "visible": {
+        "$and": [
+          {
+            "$state": "/host/screen/width",
+            "lt": 640
+          },
+          {
+            "$state": "/manifest"
+          }
+        ]
+      },
+      "on": {
+        "press": [
+          {
+            "action": "setState",
+            "params": {
+              "statePath": "/manifest",
+              "value": ""
+            }
+          }
+        ]
+      },
+      "children": []
+    },
+    "chatBack": {
+      "type": "StrButton",
+      "props": {
+        "label": "Back",
+        "icon": "back",
+        "variant": "icon"
       },
       "visible": {
         "$state": "/host/screen/width",
@@ -109,13 +144,6 @@
             "action": "setState",
             "params": {
               "statePath": "/chat",
-              "value": ""
-            }
-          },
-          {
-            "action": "setState",
-            "params": {
-              "statePath": "/manifest",
               "value": ""
             }
           }

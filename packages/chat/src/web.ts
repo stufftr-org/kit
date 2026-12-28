@@ -11,5 +11,10 @@ export { NostrChatList } from './web/listElement';
 export { StrChatNew } from './web/newElement';
 export { StrChatNotices } from './web/noticesElement';
 export { NostrChatPanel } from './web/panelElement';
+export {
+  DEFAULT_SHARE_INTO_CHAT_MESSAGES,
+  type ShareIntoChatMessages,
+  shareIntoChat,
+} from './web/shareIntoChat';
 export { StrChatListDetails } from './web/listDetailsElement';
 export { StrCommunityPreview } from './web/communityPreview';

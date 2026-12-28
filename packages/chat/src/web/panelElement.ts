@@ -5,7 +5,7 @@
 
 import { onKnownPublicKeyChange } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
-import { StrElement, strStyles } from '@stufftr/ui/web';
+import { icon, StrElement, strStyles } from '@stufftr/ui/web';
 import { html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import type { Chat } from '../chat';
@@ -136,7 +136,7 @@ export class NostrChatPanel extends StrElement {
           title=${m.back}
           @click=${() => this._open(undefined)}
         >
-          ←
+          ${icon('back')}
         </button>
       </str-chat>
     </div>`;

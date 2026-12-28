@@ -216,8 +216,9 @@ registerComponent({
       label: { ...text, description: 'Its text' },
       icon: { ...text, description: "An icon's name or an emoji before the text" },
       variant: {
-        enum: ['filled', 'outlined', 'text'],
-        description: '`filled` (default), `outlined` or `text`: how much it stands out',
+        enum: ['filled', 'outlined', 'text', 'icon'],
+        description:
+          '`filled` (default), `outlined` or `text`: how much it stands out; `icon`: only its icon, the label is read out',
       },
       disabled: { ...flag, description: "true: it can't be pressed" },
     },

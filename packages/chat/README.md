@@ -136,7 +136,7 @@ registerAction({
 `chatFormOf(plugins)` makes the usual form from a plugin list (a place is exact there, and any file type is taken); `formParts(form)` says what each field is, `parseChatForm(json)` reads one.
 `viewPluginsOf(form, list?)` are the plugins whose views show in messages: the form's, `links` and `profile` (names, `@` mentions), or the app's list (`*`: all).
 
-Photos and files wait in the input until Send, shrunk to the user's quality, and go with the text: `withFiles(text, files)` makes one message where the transport's file messages are text messages (Marmot, channels), else the files and then the text (NIP-17: a file message holds one file).
+Photos and files wait in the draft until Send, shrunk to the user's quality, and go with the text: `withFiles(text, files)` makes one message where the transport's file messages are text messages (Marmot, channels), else the files and then the text (NIP-17: a file message holds one file).
 
 An action applies to message `kinds`, `types` or `manifests` (none: to all).
 An element it returns opens in a dialog until it fires `close`.
@@ -225,6 +225,8 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
   After signing out, `saveChat(pubkey)` moves the account's chats to the user's sync, if `canSaveChat(pubkey)`.
   If that fails, they stay in this browser.
   `pageChat` does this by itself.
+- `shareIntoChat(chat, { text?, files? })` (`/web`): asks which chat, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page.
+- `addDraftFiles(chat, conversation, files, { thread?, config?, max? })`: adds photos and files to a chat's draft (`draftFiles` in its settings, beside the text); returns the names of those too large. The draft names them, so the list syncs with `chatSyncPart()`; the files stay on the device they were added on, and the user's other device says so. They are encrypted when sent, and stay in the draft when sending fails.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
 - `sendFile(chat, conversation, file)`, `sendWithFiles(chat, conversation, files, text?)`, `loadFile`: through the user's media servers (Blossom), or public ones that take encrypted files when theirs don't.
   `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.

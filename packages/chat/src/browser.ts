@@ -15,6 +15,7 @@ export {
   saveChat,
   setPageChat,
 } from './browser/chats';
+export { addDraftFiles } from './browser/draftFiles';
 export {
   copyText,
   type ForwardItem,

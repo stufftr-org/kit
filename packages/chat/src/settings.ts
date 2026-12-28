@@ -10,6 +10,13 @@ import type { TransportId } from './types';
 
 export const CHAT_PREFIX = 'chat:';
 
+/** A photo or file of a draft: the list syncs, the file itself stays on the device it was added on */
+export interface DraftFile {
+  key: string;
+  name: string;
+  type: string;
+}
+
 /** What the user chose for a thread, by the id of its first message */
 export interface ThreadSettings {
   /** Joined or left with the menu, and when (s) */
@@ -20,6 +27,7 @@ export interface ThreadSettings {
   /** Replies up to this time are read (s) */
   readAt?: number;
   draft?: string;
+  draftFiles?: DraftFile[];
 }
 
 export interface ChatSettings {
@@ -35,6 +43,8 @@ export interface ChatSettings {
   /** Personal name for this chat, shown only to this user (synced across their devices) */
   title?: string;
   draft?: string;
+  /** The draft's photos and files */
+  draftFiles?: DraftFile[];
   /** When `draft` was last changed here (ms), so another device sees that it changed */
   draftAt?: number;
   /** Message IDs deleted for this user only (synced across their devices) */
@@ -45,7 +55,7 @@ export interface ChatSettings {
   disappearAfter?: number;
   /** In the list: a community's channels, or a channel's threads, are hidden */
   folded?: boolean;
-  /** The user chose a less secure transport here, knowing it */
+  /** The user chose a less secure transport here, knowing it, or closed the offer of a better one */
   acceptedDowngrade?: boolean;
   /** A change of it names only what is new: the other threads, and their other settings, stay */
   threads?: Record<string, ThreadSettings>;

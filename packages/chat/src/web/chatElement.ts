@@ -11,6 +11,7 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
+import { type ShownDraftFile, showDraftFiles } from '../browser/draftFiles';
 import { onPageLeave } from '../browser/pageLeave';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
@@ -91,6 +92,8 @@ export class NostrChat extends ChatElement {
   @state() _settings: ChatSettings = {};
   @state() _form: ChatForm = chatFormOf(DEFAULT_CHAT_PLUGINS);
   @state() _text = '';
+  @state() _files: readonly ShownDraftFile[] = [];
+  @state() _fileProblem = '';
   @state() _replyTo?: TimelineEntry;
   @state() _editing?: TimelineEntry;
   @state() _uploading = false;
@@ -153,7 +156,7 @@ export class NostrChat extends ChatElement {
       followMenu(this),
       takeDroppedFiles(this, () => {
         const input = this.renderRoot.querySelector('str-chat-input');
-        return input?.takesFiles ? (files) => void input._keep(files) : undefined;
+        return input?.takesFiles ? (files) => input._keep(files) : undefined;
       }),
       onPageLeave(() => {
         this._draftSync.flush();
@@ -234,6 +237,8 @@ export class NostrChat extends ChatElement {
     this._settings = await chat.settings(id);
     this._draftSync.reset();
     this._text = draftHere(this);
+    this._files = [];
+    void showDraftFiles(this);
     void fetchProfiles([...members]).then(() => this.requestUpdate());
     this.dispatchEvent(new CustomEvent('chat-open', { detail: opened.conversation }));
     void this._read();
@@ -259,6 +264,8 @@ export class NostrChat extends ChatElement {
     this._draftSync.flush();
     this._reset();
     this._text = draftHere(this);
+    this._files = [];
+    void showDraftFiles(this);
     void this._read();
   }
 
@@ -274,7 +281,7 @@ export class NostrChat extends ChatElement {
       void fetchProfiles([message.pubkey]).then(() => this.requestUpdate());
       void this._read();
     }
-    refreshOpenSettings(this);
+    void refreshOpenSettings(this).then(() => showDraftFiles(this));
     this.requestUpdate();
   };
 
@@ -338,6 +345,17 @@ export class NostrChat extends ChatElement {
     });
     this._report(created);
     if (created.success) await this._show({ type: 'open', conversation: created.data });
+  }
+
+  /** The offer of a more secure chat; closed, it isn't made again in this chat */
+  _offer({ members }: Conversation) {
+    return upgradeOffer(this._m, {
+      use: () => void this._switchTo(this._upgrade ?? '', members),
+      close: () => {
+        this._upgrade = undefined;
+        void this._configure({ acceptedDowngrade: true });
+      },
+    });
   }
 
   async _configure(change: ChatSettings): Promise<void> {
@@ -430,7 +448,7 @@ export class NostrChat extends ChatElement {
   }
 
   override render() {
-    const { _chat: chat, _open: conversation, _transport: transport, _m: m } = this;
+    const { _chat: chat, _open: conversation, _transport: transport } = this;
     if (!chat) return this._signIn();
     const notice = this._notice
       ? html`<div class="notice str-message" role="status">${this._notice}</div>`
@@ -442,7 +460,7 @@ export class NostrChat extends ChatElement {
       this.mode === 'write' ? undefined : buildRowContext(this, chat, conversation, level);
     const { _threadRoot: root } = this;
     return html`${root ? threadBar(this, chat, conversation, root) : headerOf(this, chat, conversation, transport)}
-      ${this._upgrade ? upgradeOffer(m, () => void this._switchTo(this._upgrade ?? '', conversation.members)) : nothing}
+      ${this._upgrade ? this._offer(conversation) : nothing}
       ${rowContext ? renderPinnedBar(this, rowContext.entries) : nothing}
       <div class="scroll">${rowContext ? messageList(rowContext) : nothing}</div>
       ${notice}${this._bottom(rowContext, chat, conversation, level)}
