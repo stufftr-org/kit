@@ -1446,8 +1446,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       applesauce-relay:
-        specifier: 7.3.0
-        version: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+        specifier: 7.3.1
+        version: 7.3.1(nostr-wasm@0.1.0)(typescript@7.1.2)
       nostr-tools:
         specifier: ^2.26.1
         version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
@@ -3863,8 +3863,11 @@ packages:
   applesauce-core@7.2.0:
     resolution: {integrity: sha512-s5KSYAHdOZPbgsup/3Bz6WDaZMSL2N924M5ct7Bg/q7MFB29xmWDK/6sE9d1bhMDGxByw7Ckc6/6Mg7WfOwOCw==}
 
-  applesauce-relay@7.3.0:
-    resolution: {integrity: sha512-KIOvs4WasPC9Ep7Yx2FKZCu6i01785lmE+k4Hp9fQLA9repwDPLMSGeaAWspvBBbVLL0Qnz4enyNq+JSbI+mwA==}
+  applesauce-core@7.3.0:
+    resolution: {integrity: sha512-sPG2qjsk3Mxx1CVFT1Ma+tGER+tQjOiTIUTVWOqX8EzNiB3+Gx1FtgMnBmlPSv8iYhnsPKiIl14ldnA+doAY4A==}
+
+  applesauce-relay@7.3.1:
+    resolution: {integrity: sha512-mCbrqGiE5cSBvNVN+/2URzy2y/hIWULrP/TTiAaN8G/A9iUyCLA8bmL4qiHJOVyvdlSV+hAB82Sb0qBnDwAi3w==}
 
   argparse@3.0.5:
     resolution: {integrity: sha512-U1dXhyJkpza1NJXMyVfCTWtELao3TFxb8BW060AdsHFNCOtfRxPCCB9vQTthvAJJv7WdSX1wFBc6r4/y/zeiyw==}
@@ -4100,6 +4103,9 @@ packages:
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
+
+  fast-deep-equal@3.1.5:
+    resolution: {integrity: sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ==}
 
   fast-sha256@1.3.0:
     resolution: {integrity: sha512-n11RGP/lrWEFI/bWdygLxhI+pVeo1ZYIVwvvPkW7azl/rOy+F3HYRZ2K5zeE9mmkhQppyv9sQFx0JM9UabnpPQ==}
@@ -7036,10 +7042,21 @@ snapshots:
       - nostr-wasm
       - typescript
 
-  applesauce-relay@7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2):
+  applesauce-core@7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2):
+    dependencies:
+      fast-deep-equal: 3.1.5
+      hash-sum: 2.0.0
+      nanoid: 6.0.2
+      nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
+      rxjs: 7.8.2
+    transitivePeerDependencies:
+      - nostr-wasm
+      - typescript
+
+  applesauce-relay@7.3.1(nostr-wasm@0.1.0)(typescript@7.1.2):
     dependencies:
       '@noble/hashes': 2.5.1
-      applesauce-core: 7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-core: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
       nanoid: 6.0.2
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
       rxjs: 7.8.2
@@ -7276,6 +7293,8 @@ snapshots:
   fake-indexeddb@6.2.9: {}
 
   fast-deep-equal@3.1.3: {}
+
+  fast-deep-equal@3.1.5: {}
 
   fast-sha256@1.3.0: {}
 
