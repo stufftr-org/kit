@@ -6,6 +6,7 @@
  */
 
 import { newestFirst, newestOf } from '@stufftr/core/helpers/compare';
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { isWebLink } from '@stufftr/manifest/refValues';
 import { fetchEvents } from '@stufftr/signer';
@@ -23,7 +24,7 @@ export const linkedEntities = (value: unknown): WikiEntityData[] => {
 
 /**
  * The pages a picker's value shows, from one request: the linked entities' (by d-tag), and those
- * with one of the other entities' links (`#i`), created after the post
+ * with one of the other entities' links (`#i`, `#r`), created after the post
  */
 export async function entityPages(value: unknown, relays: string[]): Promise<WikiEvent[]> {
   const dTags = linkedEntities(value).map((e) => e.dTag);
@@ -37,6 +38,8 @@ export async function entityPages(value: unknown, relays: string[]): Promise<Wik
   const filters = [
     ...(dTags.length ? [{ kinds: [WIKI_KIND], '#d': dTags }] : []),
     ...(ids.length ? [{ kinds: [WIKI_KIND], '#i': ids }] : []),
+    // A page has a website as an `r` tag
+    ...(ids.some(isWebUrl) ? [{ kinds: [WIKI_KIND], '#r': ids.filter(isWebUrl) }] : []),
   ];
   if (!filters.length) return [];
   return (await fetchEvents(filters, relays).catch(() => [])) as WikiEvent[];
@@ -61,9 +64,12 @@ export async function pageTitles(
   return titlesOf(await entityPages(linkedEntities(entities), relays));
 }
 
-/** The newest page of the type with one of `ids` (an `i` tag) */
-const pageByLinks = (ids: string[], pages: WikiEvent[]): WikiEvent | undefined =>
-  newestOf(pages.filter((p) => p.tags.some((t) => t[0] === 'i' && ids.includes(t[1] ?? ''))));
+/** The newest page of the type with one of `ids`: what the page is about (`i`), else a link it has (`r`) */
+const pageByLinks = (ids: string[], pages: WikiEvent[]): WikiEvent | undefined => {
+  const having = (tag: string) =>
+    newestOf(pages.filter((p) => p.tags.some((t) => t[0] === tag && ids.includes(t[1] ?? ''))));
+  return having('i') ?? having('r');
+};
 
 const asLinked = (page: WikiEvent, entity: WikiEntityData): WikiEntityData => ({
   dTag: dTagOf(page) ?? '',

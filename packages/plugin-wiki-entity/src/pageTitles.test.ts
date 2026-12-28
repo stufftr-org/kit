@@ -115,6 +115,23 @@ describe('entityRows with pages created later', () => {
     expect(rows.named).toEqual([]);
     expect(rows.links).toEqual(['https://none.example']);
   });
+
+  it('finds the page by its website (`r`) too, first by what it is about (`i`)', () => {
+    const value = [{ ...unlinked, displayName: 'Doom', externalIds: ['https://doom.example'] }];
+    const linking = {
+      ...(later('friend-musician', '', 9) as { tags: string[][] }),
+      tags: [
+        ['d', 'friend-musician'],
+        ['r', 'https://doom.example'],
+      ],
+    } as never;
+    const linked = (pages: never[]) =>
+      entityRows(value, pages, musician).linked.map((entity) => entity.dTag);
+    expect(linked([linking])).toEqual(['friend-musician']);
+    expect(linked([linking, later('doom-musician', 'https://doom.example')])).toEqual([
+      'doom-musician',
+    ]);
+  });
 });
 
 describe('entityFromPageForm', () => {

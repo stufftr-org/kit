@@ -998,6 +998,7 @@ Search offers results of those levels (Nominatim's `addresstype`), and each gets
 | all     | `i` `iso3166:CZ` (NIP-73), `i` `wikidata:Q…` when OSM has one, `location` (the name)    |
 
 So "everything in Czechia" is one `#i: ["iso3166:CZ"]` query, whatever level was picked.
+A page is linked by its address, its `i` ids and its web links: posts have a link as an `i` or an `r` tag, lists ask for both.
 A page's lists (`/host/event/links`) don't link a place or a city by its country: a gig's gallery shows what links the gig or its place, not everything in its country; only an event about a country is linked by `iso3166:` (`hostLinks` of `@stufftr/posts`): it has no `g`, and no title other than the country's name, so a musician's page doesn't list everything in their country.
 Cities and countries get no wiki pages: their identity is ISO 3166, OSM and Wikidata, and disputed areas follow OpenStreetMap.
 

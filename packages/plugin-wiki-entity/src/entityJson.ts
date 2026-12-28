@@ -72,13 +72,13 @@ const idsOf = (field: PostField, value: unknown): string[] => {
     : [];
 };
 
-/** The `i` tag values a page's form gives; a link that gives none (its own website) is its own id */
+/** The ids and links a page's form gives to know the entity by: a field plugin says which (`ids.all`) */
 export const formIds = (manifest: NostrPostManifest, values: Record<string, unknown>): string[] => [
   ...new Set(
     linkFields(manifest).flatMap((field) =>
       [values[field.id]].flat().flatMap((value) => {
-        const ids = idsOf(field, value);
-        return ids.length || !isWebUrl(value) ? ids : [value];
+        const known = getField(field.uiPlugin)?.ids?.all?.(value);
+        return known ? known.map(({ id }) => id) : idsOf(field, value);
       })
     )
   ),

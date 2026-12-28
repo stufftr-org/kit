@@ -181,6 +181,16 @@ export const linksPlugin: FieldPlugin = {
     ...new Set(linksOf(value).flatMap((link) => profileLink(link)?.handle ?? [])),
   ],
 
+  /** What a link says something is known by: its profile, or its website; not a song or a video */
+  ids: {
+    schemes: [],
+    all: (value: unknown) =>
+      linksOf(value).flatMap((link) => {
+        const id = profileLink(link)?.url ?? (embedFor(link) ? undefined : link);
+        return id ? [{ id }] : [];
+      }),
+  },
+
   /** Profile links (an artist's Bandcamp, Instagram, …) as NIP-73 `i` tags, in canonical form */
   extraTags: (value: unknown): [string, ...string[]][] =>
     profileUrls(linksOf(value)).map((url): [string, string] => ['i', url]),

@@ -38,6 +38,10 @@ describe('a list’s filters (#696)', () => {
     const many = Array.from({ length: 60 }, (_, i) => `osm:node/${i}`);
     expect(listLinkFilters({ links: many }).map((f) => f['#i']?.length)).toEqual([50, 10]);
     expect(listLinkFilters({})).toEqual([]);
+    // A web link is an `i` or an `r` tag
+    const web = 'https://band.example';
+    expect(listLinkFilters({ links: web })).toEqual([{ '#i': [web] }, { '#r': [web] }]);
+    expect(matchesList({ tags: [['r', web]] }, { links: web })).toBe(true);
     expect(listTagFilters({})).toEqual({});
     // Values from state that aren't what the prop takes are left out
     expect(listTagFilters({ manifests: 3, links: { a: 1 }, tags: { t: null } })).toEqual({});
