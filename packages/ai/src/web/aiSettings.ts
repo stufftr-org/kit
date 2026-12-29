@@ -8,7 +8,7 @@ import { onStoresChange, storeGroups } from '@stufftr/local';
 import '@stufftr/local/web/storeSettings';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from '../aiFillMessages';
 import { aiFillStyles } from '../aiFillStyles';
@@ -27,7 +27,16 @@ const AI_STORES = 'services/ai';
 
 @customElement('str-ai-settings')
 export class StrAiSettings extends StrElement {
-  static override styles = [...strStyles, aiFillStyles];
+  static override styles = [
+    ...strStyles,
+    aiFillStyles,
+    css`
+      :host {
+        display: grid;
+        gap: var(--str-space-4);
+      }
+    `,
+  ];
 
   @property({ attribute: false }) messages?: Partial<AiFillMessages & AiSettingsMessages>;
 

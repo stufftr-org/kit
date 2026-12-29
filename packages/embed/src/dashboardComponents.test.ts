@@ -50,6 +50,7 @@ describe('components for dashboards', () => {
         "str-post-local",
         "str-section",
         "str-split",
+        "str-store-settings",
         "str-tabs",
         "str-theme-editor",
         "str-wiki-header",
