@@ -110,8 +110,14 @@ export const listStyles = css`
     padding: 0;
   }
 
+  .nested {
+    flex-basis: 100%;
+    padding-inline-start: var(--str-space-4);
+  }
+
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
     padding: 0.25rem 0;

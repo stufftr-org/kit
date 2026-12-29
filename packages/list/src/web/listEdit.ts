@@ -1,13 +1,14 @@
 /**
  * @stufftr/list - Editing one's lists in <str-list-view> (#1038): a new list, its title, and what to
  * put on it: found by name with the input of the field that finds such things (people, venues; where
- * its plugin is registered), or by a pasted address. Templates only; the element keeps the state.
+ * its plugin is registered), one of their other lists, or by a pasted address. Templates only; the element keeps the state.
  */
 
 import { getField, loadField } from '@stufftr/plugins/fields';
 import type { PostField } from '@stufftr/plugins/types';
 import { html, nothing } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
+import { itemFor } from '../core';
 import { itemFromText, itemsFromField, LIST_TYPES, type ListTypeName } from '../listTypes';
 import type { ListItem } from '../types';
 import type { ListMessages } from './listMessages';
@@ -68,19 +69,43 @@ export function lineForm(options: {
   </form>`;
 }
 
-/** What to put on a list: by name, or a pasted address */
+/** The user's other lists, to put one on a list */
+const ownListSelect = (
+  lists: ReadonlyMap<string, string>,
+  { busy, m, onItems }: { busy: boolean; m: ListMessages; onItems: (items: ListItem[]) => void }
+) =>
+  lists.size === 0
+    ? nothing
+    : html`<select
+        class="str-input"
+        part="input"
+        aria-label=${m.addList}
+        ?disabled=${busy}
+        @change=${(e: Event) => {
+          const chosen = e.target as HTMLSelectElement;
+          if (chosen.value) onItems([itemFor(chosen.value)]);
+          chosen.value = '';
+        }}
+      >
+        <option value="">${m.addList}</option>
+        ${[...lists].map(([address, title]) => html`<option value=${address}>${title}</option>`)}
+      </select>`;
+
+/** What to put on a list: by name, another list, or a pasted address */
 export function addForm(options: {
   type: ListTypeName;
   busy: boolean;
   m: ListMessages;
+  /** The user's lists that can go on it: titles by address */
+  lists: ReadonlyMap<string, string>;
   onItems: (items: ListItem[]) => void;
-  /** The pasted text names nothing such a list takes */
+  /** The pasted text names nothing */
   onUnknown: () => void;
   onClose: () => void;
 }) {
-  const { type, busy, m, onItems, onUnknown, onClose } = options;
+  const { type, busy, m, lists, onItems, onUnknown, onClose } = options;
   return html`<div class="add-items">
-    ${fieldSearch(type, onItems)}
+    ${fieldSearch(type, onItems)}${ownListSelect(lists, options)}
     ${lineForm({
       label: m.pasteItem[type],
       submit: m.addItem,

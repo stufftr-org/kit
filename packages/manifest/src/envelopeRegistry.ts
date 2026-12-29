@@ -22,6 +22,14 @@ export function registerEnvelope(envelope: Envelope, ref: string = envelope.id):
 /** The envelope registered under this reference */
 export const registeredEnvelope = (ref: string): Envelope | undefined => envelopes.get(ref);
 
+/** The registered post types by id, with their names, e.g. to choose one */
+export const registeredPostTypes = (): { id: string; name: string }[] => {
+  const known = new Map(
+    [...envelopes.values()].map((own) => [own.id, own.metadata?.name ?? own.id])
+  );
+  return [...known].map(([id, name]) => ({ id, name }));
+};
+
 /** Called when an envelope is registered; returns the unsubscribe */
 export function onEnvelopesChange(listener: () => void): () => void {
   listeners.add(listener);

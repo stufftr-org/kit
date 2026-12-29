@@ -88,6 +88,8 @@ async function fetchMissingParents(
   }
 }
 
+export { registeredPostTypes } from './envelopeRegistry';
+
 /** A reference to a manifest: its id, a published manifest's address, or the manifest itself */
 export type ManifestReference = string | Envelope | NostrPostManifest;
 

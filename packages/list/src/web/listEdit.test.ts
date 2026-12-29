@@ -69,11 +69,12 @@ describe('<str-list-view> editing one’s lists (#1038)', () => {
     await type('Or paste', other);
     expect(newest()?.tags).toContainEqual(['a', other]);
     const published = relay.events.length;
-    await type('Or paste', `31924:${EVA}:club`);
+    await type('Or paste', 'hello');
     expect(relay.events).toHaveLength(published);
-    expect(root.querySelector('.str-error')?.textContent).toBe(
-      "This isn't something this list takes"
-    );
+    expect(root.querySelector('.str-error')?.textContent).toContain("This isn't an address");
+    await type('Or paste', '#punk');
+    expect(newest()?.tags).toContainEqual(['t', 'punk']);
+    expect(root.textContent).toContain('#punk');
     await press('Rename');
     await type('Rename', 'Scene');
     expect(newest()?.tags.filter(([tag]) => tag === 'title')).toEqual([['title', 'Scene']]);
@@ -93,6 +94,38 @@ describe('<str-list-view> editing one’s lists (#1038)', () => {
     expect(venues.newest()?.tags[0]).toEqual(['d', 'stufftr:venue:pubs']);
     await venues.type('Or paste', 'osm:node:1');
     expect(venues.newest()?.tags).toContainEqual(['i', 'osm:node:1']);
+  });
+
+  it('puts one of the user’s lists on another, and opens it there (#36)', async () => {
+    const { el, root, press, type, newest } = await view({ create: 'all', types: ['people'] });
+    await type('New list', 'Bands');
+    await type('New list', 'Scene');
+    const choice = await vi.waitFor(() => {
+      const select = root.querySelector<HTMLSelectElement>(
+        'select[aria-label="Or one of your lists"]'
+      );
+      if (!select) throw new Error('no choice');
+      return select;
+    });
+    const bands = `30000:${ME}:stufftr:bands`;
+    // Not the list itself
+    expect([...choice.options].map((o) => o.textContent)).toEqual([
+      'Or one of your lists',
+      'Bands',
+    ]);
+    choice.value = bands;
+    choice.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(newest()?.tags).toContainEqual(['a', bands]));
+    await vi.waitFor(() => expect(el._busy).toBe(false));
+    await el.updateComplete;
+    await press('Open');
+    const nested = root.querySelector('str-list-view');
+    expect(nested?.address).toBe(bands);
+    await vi.waitFor(() =>
+      expect(nested?.shadowRoot?.querySelector('h3')?.textContent).toBe('Bands')
+    );
+    await press('Close');
+    expect(root.querySelector('str-list-view')).toBeNull();
   });
 
   it('lets only the owner change a list', async () => {

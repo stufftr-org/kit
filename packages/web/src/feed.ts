@@ -66,7 +66,7 @@ export const FEED_LOAD_PROPERTIES = [
 ];
 
 /** What the reader can add to a feed's filters */
-const FEED_SCOPE = ['authors', 'area', 'topic'] as const;
+const FEED_SCOPE = ['authors', 'area', 'topic', 'postType'] as const;
 
 @customElement('str-post-feed')
 export class NostrPostFeed extends NostrPostElement {

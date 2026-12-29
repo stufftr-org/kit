@@ -34,9 +34,14 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
   /** Opens the form that puts things on a list */
   addItems: string;
   addItem: string;
-  /** What can be pasted, by the list's type */
+  /** What can be typed or pasted, by the list's type */
   pasteItem: Record<ListTypeName, string>;
-  /** What was pasted isn't something such a list takes */
+  /** Puts one of the user's other lists on the list */
+  addList: string;
+  /** Shows what is on a list that is on the list, or hides it */
+  openList: string;
+  closeList: string;
+  /** What was pasted is nothing a list can hold */
   notForList: string;
   rename: string;
   saveTitle: string;
@@ -91,13 +96,16 @@ export const DEFAULT_LIST_MESSAGES: ListMessages = {
   addItems: '+ Add',
   addItem: 'Add',
   pasteItem: {
-    people: 'Or paste the address of another list of people',
-    events: 'Paste the address of an event (naddr1…)',
-    calendars: 'Paste the address of a calendar (naddr1…)',
-    venues: 'Or paste the address of a page, or an id (osm:node:1)',
-    bookmarks: 'Paste an address, an event id or a link',
+    people: 'Or paste a key (npub1…), an address, #topic',
+    events: 'Paste an address (naddr1…), an id, a link, #topic',
+    calendars: 'Paste an address (naddr1…), an id, a link, #topic',
+    venues: 'Or paste an address, an id (osm:node:1), a link, #topic',
+    bookmarks: 'Paste an address, an id, a link, #topic',
   },
-  notForList: "This isn't something this list takes",
+  addList: 'Or one of your lists',
+  openList: 'Open',
+  closeList: 'Close',
+  notForList: "This isn't an address, a key, an id, a link or a #topic",
   rename: 'Rename',
   saveTitle: 'Save',
   createList: 'Create',

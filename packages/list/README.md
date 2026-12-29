@@ -13,7 +13,7 @@ Using only the logic, you never import `/web`.
 ## What it does
 
 - **Lists**: the user's bookmarks list (kind 10003, the one other clients show as "Bookmarks") and bookmark sets (kind 30003, named, as many as they like)
-- **Lists of people** (30000), **calendars** (31924), and bookmark sets that say what they hold: calendars and venues ([list types](#list-types)). A list may name other lists of its type: a list of lists, e.g. of each admin's own, as only its author can change a list
+- **Lists of people** (30000), **calendars** (31924), and bookmark sets that say what they hold: calendars and venues ([list types](#list-types)). A list may name other lists: a list of lists, e.g. of each admin's own, as only its author can change a list
 - **Items**: `p` tags (people, on lists of people), `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`), `e` tags (event ids) and something outside Nostr: `i` tags (NIP-73) and `r` tags (a link)
 - **Without a wiki page**, a thing is saved by the id its field plugin keeps it by ([`ids`](../../PLUGINS.md#field-plugin-reference)), e.g. a venue by its OpenStreetMap id, Google id or exact point, a picked beer by the ids filled in for it (`["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]`, [ADR-0031](../../adr/0031-places-in-lists.md)).
   Items that a wiki page says are one thing (its `i` tags) show once, aren't added twice and are removed together
@@ -69,7 +69,7 @@ They take `{ relays?, listKind? }` and return a `Result` instead of throwing.
 
 `LIST_TYPES` says what the lists people keep hold, for an editor like `<str-list-view>`:
 
-| Type        | Kind  | Holds | NIP-51 |
+| Type        | Kind  | For | NIP-51 |
 | ----------- | ----- | ----- | ------ |
 | `people`    | 30000 | People, lists of people | yes, but for the lists on it |
 | `events`    | 31924 | Calendar events (a calendar) | yes (NIP-52) |
@@ -77,8 +77,11 @@ They take `{ relays?, listKind? }` and return a `Result` instead of throwing.
 | `venues`    | 30003, `stufftr:venue:…` | Places, by page or id | no |
 | `bookmarks` | 10003, 30003 | Anything | posts and articles |
 
+The type says what is offered: the search, the kind, the d-tag.
+Any list takes anything a filter can use, also what the table doesn't name: people, addresses, events, topics, ids and links outside Nostr, and other lists.
+
 What is ours in them: [NOSTR_CONVENTIONS.md](../../NOSTR_CONVENTIONS.md#lists-nip-51).
-`typeOfList(list)` tells a list's type, `itemFromText(text, type)` reads a pasted address, id or link as an item (undefined for one the type doesn't take), and `createdTypes("standard" | "all")` names those a reader may create.
+`typeOfList(list)` tells a list's type, `itemFromText(text, type)` reads a pasted address, key, id, link or `#topic` as an item, and `createdTypes("standard" | "all")` names those a reader may create.
 A page shows posts from one with `{ "$list": "<address>" }` in its [filters](../../MANIFEST.md#filters).
 
 ### The list field
@@ -252,7 +255,8 @@ Fires `str-list-change` (`{ list }`) after a list was published.
 | `messages`           | `Partial<ListMessages>` | Overrides for the user-facing text                             |
 
 The list's owner adds and removes items, renames sets and deletes them.
-"+ Add" finds people and places by name with the inputs of the `profile` and `venue` fields, where those are registered (`@stufftr/plugin-profile/stub`, `@stufftr/plugin-venue/stub`; the CDN bundle has them), and takes a pasted address, id or link.
+"+ Add" finds people and places by name with the inputs of the `profile` and `venue` fields, where those are registered (`@stufftr/plugin-profile/stub`, `@stufftr/plugin-venue/stub`; the CDN bundle has them), offers the user's other lists, and takes a pasted address, key, id, link or `#topic`.
+A list on a list opens under it, and can be changed there if it is the user's.
 
 ```html
 <!-- The user's lists of people and venues, and new ones -->

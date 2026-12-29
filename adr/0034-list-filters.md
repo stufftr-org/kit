@@ -16,7 +16,7 @@ A community's page needs either: gigs by its people, or on its calendars, or wit
 3. **What is missing finds nothing, never everything**: an empty or unreadable list, a person not signed in, a key nobody knows.
 4. **`place`** is a point with a radius, and the place's names, for posts without coordinates; one code for every list.
 5. **A component may add keys that name events by address**: the agenda's `rsvp`, what people are going to.
-6. **People are kept in a people set (30000), calendars and venues in bookmark sets (30003)** whose d-tag says what they hold. Only a list's author edits it; several admins have a list of their lists.
+6. **People are kept in a people set (30000), calendars and venues in bookmark sets (30003)** whose d-tag says what they are for. That only decides what is offered: any list takes anything a filter can use, also other lists. Only a list's author edits it; several admins have a list of their lists.
 7. The six list components get contract version `0.2` with one migration (ADR-0024).
 
 ## Rejected
@@ -28,4 +28,4 @@ A community's page needs either: gigs by its people, or on its calendars, or wit
 ## Consequences
 
 - Relays can't check a place by name, so an agenda asks for all events of its days, a week at a time.
-- The filter bar shows filters as a sentence with "and" and "or"; the reader can change each value.
+- The filter bar shows filters as a sentence with "and" and "or"; the reader can change each value, and add who goes there and a post type. Kinds, times and what the page sets for all are folded away.

@@ -78,6 +78,8 @@ describe('agendaFilters', () => {
   });
 
   it('lists what people are going to: each one’s newest answer', async () => {
+    // Nobody signed in: `3::`, from a page's template
+    expect(await ask({ filters: [{ rsvp: { authors: { $list: '3::' } } }] })).toEqual([]);
     const answered = async (rsvp: object) =>
       (await ask({ filters: [{ rsvp }] })).flatMap((filter) => filter['#d']);
     expect(await answered({ authors: ME })).toEqual(['gig', 'fest']);

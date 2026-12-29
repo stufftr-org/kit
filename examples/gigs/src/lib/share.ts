@@ -5,6 +5,7 @@
  */
 
 import {
+  type AgendaFilter,
   type AgendaWindow,
   agendaFilters,
   agendaSummary,
@@ -22,6 +23,8 @@ export interface ShareOptions {
   city: string;
   g: string;
   genre: string;
+  /** What the gigs shown match */
+  filters?: readonly AgendaFilter[] | undefined;
   from?: string;
   days?: number;
   view: 'list' | 'month';
@@ -36,14 +39,14 @@ const titleOf = ({ city, genre }: ShareOptions): string => {
 };
 
 /** The shown window's gigs, as the agenda asks for them */
-const loadGigs = async ({ city, g, genre, from, days, view }: ShareOptions) => {
+const loadGigs = async ({ city, g, filters, from, days, view }: ShareOptions) => {
   const window: AgendaWindow = {
     ...agendaWindowFor(from, days, undefined, view),
     eventZones: true,
   };
   const agenda = await resolveAgenda({
     place: placeOf({ name: city, g }),
-    ...(genre ? { filters: [{ '#t': genre }] } : {}),
+    ...(filters ? { filters } : {}),
   });
   const events = await fetchEvents(agendaFilters(agenda, window)).catch(() => []);
   return { window, events: events.filter((event) => isInAgenda(event, agenda)) };

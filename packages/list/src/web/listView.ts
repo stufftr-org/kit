@@ -2,7 +2,8 @@
  * @stufftr/list - <str-list-view>
  *
  * Shows a list (`address`: `30003:<pubkey>:<d-tag>` or `10003:<pubkey>:`), or without it
- * the signed-in user's lists (of `types`), with the title of each item. The owner can add and
+ * the signed-in user's lists (of `types`), with the title of each item; a list on a list opens under
+ * it. The owner can add and
  * remove items, rename sets and delete them (asked first, in a `<str-confirm-dialog>`), and with
  * `create` make new ones: of people, events, calendars, places, or bookmarks (#1038).
  *
@@ -15,19 +16,21 @@
  * { detail: { list, deleted? } } after a list was published or deleted.
  */
 
+import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { formatAddress } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { distinctItems } from '../core';
+import { distinctItems, hasItem, itemFor } from '../core';
 import { isOutside } from '../itemPages';
 import { eventForItem, fetchItemInfo } from '../itemTitles';
 import { addItemsToList, createList, deleteList, removeFromList, renameList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
 import {
   createdTypes,
+  isList,
   LIST_TYPE_NAMES,
   LIST_TYPES,
   type ListTypeName,
@@ -71,6 +74,10 @@ export class StrListView extends StrElement {
   /** The list being added to or renamed, by address */
   @state() _editing?: { address: string; what: 'items' | 'title' };
   @state() _newType?: ListTypeName;
+  /** All of the user's lists, loaded when one is added to */
+  @state() _mine: BookmarkList[] = [];
+  /** The lists on lists that are open, as `<list> <item>` */
+  @state() _opened: ReadonlySet<string> = new Set();
 
   get _created(): ListTypeName[] {
     return this.address ? [] : createdTypes(this.create, this.types);
@@ -121,12 +128,15 @@ export class StrListView extends StrElement {
     this._pages = [...this._pages, ...pages];
   }
 
+  _keep(list: BookmarkList, deleted = false): void {
+    this._lists = (this._lists ?? []).flatMap((l) =>
+      l.address !== list.address ? [l] : deleted ? [] : [list]
+    );
+  }
+
   _changed(list: BookmarkList, deleted = false): void {
-    const lists = this._lists ?? [];
-    const isNew = !lists.some((l) => l.address === list.address);
-    this._lists = isNew
-      ? [...lists, list]
-      : lists.flatMap((l) => (l.address !== list.address ? [l] : deleted ? [] : [list]));
+    if (this._lists?.some((l) => l.address === list.address)) this._keep(list, deleted);
+    else this._lists = [...(this._lists ?? []), list];
     this.dispatchEvent(
       new CustomEvent('str-list-change', {
         detail: deleted ? { list, deleted } : { list },
@@ -182,7 +192,53 @@ export class StrListView extends StrElement {
       void loadFieldSearch(typeOfList(list))
         .catch(() => undefined)
         .then(() => this.requestUpdate());
+      void loadViewedLists(undefined, { relays: this.relays }, LIST_TYPE_NAMES)
+        .then(({ lists = [] }) => {
+          this._mine = lists;
+        })
+        .catch(() => undefined);
     }
+  }
+
+  /** The user's lists that can go on `list`: not itself, those on it, or one it is on */
+  _addable(list: BookmarkList): Map<string, string> {
+    const known = new Map([...this._mine, ...(this._lists ?? [])].map((l) => [l.address, l]));
+    const others = [...known.values()].filter(
+      (l) =>
+        l.address !== list.address &&
+        l.pubkey === this._me &&
+        l.createdAt > 0 &&
+        !hasItem(list, itemFor(l.address)) &&
+        !hasItem(l, itemFor(list.address))
+    );
+    return listTitles(others, this._m);
+  }
+
+  /** A list on `list`, opened under it; its own changes show where it is on this page too */
+  _renderNested(list: BookmarkList, item: ListItem) {
+    const key = `${list.address} ${item.value}`;
+    const open = this._opened.has(key);
+    const toggle = () => {
+      this._opened = new Set(
+        open ? [...this._opened].filter((k) => k !== key) : [...this._opened, key]
+      );
+    };
+    return html`<button class="str-button str-text str-small" part="button" aria-expanded=${String(open)} @click=${toggle}>
+        ${open ? this._m.closeList : this._m.openList}
+      </button>
+      ${
+        open
+          ? html`<str-list-view
+              class="nested"
+              exportparts=${strExportParts}
+              .address=${item.value}
+              .relays=${this.relays}
+              .messages=${this.messages}
+              @str-list-change=${(e: CustomEvent<{ list: BookmarkList; deleted?: boolean }>) =>
+                this._keep(e.detail.list, e.detail.deleted)}
+            ></str-list-view>`
+          : nothing
+      }`;
   }
 
   _isEditing(list: BookmarkList, what: 'items' | 'title'): boolean {
@@ -219,7 +275,9 @@ export class StrListView extends StrElement {
   }
 
   _renderTitle(list: BookmarkList, item: ListItem) {
-    const title = this._titles.get(item.value) ?? this._m.unknownItem(item.value);
+    const title =
+      this._titles.get(item.value) ??
+      (item.tag === 't' ? `#${item.value}` : this._m.unknownItem(item.value));
     const select = (e: Event) => this._select(e, list, item, title);
     // The plugin's link, never the one a stranger's list gives
     const url = this._urls.get(item.value);
@@ -274,6 +332,7 @@ export class StrListView extends StrElement {
                 ${items.map(
                   (item) => html`<li>
                     ${this._renderTitle(list, item)}
+                    ${isList(item) ? this._renderNested(list, item) : nothing}
                     ${
                       own
                         ? html`<button
@@ -303,6 +362,7 @@ export class StrListView extends StrElement {
       type: typeOfList(list),
       busy: this._busy,
       m,
+      lists: this._addable(list),
       onItems: (items) => void this._add(list, items),
       onUnknown: () => {
         this._error = m.notForList;

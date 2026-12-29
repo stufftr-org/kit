@@ -18,8 +18,12 @@ export interface RsvpFilter {
 
 const GOING: readonly RsvpStatus[] = ['accepted', 'tentative'];
 
-/** The addresses of the events these people answered so */
+/** The addresses of the events these people answered so; several: any of them */
 export async function readRsvpFilter(value: unknown, options: ListOptions = {}): Promise<string[]> {
+  if (Array.isArray(value)) {
+    const each = await Promise.all(value.map((one) => readRsvpFilter(one, options)));
+    return [...new Set(each.flat())];
+  }
   const { authors, status = GOING } = (value ?? {}) as RsvpFilter;
   const people = await resolvePeople([...strings(authors), ...listRefsOf(authors)], options);
   if (people.length === 0) return [];

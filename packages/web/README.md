@@ -201,15 +201,15 @@ In code, `resolveLists` of `@stufftr/signer` reads one.
 
 #### Removable filters
 
-With `filter-bar`, a feed says which posts it shows, a line for each filter with "and" and "or", and the place; the reader can remove (×) any value and add one, to see beyond a community: people, topics, calendars, what the posts are about (`links`) and the place, which they find by name.
-`postType`, `manifests`, `kinds` and `within` are never shown.
+With `filter-bar`, a feed says which posts it shows, a line for each filter with "and" and "or", and the place; the reader can remove (×) any value and add one, to see beyond a community: people, topics, calendars, what the posts are about (`links`), post types (`postType`, `manifests`), in an agenda who goes (`rsvp`: the reader, the people they follow, or somebody; going, maybe or both) and the place, which they find by name.
+What few need is folded away under "Details": kinds, times, a search text, and what the page sets for all of its filters (`within`), which can't be removed.
 A filter whose last value is removed goes, unless it is the only one: then all is shown.
 The reader's change is the feed's own: its props stay as given, and "Reset to the community" goes back to them.
 While the reader has widened it, the spam filter (`filterSpam` of `@stufftr/posts`; the web of trust of #571 registers it) is on, and the reader can turn it off.
-`lockFilters` (`true`, or names: `authors`, `topic`, `calendar`, `links`, `rsvp`, `area`) is the manifest's lock and `hostLockFilters` the host app's, which wins; a locked filter has no ×.
+`lockFilters` (`true`, or names: `authors`, `topic`, `calendar`, `links`, `rsvp`, `postType`, `kind`, `post`, `text`, `time`, `area`) is the manifest's lock and `hostLockFilters` the host app's, which wins; a locked filter has no ×.
 `filterMessages` overrides the bar's text (`ListFiltersMessages`).
 On a page, `StrFeed` and `StrAgenda` show the bar, and the host app locks them with `/host/lockFilters` (`<str-dashboard .host=${{ lockFilters: true }}>`).
-`<str-list-filters>` (`@stufftr/web/list-filters`) is the bar itself: `.scope`, `.override`, `.filters`, `.locked`, `spam-off`; it fires `str-scope-change` (`{ override, spamOff }`); parts `container`, `button`, `input`.
+`<str-list-filters>` (`@stufftr/web/list-filters`) is the bar itself: `.scope`, `.override`, `.within`, `.filters`, `.locked`, `spam-off`; it fires `str-scope-change` (`{ override, spamOff }`); parts `container`, `button`, `input`.
 
 #### Properties
 

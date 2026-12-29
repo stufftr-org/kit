@@ -34,9 +34,9 @@ export const listAddress = (kind: number, pubkey: string, dTag: string): string 
   formatAddress({ kind, pubkey, d: dTag });
 
 /** The item a tag of a list of `kind` holds; none for its other tags */
-function itemOfTag([tag, value, hint]: string[], kind: number): ListItem | undefined {
+function itemOfTag([tag, value, hint]: string[]): ListItem | undefined {
   if (!value) return undefined;
-  if (tag === 'p' && kind !== PEOPLE_SET_KIND) return undefined;
+  if (tag === 't') return { tag, value };
   if (tag === 'i') return { tag, value, url: hint || undefined };
   if (tag === 'r') return isWebUrl(value) ? { tag, value } : undefined;
   return tag === 'a' || tag === 'e' || tag === 'p'
@@ -55,7 +55,7 @@ export function parseList(event: ListEvent): BookmarkList | null {
   if (isSet && !dTag) return null;
   const items: ListItem[] = [];
   for (const tag of event.tags) {
-    const item = itemOfTag(tag, event.kind);
+    const item = itemOfTag(tag);
     if (item) items.push(item);
   }
   return {
@@ -160,7 +160,7 @@ export function withoutItem(
   pages: readonly ListEvent[] = []
 ): ListEvent {
   const tags = event.tags.filter((tag) => {
-    const other = itemOfTag(tag, event.kind);
+    const other = itemOfTag(tag);
     return !other || !sameItem(other, item, pages);
   });
   return { ...event, created_at: nextCreatedAt(event, now), tags };

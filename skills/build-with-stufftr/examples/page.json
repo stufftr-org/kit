@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "metadata": {
     "name": "Prague punk",
-    "description": "The punk scene in Prague: events of the next 60 days beside a feed of notes about punk"
+    "description": "The punk scene in Prague: punk events of the next 60 days, and those the people you follow go to, beside a feed of notes about punk"
   },
   "components": {
     "StrAgenda": "0.2",
@@ -30,6 +30,16 @@
               "filters": [
                 {
                   "#t": ["punk", "punkrock"]
+                },
+                {
+                  "rsvp": {
+                    "authors": {
+                      "$list": {
+                        "$template": "3:${/host/user/pubkey}:"
+                      }
+                    },
+                    "status": ["accepted", "tentative"]
+                  }
                 }
               ],
               "place": {

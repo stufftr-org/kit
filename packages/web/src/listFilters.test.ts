@@ -182,6 +182,39 @@ describe('removable filters of a feed (#700)', () => {
     expect(chips(el)).toContain('Place: Prague / Praha ×');
   });
 
+  it('adds a post type, and tells apart what the page sets for all (#1028)', async () => {
+    const el = await feed({
+      authors: undefined,
+      tagFilters: undefined,
+      filters: [{ manifests: ['venue-review-v1'] }, { '#t': ['punk'] }],
+      within: { postType: `30078:${A}:stufftr:gig` },
+      kinds: [1],
+    });
+    const lines = [...bar(el).querySelectorAll('.line')].map((line) =>
+      [...line.querySelectorAll('str-removable-chip')].map((chip) => chip.getAttribute('value'))
+    );
+    expect(lines).toEqual([['venue-review-v1'], ['#punk']]);
+    const details = bar(el).querySelector('details') as HTMLElement;
+    const told = [...details.querySelectorAll('str-removable-chip')];
+    expect(told.map((chip) => chip.getAttribute('value'))).toEqual(['gig', '1']);
+    expect(told.every((chip) => chip.hasAttribute('locked'))).toBe(true);
+
+    button(el, '+ Filter')?.click();
+    await settle(el);
+    const what = bar(el).querySelector<HTMLSelectElement>('select[aria-label="+ Filter"]');
+    if (!what) throw new Error('no choice');
+    what.value = 'postType';
+    what.dispatchEvent(new Event('change'));
+    await settle(el);
+    const input = bar(el).querySelector<HTMLInputElement>('input[aria-label="Post type"]');
+    if (!input) throw new Error('no input');
+    input.value = 'kind1-standard-post';
+    input.dispatchEvent(new Event('input'));
+    input.form?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle(el);
+    expect(JSON.stringify(fetchFeedEvents.mock.lastCall?.[0])).toContain('kind1-standard-post');
+  });
+
   it('shows no bar on a bare feed', async () => {
     const el = await feed({ filterBar: false });
     expect(el.shadowRoot?.querySelector('str-list-filters')).toBeNull();

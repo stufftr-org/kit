@@ -29,8 +29,8 @@ export interface ListEvent {
  * Private (encrypted) items aren't read yet; see issue #34.
  */
 export interface ListItem {
-  /** `p`: a person, on a list of people (30000) */
-  tag: 'a' | 'e' | 'i' | 'r' | 'p';
+  /** `p`: a person, `t`: a topic */
+  tag: 'a' | 'e' | 'i' | 'r' | 'p' | 't';
   value: string;
   /** Relay hint (`a`, `e`, `p`) */
   relay?: string;

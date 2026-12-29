@@ -2,7 +2,8 @@
  * <str-list-filters>: the scope of a list (a feed, an agenda) as the reader sees and changes it, to
  * see beyond a community, and "Reset to the community" (#700). It says which posts are shown: a line
  * per filter ("or" between them), each with its conditions ("and"), and the place all are at. × takes
- * one value away; "+ Filter" adds one. The list keeps what the reader changed as its own override
+ * one value away; "+ Filter" adds one: also what somebody is going to, and a post type. What few need
+ * (kinds, times, what the page sets for all, `within`) is behind "Details". The list keeps what the reader changed as its own override
  * (`ScopeOverride`), not in the page's state; this element shows it and fires `str-scope-change`
  * (detail `{ override, spamOff }`) for each change.
  *
@@ -13,11 +14,16 @@
  */
 
 import { encodeGeohash } from '@stufftr/core/helpers/geohash';
-import { parseAddress } from '@stufftr/core/nostr/address';
-import { type ListPlace, listRefsOf, strings } from '@stufftr/manifest/listFilters';
+import {
+  type ListPlace,
+  listRefsOf,
+  type PostFilter,
+  strings,
+} from '@stufftr/manifest/listFilters';
 import {
   ADDED_FILTERS,
   type AddedFilter,
+  type AddedValue,
   addCondition,
   canNarrow,
   isChanged,
@@ -28,51 +34,31 @@ import {
   type ScopeCondition,
   type ScopeFilter,
   type ScopeOverride,
+  scopeDetails,
   scopeLines,
   withOverride,
 } from '@stufftr/manifest/listScope';
 import { getField, loadField } from '@stufftr/plugins/fields';
 import type { PostField } from '@stufftr/plugins/types';
-import { knownPublicKey } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
+import {
+  answerSelect,
+  peopleOf,
+  postTypeSuggestions,
+  type Who,
+  whoSelect,
+} from './listFilterInputs';
 import { DEFAULT_LIST_FILTERS_MESSAGES, type ListFiltersMessages } from './listFiltersMessages';
 import { listFiltersStyles } from './listFiltersStyles';
+import { filterText, GOING } from './listFilterText';
 
 export interface ScopeChangeDetail {
   override?: ScopeOverride;
   spamOff: boolean;
-}
-
-/** A place in short: its names, else its geohash */
-const placeText = ({ names, near, venues }: ListPlace): string =>
-  [strings(venues).join(' / '), strings(names).join(' / ') || near].filter(Boolean).join(', ');
-
-/** An address's name (its `d` tag), a key's start */
-const nameText = (value: string, m: ListFiltersMessages): string => {
-  const { kind, pubkey, d } = parseAddress(value) ?? {};
-  if (kind === 3 && pubkey === knownPublicKey()) return m.youFollow;
-  if (d) return d;
-  return value.length > 16 ? `${value.slice(0, 12)}…` : value;
-};
-
-/** A condition's value in short: a list's name, a topic, a place, who goes to it */
-export function filterText(
-  { name, key }: Pick<ScopeCondition, 'name' | 'key'>,
-  value: unknown,
-  m: ListFiltersMessages
-): string {
-  if (key === 'place') return placeText(value as ListPlace);
-  const lists = listRefsOf(value);
-  if (lists.length > 0) return lists.map((list) => nameText(list, m)).join(', ');
-  if (name === 'rsvp') {
-    const { authors } = value as { authors?: unknown };
-    return [...strings(authors), ...listRefsOf(authors)].map((who) => nameText(who, m)).join(', ');
-  }
-  return name === 'topic' ? `#${value}` : nameText(String(value), m);
 }
 
 /** The venue field's search, for towns only */
@@ -100,7 +86,9 @@ export class StrListFilters extends StrElement {
   /** The list's scope as its props give it */
   @property({ attribute: false }) scope: ListScope = {};
   @property({ attribute: false }) override?: ScopeOverride;
-  /** What the reader can add (an agenda has `calendar`) */
+  /** What the page sets for all filters, told among the details */
+  @property({ attribute: false }) within?: PostFilter;
+  /** What the reader can add (an agenda has `calendar` and `rsvp`) */
   @property({ attribute: false }) filters: readonly AddedFilter[] = ADDED_FILTERS;
   @property({ attribute: false }) locked: ReadonlySet<ScopeFilter> = new Set();
   @property({ type: Boolean, attribute: 'spam-off' }) spamOff = false;
@@ -109,6 +97,9 @@ export class StrListFilters extends StrElement {
   @state() _adding?: AddedFilter;
   @state() _value = '';
   @state() _join: 'and' | 'or' = 'or';
+  @state() _who: Who = 'other';
+  @state() _answers: readonly string[] = GOING;
+  @state() _signedOut = false;
 
   get _m(): ListFiltersMessages {
     return { ...DEFAULT_LIST_FILTERS_MESSAGES, ...this.messages };
@@ -130,7 +121,7 @@ export class StrListFilters extends StrElement {
     );
   }
 
-  _add(value: string | ListPlace | undefined): void {
+  _add(value: AddedValue | undefined): void {
     if (!this._adding || !value) return;
     this._change(addCondition(this._shown, this._adding, value, this._join));
     this._adding = undefined;
@@ -138,13 +129,26 @@ export class StrListFilters extends StrElement {
     this._join = 'or';
   }
 
-  _chip(condition: ScopeCondition, value: unknown, remove: () => void) {
+  get _needsPeople(): boolean {
+    return this._adding === 'authors' || this._adding === 'rsvp';
+  }
+
+  /** Adds what is filled in; people once the reader is known, if it is about them */
+  async _submit(): Promise<void> {
+    const typed = this._value.trim();
+    if (!this._needsPeople) return this._add(typed);
+    const authors = await peopleOf(this._who, typed);
+    this._signedOut = !authors && this._who !== 'other';
+    if (authors) this._add(this._adding === 'rsvp' ? { authors, status: this._answers } : authors);
+  }
+
+  _chip(condition: ScopeCondition, value: unknown, remove?: () => void) {
     const m = this._m;
     return html`<str-removable-chip
       label=${m.names[condition.name]}
       value=${filterText(condition, value, m)}
       title=${typeof value === 'string' ? value : listRefsOf(value).join(' ')}
-      ?locked=${this.locked.has(condition.name)}
+      ?locked=${!remove || this.locked.has(condition.name)}
       .messages=${{ remove: m.remove }}
       exportparts="button"
       @str-remove=${remove}
@@ -185,9 +189,25 @@ export class StrListFilters extends StrElement {
     }`;
   }
 
+  /** What the lines don't tell, folded away */
+  _details() {
+    const m = this._m;
+    const details = scopeDetails(this._shown, this.within);
+    if (details.length === 0) return nothing;
+    return html`<details>
+      <summary>${m.details}</summary>
+      <div class="add">
+        ${details.map((detail) => detail.values.map((value) => this._chip(detail, value)))}
+      </div>
+    </details>`;
+  }
+
   _choose(name: AddedFilter | undefined): void {
     this._adding = name;
     this._join = 'or';
+    this._value = '';
+    this._signedOut = false;
+    this._who = name === 'rsvp' ? 'me' : 'other';
     if (name === 'area') void loadField('venue').then(() => this.requestUpdate());
   }
 
@@ -241,22 +261,43 @@ export class StrListFilters extends StrElement {
     if (town) return html`<div class="add">${what}${town}${cancel}</div>`;
     return html`<form class="add" @submit=${(e: Event) => {
       e.preventDefault();
-      this._add(this._value.trim());
+      void this._submit();
     }}>
-      ${what}
-      <input
+      ${what}${this._needsPeople ? this._peopleInputs(adding) : nothing}
+      ${adding === 'postType' ? postTypeSuggestions('post-types') : nothing}
+      ${this._needsPeople && this._who !== 'other' ? nothing : this._textInput(adding)}
+      <button type="submit" class="str-button str-filled" part="button primary">${m.add}</button>
+      ${cancel}
+      ${this._signedOut ? html`<span class="str-hint" role="status">${m.signIn}</span>` : nothing}
+    </form>`;
+  }
+
+  _peopleInputs(adding: AddedFilter) {
+    const m = this._m;
+    return html`${whoSelect(this._who, m, (who) => {
+      this._who = who;
+    })}${
+      adding === 'rsvp'
+        ? answerSelect(this._answers, m, (answers) => {
+            this._answers = answers;
+          })
+        : nothing
+    }`;
+  }
+
+  _textInput(adding: AddedFilter) {
+    const m = this._m;
+    return html`<input
         class="str-input"
         part="input"
+        list=${adding === 'postType' ? 'post-types' : nothing}
         aria-label=${m.names[adding]}
         placeholder=${m.placeholders[adding]}
         .value=${this._value}
         @input=${(e: Event) => {
           this._value = (e.target as HTMLInputElement).value;
         }}
-      />
-      <button type="submit" class="str-button str-filled" part="button primary">${m.add}</button>
-      ${cancel}
-    </form>`;
+      />`;
   }
 
   override render() {
@@ -289,6 +330,7 @@ export class StrListFilters extends StrElement {
             </button>`
           : nothing
       }
+      ${this._details()}
     </div>`;
   }
 }

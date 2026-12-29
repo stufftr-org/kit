@@ -1,6 +1,6 @@
-import { encodeNaddr, encodeNevent } from '@stufftr/core/nostr/nip19';
+import { encodeNaddr, encodeNevent, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { describe, expect, it } from 'vitest';
-import { createdTypes, itemFromText, itemsFromField, typeOfList } from './listTypes';
+import { createdTypes, isList, itemFromText, itemsFromField, typeOfList } from './listTypes';
 
 const A = 'a'.repeat(64);
 const people = `30000:${A}:scene`;
@@ -21,15 +21,22 @@ describe('the lists people keep (#1038)', () => {
     expect(createdTypes(undefined)).toEqual([]);
   });
 
-  it('reads what is pasted, if such a list takes it; a list of its own type always', () => {
+  it('reads what is pasted, whatever the list holds: all a filter can use', () => {
     expect(itemFromText(` nostr:${encodeNaddr(calendar)} `, 'calendars')?.value).toBe(calendar);
-    expect(itemFromText(calendar, 'people')).toBeUndefined();
-    expect(itemFromText(people, 'people')?.value).toBe(people);
-    expect(itemFromText(`30003:${A}:stufftr:venue:pubs`, 'venues')?.tag).toBe('a');
+    expect(itemFromText(calendar, 'people')?.value).toBe(calendar);
+    expect(itemFromText(people, 'calendars')?.value).toBe(people);
+    expect(itemFromText('#Punk', 'people')).toEqual({ tag: 't', value: 'punk' });
+    expect(itemFromText(encodeNpub(A) ?? '', 'venues')).toEqual({ tag: 'p', value: A });
+    expect(itemFromText(A, 'people')).toEqual({ tag: 'p', value: A });
+    expect(itemFromText(A, 'bookmarks')).toMatchObject({ tag: 'e', value: A });
     expect(itemFromText('osm:node:1', 'venues')).toMatchObject({ tag: 'i', value: 'osm:node:1' });
-    expect(itemFromText('osm:node:1', 'calendars')).toBeUndefined();
     expect(itemFromText(encodeNevent(A) ?? '', 'bookmarks')).toMatchObject({ tag: 'e', value: A });
     expect(itemFromText('hello', 'bookmarks')).toBeUndefined();
+  });
+
+  it('knows a list on a list', () => {
+    expect(isList({ tag: 'a', value: people })).toBe(true);
+    expect(isList({ tag: 'a', value: `30818:${A}:garage` })).toBe(false);
   });
 
   it('takes what the fields found', () => {

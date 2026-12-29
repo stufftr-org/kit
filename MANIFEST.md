@@ -663,7 +663,7 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 | `filters`    | [Filters](#filters): posts matching any of them |
 | `place`      | Only posts around a place, or naming it: [a place](#a-place) |
 | `limit`      | Shown at first; "Show more" shows more                                                             |
-| `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (people, topics, calendars, what the posts are about, the place); `true`, or their names (`authors`, `topic`, `calendar`, `links`, `rsvp`, `area`), keeps them. `postType`, `manifests` and `kinds` never show there |
+| `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (people, topics, calendars, what the posts are about, who goes there, post types, the place) and add such; `true`, or their names (`authors`, `topic`, `calendar`, `links`, `rsvp`, `postType`, `area`, …), keeps them. What stands beside `filters` (`postType`, `manifests`, `kinds`) is shown under "Details", and stays |
 
 #### Filters
 

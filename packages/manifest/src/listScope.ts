@@ -5,22 +5,45 @@
  *
  * A post matches any of the filters (or), in each every condition (and), and is at the list's
  * place. Only what is in `filters`, and the place, can be changed; what the page sets beside them
- * (the post linked to, kinds, the post type) never is. A change is the list's own override, not the
+ * (kinds, the post type) is shown as details (`scopeDetails`), never changed. A change is the list's own override, not the
  * page's state: Reset gives back its props. Locks: `true` (all) or names; the host app's lock wins
  * over the manifest's.
  */
 
 import { isValidGeohash } from '@stufftr/core/helpers/geohash';
 import { hasPlace, type ListPlace } from '@stufftr/core/helpers/placeArea';
-import type { ListRef, PostFilter } from './listFilters';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import type { PostFilter } from './listFilters';
 
-/** What a condition is about: whose posts, where, their topic, in a calendar, about what, going to */
-export const SCOPE_FILTERS = ['authors', 'area', 'topic', 'calendar', 'links', 'rsvp'] as const;
+/**
+ * What a condition is about: whose posts, where, their topic, in a calendar, about what, who goes
+ * there, of which post type; and the details `kind`, `post`, `text` and `time`
+ */
+export const SCOPE_FILTERS = [
+  'authors',
+  'area',
+  'topic',
+  'calendar',
+  'links',
+  'rsvp',
+  'postType',
+  'kind',
+  'post',
+  'text',
+  'time',
+] as const;
 export type ScopeFilter = (typeof SCOPE_FILTERS)[number];
 
 /** What the reader may add */
-export const ADDED_FILTERS = ['authors', 'area', 'topic', 'calendar'] as const;
+export const ADDED_FILTERS = ['authors', 'area', 'topic', 'calendar', 'rsvp', 'postType'] as const;
 export type AddedFilter = (typeof ADDED_FILTERS)[number];
+
+/** People (pubkeys, or lists) and which of their answers to events: an agenda's `rsvp` */
+export interface ScopeRsvp {
+  authors: string;
+  status: readonly string[];
+}
+export type AddedValue = string | ListPlace | ScopeRsvp;
 
 /** A list's scope, as its element has it */
 export interface ListScope {
@@ -44,9 +67,26 @@ const NAME_OF: Readonly<Record<string, ScopeFilter>> = {
   '#r': 'links',
   '#p': 'links',
   rsvp: 'rsvp',
+  postType: 'postType',
+  manifests: 'postType',
+  kinds: 'kind',
+  ids: 'post',
+  search: 'text',
+  since: 'time',
+  until: 'time',
 };
 
-const KEY_OF = { authors: 'authors', topic: '#t', calendar: 'addresses' } as const;
+/** What few readers need to see: hidden until asked for, unless a filter has nothing else */
+const DETAILS: ReadonlySet<ScopeFilter> = new Set(['kind', 'post', 'text', 'time']);
+
+/** The keys a condition is written under */
+const KEYS_OF: Readonly<Record<Exclude<AddedFilter, 'area'>, readonly string[]>> = {
+  authors: ['authors'],
+  topic: ['#t'],
+  calendar: ['addresses'],
+  rsvp: ['rsvp'],
+  postType: ['postType', 'manifests'],
+};
 
 /** One condition of a filter, with each of its values */
 export interface ScopeCondition {
@@ -73,11 +113,41 @@ const conditionsOf = (filter: PostFilter): ScopeCondition[] =>
     })
     .sort((a, b) => SCOPE_FILTERS.indexOf(a.name) - SCOPE_FILTERS.indexOf(b.name));
 
+const isDetail = ({ name }: ScopeCondition): boolean => DETAILS.has(name);
+
+/** A filter's conditions without the details; one of several with nothing else shows those */
+function shownConditions(filter: PostFilter, several: boolean): ScopeCondition[] {
+  const all = conditionsOf(filter);
+  const main = all.filter((condition) => !isDetail(condition));
+  return main.length === 0 && several ? all : main;
+}
+
 /** The filters with conditions to show, in order */
-export const scopeLines = (scope: ListScope): ScopeLine[] =>
-  (scope.filters ?? [])
-    .map((filter, index) => ({ index, conditions: conditionsOf(filter) }))
+export const scopeLines = ({ filters = [] }: ListScope): ScopeLine[] =>
+  filters
+    .map((filter, index) => ({
+      index,
+      conditions: shownConditions(filter, filters.length > 1),
+    }))
     .filter((line) => line.conditions.length > 0);
+
+/**
+ * What `scopeLines` leaves out: the filters' details, and what the page sets for all of them
+ * (`within`: its post type, kinds). The post linked to isn't told: the page is about it
+ */
+export function scopeDetails(
+  { filters = [] }: ListScope,
+  within: PostFilter = {}
+): ScopeCondition[] {
+  const lines = scopeLines({ filters });
+  const hidden = filters.flatMap((filter, index) => {
+    const shown = lines.find((line) => line.index === index)?.conditions ?? [];
+    return conditionsOf(filter).filter(({ key }) => !shown.some((other) => other.key === key));
+  });
+  const page = conditionsOf(within).filter((c) => c.name === 'postType' || isDetail(c));
+  const all = [...page, ...hidden];
+  return all.filter((c, index) => all.findIndex((other) => same(c, other)) === index);
+}
 
 /** The scope the list loads: the reader's, else its own */
 export const withOverride = (scope: ListScope, override: ScopeOverride | undefined): ListScope =>
@@ -102,10 +172,14 @@ export function removeCondition(
   const { [key as keyof PostFilter]: current, ...others } = filters[index] ?? {};
   const rest = [current].flat().filter((v) => isSet(v) && !same(v, value));
   const changed = (rest.length > 0 ? { ...others, [key]: rest } : others) as PostFilter;
-  const gone = conditionsOf(changed).length === 0 && scopeLines(scope).length > 1;
+  const left = conditionsOf(changed).filter((condition) => !isDetail(condition));
+  const gone = left.length === 0 && scopeLines(scope).length > 1;
   filters.splice(index, 1, ...(gone ? [] : [changed]));
   return { ...scope, filters };
 }
+
+const valueAt = (filter: PostFilter, key: string): unknown =>
+  (filter as Readonly<Record<string, unknown>>)[key];
 
 /** Removes the list's place */
 export const removePlace = ({ place: _, ...scope }: ListScope): ScopeOverride => scope;
@@ -121,34 +195,48 @@ export const placeFromText = (text: string): ListPlace =>
 export const canNarrow = (scope: ListScope, name: AddedFilter): boolean =>
   name !== 'area' &&
   scopeLines(scope).length > 0 &&
-  !(scope.filters ?? []).some((filter) => isSet(filter[KEY_OF[name]]));
+  !(scope.filters ?? []).some((filter) => KEYS_OF[name].some((key) => isSet(valueAt(filter, key))));
+
+/** A value as its filter has it, and under which key */
+function addedValue(
+  name: Exclude<AddedFilter, 'area'>,
+  value: string | ScopeRsvp
+): { key: string; added: unknown } {
+  const [key = name] = KEYS_OF[name];
+  // A calendar is a list: its events are what is shown
+  if (name === 'calendar') return { key, added: { $list: value } };
+  if (name !== 'postType') return { key, added: value };
+  const address = parseAddress(String(value));
+  return address ? { key, added: formatAddress(address) } : { key: 'manifests', added: value };
+}
 
 /**
- * Adds a condition (a topic, a list of people, a calendar): `and` to every filter, `or` as a value
- * more where the only filter has such already, else as a filter of its own. A place is the list's
+ * Adds a condition (a topic, a list of people, a calendar, whose answers, a post type): `and` to
+ * every filter, `or` as a value more where the only filter has such already, else as a filter of its own. A place is the list's
  */
 export function addCondition(
   scope: ListScope,
   name: AddedFilter,
-  value: string | ListPlace,
+  value: AddedValue,
   join: 'and' | 'or' = 'or'
 ): ScopeOverride {
-  if (name === 'area')
-    return { ...scope, place: typeof value === 'string' ? placeFromText(value) : value };
-  if (typeof value !== 'string') return scope;
-  const key = KEY_OF[name];
-  // A calendar is a list: its events are what is shown
-  const added: string | ListRef = name === 'calendar' ? { $list: value } : value;
+  if (name === 'area') {
+    const place = typeof value === 'string' ? placeFromText(value) : (value as ListPlace);
+    return { ...scope, place };
+  }
+  const { key, added } = addedValue(name, value as string | ScopeRsvp);
   const filters = scope.filters ?? [];
+  const withAdded = (filter: PostFilter | undefined, values: unknown[]) =>
+    ({ ...filter, [key]: [...values, added] }) as PostFilter;
   const [only] = filters;
-  if (!only || (filters.length === 1 && conditionsOf(only).length === 0))
-    return { ...scope, filters: [{ ...only, [key]: [added] }] };
+  if (!only || (filters.length === 1 && scopeLines(scope).length === 0))
+    return { ...scope, filters: [withAdded(only, [])] };
   if (join === 'and' && canNarrow(scope, name))
-    return { ...scope, filters: filters.map((filter) => ({ ...filter, [key]: [added] })) };
-  const values = filters.length === 1 ? [only[key]].flat().filter(isSet) : [];
+    return { ...scope, filters: filters.map((filter) => withAdded(filter, [])) };
+  const values = filters.length === 1 ? [valueAt(only, key)].flat().filter(isSet) : [];
   return values.length > 0
-    ? { ...scope, filters: [{ ...only, [key]: [...values, added] }] }
-    : { ...scope, filters: [...filters, { [key]: [added] }] };
+    ? { ...scope, filters: [withAdded(only, values)] }
+    : { ...scope, filters: [...filters, withAdded(undefined, [])] };
 }
 
 /** Whether a list has a place to show */

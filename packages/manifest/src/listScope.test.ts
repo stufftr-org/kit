@@ -7,6 +7,7 @@ import {
   lockedFilters,
   removeCondition,
   removePlace,
+  scopeDetails,
   scopeLines,
   withOverride,
 } from './listScope';
@@ -17,7 +18,7 @@ const community: ListScope = {
   filters: [{ authors: members, '#t': ['punk'], kinds: [1] }],
   place: { near: 'u2fkb', names: ['Prague'] },
 };
-const two: ListScope = { filters: [{ authors: members }, { links: venues, postType: '30078:…' }] };
+const two: ListScope = { filters: [{ authors: members }, { links: venues, kinds: [1] }] };
 
 describe('the reader’s changes to a list’s scope (#700, #1028)', () => {
   it('lists each filter’s conditions, never what the page keeps to itself', () => {
@@ -31,6 +32,30 @@ describe('the reader’s changes to a list’s scope (#700, #1028)', () => {
       },
     ]);
     expect(scopeLines({ filters: [{ kinds: [1] }] })).toEqual([]);
+  });
+
+  it('shows a filter by post type, and as details what the lines don’t say', () => {
+    const scope: ListScope = { filters: [{ manifests: ['gig'] }, { '#t': 'punk', kinds: [1] }] };
+    expect(scopeLines(scope).map((line) => line.conditions.map(({ key }) => key))).toEqual([
+      ['manifests'],
+      ['#t'],
+    ]);
+    const within = { postType: '30078:pk:stufftr:gig', kinds: [1], links: ['30818:x:garage'] };
+    expect(scopeDetails(scope, within).map(({ key }) => key)).toEqual(['postType', 'kinds']);
+    // Else an "or" would be missing
+    const byKind = scopeLines({ filters: [{ '#t': 'punk' }, { kinds: [1] }] });
+    expect(byKind[1]?.conditions[0]?.name).toBe('kind');
+  });
+
+  it('adds whose answers, and a post type by address or id', () => {
+    const rsvp = { authors: '3:pk:', status: ['tentative'] };
+    expect(addCondition({}, 'rsvp', rsvp).filters).toEqual([{ rsvp: [rsvp] }]);
+    const both = addCondition(community, 'rsvp', rsvp, 'and').filters?.[0];
+    expect(both).toEqual({ ...community.filters?.[0], rsvp: [rsvp] });
+    const type = `30078:${'a'.repeat(64)}:stufftr:gig`;
+    expect(addCondition({}, 'postType', type).filters).toEqual([{ postType: [type] }]);
+    expect(addCondition({}, 'postType', 'gig').filters).toEqual([{ manifests: ['gig'] }]);
+    expect(canNarrow({ filters: [{ manifests: ['gig'] }] }, 'postType')).toBe(false);
   });
 
   it('widens: the only filter without a condition, or without any', () => {

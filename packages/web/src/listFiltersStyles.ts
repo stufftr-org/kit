@@ -20,6 +20,13 @@ export const listFiltersStyles = css`
   .line {
     flex-basis: 100%;
   }
+  details {
+    flex-basis: 100%;
+    color: var(--str-color-on-surface-variant);
+  }
+  summary {
+    cursor: pointer;
+  }
   .line,
   .add {
     display: flex;
