@@ -13,7 +13,15 @@ export const listFiltersStyles = css`
     gap: var(--str-space-2);
     margin-block-end: var(--str-space-3);
   }
-  form {
+  /* One filter needs no line of its own: its chips flow with the rest */
+  .only {
+    display: contents;
+  }
+  .line {
+    flex-basis: 100%;
+  }
+  .line,
+  .add {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

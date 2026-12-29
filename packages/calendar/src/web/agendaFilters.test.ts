@@ -9,9 +9,9 @@ vi.mock('@stufftr/posts', async (original) => ({
   fetchFeedEvents: async () => ({ events: [], readRelays: undefined }),
   fetchFeedInteractions: async () => ({ interactionEvents: [], profileMap: {} }),
 }));
-vi.mock('../calendars', async (original) => ({
-  ...(await original<typeof import('../calendars')>()),
-  fetchCalendarItems: async () => [`31923:${A}:gig`],
+vi.mock('@stufftr/signer', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  resolveLists: async () => [`31923:${A}:gig`],
 }));
 
 await import('./agenda');
@@ -57,7 +57,7 @@ afterEach(() => {
 
 describe('removable filters of an agenda (#700)', () => {
   it('widens beyond the community’s people and topic, and resets', async () => {
-    const el = await agenda({ authors: [A], tagFilters: { '#t': ['punk'] } });
+    const el = await agenda({ filters: [{ authors: [A], '#t': ['punk'] }] });
     expect(el._filters?.[0]?.authors).toEqual([A]);
     await press(el, 'Remove People');
     expect(el._filters?.[0]?.authors).toBeUndefined();
@@ -70,15 +70,18 @@ describe('removable filters of an agenda (#700)', () => {
   });
 
   it('removes a calendar: events by day instead of the calendar’s', async () => {
-    const el = await agenda({ calendar: CALENDAR });
-    expect(el._filters).toEqual([{ kinds: [31923], authors: [A], '#d': ['gig'] }]);
+    const el = await agenda({ filters: [{ addresses: { $list: CALENDAR } }] });
+    expect(el._filters).toEqual([{ kinds: [31923], authors: [A], '#d': ['gig'], limit: 500 }]);
     await press(el, 'Remove Calendar');
     expect(JSON.stringify(el._filters)).not.toContain('"gig"');
     expect(JSON.stringify(el._filters)).toContain('"#D"');
   });
 
   it('keeps a locked calendar', async () => {
-    const el = await agenda({ calendar: CALENDAR, lockFilters: ['calendar'] });
+    const el = await agenda({
+      filters: [{ addresses: { $list: CALENDAR } }],
+      lockFilters: ['calendar'],
+    });
     expect(await press(el, 'Remove Calendar')).toBeUndefined();
   });
 });

@@ -4,10 +4,10 @@
  */
 
 import {
+  type AddedFilter,
   isChanged,
   type ListScope,
   lockedFilters,
-  type ScopeFilter,
   type ScopeOverride,
   withOverride,
 } from '@stufftr/manifest/listScope';
@@ -43,7 +43,7 @@ export const scopedEvents = <T extends { pubkey: string }>(host: ScopeHost, even
 export function scopeBar(
   host: ScopeHost,
   scope: ListScope,
-  filters: readonly ScopeFilter[],
+  filters: readonly AddedFilter[],
   changed: (detail: ScopeChangeDetail) => void,
   messages?: Partial<ListFiltersMessages>
 ): TemplateResult | typeof nothing {

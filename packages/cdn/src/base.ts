@@ -277,7 +277,6 @@ export {
 // device, or synced with split/sync.js, as the user chooses)
 export {
   appliedUpdates,
-  buildFeedFilters,
   buildReactionEvent,
   buildReply,
   buildReplyTarget,
@@ -320,6 +319,7 @@ export {
   type ReplyTarget,
   rawEventData,
   referenceFilters,
+  resolveFeed,
   saveDraftItem,
   // The publish format chosen by the files picked (a format's `select`)
   selectedFormatFor,
@@ -379,6 +379,7 @@ export {
   type RelaysPendingDetail,
   relaysSeenOn,
   removeDryRunEntries,
+  resolveLists,
   resolvePeople,
   SIGNING_EVENT,
   type SignedEntry,

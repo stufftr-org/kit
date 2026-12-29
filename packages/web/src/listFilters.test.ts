@@ -4,8 +4,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const A = 'a'.repeat(64);
 const SPAMMER = 'f'.repeat(64);
-const event = (pubkey: string, id: string): SignedEvent =>
-  ({ id, pubkey, kind: 1, created_at: 1, content: id, tags: [], sig: '' }) as SignedEvent;
+const event = (pubkey: string, id: string): SignedEvent => ({
+  id,
+  pubkey,
+  kind: 1,
+  created_at: 1,
+  content: id,
+  tags: [
+    ['a', '30818:x:garage'],
+    ['t', 'punk'],
+    ['g', 'u2fk'],
+  ],
+  sig: '',
+});
 
 const fetchFeedEvents = vi.fn(async (_filters: unknown, _options: unknown) => ({
   events: [event(A, 'member'), event(SPAMMER, 'spam')],
@@ -40,7 +51,8 @@ async function feed(props: Record<string, unknown> = {}) {
   Object.assign(el, {
     filterBar: true,
     authors: [A],
-    tagFilters: { '#t': ['punk'], '#g': ['u2fk'], '#a': ['30818:x:garage'] },
+    tagFilters: { '#t': ['punk'], '#g': ['u2fk'] },
+    within: { '#a': ['30818:x:garage'] },
     ...props,
   });
   document.body.append(el);
@@ -78,8 +90,9 @@ describe('removable filters of a feed (#700)', () => {
     const remove = registerSpamFilter((events) => events.filter((e) => e.pubkey !== SPAMMER));
     const el = await feed();
     expect(lastFilter().authors).toEqual([A]);
-    expect(chips(el)).toEqual([`People: ${A.slice(0, 12)}… ×`, 'Area: u2fk ×', 'Topic: #punk ×']);
-    expect(shown(el)).toEqual(['member', 'spam']);
+    expect(chips(el)).toEqual([`People: ${A.slice(0, 12)}… ×`, 'Place: u2fk ×', 'Topic: #punk ×']);
+    // A relay that ignores the filter: the spammer isn't one of the people
+    expect(shown(el)).toEqual(['member']);
 
     button(el, 'Remove People')?.click();
     await settle(el);
@@ -95,7 +108,7 @@ describe('removable filters of a feed (#700)', () => {
 
   it('changes a filter: another area instead of the community’s', async () => {
     const el = await feed();
-    button(el, 'Remove Area')?.click();
+    button(el, 'Remove Place')?.click();
     await settle(el);
     button(el, '+ Filter')?.click();
     await settle(el);
@@ -111,7 +124,7 @@ describe('removable filters of a feed (#700)', () => {
       .querySelector('form')
       ?.dispatchEvent(new Event('submit', { cancelable: true }));
     await settle(el);
-    expect(lastFilter()['#g']).toEqual(['u33d']);
+    expect(lastFilter()['#g']).toContain('u33d');
     expect(lastFilter().authors).toEqual([A]);
   });
 
@@ -128,12 +141,39 @@ describe('removable filters of a feed (#700)', () => {
 
   it('locks: a locked filter has no ×, and the host app’s lock wins', async () => {
     const all = await feed({ lockFilters: true });
-    expect(chips(all)).toEqual([`People: ${A.slice(0, 12)}…`, 'Area: u2fk', 'Topic: #punk']);
+    expect(chips(all)).toEqual([`People: ${A.slice(0, 12)}…`, 'Place: u2fk', 'Topic: #punk']);
     expect(button(all, '+ Filter')).toBeUndefined();
 
     const host = await feed({ lockFilters: true, hostLockFilters: ['topic'] });
     expect(button(host, 'Remove People')).toBeDefined();
     expect(button(host, 'Remove Topic')).toBeUndefined();
+  });
+
+  it('says which posts are shown: any of the filters, at the place (#1028)', async () => {
+    const venues = { $list: `30003:${A}:prague-venues` };
+    const el = await feed({
+      authors: undefined,
+      tagFilters: undefined,
+      within: undefined,
+      filters: [{ authors: [A], '#t': ['punk'] }, { links: ['osm:node:1', venues] }],
+      place: { near: 'u2fkb', names: ['Prague', 'Praha'] },
+    });
+    const text = [...bar(el).querySelectorAll('.line')].map((line) => {
+      const parts = [...line.querySelectorAll('.str-hint, str-removable-chip')];
+      return parts.map((p) => p.textContent?.trim() || p.getAttribute('value')).join(' ');
+    });
+    expect(text).toEqual([
+      `${A.slice(0, 12)}… and #punk`,
+      'or osm:node:1 prague-venues',
+      'and Prague / Praha',
+    ]);
+    button(el, 'Remove Topic')?.click();
+    await settle(el);
+    button(el, 'Remove People')?.click();
+    await settle(el);
+    expect(JSON.stringify(fetchFeedEvents.mock.lastCall?.[0])).not.toContain(A);
+    expect(bar(el).querySelectorAll('.line')).toHaveLength(0);
+    expect(chips(el)).toContain('Place: Prague / Praha ×');
   });
 
   it('shows no bar on a bare feed', async () => {

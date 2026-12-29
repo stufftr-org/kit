@@ -3,7 +3,7 @@
  * `StrGallery`, registered as stubs with the others of `@stufftr/web/components`.
  */
 
-import { listElementFilters } from '@stufftr/manifest/listFilters';
+import { listElementSource } from '@stufftr/manifest/listFilters';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
   flag,
@@ -18,7 +18,8 @@ import { previewLayout } from './previewLayout';
 const manifest = { type: 'string', description: "A published manifest's address (30078:…)" };
 /** A feed's or gallery's element properties: format 2's section keys as relay filters, the bar */
 const feedProperties = ({
-  tags,
+  filters,
+  place,
   postType: type,
   manifests: ids,
   links: linked,
@@ -32,7 +33,8 @@ const feedProperties = ({
   filterBar: true,
   // Fields its posts don't draw, e.g. what the page around the list already shows (Q12, #698)
   ...(itemHide === undefined ? {} : { excludeFields: itemHide }),
-  ...listElementFilters({ postType: type, manifests: ids, links: linked, tags }),
+  ...listElementSource({ filters, postType: type, manifests: ids, links: linked }),
+  ...(place === undefined ? {} : { place }),
   // Its posts in boxes of this size, pressed to open in full (#801)
   ...(typeof itemHeight === 'number'
     ? { layout: previewLayout({ height: itemHeight, width: itemWidth as number | undefined }) }

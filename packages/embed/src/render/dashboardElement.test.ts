@@ -45,9 +45,12 @@ async function page(host: Record<string, unknown> = {}) {
   return { el, renderer, placed, find };
 }
 
+const MEMBERS = { authors: { $list: expect.stringMatching(/^30000:.*:prague-members$/) } };
+
 const isFilter = (p: Placed) => (p.field as { id?: string } | undefined)?.id === 'filter';
 const agendaOf = (p: Placed) =>
-  p.tagFilters !== undefined &&
+  p.filters !== undefined &&
+  p.aggregate === undefined &&
   p.days === undefined &&
   p.view === undefined &&
   !p.id &&
@@ -69,7 +72,8 @@ describe('<str-dashboard> (#696)', () => {
     expect(el.shadowRoot?.textContent).not.toContain('can’t be shown');
     expect(find(isFilter)?.value).toBe('punk');
     const agenda = find(agendaOf);
-    expect(agenda?.tagFilters).toEqual({ '#t': ['punk'], '#l': ['gig'] });
+    expect(agenda?.filters).toEqual([{ ...MEMBERS, '#t': 'punk' }]);
+    expect(agenda?.within).toEqual({ postType: expect.stringMatching(/:stufftr:gig$/) });
     // Signed out: no “Add a gig” section
     expect(
       placed()
@@ -77,8 +81,8 @@ describe('<str-dashboard> (#696)', () => {
         .filter(Boolean)
     ).toEqual(['agendaTab', 'reviewsTab']);
     // The feed shows reviews with their post type's manifest
-    expect(find((p) => p.manifestRef !== undefined)?.tagFilters).toEqual({
-      '#l': ['venue-review'],
+    expect(find((p) => p.manifestRef !== undefined)?.within).toEqual({
+      postType: expect.stringMatching(/:stufftr:venue-review$/),
     });
   });
 
@@ -89,7 +93,7 @@ describe('<str-dashboard> (#696)', () => {
     await settle();
     await renderer.updateComplete;
     expect(renderer.runtime?.state().genre).toBe('metal');
-    expect(find(agendaOf)?.tagFilters).toEqual({ '#t': ['metal'], '#l': ['gig'] });
+    expect(find(agendaOf)?.filters).toEqual([{ ...MEMBERS, '#t': 'metal' }]);
   });
 
   it('shows the signed-in section when the host says so (/host/signedIn)', async () => {

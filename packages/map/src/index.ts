@@ -97,6 +97,7 @@ export {
   type NominatimResult,
   nominatimLookup,
   nominatimLookupAll,
+  nominatimNames,
   nominatimReverse,
   nominatimSearch,
   nominatimToItem,

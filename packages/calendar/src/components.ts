@@ -3,18 +3,20 @@
  * stubs: their elements (`/web`) load when a dashboard places one
  */
 
-import { GEOHASH_PATTERN } from '@stufftr/core/helpers/geohash';
 import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
-import { listElementFilters } from '@stufftr/manifest/listFilters';
+import { listElementSource } from '@stufftr/manifest/listFilters';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
+  filtersInput,
   listSourceInput,
   manifestRelays,
   postType,
   previewSizeInput,
+  schemaObject,
   tags,
   texts,
+  values,
 } from '@stufftr/plugins/contractSchemas';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { CALENDAR_EVENT_ENVELOPE } from './calendarManifest';
@@ -59,22 +61,19 @@ registerComponent({
           "true: events on the days and at the times of their own zone, e.g. a city's gigs",
       },
       ...listSourceInput,
-      near: {
-        type: 'string',
-        pattern: GEOHASH_PATTERN,
-        description: "Only events around this place: its geohash, e.g. a city's",
-      },
-      radius: {
-        type: 'number',
-        exclusiveMinimum: 0,
-        description: 'How far from `near`, in km (default 25)',
-      },
-      nearName: {
-        type: 'string',
-        description:
-          "The place's name, e.g. Berlin: also events without coordinates that name it as a topic or in their location",
-      },
-      calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
+      filters: filtersInput({
+        rsvp: {
+          ...schemaObject({
+            authors: values('Whose answers: pubkeys, or a list of people'),
+            status: {
+              type: 'array',
+              items: { enum: ['accepted', 'tentative', 'declined'] },
+              description: 'Which answers; default accepted (going) and tentative (maybe)',
+            },
+          }),
+          description: 'The events these people answered, e.g. what somebody is going to',
+        },
+      }),
       manifestRelays,
       ...previewSizeInput,
     },
@@ -85,10 +84,10 @@ registerComponent({
     properties: { from: { type: 'string' }, view: { enum: ['list', 'month'] } },
   },
   viewOnly: true,
-  properties: ({ tags, postType, manifests, links, ...input }) => ({
+  properties: ({ filters, postType, manifests, links, ...input }) => ({
     ...input,
     filterBar: true,
-    ...listElementFilters({ postType, manifests, links, tags }),
+    ...listElementSource({ filters, postType, manifests, links }),
   }),
   events: { from: 'str-calendar-agenda-change', view: 'str-calendar-agenda-change' },
 });

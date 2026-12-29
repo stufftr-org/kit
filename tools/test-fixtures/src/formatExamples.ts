@@ -195,8 +195,12 @@ export const sceneManifest = {
             type: 'StrAgenda',
             props: {
               postType: `30078:${EXAMPLE_PUBKEY}:stufftr:gig`,
-              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
-              tags: { t: { $state: '/genre' } },
+              filters: [
+                {
+                  authors: { $list: `30000:${EXAMPLE_PUBKEY}:prague-members` },
+                  '#t': { $state: '/genre' },
+                },
+              ],
             },
             children: [],
           },
@@ -209,7 +213,7 @@ export const sceneManifest = {
             type: 'StrFeed',
             props: {
               postType: `30078:${EXAMPLE_PUBKEY}:stufftr:venue-review`,
-              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
+              filters: [{ authors: { $list: `30000:${EXAMPLE_PUBKEY}:prague-members` } }],
             },
             children: [],
           },
@@ -217,7 +221,7 @@ export const sceneManifest = {
             type: 'StrAggregate',
             props: {
               postType: `30078:${EXAMPLE_PUBKEY}:stufftr:venue-review`,
-              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
+              filters: [{ authors: { $list: `30000:${EXAMPLE_PUBKEY}:prague-members` } }],
               maxEvents: 500,
               hideEmpty: true,
               aggregate: [

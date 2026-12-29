@@ -3,14 +3,19 @@
  * with its `messages` property (e.g. translations).
  */
 
-import type { ScopeFilter } from '@stufftr/manifest/listScope';
+import type { AddedFilter, ScopeFilter } from '@stufftr/manifest/listScope';
 
 export interface ListFiltersMessages {
   /** The bar's label (screen readers) */
   label: string;
   names: Record<ScopeFilter, string>;
   /** What to type for a filter's value */
-  placeholders: Record<ScopeFilter, string>;
+  placeholders: Record<AddedFilter, string>;
+  /** Between a filter's conditions, and between filters */
+  and: string;
+  or: string;
+  /** The choice of the two when adding one (screen readers) */
+  join: string;
   remove: (what: string) => string;
   add: string;
   addFilter: string;
@@ -26,13 +31,23 @@ export interface ListFiltersMessages {
 
 export const DEFAULT_LIST_FILTERS_MESSAGES: ListFiltersMessages = {
   label: 'Filters',
-  names: { authors: 'People', area: 'Area', topic: 'Topic', calendar: 'Calendar' },
+  names: {
+    authors: 'People',
+    area: 'Place',
+    topic: 'Topic',
+    calendar: 'Calendar',
+    links: 'About',
+    rsvp: 'Going',
+  },
   placeholders: {
     authors: 'npub…, or a list of people (30000:…)',
-    area: 'A geohash (u2fk…)',
+    area: 'A town, e.g. Berlin',
     topic: 'A topic, e.g. punk',
     calendar: 'A calendar (31924:…)',
   },
+  and: 'and',
+  or: 'or',
+  join: 'Shows more (or) or less (and)',
   remove: (what) => `Remove ${what}`,
   add: 'Add',
   addFilter: '+ Filter',

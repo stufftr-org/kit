@@ -426,7 +426,7 @@ Author name and avatar render when profile metadata is available.
 - `commentManifest` (defaults to standard kind 1 manifest; the reply box is a `StrPost` drawing the post type with that id, so it must be registered or published under it)
 - `reactionOptions` (defaults to `['+', '❤️', '🔥', '😂']`)
 
-`<str-post-feed>` supports direct Nostr filtering (`authors`, `kinds`, `ids`, `since`, `until`, `limit`, `search`) plus universal tag filters via `tagFilters` / `filter-tags` (for example `#g` geohash and `#i` OSM identity tags).
+`<str-post-feed>` supports direct Nostr filtering (`authors`, `kinds`, `ids`, `since`, `until`, `limit`, `search`) plus universal tag filters via `tagFilters` / `filter-tags` (for example `#g` geohash and `#i` OSM identity tags), and [`filters`](MANIFEST.md#filters) for "any of these", with values from Nostr lists.
 It also supports advanced multi-filter `REQ` queries through the `filters` property, a `layout` hook (how posts are laid out) and `trustedEditors`.
 Maps are [`@stufftr/map`](./packages/map/README.md): `<str-map>` and React's `StrMap` with places from Nostr, OpenStreetMap and your own lists, search, and the user's own servers.
 

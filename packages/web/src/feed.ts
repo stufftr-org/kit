@@ -4,28 +4,29 @@
 
 import { newestEvery } from '@stufftr/core/helpers/newestEvery';
 import type { Envelope } from '@stufftr/manifest/envelope';
-import type { ScopeOverride } from '@stufftr/manifest/listScope';
+import type { ListPlace, PostFilter } from '@stufftr/manifest/listFilters';
+import type { ListScope, ScopeOverride } from '@stufftr/manifest/listScope';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   asksForSomething,
-  buildFeedFilters,
   buildInteractionLoadKey,
   buildReplyTarget,
   DEFAULT_COMMENT_MANIFEST,
   DEFAULT_REACTION_OPTIONS,
   displayNameForPubkey,
+  type FeedQuery,
+  feedFilters,
   fetchFeedEvents,
   fetchFeedInteractions,
   type ReplyTarget,
+  resolveFeed,
 } from '@stufftr/posts';
 import {
   type FetchFilter,
   type NostrProfile,
-  needsResolving,
   type PeopleSource,
   parsePeople,
-  resolvePeople,
 } from '@stufftr/signer';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -57,11 +58,15 @@ export const FEED_LOAD_PROPERTIES = [
   'manifest',
   'filterTags',
   'tagFilters',
-  'linkFilters',
   'filters',
+  'within',
+  'place',
   'commentsEnabled',
   'reactionsEnabled',
 ];
+
+/** What the reader can add to a feed's filters */
+const FEED_SCOPE = ['authors', 'area', 'topic'] as const;
 
 @customElement('str-post-feed')
 export class NostrPostFeed extends NostrPostElement {
@@ -111,7 +116,9 @@ export class NostrPostFeed extends NostrPostElement {
 
   @state() events: SignedEvent[] = [];
   /** What the shown posts were asked for with: the reader's drafts that match are added (#980) */
-  _filters?: FetchFilter | FetchFilter[];
+  _filters?: FetchFilter[];
+  /** Whether an event is one of the list's: relays can't check everything (a place, #1028) */
+  _matches?: (event: SignedEvent) => boolean;
   @state() _onlyDrafts = false;
   private _stopDrafts?: () => void;
 
@@ -139,8 +146,10 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Object })
   tagFilters?: Record<string, string[]>;
-  /** Alternatives, any of which a post matches: a list's links (`listLinkFilters`, #698) */
-  @property({ attribute: false }) linkFilters?: Record<string, string[]>[];
+  /** What holds for all of its filters: its post type, what its posts link to (#1028) */
+  @property({ attribute: false }) within?: PostFilter;
+  /** Only posts around a place, or naming it */
+  @property({ type: Object }) place?: ListPlace;
 
   /** Removable filters (#700): the bar, the manifest's lock and the host app's */
   @property({ type: Boolean, attribute: 'filter-bar' }) filterBar = false;
@@ -155,12 +164,16 @@ export class NostrPostFeed extends NostrPostElement {
   @state() _override?: ScopeOverride;
   @state() _spamOff = false;
 
-  /** The scope the feed loads: `authors` and `tagFilters` with the reader's changes */
-  private get _scope(): { authors?: PeopleSource; tagFilters?: Record<string, string[]> } {
-    return effectiveScope(this, { authors: this.authors, tagFilters: this.tagFilters }) as {
-      authors?: PeopleSource;
-      tagFilters?: Record<string, string[]>;
-    };
+  /** The filters and place of its properties, which the reader may change */
+  private get _ownScope(): ListScope {
+    return { filters: feedFilters(this), ...(this.place ? { place: this.place } : {}) };
+  }
+
+  /** What the feed loads: with the reader's changes */
+  private get _query(): FeedQuery {
+    const { within, ids, kinds, manifest, search, limit, since, until } = this;
+    const { filters, place } = effectiveScope(this, this._ownScope);
+    return { filters, place, within, ids, kinds, manifest, search, limit, since, until };
   }
 
   @property({ type: Array, attribute: 'exclude-fields' })
@@ -178,8 +191,12 @@ export class NostrPostFeed extends NostrPostElement {
   @property({ attribute: false })
   menuMessages?: Partial<PostMenuMessages>;
 
+  /**
+   * Nostr filters, of which a post matches any (#1028), with `$list` and our keys (`PostFilter`);
+   * instead of `authors`, `tagFilters` and `filterTags`, which are one filter
+   */
   @property({ type: Array })
-  filters?: FetchFilter[];
+  filters?: readonly PostFilter[];
 
   /**
    * How the posts are laid out, instead of one under another: e.g. @stufftr/calendar's agenda
@@ -247,9 +264,7 @@ export class NostrPostFeed extends NostrPostElement {
   }
 
   private shouldLoad(): boolean {
-    const { kinds, ids, filters, since, until, search, filterTags, linkFilters } = this;
-    const query = { kinds, ids, filters, since, until, search, filterTags, linkFilters };
-    return asksForSomething({ ...query, ...this._scope });
+    return asksForSomething(this._query);
   }
 
   /** Relays to read from: explicit `relays`, else the authors' relays (see loadEvents) */
@@ -275,20 +290,12 @@ export class NostrPostFeed extends NostrPostElement {
       this.interactionEvents = [];
       this.interactionLoadKey = '';
     }
-    const shown = scopedEvents(this, events);
-    this.events = this.itemFilter ? shown.filter(this.itemFilter) : shown;
+    this.events = scopedEvents(this, events).filter(
+      (event) => (this._matches?.(event) ?? true) && (this.itemFilter?.(event) ?? true)
+    );
     this.isLoading = false;
     if (final) this.scheduleInteractionsAndProfiles(events);
     return true;
-  }
-
-  /** The pubkeys `authors` stands for; loads again when one of its lists changes */
-  private async _people(load: number): Promise<string[] | undefined> {
-    const { relays } = this;
-    const authors = this._scope.authors;
-    if (!authors || !needsResolving(authors)) return authors as string[] | undefined;
-    const onChange = () => load === this._loadCount && void this.loadEvents();
-    return resolvePeople(authors, { relays, onChange });
   }
 
   private async loadEvents() {
@@ -296,28 +303,17 @@ export class NostrPostFeed extends NostrPostElement {
     this.isLoading = true;
 
     try {
-      const authors = await this._people(load);
+      const { relays } = this;
+      const onChange = () => load === this._loadCount && void this.loadEvents();
+      const { filters, matches, authors } = await resolveFeed(this._query, { relays, onChange });
       if (load !== this._loadCount) return;
-      // Lists with no one in them: nobody's posts, not everybody's
-      if (this._scope.authors?.length && !authors?.length) {
+      this._matches = matches;
+      this._filters = filters;
+      // Lists with nothing on them: nothing, not everything
+      if (filters.length === 0) {
         this._showEvents(load, []);
         return;
       }
-      const filters = buildFeedFilters({
-        filters: this.filters,
-        ids: this.ids,
-        authors,
-        kinds: this.kinds,
-        manifest: this.manifest,
-        search: this.search,
-        limit: this.limit,
-        since: this.since,
-        until: this.until,
-        filterTags: this.filterTags,
-        tagFilters: this._scope.tagFilters,
-        linkFilters: this.linkFilters,
-      });
-      this._filters = filters;
       // Partial updates at most every 300 ms: each one renders every event again
       const partial = newestEvery(300, (found: SignedEvent[]) =>
         this._showEvents(load, found, false)
@@ -448,12 +444,10 @@ export class NostrPostFeed extends NostrPostElement {
   }
 
   private get _bar() {
-    const scope = { authors: this.authors, tagFilters: this.tagFilters };
-    const filters = ['authors', 'area', 'topic'] as const;
     return scopeBar(
       this,
-      scope,
-      filters,
+      this._ownScope,
+      FEED_SCOPE,
       (detail) => this._scopeChanged(detail),
       this.filterMessages
     );

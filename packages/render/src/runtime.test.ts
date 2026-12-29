@@ -290,9 +290,13 @@ describe('resolveElement', () => {
     const runtime = createRuntime(spec);
     const page = resolveElement(spec, 'page', runtime.context());
     expect(page?.slots.start?.map((p) => p.id)).toEqual(['filter', 'stats']);
-    expect(resolveElement(spec, 'agenda', runtime.context())?.props.tags).toEqual({ t: 'punk' });
+    expect(resolveElement(spec, 'agenda', runtime.context())?.props.filters).toMatchObject([
+      { '#t': 'punk' },
+    ]);
     runtime.set('/genre', 'metal');
-    expect(resolveElement(spec, 'agenda', runtime.context())?.props.tags).toEqual({ t: 'metal' });
+    expect(resolveElement(spec, 'agenda', runtime.context())?.props.filters).toMatchObject([
+      { '#t': 'metal' },
+    ]);
     expect(resolveElement(spec, 'addGigTab', runtime.context())).toBeUndefined();
     runtime.setHost({ signedIn: true });
     expect(resolveElement(spec, 'addGigTab', runtime.context())).toBeDefined();

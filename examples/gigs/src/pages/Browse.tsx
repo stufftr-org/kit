@@ -11,10 +11,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   cityName,
   type Filter,
+  placeOf,
   readFilter,
   recentCities,
   rememberCity,
-  shortName,
   VIEWS,
   type ViewId,
   writeFilter,
@@ -85,9 +85,9 @@ export function Browse({ query }: { query: string }) {
   const [status, setStatus] = useState('');
   const agenda = useRef<HTMLElementTagNameMap['str-calendar-agenda']>(null);
 
-  const tagFilters = useMemo((): Record<string, string[]> => {
-    return genre ? { '#t': [genre] } : {};
-  }, [genre]);
+  // New ones only when the filter changes: the agenda reloads on them
+  const filters = useMemo(() => (genre ? [{ '#t': [genre] }] : undefined), [genre]);
+  const place = useMemo(() => placeOf(city), [city]);
   const current = (): Filter => ({
     city: city.name,
     g: city.g,
@@ -179,10 +179,9 @@ export function Browse({ query }: { query: string }) {
         // Rows link to the gig's page; "Details" opens it in place
         eventHref={eventLink}
         from={initial.from}
-        near={city.g || undefined}
-        nearName={shortName(city.name)}
+        place={place}
         editable
-        tagFilters={tagFilters}
+        filters={filters}
         view={selected.view}
         days={'days' in selected ? selected.days : undefined}
         onstr-calendar-agenda-change={() => writeFilter(current())}

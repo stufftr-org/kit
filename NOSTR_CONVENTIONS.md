@@ -175,6 +175,9 @@ Something without a wiki page, e.g. a place, is saved in a bookmark list or set 
 No list of it names `i` items or places.
 So our place ids, and also our wiki pages (`a` with kind 30818), may be skipped by other clients; not tested in any.
 
+**Lists in a page's filters** (`{ "$list": "<address>" }`, [MANIFEST.md](MANIFEST.md#filters)) are read by what is on them, whatever their kind: a calendar in a people filter gives its `p` tags.
+The page only names the list; what a list may hold is above.
+
 ## Imported events (NIP-48)
 
 Events that come from elsewhere (a gig from a venue's page or a Facebook event, an `.ics` entry, a Gancio event) carry NIP-48's proxy tag, `["proxy", <id>, <protocol>]`: `web` with the page's URL, `activitypub` with the object's URL, `rss` with the feed URL and the item's guid as fragment, `atproto` with an AT URI.

@@ -23,9 +23,14 @@
               "label": "Upcoming events in Prague",
               "days": 60,
               "timeZone": "Europe/Prague",
-              "tags": {
-                "t": ["punk", "punkrock"],
-                "g": ["u2fk", "u2fh", "u2fj", "u2fm"]
+              "filters": [
+                {
+                  "#t": ["punk", "punkrock"]
+                }
+              ],
+              "place": {
+                "near": "u2fkb",
+                "names": ["Prague", "Praha"]
               },
               "lockFilters": ["area"]
             },
@@ -36,9 +41,11 @@
             "props": {
               "label": "Notes about punk",
               "kinds": [1],
-              "tags": {
-                "t": ["punk", "punkrock"]
-              },
+              "filters": [
+                {
+                  "#t": ["punk", "punkrock"]
+                }
+              ],
               "limit": 20
             },
             "children": []

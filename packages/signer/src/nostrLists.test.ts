@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchEvents } from './fetch';
-import type { FetchFilter, SignedEvent } from './index';
+import { fetchEvents, matchesFilter } from './fetch';
+import type { SignedEvent } from './index';
 import { listAddressOf, resolveLists } from './nostrLists';
 
-vi.mock('./fetch', () => ({ DEFAULT_RELAYS: ['wss://default.example'], fetchEvents: vi.fn() }));
+vi.mock('./fetch', async (original) => ({
+  ...(await original<typeof import('./fetch')>()),
+  DEFAULT_RELAYS: ['wss://default.example'],
+  fetchEvents: vi.fn(),
+}));
 vi.mock('./relays', () => ({ fetchUserRelays: vi.fn(async () => []) }));
 
 const A = 'a'.repeat(64);
@@ -28,15 +32,7 @@ const event = (
 beforeEach(() => {
   stored = [];
   vi.mocked(fetchEvents).mockImplementation(async (filters) =>
-    stored.filter((e) =>
-      ([filters].flat() as FetchFilter[]).some(
-        (f) =>
-          (f.kinds as number[]).includes(e.kind) &&
-          (f.authors as string[]).includes(e.pubkey) &&
-          (!f['#d'] || e.tags.some((t) => t[0] === 'd' && f['#d']?.includes(t[1] ?? ''))) &&
-          (!f['#a'] || e.tags.some((t) => t[0] === 'a' && f['#a']?.includes(t[1] ?? '')))
-      )
-    )
+    stored.filter((e) => [filters].flat().some((filter) => matchesFilter(e, filter)))
   );
 });
 
@@ -112,5 +108,9 @@ describe('resolveLists (#1031)', () => {
   it('knows a list by its address', () => {
     expect(listAddressOf(`nostr:${venues}`)).toBe(venues);
     expect(listAddressOf(`31923:${A}:gig`)).toBeUndefined();
+  });
+
+  it('finds nobody for the follows of a reader who isn’t signed in', async () => {
+    expect(await resolveLists(['3::'], ['p'])).toEqual([]);
   });
 });

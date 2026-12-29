@@ -35,18 +35,16 @@ export {
 } from './agendaShare';
 export {
   AGENDA_LIMIT,
-  type AgendaArea,
+  type AgendaFilter,
   type AgendaQuery,
   agendaFilters,
-  isInArea,
-  NEAR_RADIUS_KM,
+  isInAgenda,
+  type ResolvedAgenda,
+  resolveAgenda,
 } from './agendaQuery';
+export { type RsvpFilter, readRsvpFilter } from './rsvpFilter';
 export { CALENDAR_EVENT_ENVELOPE, CALENDAR_EVENT_MANIFEST } from './calendarManifest';
-export {
-  calendarEventFilters,
-  fetchCalendarItems,
-  publishesCalendarEvents,
-} from './calendars';
+export { publishesCalendarEvents } from './calendars';
 export { fetchEventsAsIcs, fetchIcsRefs } from './icsRelays';
 export { type IcsRef, icsDescription } from './icsText';
 export {

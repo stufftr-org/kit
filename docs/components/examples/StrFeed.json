@@ -4,11 +4,18 @@
     "feed": {
       "type": "StrFeed",
       "props": {
-        "label": "Notes about punk",
+        "label": "Notes about punk, and those of people somebody follows",
         "kinds": [1],
-        "tags": {
-          "t": "punk"
-        },
+        "filters": [
+          {
+            "#t": "punk"
+          },
+          {
+            "authors": {
+              "$list": "3:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:"
+            }
+          }
+        ],
         "limit": 20,
         "itemHeight": 280,
         "itemWidth": 240

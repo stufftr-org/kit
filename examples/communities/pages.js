@@ -24,11 +24,15 @@ export const TOWN_PAGE = {
             props: { label: "What's on", icon: 'date' },
             children: ['agenda'],
           },
-          agenda: { type: 'StrAgenda', props: { days: 7, tags: { t: ['meetup'] } }, children: [] },
+          agenda: {
+            type: 'StrAgenda',
+            props: { days: 7, filters: [{ '#t': 'meetup' }] },
+            children: [],
+          },
           news: { type: 'StrSection', props: { label: 'News', icon: '📰' }, children: ['feed'] },
           feed: {
             type: 'StrFeed',
-            props: { kinds: [1], limit: 5, tags: { t: ['meetup'] } },
+            props: { kinds: [1], limit: 5, filters: [{ '#t': 'meetup' }] },
             children: [],
           },
         },

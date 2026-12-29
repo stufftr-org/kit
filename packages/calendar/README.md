@@ -158,20 +158,18 @@ It is edited with `@stufftr/list`'s functions and `{ listKind: CALENDAR_LISTS }`
 
 | Export                                    | Does                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `fetchCalendarItems(address, options?)`   | The calendar event addresses in a calendar's newest version (`31924:…` or its `naddr1…`); empty when it's missing or deleted |
-| `calendarEventFilters(addresses)`         | Relay filters for events by address, one per kind and author            |
 | `publishesCalendarEvents(manifest)`       | Whether a manifest publishes kind 31922 or 31923                        |
 
-Loading events by address finds all-day events of clients that write no `D` tags, which a day filter misses.
-`<str-calendar-agenda calendar="31924:…">` is built on these; it loads the calendar and its people again when `relays` changes.
-
+An agenda shows one with `{ "addresses": { "$list": "31924:…" } }` in its `filters`: its events by address, so also all-day events of clients that write no `D` tags, which a day filter misses.
 
 ### What an agenda asks relays for
 
 | Export                        | Does                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------ |
-| `agendaFilters(query)`        | Relay filters of an agenda: `{ window, kinds?, authors?, tagFilters?, near?, radius?, nearName?, calendarItems?, limit? }` → the window's `#D` day tags with the tag filters (e.g. `#g` area, `#t` genre), or a calendar's events by address; none for an empty calendar |
-| `isInArea(event, { near, radius?, nearName? })` | Whether an event is around a place: check what `near`'s filter finds with it, as its cells reach over the edge |
+| `resolveAgenda({ filters?, within?, place?, kinds? }, { relays?, onChange? })` | An agenda's [filters](../../MANIFEST.md#filters) with their lists and answers (`rsvp`) read |
+| `agendaFilters(resolved, window)` | Its relay filters for a window: the days by their `#D` tags, a week at a time where the place is told by its names, and events named by address whatever their tags; none when nothing can match |
+| `isInAgenda(event, resolved)` | Whether what relays gave is the agenda's: check it, as they can't tell distances |
+| `readRsvpFilter({ authors, status? })` | The addresses of the events these people answered so |
 | `agendaItem(event, date, tzid?)` | An event as an agenda row on a day: `{ address, title, allDay, time?, continued, place?, topics }` |
 | `agendaWindowFor(from, days, tzid, view)` | The window: `days` from `from`, or in month view the month of `from` |
 | `eventTimeZone(event, window)` | The zone an event is shown in: with the window's `eventZones`, its own `start_tzid` (a city's gigs at the city's times, wherever the viewer is), or for a timed event without one the zone guessed from its place (`guessTimeZoneOfTags`, plugin-date); else the window's `tzid` |
@@ -201,7 +199,7 @@ Defines the elements and registers them: actions at `event-header` on events mad
 
 ```html
 <str-calendar-agenda from="2026-10-21" days="7"></str-calendar-agenda>
-<str-calendar-agenda view="month" calendar="31924:<pubkey>:<d-tag>"></str-calendar-agenda>
+<str-calendar-agenda filters='[{ "addresses": { "$list": "31924:<pubkey>:<d-tag>" } }]' view="month"></str-calendar-agenda>
 ```
 
 | Property / attribute | Description |
@@ -211,15 +209,13 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `view`               | `list` (default) or `month`: the month as a grid of weeks (from the locale's first weekday) with each day's event titles, above its list |
 | `time-zone`          | IANA time zone of the days (default the viewer's) |
 | `event-zones`        | Timed events on the days and at the times of their own zone (`start_tzid`, else guessed from their place), e.g. a city's gigs in the city's time; the window's days stay in `time-zone` |
-| `calendar`           | One calendar (`31924:…`): its events by address, so also all-day events of clients that write no `D` tags; its maintainer's update comments apply |
-| `addresses`          | Given events by address (`31922:…`, `31923:…`), e.g. the ones the user is going to (`answersByAddress`); like `calendar`, also other clients' all-day events |
-| `kinds`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
-| `near`, `radius`, `near-name` | Only events around a place: its geohash (e.g. a city's), and how far in km (default 25). Relays are asked for every geohash cell the area touches, and events farther away are left out; one placed only by its city counts when the area touches its cell. Wins over `#g` in `tagFilters`. `near-name` (`nearName`), the place's name: also events without coordinates that have it as a topic (`t`) or in their `location`, as many bridges write them |
-| `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](https://stufftr.org/kit/docs/guide/posts#authors-from-lists) |
+| `filters`            | [Filters](../../MANIFEST.md#filters) of which an event matches any: people, topics, a calendar (`{ "addresses": { "$list": "31924:…" } }`; its maintainer's update comments apply), what somebody is going to (`{ "rsvp": { "authors": "<pubkey>" } }`) |
+| `place`              | Only events around [a place](../../MANIFEST.md#a-place), or naming it |
+| `kinds`, `.within`   | Default 31922 and 31923; `.within` is a filter that holds for all of them, not shown to the reader |
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled`, `.manifestRelays` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |
-| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](https://stufftr.org/kit/docs/guide/posts#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
+| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](https://stufftr.org/kit/docs/guide/posts#removable-filters) (#700): the reader removes or changes people, topics, calendars and the place, and resets them |
 
 Previous / Today / Next move the window (by months in month view) and fire `str-calendar-agenda-change` (`{ from, days, view }`); `refresh()` loads the events again, and `.envelope` has post types as written, for events that name them (as `<str-post-feed>`'s).
 It is a `<str-post-feed>` with the agenda as its layout (`<str-calendar-days>`).

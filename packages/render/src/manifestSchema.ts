@@ -51,6 +51,9 @@ function withExpressions(schema: unknown): unknown {
     ...(isObject(schema.properties)
       ? { properties: mapValues(schema.properties, orExpression) }
       : {}),
+    ...(isObject(schema.patternProperties)
+      ? { patternProperties: mapValues(schema.patternProperties, orExpression) }
+      : {}),
     ...(isObject(schema.items) ? { items: orExpression(schema.items) } : {}),
     ...(isObject(schema.additionalProperties)
       ? { additionalProperties: orExpression(schema.additionalProperties) }

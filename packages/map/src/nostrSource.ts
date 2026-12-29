@@ -19,6 +19,12 @@ import { fail } from '@stufftr/core/helpers/result';
 import { tagsWithoutLineIds } from '@stufftr/core/nostr/nip73';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { destinationOf } from '@stufftr/local/private';
+import {
+  type ListElementSource,
+  matchesFilters,
+  relayFilters,
+  resolveFilters,
+} from '@stufftr/manifest/listFilters';
 import { NAMESPACES } from '@stufftr/manifest/nip78';
 import { placeKinds, readerForKind } from '@stufftr/plugins/kindReaders';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
@@ -98,6 +104,8 @@ export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'w
    * (`i`) the kinds registered as posts about places (`placeKinds`)
    */
   kinds?: number[];
+  /** A list's filters (#1028), of which a post matches any, and what holds for all of them */
+  posts?: ListElementSource;
   authors?: string[];
   /** Tag values the events must have, e.g. `{ a: '30078:…' }` for one post type */
   tags?: Record<string, string | string[]>;
@@ -109,8 +117,8 @@ export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'w
 }
 
 /** Posts of such kinds, e.g. other apps' reviews, carry a place's ids, not our labels or topics */
-const asksOnlyPlaces = (tags: NostrSourceOptions['tags'] = {}): boolean =>
-  Object.keys(tags).every((name) => name === 'i');
+const asksOnlyPlaces = (filter: FetchFilter): boolean =>
+  Object.keys(filter).every((name) => !name.startsWith('#') || name === '#i');
 
 export function nostrSource(options: NostrSourceOptions = {}): MapSource {
   const {
@@ -120,16 +128,29 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
     relays,
     limit = 200,
     toItem = eventToItem,
+    posts,
     ...rest
   } = options;
-  const filtersFor = (bounds: GeoBounds): FetchFilter[] => {
-    const filter = {
-      limit,
-      ...(authors?.length ? { authors } : {}),
-      ...tagFiltersOf(tags),
+  /** The filters' lists read, once: again when one of them changes */
+  let read: ReturnType<typeof readPosts> | undefined;
+  const readPosts = async ({ filters = [{}], within = {} }: ListElementSource) => {
+    const options = {
+      ...(relays ? { relays } : {}),
+      onChange: () => {
+        read = undefined;
+      },
     };
+    const [found, [shared]] = await Promise.all([
+      resolveFilters(filters, options),
+      resolveFilters([within], options),
+    ]);
+    return { filters: shared ? found : [], within: shared ?? {} };
+  };
+  const areaFilters = (bounds: GeoBounds, asked: FetchFilter): FetchFilter[] => {
+    const { kinds: askedKinds, ...filter } = { limit, ...asked };
     // Registered kinds are known only now: their package may load after the source is made
-    const kinds = given ?? [1, APP_DATA_KIND, ...(asksOnlyPlaces(tags) ? placeKinds() : [])];
+    const kinds = askedKinds ??
+      given ?? [1, APP_DATA_KIND, ...(asksOnlyPlaces(filter) ? placeKinds() : [])];
     const lengthsOf = (kind: number) => readerForKind(kind)?.place?.geohashLengths;
     const others = kinds.filter((kind) => kind !== APP_DATA_KIND && !lengthsOf(kind));
     return [
@@ -156,13 +177,22 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
           return item && isInBounds(item, bounds) ? [keptPrivate(item, event)] : [];
         });
       try {
-        const events = await fetchEvents(filtersFor(bounds), relays, {
+        read ??= posts && readPosts(posts);
+        const source = await read;
+        const asked = source
+          ? relayFilters(source.filters, source.within)
+          : [{ ...(authors?.length ? { authors } : {}), ...tagFiltersOf(tags) }];
+        const isAsked = (event: SignedEvent) =>
+          !source || matchesFilters(event, source.filters, source.within);
+        if (asked.length === 0) return { success: true, data: [] };
+        const filters = asked.flatMap((filter) => areaFilters(bounds, filter));
+        const events = await fetchEvents(filters, relays, {
           waitForAll: true,
           onUpdate: (found) => {
-            if (!signal.aborted) onUpdate?.(placesOf(found));
+            if (!signal.aborted) onUpdate?.(placesOf(found.filter(isAsked)));
           },
         });
-        return { success: true, data: await named(placesOf(events)) };
+        return { success: true, data: await named(placesOf(events.filter(isAsked))) };
       } catch (error) {
         return fail(error);
       }

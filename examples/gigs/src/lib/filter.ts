@@ -77,6 +77,10 @@ export const rememberCity = (name: string, g: string): void => {
   store.set('gigs:cities', JSON.stringify([[name, g], ...recent].slice(0, RECENT_CITIES)));
 };
 
+/** A city as the agenda's place; none without one */
+export const placeOf = ({ name, g }: { name: string; g: string }) =>
+  g ? { near: g, names: [shortName(name)] } : undefined;
+
 /** A city's name in a search result, e.g. "Springfield, Illinois, United States" */
 export const cityName = ({ name, address }: VenueData): string => {
   const parts = [address?.city ?? shortName(name ?? ''), address?.state, address?.country];

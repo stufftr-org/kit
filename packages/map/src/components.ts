@@ -3,45 +3,35 @@
  * (`/web`) and Leaflet load when a dashboard places one.
  *
  * Its outputs let the page's lists follow it: `geohashes`, the area in view, as a feed's
- * `tags: { "g": … }`; `links`, the open place's ids, as its `links`.
+ * `filters: [{ "#g": … }]`; `links`, the open place's ids, as its `links`.
  */
 
-import { listLinkFilters, listTagFilters, strings } from '@stufftr/manifest/listFilters';
+import { listElementSource, strings } from '@stufftr/manifest/listFilters';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { flag, listSourceInput, schemaObject, text, texts } from '@stufftr/plugins/contractSchemas';
 import type { MapSource } from './mapSource';
 import { nostrSource } from './nostrSource';
 import { overpassSource } from './overpassSource';
 
-const { postType, kinds, tags, manifests, links, relays } = listSourceInput;
-
-/** `{ "#t": ["x"] }` as `{ t: ["x"] }` */
-const byName = (filters: Record<string, string[]>): Record<string, string[]> =>
-  Object.fromEntries(Object.entries(filters).map(([name, values]) => [name.slice(1), values]));
+const { postType, kinds, filters, manifests, links, relays } = listSourceInput;
 
 /** What the inputs name, as the map's sources: posts (one per kind of link), OpenStreetMap's places */
 function sourcesOf(input: Readonly<Record<string, unknown>>): MapSource[] {
   const { posts, osm, osmLabel, postsLabel } = input;
-  const source = { postType: input.postType, manifests: input.manifests, tags: input.tags };
-  const linked = listLinkFilters({ links: input.links });
-  const authors = strings(input.authors);
+  const { postType, manifests, links, kinds, filters } = input;
+  const source = listElementSource({ filters, postType, manifests, links, kinds });
   const relayUrls = strings(input.relays);
-  const named = [...Object.values(source), input.links, input.kinds, input.authors].some(
-    (value) => value !== undefined
-  );
-  const label = typeof postsLabel === 'string' ? postsLabel : undefined;
+  const named = Object.keys(source).length > 0;
   return [
     ...(posts === true || (named && posts !== false)
-      ? (linked.length > 0 ? linked : [{}]).map((link, index) =>
+      ? [
           nostrSource({
-            id: index === 0 ? 'posts' : `posts-${index + 1}`,
-            label,
-            ...(Array.isArray(input.kinds) ? { kinds: input.kinds } : {}),
-            ...(authors.length > 0 ? { authors } : {}),
+            id: 'posts',
+            label: typeof postsLabel === 'string' ? postsLabel : undefined,
+            posts: source,
             ...(relayUrls.length > 0 ? { relays: relayUrls } : {}),
-            tags: byName({ ...listTagFilters(source), ...link }),
-          })
-        )
+          }),
+        ]
       : []),
     ...(strings(osm).length > 0
       ? [
@@ -84,9 +74,8 @@ registerComponent({
       },
       postsLabel: { type: 'string', description: "The posts' name where sources are switched" },
       postType,
-      authors: { ...texts, description: 'Pubkeys' },
+      filters,
       kinds,
-      tags,
       manifests,
       links,
       relays,
@@ -119,7 +108,10 @@ registerComponent({
   output: {
     type: 'object',
     properties: {
-      geohashes: { ...texts, description: 'The area in view, e.g. for a list\'s tags {"g": …}' },
+      geohashes: {
+        ...texts,
+        description: 'The area in view, e.g. for a list\'s filters [{"#g": …}]',
+      },
       links: {
         ...texts,
         description: "The open place's ids, for a list's links; empty without one",

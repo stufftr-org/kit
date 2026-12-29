@@ -5,19 +5,12 @@
  * No DOM dependencies.
  */
 
-import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { formatAddress } from '@stufftr/core/nostr/address';
+import { addressFilters } from '@stufftr/manifest/listFilters';
 import { DEFAULT_RELAYS, fetchEvents } from '@stufftr/signer';
 import { latestByAddress } from './agenda';
-import { calendarEventFilters } from './calendars';
 import { eventsToIcs } from './ics';
 import { type IcsRef, pageName, roleAddresses } from './icsText';
-
-/** A filter per address (`kind:pubkey:d-tag`) */
-const addressFilters = (addresses: string[]) =>
-  addresses.flatMap((address) => {
-    const parts = parseAddress(address);
-    return parts ? [{ kinds: [parts.kind], authors: [parts.pubkey], '#d': [parts.d] }] : [];
-  });
 
 /**
  * The names (titles without the type in brackets) and web links (`r` tags) of the pages at
@@ -51,7 +44,7 @@ export async function fetchEventsAsIcs(
 ): Promise<string> {
   const relays = options.relays ?? DEFAULT_RELAYS;
   const events = latestByAddress(
-    await fetchEvents(calendarEventFilters(addresses), relays, { waitForAll: true })
+    await fetchEvents(addressFilters(addresses), relays, { waitForAll: true })
   );
   const refs = await fetchIcsRefs(
     events.flatMap((e) => roleAddresses(e.content ?? '')),

@@ -10,11 +10,12 @@ import {
   agendaSummary,
   agendaText,
   agendaWindowFor,
-  isInArea,
+  isInAgenda,
+  resolveAgenda,
 } from '@stufftr/calendar';
 import { agendaImage } from '@stufftr/calendar/browser';
 import { fetchEvents } from '@stufftr/signer';
-import { shortName } from './filter';
+import { placeOf, shortName } from './filter';
 
 /** What the browse page shows */
 export interface ShareOptions {
@@ -40,10 +41,12 @@ const loadGigs = async ({ city, g, genre, from, days, view }: ShareOptions) => {
     ...agendaWindowFor(from, days, undefined, view),
     eventZones: true,
   };
-  const area = { near: g || undefined, nearName: shortName(city) };
-  const filters = agendaFilters({ window, ...area, tagFilters: genre ? { '#t': [genre] } : {} });
-  const events = await fetchEvents(filters).catch(() => []);
-  return { window, events: events.filter((event) => isInArea(event, area)) };
+  const agenda = await resolveAgenda({
+    place: placeOf({ name: city, g }),
+    ...(genre ? { filters: [{ '#t': genre }] } : {}),
+  });
+  const events = await fetchEvents(agendaFilters(agenda, window)).catch(() => []);
+  return { window, events: events.filter((event) => isInAgenda(event, agenda)) };
 };
 
 const MORE = (n: number) => `+${n} more gigs`;

@@ -28,9 +28,9 @@ export const fetchRsvps = (
 ): Promise<SignedEvent[]> =>
   fetchEvents(rsvpFilter(addresses), options.relays ?? DEFAULT_RELAYS, { waitForAll: true });
 
-/** One person's RSVPs (`answersByAddress` gives their answer to each event) */
+/** The RSVPs of one person or several (`answersByAddress` gives one's answer to each event) */
 export const fetchRsvpsBy = (
-  pubkey: string,
+  pubkey: string | readonly string[],
   options: RsvpRelayOptions = {}
 ): Promise<SignedEvent[]> =>
   fetchEvents(rsvpsByFilter(pubkey), options.relays ?? DEFAULT_RELAYS, { waitForAll: true });
