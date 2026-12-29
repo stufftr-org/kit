@@ -4,6 +4,7 @@
  */
 
 import { fail, type Result } from '@stufftr/core/helpers/result';
+import type { StoreChoice } from '@stufftr/core/helpers/stores';
 import type { SettingsStore } from '@stufftr/local';
 import type { Chat } from './chat';
 import { type GroupKeys, groupKeys } from './groupKeys';
@@ -15,6 +16,11 @@ export interface HistoryOptions {
   open: OpenRows;
   /** Settings on this device, for its key */
   settings: SettingsStore;
+  /**
+   * Where the user keeps a chat's messages: `private` their own copy (`setOwn`), `community` the
+   * group's history. Default: in both, where they are on
+   */
+  places?: (conversation: string) => StoreChoice;
   /** Shorter in tests */
   claimWaitMs?: number;
   /** The user's own copy was read once, keys taken over included */
@@ -25,10 +31,14 @@ export interface ChatHistory {
   /** The chat's shared history: on since then (s), and whether the user may change it */
   shared: (conversation: string) => { since?: number; canChange: boolean } | undefined;
   setShared: (conversation: string, on: boolean) => Promise<Result<void>>;
-  /** Whether the user's own sync has their messages */
+  /** Whether the user has a copy in their own sync, for the chats they keep there and signing out */
   isOwn: () => boolean;
   /** Starts (or stops) keeping the user's copy: settings that sync between their devices */
   setOwn: (settings: SettingsStore | undefined) => Promise<void>;
+  /** Takes a chat's messages out of the user's copy */
+  dropOwn: (conversation: string) => Promise<void>;
+  /** The user keeps messages elsewhere now (`places`) */
+  update: () => void;
   /**
    * The user signed out: moves the chats and this browser's keys to their sync. When that fails,
    * everything stays here.
@@ -36,6 +46,8 @@ export interface ChatHistory {
   signOut: () => Promise<Result<unknown>>;
   stop: () => void;
 }
+
+const BOTH: StoreChoice = { write: ['private', 'community'], read: ['private', 'community'] };
 
 interface Group {
   keys: GroupKeys;
@@ -50,7 +62,9 @@ export function chatHistory(chat: Chat, options: HistoryOptions): ChatHistory {
   let asked = false;
   let stopped = false;
 
-  const keeps = (id: string): boolean => {
+  const places = options.places ?? (() => BOTH);
+
+  const readOnce = (id: string): boolean => {
     const transport = chat.conversation(id)?.transport;
     return chat.transports.find((t) => t.id === transport)?.readOnce ?? false;
   };
@@ -63,13 +77,17 @@ export function chatHistory(chat: Chat, options: HistoryOptions): ChatHistory {
       if (asked && group.keys.ring().length === 0) await group.keys.request();
     }
     if (!group.keys.history()) return;
-    group.history ??= sharedHistory(chat, id, group.keys, { ...options, onChange: update });
+    group.history ??= sharedHistory(chat, id, group.keys, {
+      ...options,
+      places: () => places(id),
+      onChange: update,
+    });
     await group.history.update();
   };
 
   const run = async (): Promise<void> => {
     asked ||= (await chat.devices?.state())?.code !== undefined;
-    const ids = (await chat.list()).map((c) => c.conversation.id).filter(keeps);
+    const ids = (await chat.list()).map((c) => c.conversation.id).filter(readOnce);
     for (const [id, group] of [...groups]) {
       if (ids.includes(id)) continue;
       // The user left it
@@ -127,11 +145,22 @@ export function chatHistory(chat: Chat, options: HistoryOptions): ChatHistory {
       own?.stop();
       own = undefined;
       if (!settings) return;
-      const started = await ownHistory(chat, { ...options, settings, keeps, onChange: update });
+      const started = await ownHistory(chat, {
+        ...options,
+        settings,
+        readOnce,
+        places,
+        onChange: update,
+      });
       if (ownSettings !== settings || stopped) return started.stop();
       own = started;
       update();
     },
+    dropOwn: async (id) => {
+      await working;
+      await own?.drop(id);
+    },
+    update,
     signOut: async () => {
       const to = own;
       if (!to) return fail('Your chats are only in this browser');

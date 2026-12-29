@@ -55,9 +55,9 @@ export const DEFAULT_STORE_SETTINGS_MESSAGES: StoreSettingsMessages = {
   followAll: 'Same for all',
   leftBehind: (label) =>
     `${label}: kept only here from now on. Your other devices still have what synced before.`,
-  removeThere: 'Remove it everywhere else',
+  removeThere: 'Remove the synced copy',
   leaveThere: 'Leave it there',
-  removed: 'Removed from your other devices.',
+  removed: 'The synced copy is removed. A device that keeps it too still has its own.',
   differs:
     'You chose differently on another device. This device keeps its own choices unless you use the same here.',
   join: 'Use the same here',

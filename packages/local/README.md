@@ -173,6 +173,8 @@ goesToDevices(notes); // false
 - Data nobody registered stays on this device.
 - Choices (`readStoreChoices`, `saveStoreChoices`, `chooseStore`, `onStoreChoicesChange`) are one list per account and device. Sync shows it to the user's other devices, which keep their own and ask "Use the same here?" (`choices()` and `joinChoices()` of the sync). So "this device only" on the phone changes nothing on the desktop.
 - `presetChoices(preset, registeredStores())` makes the choices for everything at once (`STORE_PRESETS`): `nothing`, `exceptTexts` (all but data marked `text`), `everything`. Sharing with a group is always a choice of its own.
+- What a package keeps outside settings and the outbox it says with functions: `applies` (is there such data at this path), `sharing` (may it be shared there), `shared` (a group's admin turned sharing on, so it is unless the user chooses otherwise), `removeSynced` (takes the synced copy away).
+- For your own UI: `storeGroups(path?)` lists what the user can choose, `chooseOwnPlace(ref, 'device' | 'private')`, `chooseSharing(ref, 'write' | 'read', on)` and `followAbove(ref)` change it.
 - `secret` marks keys and passwords; `readers` names the components and functions that may read a value (`components`: every one; `manifest`: a manifest too), else only its own component does.
 - `merge: 'all'` merges deletions too: a deleted item leaves a mark, so another device's copy doesn't bring it back (`mergeAll` of `@stufftr/core/helpers/stores`).
 - Registered here: `drafts` (`DRAFT_STORES`) and `pages/${page}/${value}`, what [pages keep](#keeping-values). Others: `presets` (`@stufftr/posts`), `services/ai/${service}` (`@stufftr/ai`), `services/map/${service}` (`@stufftr/map`), `chats/${protocol}/${chat}` (`@stufftr/chat`).

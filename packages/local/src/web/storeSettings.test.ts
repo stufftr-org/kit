@@ -71,9 +71,9 @@ it('keeps a key here, says who reads it, and asks about the copy elsewhere (#923
   expect(readStoreChoices()['services/app']?.key?.write).toEqual(['device']);
   expect(text()).toContain('Your other devices still have what synced before');
   expect(removeSynced).not.toHaveBeenCalled();
-  await press('Remove it everywhere else');
+  await press('Remove the synced copy');
   expect(removeSynced).toHaveBeenCalledWith({ path: 'services/app', data: 'key' });
-  await vi.waitFor(() => expect(text()).toContain('Removed from your other devices'));
+  await vi.waitFor(() => expect(text()).toContain('The synced copy is removed'));
 });
 
 it('asks whether to do as another device does', async () => {

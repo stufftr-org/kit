@@ -18,6 +18,7 @@ import {
   storeMax,
   storePlaces,
   storeRoot,
+  withPlace,
 } from '@stufftr/core/helpers/stores';
 import type { OutboxItem } from './item';
 import { readStoreChoices } from './storeChoices';
@@ -33,8 +34,12 @@ export interface RegisteredStores {
   setting?: (name: string) => StoreRef | undefined;
   /** Which of its data an outbox item is */
   item?: (item: OutboxItem) => StoreRef | undefined;
+  /** Whether there is such data at this path (e.g. a key only for all of them); default yes */
+  applies?: (ref: StoreRef) => boolean;
   /** Whether the user may share it with a group at this path; default yes, up to its `max` */
   sharing?: (ref: StoreRef) => boolean;
+  /** It is shared with a group unless the user chooses otherwise there (an admin turned it on) */
+  shared?: (ref: StoreRef) => boolean;
   /**
    * Takes what it keeps outside settings and the outbox (e.g. a chat's messages) off the user's
    * other devices, where it stays only on this one now
@@ -81,10 +86,17 @@ export const storeDataOf = (ref: StoreRef): StoreData | undefined =>
 
 /** Where a value is written and read; data nobody registered stays on this device */
 export function placesOf(ref: StoreRef, choices: StoreChoices = readStoreChoices()): StoreChoice {
-  const data = storeDataOf(ref);
-  return data
-    ? storePlaces(data, ref, { choices, presets })
-    : { write: ['device'], read: ['device'] };
+  const owner = ownerOf(ref.path);
+  const data = owner?.stores.data[ref.data];
+  if (!data) return { write: ['device'], read: ['device'] };
+  const places = storePlaces(data, ref, { choices, presets });
+  const max = storeMax(data, ref, presets);
+  const isShared = max !== 'device' && max !== 'private' && owner.shared?.(ref);
+  if (!isShared || choices[ref.path]?.[ref.data]) return places;
+  return {
+    write: withPlace(places.write, 'community', true),
+    read: withPlace(places.read, 'community', true),
+  };
 }
 
 /** How far a value may go here: its contract's limit, or the app's nearer one */

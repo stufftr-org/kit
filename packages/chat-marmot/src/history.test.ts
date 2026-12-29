@@ -6,6 +6,7 @@ import {
   textMessage,
   timeline,
 } from '@stufftr/chat';
+import type { StoreChoice } from '@stufftr/core/helpers/stores';
 import { memorySettings } from '@stufftr/local';
 import { memoryRows } from '@stufftr/local/private';
 import type { SignedEvent } from '@stufftr/signer';
@@ -24,8 +25,17 @@ const openRows = () => {
 };
 const start = (who: TestAccount, storage: MarmotStorage = memoryStorage()): Promise<Chat> =>
   createChat({ signer: who.signer, transports: [marmotTransport({ storage: () => storage })] });
-const keep = (chat: Chat, open: ReturnType<typeof openRows>): ChatHistory =>
-  chatHistory(chat, { open, settings: memorySettings(), claimWaitMs: 50 });
+const keep = (
+  chat: Chat,
+  open: ReturnType<typeof openRows>,
+  places?: () => StoreChoice
+): ChatHistory =>
+  chatHistory(chat, {
+    open,
+    settings: memorySettings(),
+    claimWaitMs: 50,
+    ...(places ? { places } : {}),
+  });
 const texts = (chat: Chat, id: string) =>
   timeline(chat.messages(id))
     .map((e) => e.text)
@@ -127,4 +137,62 @@ describe('the history of a Marmot chat', () => {
     await vi.waitFor(() => expect(d.conversation(id)).toBeDefined(), SLOW);
     await vi.waitFor(() => expect(texts(d, id).sort()).toEqual(['From Alice', 'From Bob']), SLOW);
   }, 90_000);
+
+  it('keeps messages here when the user wants that, and moves them at sign-out (#707)', async () => {
+    const [alice, bob] = [testAccount(), testAccount()];
+    const open = openRows();
+    const synced = memorySettings();
+    const here = () => ({ write: ['device'], read: ['device'] }) as const;
+    const [a, b] = [await start(alice), await start(bob)];
+    const history = keep(b, open, here);
+    await history.setOwn(synced);
+    await ready(2, alice, bob);
+    const { id } = unwrap(await a.create('marmot', { members: [bob.pubkey] }));
+    await vi.waitFor(() => expect(b.conversation(id)).toBeDefined(), SLOW);
+    unwrap(await a.send(id, textMessage('Stays')));
+    unwrap(await a.send(id, textMessage('Deleted')));
+    await vi.waitFor(() => expect(texts(b, id)).toHaveLength(2), SLOW);
+    const gone = b.messages(id).find((m) => m.content === 'Deleted')?.id ?? '';
+    await b.configure(id, { hiddenMessages: [gone] });
+
+    unwrap(await history.signOut());
+    const again = await start(bob);
+    await keep(again, open, here).setOwn(synced);
+    await vi.waitFor(() => expect(texts(again, id)).toEqual(['Stays']), SLOW);
+  }, 60_000);
+
+  it('takes a member’s messages out of what a group shares (#707)', async () => {
+    const [alice, bob] = [testAccount(), testAccount()];
+    const open = openRows();
+    const [a, b] = [await start(alice), await start(bob)];
+    let isOut = false;
+    const ha = keep(a, open);
+    const hb = keep(b, open, () => {
+      const places = isOut ? (['device'] as const) : (['device', 'community'] as const);
+      return { write: places, read: places };
+    });
+    await ready(2, alice, bob);
+    const { id } = unwrap(await a.create('marmot', { members: [bob.pubkey], title: 'Group' }));
+    await vi.waitFor(() => expect(ha.shared(id)).toBeDefined(), SLOW);
+    await vi.waitFor(() => expect(b.conversation(id)).toBeDefined(), SLOW);
+    unwrap(await ha.setShared(id, true));
+    await vi.waitFor(() => expect(hb.shared(id)?.since).toBeGreaterThan(0), SLOW);
+    unwrap(await b.send(id, textMessage('Mine')));
+    unwrap(await a.send(id, textMessage('Hers')));
+    await new Promise((resolve) => setTimeout(resolve, 500)); // kept in the shared history
+    isOut = true;
+    hb.update();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    // Someone added later reads what the group still shares
+    const carol = testAccount();
+    const c = await start(carol);
+    keep(c, open);
+    await ready(1, carol);
+    unwrap(await a.invite(id, carol.pubkey));
+    await vi.waitFor(() => expect(texts(c, id)).toEqual(['Hers']), SLOW);
+    isOut = false;
+    hb.update();
+    await vi.waitFor(() => expect(texts(c, id).sort()).toEqual(['Hers', 'Mine']), SLOW);
+  }, 60_000);
 });

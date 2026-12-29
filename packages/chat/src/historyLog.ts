@@ -28,11 +28,14 @@ export interface HistoryEntry {
   /** The key that signed it */
   pubkey: string;
   value: unknown;
+  /** The keys it is kept under: to replace it there, also after newer ones came */
+  at: string;
 }
 
 export interface HistoryLog {
   entries: () => Promise<HistoryEntry[]>;
-  put: (name: string, value: unknown, secretKey: Uint8Array) => Promise<Result<void>>;
+  /** `at`: replaces an entry there, else it goes under the current keys */
+  put: (name: string, value: unknown, secretKey: Uint8Array, at?: string) => Promise<Result<void>>;
   onChange: (listener: () => void) => () => void;
   /** Whether a relay has everything */
   synced: () => Promise<boolean>;
@@ -41,17 +44,18 @@ export interface HistoryLog {
   stop: () => void;
 }
 
-const parse = (event: SignedEvent): HistoryEntry[] => {
+const parse = (event: SignedEvent, at: string): HistoryEntry[] => {
   try {
     const name = dTagOf(event);
     if (event.kind !== ENTRY_KIND || !name) return [];
-    return [{ name, pubkey: event.pubkey, value: JSON.parse(event.content) as unknown }];
+    return [{ name, pubkey: event.pubkey, value: JSON.parse(event.content) as unknown, at }];
   } catch {
     return [];
   }
 };
 
 interface Opened {
+  id: string;
   keys: GenerationKeys;
   rows: GroupRows;
 }
@@ -75,7 +79,7 @@ export function historyLog(
     const opening = generationKeys(secret).then(async (own) => {
       const rows = await openRows(own);
       stops.push(rows.onChange(changed), rows.stop);
-      return { keys: own, rows };
+      return { id, keys: own, rows };
     });
     opened.set(id, opening);
     opening.catch(() => opened.delete(id)); // tried again
@@ -84,11 +88,11 @@ export function historyLog(
   const openAll = () => Promise.all(keys.ring().map(open));
   stops.push(keys.subscribe(changed));
 
-  const entriesIn = async ({ keys: own, rows }: Opened): Promise<HistoryEntry[]> => {
+  const entriesIn = async ({ id: at, keys: own, rows }: Opened): Promise<HistoryEntry[]> => {
     const wrappers = await rows.all();
     for (const wrapper of wrappers.filter(({ id }) => !read.has(id))) {
       const inner = await unwrapEvent(wrapper, [own]);
-      read.set(wrapper.id, inner.success ? parse(inner.data) : []);
+      read.set(wrapper.id, inner.success ? parse(inner.data, at) : []);
       // Checking many signatures at once would hold up the page
       if (read.size % 50 === 0) await new Promise((resolve) => setTimeout(resolve));
     }
@@ -97,7 +101,7 @@ export function historyLog(
 
   return {
     entries: async () => (await Promise.all((await openAll()).map(entriesIn))).flat(),
-    put: async (name, value, secretKey) => {
+    put: async (name, value, secretKey, at) => {
       const secret = currentSecret(keys.ring());
       if (!secret.success) return secret;
       try {
@@ -110,7 +114,7 @@ export function historyLog(
           },
           secretKey
         );
-        const { keys: own, rows } = await open(secret.data);
+        const { keys: own, rows } = await ((at && opened.get(at)) || open(secret.data));
         const wrapper = await wrapEvent({ ...event } as unknown as SignedEvent, own);
         if (!wrapper.success) return wrapper;
         await rows.put(wrapper.data);

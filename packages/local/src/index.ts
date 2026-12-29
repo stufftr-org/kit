@@ -327,6 +327,14 @@ export {
   setStorePresets,
   storeDataOf,
 } from './storeRegistry';
+export {
+  chooseOwnPlace,
+  chooseSharing,
+  followAbove,
+  type StoreGroup,
+  type StoreRow,
+  storeGroups,
+} from './storeSettings';
 // Deletion requests (NIP-09) in a store that keeps them: what a reader leaves out (Q40.4 on #560)
 export { newestPerAddress } from '@stufftr/core/helpers/compare';
 export { deletionFilters, eventAddress, withoutDeleted } from './deletions';

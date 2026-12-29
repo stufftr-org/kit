@@ -34,11 +34,11 @@ export interface StoreGroup {
   rows: StoreRow[];
 }
 
-const rowsOf = ({ stores, sharing }: RegisteredStores, path: string): StoreRow[] =>
+const rowsOf = ({ stores, applies, sharing }: RegisteredStores, path: string): StoreRow[] =>
   Object.entries(stores.data).flatMap(([data, spec]) => {
     const ref = { path, data };
     const max = maxPlaceOf(ref);
-    if (max === 'device') return [];
+    if (max === 'device' || applies?.(ref) === false) return [];
     const apart = Object.entries(readStoreChoices()).filter(
       ([at, of]) => at !== path && isUnder(at, path) && of[data]
     ).length;

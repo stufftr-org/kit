@@ -17,6 +17,7 @@ import { type Disappearing, expirationTags, isExpired } from './disappearing';
 import { type ChatDrafts, chatDrafts } from './drafts';
 import { createInbox, type InboxOptions } from './inbox';
 import { createKeptMessages } from './keptMessages';
+import { keptSettings } from './keptSettings';
 import { draftToRumor, now } from './rumor';
 import {
   chooseTransport,
@@ -27,15 +28,10 @@ import {
 } from './security';
 import {
   type ChatSettings,
-  chatSettings,
   clearChatSettings,
   defaultTransport,
-  nicknames,
   setDefaultTransport,
-  setNickname,
-  updateChatSettings,
 } from './settings';
-import { settingsWriter } from './settingsWriter';
 import { type ChatStore, memoryChatStore } from './store';
 import { type ConversationSummary, sortSummaries, summarize } from './summary';
 import { threadOf } from './threadTags';
@@ -156,8 +152,6 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const settings = options.settings ?? memorySettings();
   const pubkey = await signer.getPublicKey();
   const drafts = chatDrafts(options.outbox ?? createOutbox(memoryStorage()), pubkey);
-  const settingsOf = async (id: string) =>
-    drafts.read(id, await chatSettings(settings, pubkey, id));
   const conversations = new Map((await store.conversations()).map((c) => [c.id, c]));
   const listeners = new Set<ChatListener>();
   const sessions = new Map<TransportId, TransportSession>();
@@ -165,6 +159,12 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const notify: ChatListener = (change) => {
     for (const listener of listeners) listener(change);
   };
+  const own = await keptSettings({
+    store: settings,
+    pubkey,
+    drafts,
+    changed: (conversation) => notify(conversation ? { conversation } : {}),
+  });
   const { all: messages, keep, hidden, forget } = createKeptMessages(store);
   for (const message of await store.messages()) {
     const { kept } = keep(message);
@@ -270,7 +270,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       level: transport?.level ?? 'public',
       hasThreads: !!transport?.capabilities.threads,
       messages: [...(messages.get(conversation.id)?.values() ?? [])],
-      settings: await settingsOf(conversation.id),
+      settings: await own.read(conversation.id),
       pubkey,
     });
   };
@@ -285,31 +285,6 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     if (result.success) addConversation(result.data);
     return result;
   };
-  // One after another: each change reads the settings first
-  let configured: Promise<unknown> = Promise.resolve();
-  let knownNicknames: Record<string, string> = await nicknames(settings, pubkey);
-  const settingsChanged = () => {
-    void nicknames(settings, pubkey).then((next) => {
-      knownNicknames = next;
-      notify({});
-    });
-  };
-  const unsubDrafts = drafts.subscribe((conversation) =>
-    notify(conversation ? { conversation } : {})
-  );
-  const { write: writeSettings, heard } = settingsWriter(settingsChanged);
-  const unsubSettings = settings.subscribe(heard);
-  const configure = async (id: string, change: ChatSettings): Promise<void> => {
-    const changed = configured.then(() =>
-      writeSettings(async () =>
-        updateChatSettings(settings, pubkey, id, await drafts.write(id, change))
-      )
-    );
-    configured = changed.catch(() => undefined);
-    await changed;
-    notify({ conversation: id });
-  };
-
   /** Removes the messages whose time is up, here and in the store (hoisted: chats may change it first) */
   function sweep(): void {
     for (const [id, of] of messages) {
@@ -326,8 +301,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
 
   const stop = (): void => {
     clearInterval(sweeping);
-    unsubSettings();
-    unsubDrafts();
+    own.stop();
     for (const session of sessions.values()) session.stop();
     inbox.stop();
     listeners.clear();
@@ -374,7 +348,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const kind = draft.kind ?? transport.textKind;
       const after =
         transport.capabilities.disappearing === 'message'
-          ? (await chatSettings(settings, pubkey, id)).disappearAfter
+          ? (await own.read(id)).disappearAfter
           : undefined;
       const tags = [
         ...transport.tagsFor(conversation, pubkey, kind),
@@ -424,7 +398,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const scope = at?.transport.capabilities.disappearing;
       if (!at || !scope) return undefined;
       if (scope === 'message') {
-        const after = (await chatSettings(settings, pubkey, id)).disappearAfter;
+        const after = (await own.read(id)).disappearAfter;
         return { ...(after ? { after } : {}), scope, canChange: true };
       }
       const { disappearAfter: after, admins } = at.conversation;
@@ -435,7 +409,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const scope = at?.transport.capabilities.disappearing;
       if (!at || !scope) return fail("Messages here can't disappear");
       if (scope === 'message') {
-        await configure(id, { disappearAfter: seconds });
+        await own.configure(id, { disappearAfter: seconds });
         return ok(undefined);
       }
       const set = await at.session.setDisappearing?.(at.conversation, seconds);
@@ -444,19 +418,16 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     markRead: (id, thread) => {
       const read = [...(messages.get(id)?.values() ?? [])].filter((m) => threadOf(m) === thread);
       const readAt = Math.min(Math.max(0, ...read.map((m) => m.created_at)), now());
-      return configure(
+      return own.configure(
         id,
         thread ? { threads: { [thread]: { readAt } } } : { readAt, unread: false }
       );
     },
-    settings: settingsOf,
-    configure,
+    settings: own.read,
+    configure: own.configure,
     draftItem: drafts.item,
-    nicknames: () => knownNicknames,
-    setNickname: async (target, name) => {
-      knownNicknames = await writeSettings(() => setNickname(settings, pubkey, target, name));
-      notify({});
-    },
+    nicknames: own.nicknames,
+    setNickname: own.setNickname,
     locked: inbox.locked,
     unlock: inbox.unlock,
     subscribe: (listener) => {

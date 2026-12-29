@@ -2,12 +2,14 @@
 
 import '@stufftr/web/local-menu-item';
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import { storeGroups } from '@stufftr/local';
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import { isWithin } from '@stufftr/ui/web';
-import { groupRows, historyOf } from '../browser/history';
+import { groupRows } from '../browser/history';
 import type { Chat } from '../chat';
 import { isQuickAction, quickChange } from '../chatDetails';
 import type { ChatMessages } from '../chatMessages';
+import { chatRef } from '../chatStores';
 import { hasPrivateSpace } from '../security';
 import type { ChatTransport, Conversation, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
@@ -76,7 +78,7 @@ export const menuItems = (
         },
       ]
     : []),
-  ...(historyOf(chat.pubkey)?.shared(conversation.id)
+  ...(storeGroups(chatRef('messages', conversation.id).path).length > 0
     ? [
         {
           id: 'history',

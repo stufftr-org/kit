@@ -96,7 +96,7 @@
         </select>
       </label>
       <h3 class="str-title">Your chats on your devices</h3>
-      <p class="str-hint">Marmot messages are only in this browser. With sync they are also on your other devices and on the sync relay, encrypted. After you sign out, they are only there, and come back when you sign in.</p>
+      <p class="str-hint">Your chats' messages are only in this browser until you choose "My devices" for them: then they are also on your other devices and on the sync relay, encrypted.</p>
       <p class="str-message str-warning">This example syncs through Evolu's test relay, which may delete data. Keep important chats on another device too.</p>
       <str-post-sync id="sync"></str-post-sync>
       <!-- The playground: each is an attribute of <str-chat-panel>, as set on the page above -->
@@ -138,17 +138,6 @@
     <div class="str-toolbar">
       <a class="str-button str-tonal" href="../">All examples</a>
       <a class="str-button str-tonal" href="https://github.com/stufftr-org/kit/tree/main/examples/chat-pwa">Source code</a>
-    </div>
-  </str-dialog>
-
-  <str-dialog id="saving" heading="Signing out"><p>Moving your chats to your sync…</p></str-dialog>
-
-  <str-dialog id="signed-out" heading="Signed out">
-    <p>Your chats are hidden, but still saved in this browser for your next sign-in. Remove them if others use it.</p>
-    <p class="str-hint">Marmot chats that aren't on another device of yours can't be read again afterwards.</p>
-    <div class="str-dialog-actions">
-      <button id="forget" type="button" class="str-button str-danger">Remove them</button>
-      <button id="keep" type="button" class="str-button str-filled">Keep them</button>
     </div>
   </str-dialog>
 

@@ -13,10 +13,10 @@ import { nip28Transport } from '../transports/nip28';
 import { nip29Transport } from '../transports/nip29';
 import type { ChatSigner, ChatTransport } from '../types';
 import {
-  canSaveChat,
   chatSettingsStore,
   followHistory,
   forgetSyncCopy,
+  onceChats,
   signOutHistory,
 } from './history';
 import { indexedDbChatStore } from './indexedDbStore';
@@ -163,6 +163,13 @@ export function onPageChatChange(listener: () => void): () => void {
   return () => shownListeners.delete(listener);
 }
 
+/** Asks about messages that would be lost; other chats come again from the relays */
+async function signedOut(pubkey: string): Promise<void> {
+  if ((await onceChats(pubkey)).count === 0) return closeChat(pubkey);
+  const { leaveChat } = await import('./leaving');
+  await leaveChat(pubkey);
+}
+
 /**
  * The chat the app shows (`setPageChat`), else of whoever is signed in with the page's signer,
  * until they sign out; rejects when no one is
@@ -175,7 +182,7 @@ export async function pageChat(): Promise<Chat> {
     const unfollow = onKnownPublicKeyChange((now) => {
       if (now) return;
       unfollow();
-      void (canSaveChat(pubkey) ? saveChat(pubkey) : closeChat(pubkey));
+      void signedOut(pubkey);
     });
   }
   const signer = browserChatSigner();

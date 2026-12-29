@@ -1,14 +1,18 @@
 /**
- * <str-chat-history>: where a conversation's messages are kept, and an admin's choice of a shared
- * history. Parts: `button`, `error`.
+ * <str-chat-history>: where a conversation's data is kept: an admin's choice of a history the group
+ * shares, and the user's own of each sort of it (`<str-store-settings>`). Parts: `button`, `error`,
+ * and those of the settings.
  */
 
+import '@stufftr/local/web/storeSettings';
+import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { historyOf } from '../browser/history';
 import type { Chat } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
+import { chatRef } from '../chatStores';
 
 @customElement('str-chat-history')
 export class StrChatHistory extends StrElement {
@@ -48,10 +52,24 @@ export class StrChatHistory extends StrElement {
   }
 
   override render() {
+    return html`${this._renderShared()}
+      <str-store-settings
+        no-heading
+        exportparts=${strExportParts}
+        .of=${chatRef('messages', this.conversation).path}
+      ></str-store-settings>
+      ${
+        this._error
+          ? html`<div class="str-message str-error" part="error" role="alert">${this._error}</div>`
+          : nothing
+      }`;
+  }
+
+  /** The history the group shares, where its messages can be read once */
+  _renderShared() {
     const m = this.messages;
-    const history = historyOf(this.chat?.pubkey ?? '');
-    const shared = history?.shared(this.conversation);
-    if (!history || !shared) return nothing;
+    const shared = historyOf(this.chat?.pubkey ?? '')?.shared(this.conversation);
+    if (!shared) return nothing;
     const isOn = shared.since !== undefined;
     return html`<p>${isOn ? m.historyShared : m.historyNotShared}</p>
       ${
@@ -68,12 +86,6 @@ export class StrChatHistory extends StrElement {
               </button>
             </p>`
           : html`<p class="str-hint">${m.historyAdmins}</p>`
-      }
-      <p>${history.isOwn() ? m.historyOwn : m.historyDevice}</p>
-      ${
-        this._error
-          ? html`<div class="str-message str-error" part="error" role="alert">${this._error}</div>`
-          : nothing
       }`;
   }
 }

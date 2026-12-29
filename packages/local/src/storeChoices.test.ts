@@ -113,6 +113,21 @@ describe('the user’s settings of it', () => {
     expect([...placesOf(seen('a')).write].sort()).toEqual(['community', 'device']);
   });
 
+  it('leave out what isn’t there, and show what an admin shares until the user says no', () => {
+    stops.push(
+      registerStores({
+        ...NOTES,
+        applies: ({ path, data }) => data !== 'text' || path === 'notes',
+        shared: ({ path }) => path === 'notes/a',
+      })
+    );
+    expect(storeGroups('notes/a')[0]?.rows.map(({ ref }) => ref.data)).toEqual(['seen']);
+    expect(placesOf(seen('a')).write).toEqual(['private', 'community']);
+    expect(placesOf(seen('b')).write).toEqual(['private']);
+    chooseSharing(seen('a'), 'write', false);
+    expect(placesOf(seen('a'))).toEqual({ write: ['private'], read: ['private', 'community'] });
+  });
+
   it('have presets, which neither start nor end sharing', () => {
     register();
     chooseSharing(seen('a'), 'write', true);

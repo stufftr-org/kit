@@ -4,10 +4,11 @@
  */
 
 import { type StoreRef, type Stores, storePath } from '@stufftr/core/helpers/stores';
+import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
 import type { RegisteredStores } from '@stufftr/local';
 import { CHAT_DRAFT } from './drafts';
 import { CHAT_HISTORY_PREFIX } from './ownHistory';
-import { CHAT_PREFIX } from './settings';
+import { CHAT_PREFIX, settingPart } from './settings';
 
 const CHATS = 'chats';
 
@@ -76,6 +77,14 @@ export function chatRef(data: ChatData, conversation?: string): StoreRef {
   return { path: storePath(CHAT_CONTRACT.path, params), data };
 }
 
+/** The chat a path is of (undefined: all chats, or a protocol's) */
+export function chatAt(path: string): string | undefined {
+  const [root, protocol, chat, ...more] = path.split('/').map(decodeUriPart);
+  return root === CHATS && protocol && chat && more.length === 0
+    ? `${protocol}:${chat}`
+    : undefined;
+}
+
 const PUBKEY_LENGTH = 64;
 
 /** `chat:<pubkey>:<what>`: a chat's options, or what is of all chats */
@@ -83,7 +92,9 @@ const refOfChatSetting = (what: string): StoreRef | undefined => {
   if (what === 'nicknames') return chatRef('names');
   if (what === 'default-transport') return chatRef('options');
   // What is no conversation's id (this browser's key for shared histories) stays here
-  return what.includes(':') ? chatRef('options', what) : undefined;
+  if (!what.includes(':')) return undefined;
+  const { part, conversation } = settingPart(what);
+  return chatRef(part === 'read' ? 'readAt' : part, conversation);
 };
 
 export const CHAT_STORES: RegisteredStores = {

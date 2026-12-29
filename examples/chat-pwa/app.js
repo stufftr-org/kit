@@ -6,20 +6,18 @@ import {
   allowNotifications,
   browserChatSigner,
   bunkerBackend,
-  canSaveChat,
   closeChat,
   connectBunker,
   createAccounts,
   fetchProfiles,
   followColorScheme,
   followPageSigner,
-  forgetChat,
   keepChatInAddress,
+  leaveChat,
   nameOf,
   notificationsAllowed,
   pageBackend,
   pictureOf,
-  saveChat,
   showNotifications,
   startChatHistory,
   startOfflineCache,
@@ -33,8 +31,8 @@ keepChatInAddress(panel); // a reload opens the same chat
 const switcher = $('accounts');
 switcher.messages = { add: 'Another account' };
 
-// Where Marmot messages are kept besides this browser (Evolu loads on first use): in the user's own
-// sync, once they turn it on, and in a history a chat shares
+// Where chats are kept besides this browser (Evolu loads on first use): in the user's own sync, as
+// they choose, and in a history a chat shares
 const openRows = () => spaceRows(['wss://free.evoluhq.com']);
 const sync = startEvolustrSync({
   gateways: ['nsite.lol'],
@@ -89,32 +87,6 @@ async function showAccounts() {
   $('open-accounts').hidden = items.length === 0;
 }
 
-// After signing out: the chats move to the user's sync, or they choose what to do with them
-const left = $('signed-out');
-const leaving = new Set();
-async function leave(pubkey) {
-  if (canSaveChat(pubkey)) {
-    $('saving').showModal();
-    const saved = await saveChat(pubkey);
-    $('saving').close();
-    if (saved.success) return;
-  }
-  leaving.add(pubkey);
-  if (!left.open) left.showModal();
-}
-left.addEventListener('close', () => {
-  for (const pubkey of leaving) void closeChat(pubkey);
-  leaving.clear();
-});
-$('forget').addEventListener('click', async ({ target }) => {
-  target.disabled = true;
-  for (const pubkey of leaving) await forgetChat(pubkey);
-  leaving.clear();
-  target.disabled = false;
-  left.close();
-});
-$('keep').addEventListener('click', () => left.close());
-
 async function update() {
   // Removed, or signed out
   for (const pubkey of chats.keys()) {
@@ -122,7 +94,7 @@ async function update() {
     chats.delete(pubkey);
     // Another account is being added: the ones before come back
     if (others.some((a) => a.pubkey === pubkey)) void closeChat(pubkey);
-    else void leave(pubkey);
+    else void leaveChat(pubkey); // asks what to do with its chats, or moves them to the user's sync
   }
   await Promise.all(accounts.list().map(openChat));
   for (const stop of stops) stop();

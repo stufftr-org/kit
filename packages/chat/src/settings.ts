@@ -5,7 +5,7 @@
  * user's devices with evolustr, as they choose (`CHAT_STORES`).
  */
 
-import { isObject } from '@stufftr/core/helpers/json';
+import { isObject, sameValue } from '@stufftr/core/helpers/json';
 import type { SettingsStore, SettingValue } from '@stufftr/local';
 import type { TransportId } from './types';
 
@@ -92,13 +92,68 @@ export const togglePinnedMessage = (
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 };
 
+/** What of a chat's settings is kept apart, as its own sort of data (`CHAT_CONTRACT`) */
+type SettingsPart = 'read' | 'names' | 'options';
+const PARTS = ['read', 'names', 'options'] as const;
+
+const partName = (pubkey: string, conversation: string, part: SettingsPart): string =>
+  settingName(pubkey, part === 'options' ? conversation : `${part}:${conversation}`);
+
+/** Which part of a chat's settings a name is of, and the chat (`<part>:<chat>`, or the chat) */
+export function settingPart(what: string): { part: SettingsPart; conversation: string } {
+  const part = PARTS.find((name) => what.startsWith(`${name}:`)) ?? 'options';
+  return { part, conversation: part === 'options' ? what : what.slice(part.length + 1) };
+}
+
+/** The settings by part: threads are in two, up to where they're read and the rest */
+function partsOf({ readAt, unread, title, threads, ...rest }: ChatSettings) {
+  const of = Object.entries(threads ?? {});
+  const read = of.flatMap(([id, t]) => (t.readAt ? [[id, { readAt: t.readAt }]] : []));
+  const others = of.flatMap(([id, { readAt: _, ...t }]) =>
+    Object.keys(t).length > 0 ? [[id, t]] : []
+  );
+  const withThreads = (entries: unknown[][]) =>
+    entries.length > 0 ? { threads: Object.fromEntries(entries) } : {};
+  return {
+    read: { readAt, unread, ...withThreads(read) },
+    names: { title },
+    options: { ...rest, ...withThreads(others) },
+  };
+}
+
 export async function chatSettings(
   store: SettingsStore,
   pubkey: string,
   conversation: string
 ): Promise<ChatSettings> {
-  const value = await store.get(settingName(pubkey, conversation));
-  return isSettings(value) ? (value as ChatSettings) : {};
+  const [read = {}, names = {}, options = {}] = await Promise.all(
+    PARTS.map(async (part): Promise<ChatSettings> => {
+      const value = await store.get(partName(pubkey, conversation, part));
+      return isSettings(value) ? (value as ChatSettings) : {};
+    })
+  );
+  const { threads: readThreads, ...marks } = read;
+  const threads = withThreads(options.threads, readThreads);
+  return {
+    ...options,
+    ...names,
+    ...marks,
+    ...(Object.keys(threads).length > 0 ? { threads } : {}),
+  };
+}
+
+/** The settings with what only grows as far as `known` has it: read marks, deleted messages */
+export function withMarks(settings: ChatSettings, known: ChatSettings = {}): ChatSettings {
+  const readAt = Math.max(settings.readAt ?? 0, known.readAt ?? 0);
+  const read = Object.entries(known.threads ?? {}).filter(([, { readAt: at }]) => at);
+  const marks = Object.fromEntries(read.map(([id, { readAt: at }]) => [id, { readAt: at }]));
+  const hidden = hideMessages(settings.hiddenMessages, known.hiddenMessages ?? []);
+  return {
+    ...settings,
+    ...(readAt ? { readAt } : {}),
+    ...(read.length > 0 ? { threads: withThreads(settings.threads, marks) } : {}),
+    ...(hidden.length > 0 ? { hiddenMessages: hidden } : {}),
+  };
 }
 
 const withThreads = (
@@ -122,13 +177,22 @@ export async function updateChatSettings(
   const before = await chatSettings(store, pubkey, conversation);
   // A read marker never goes back, whichever device wrote last
   const readAt = Math.max(before.readAt ?? 0, change.readAt ?? 0);
-  const kept: ChatSettings = { ...before, ...change, readAt };
+  const kept: ChatSettings = { ...before, ...change, ...(readAt ? { readAt } : {}) };
   if (change.threads) kept.threads = withThreads(before.threads, change.threads);
   if (change.muted === false && !('mutedUntil' in change)) kept.mutedUntil = undefined;
   if (change.muted === true && !('mutedUntil' in change)) kept.mutedUntil = undefined;
   if (change.mutedUntil !== undefined && !('muted' in change)) kept.muted = undefined;
-  const clean = JSON.parse(JSON.stringify(kept)) as { [key: string]: SettingValue };
-  await store.set(settingName(pubkey, conversation), clean);
+  if (change.hiddenMessages) {
+    kept.hiddenMessages = hideMessages(before.hiddenMessages, change.hiddenMessages);
+  }
+  const parts = partsOf(kept);
+  for (const part of PARTS) {
+    const name = partName(pubkey, conversation, part);
+    const clean = JSON.parse(JSON.stringify(parts[part])) as { [key: string]: SettingValue };
+    const stored = await store.get(name);
+    if (sameValue(stored ?? {}, clean)) continue;
+    await store.set(name, clean);
+  }
   return kept;
 }
 

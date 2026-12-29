@@ -15,6 +15,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-chat-info',
     'str-chat-input',
     'str-chat-lazy',
+    'str-chat-leave',
     'str-chat-list-details',
     'str-chat-manifest',
     'str-chat-media',
