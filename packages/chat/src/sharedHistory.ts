@@ -6,16 +6,14 @@
  */
 
 import { bytesToHex, hexToBytes, isHex } from '@stufftr/core/helpers/hex';
-import type { Result } from '@stufftr/core/helpers/result';
 import type { StoreChoice } from '@stufftr/core/helpers/stores';
 import type { SettingsStore } from '@stufftr/local';
 import type { SignedEvent } from '@stufftr/signer';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import type { Chat } from './chat';
-import { isExpired } from './disappearing';
 import { type GroupKeys, isKeyMessage } from './groupKeys';
-import { type HistoryEntry, type HistoryLog, historyLog, type OpenRows } from './historyLog';
-import { inParts } from './historyParts';
+import { type HistoryLog, historyLog, type OpenRows } from './historyLog';
+import { messagePages } from './messagePages';
 import { parseRumor } from './rumor';
 import type { ChatMessage } from './types';
 
@@ -95,52 +93,34 @@ export function sharedHistory(
 ): SharedHistory {
   const log: HistoryLog = historyLog(keys, options.open);
   const unsubscribe = log.onChange(options.onChange);
-  const saved = new Set<string>();
-  const put = async (
-    messages: ChatMessage[],
-    { name, at }: { name: string; at?: string } = { name: `messages/${messages[0]?.id}` }
-  ): Promise<Result<void>> => {
-    const { secretKey, proof } = await historyKey(chat, options.settings);
-    const page: Page = { conversation, proof, messages };
-    return log.put(name, page, secretKey, at);
-  };
-  /** Rewrites this browser's pages with only the messages that stay */
-  const rewrite = async (
-    entries: HistoryEntry[],
-    stays: (message: ChatMessage) => boolean
-  ): Promise<void> => {
-    const own = await keptKey(chat, options.settings);
-    if (!own) return;
-    const mine = getPublicKey(own.secretKey);
-    for (const entry of entries.filter((e) => e.pubkey === mine)) {
-      const all = messagesOf(entry, conversation);
-      const left = all.filter(stays);
-      if (left.length < all.length) await put(left, entry);
-    }
-  };
+  const pages = messagePages(chat, log, {
+    read: (entry) => messagesOf(entry, conversation),
+    nameOf: ([first]) => `messages/${first?.id}`,
+    put: async (name, messages, at) => {
+      const { secretKey, proof } = await historyKey(chat, options.settings);
+      return log.put(name, { conversation, proof, messages }, secretKey, at);
+    },
+    isMine: async ({ pubkey }) => {
+      const own = await keptKey(chat, options.settings);
+      return !!own && getPublicKey(own.secretKey) === pubkey;
+    },
+  });
   return {
     update: async () => {
       const since = keys.history();
       if (!since) return;
-      const entries = await log.entries();
       const { write, read } = options.places();
-      const isSharing = write.includes('community');
-      const of = chat.conversation(conversation);
-      const at = Math.floor(Date.now() / 1000);
-      if (!isSharing) await rewrite(entries, () => false);
-      else if (of?.disappearAfter) await rewrite(entries, (m) => !isExpired(m, of, at));
-      const kept = entries.flatMap((entry) => messagesOf(entry, conversation));
-      if (read.includes('community')) chat.restore(kept);
-      if (!isSharing) return saved.clear();
-      for (const m of kept) saved.add(m.id);
-      const own = chat
-        .messages(conversation)
-        .filter((m) => m.pubkey === chat.pubkey && m.state === 'sent' && m.created_at >= since)
-        .filter((m) => !saved.has(m.id) && !isKeyMessage(m));
-      for (const part of inParts(own)) {
-        const put_ = await put(part);
-        if (put_.success) for (const m of part) saved.add(m.id);
-      }
+      await pages.read(() => ({ reads: read.includes('community') }));
+      if (!write.includes('community')) return pages.drop(conversation);
+      // Everyone adds what they sent since it is on
+      await pages.save(
+        conversation,
+        (m) =>
+          m.pubkey === chat.pubkey &&
+          m.state === 'sent' &&
+          m.created_at >= since &&
+          !isKeyMessage(m)
+      );
     },
     stop: () => {
       unsubscribe();
