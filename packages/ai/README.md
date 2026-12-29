@@ -65,6 +65,8 @@ const sync = startEvolustrSync();
 await keepAiKeysIn(sync.settings); // before the first form is drawn
 ```
 
+`keepAiKeysInSync(names?)` does it with the page's sync as soon as there is one. `onAiKeysChange(listener)` tells when another device changed a key.
+
 - `keepAiKeysIn(settings, names?)`: registers them as data the user chooses the place of (`services/ai/${service}`: `service`, and `key`, a secret only `ai-fill` and `StrAiSettings` read; `aiStores(names?)`), keeps the keys and the AI picked last in a `SettingsStore`, follows changes from other devices, and moves what this browser kept before under the same names. Returns what stops it.
 - `names` (`AiSettingNames`: `{ provider?, keys? }`): other setting names than `stufftr:ai-provider` and `stufftr:ai-key:<provider id>`.
 
@@ -77,13 +79,32 @@ What the AI gave that wasn't found is listed at the end. `text` and `image` are 
 With `improve` it also makes a page better: it first offers what other people's versions have (`composer.otherVersions`), and "Also suggest a better text for: …" asks the AI for the thin texts. Each suggestion is shown next to the text there is, and only the ticked ones replace it.
 It sets `composer.aiDraft` when the AI filled something in, so the post is published with the label of [ADR-0029](../../adr/0029-ai-draft-label.md) and shown as "Drafted with AI, checked by the author". What comes from others' versions doesn't count.
 It fires `str-ai-filled` (detail: the parsed form data) and `str-action-done`.
-Importing `/web` registers it as the `ai-fill` action at `composer-menu`, so a composed `StrPost`'s "⋯" menu offers "Fill with AI" (`no-ai-fill` on the post or around it leaves it out).
+`<str-ai-settings>`: which AI the user has and its key, with the same "How do I get a key?", for a settings page; below it where they are kept (this device or all of the user's), once `keepAiKeysIn` keeps them.
+`messages` overrides its text (`DEFAULT_AI_SETTINGS_MESSAGES`, and the dialog's). It fires `str-ai-settings-saved`. Parts: `input`, `button`, `primary`.
+
+Importing `/web` registers the dialog as the `ai-fill` action at `composer-menu`, so a composed `StrPost`'s "⋯" menu offers "Fill with AI" (`no-ai-fill` on the post or around it leaves it out).
 `messages` overrides its text (`DEFAULT_AI_FILL_MESSAGES`).
 Parts: `input`, `button`, `primary`.
+
+## `/components` and `/stub`
+
+`/components` offers both without loading them: `StrAiSettings` for pages and "Fill with AI" in the forms' menus; `/web` loads when somebody opens one.
+`registerAi(load)` of `/stub` does it with your own `load`, e.g. one that also imports the providers:
+
+```ts
+import { registerAi } from '@stufftr/ai/stub';
+
+registerAi(() =>
+  Promise.all([import('@stufftr/ai/claude'), import('@stufftr/ai/gemini'), import('@stufftr/ai/web')])
+);
+```
+
+A page can place the settings, but it can't read the key: it is the reader's.
 
 ## `/react`
 
 - `StrAiFill` (`<str-ai-fill>`, `onFilled`): Fills a form’s fields from a text
+- `StrAiSettings` (`<str-ai-settings>`, `onSaved`): The user's AI and its key, and where they are kept
 
 ## License
 

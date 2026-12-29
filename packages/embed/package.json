@@ -52,6 +52,7 @@
     "url": "https://github.com/stufftr-org/kit/issues"
   },
   "dependencies": {
+    "@stufftr/ai": "workspace:*",
     "@stufftr/article": "workspace:*",
     "@stufftr/calendar": "workspace:*",
     "@stufftr/chat": "workspace:*",

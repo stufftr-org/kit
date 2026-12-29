@@ -65,6 +65,12 @@ export const KEEPING_PAGE = {
   ],
 };
 
+/** The same, kept in the app's own place (`openDemo`'s keeper): the reader is asked about it */
+export const ASKED_PAGE = {
+  ...KEEPING_PAGE,
+  persist: { '/topics': 'notebook', '/mood': 'notebook', '/note': 'device' },
+};
+
 /** A menu item of an open ⋯ menu */
 export const menuItem = (scope: Locator | Page, name: string | RegExp): Locator =>
   scope
@@ -81,7 +87,7 @@ export async function openMenu(scope: Locator): Promise<void> {
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
-/** Opens the demo, with the pretend private space of #729's how-to unless `keeper` is false */
+/** Opens the demo, with a pretend place of the app's own unless `keeper` is false */
 export async function openDemo(page: Page, { keeper = true } = {}): Promise<void> {
   await page.goto(DEMO);
   await expect(
@@ -91,7 +97,7 @@ export async function openDemo(page: Page, { keeper = true } = {}): Promise<void
   await page.evaluate(async () => {
     const kit = await import(`${location.origin}/stufftr.js`);
     const box: Record<string, unknown> = {};
-    kit.registerKeeper('private', {
+    kit.registerKeeper('notebook', {
       read: async (key: string) => box[key],
       write: async (key: string, value: unknown) => {
         box[key] = value;

@@ -5,6 +5,7 @@
  */
 
 import './fieldStubs';
+import '@stufftr/ai/components';
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
 import '@stufftr/chat/components';

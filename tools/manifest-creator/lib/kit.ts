@@ -6,7 +6,7 @@
 // "Fill with AI" in the forms' menus: the AIs to choose from, and the dialog
 import '@stufftr/ai/claude';
 import '@stufftr/ai/gemini';
-import '@stufftr/ai/web';
+import '@stufftr/ai/components';
 import '@stufftr/article/web';
 import '@stufftr/calendar/components';
 import '@stufftr/calendar/web';

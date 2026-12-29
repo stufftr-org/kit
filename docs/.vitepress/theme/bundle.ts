@@ -41,6 +41,7 @@ export const loadBundle = (): Promise<Base> => {
     base.setDryRun(true);
     await import(/* @vite-ignore */ `${root}split/plugins.js`);
     await import(/* @vite-ignore */ `${root}split/dashboard.js`);
+    await import(/* @vite-ignore */ `${root}split/ai.js`);
     return base;
   })();
   return loading;

@@ -54,7 +54,7 @@ const propsTable = (props) =>
       ].join('\n');
 
 /** The example as a plain HTML page: the CDN bundle, the element, its manifest */
-const htmlExample = (manifest, postType) => {
+const htmlExample = (manifest, postType, type) => {
   const tag = postType ? 'str-post' : 'str-dashboard';
   const json = JSON.stringify(manifest, null, 2).replace(/\n/g, '\n  ');
   return [
@@ -63,6 +63,8 @@ const htmlExample = (manifest, postType) => {
     `  import '${CDN}/split/base.js';`,
     `  import '${CDN}/split/plugins.js';`,
     `  import '${CDN}/split/dashboard.js';`,
+    // Not in the others: AI fill and its settings
+    ...(type === 'StrAiSettings' ? [`  import '${CDN}/split/ai.js';`] : []),
     `  document.getElementById('example').manifest = ${json};`,
     '</script>',
   ].join('\n');
@@ -149,7 +151,7 @@ export function componentPage(schema, type) {
       '::: code-group',
       '',
       '```html [HTML]',
-      htmlExample(manifest, postType),
+      htmlExample(manifest, postType, type),
       '```',
       '',
       '```json [Manifest]',

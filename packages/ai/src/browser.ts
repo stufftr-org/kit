@@ -6,6 +6,7 @@
 
 import { type Stores, storePath } from '@stufftr/core/helpers/stores';
 import { type RegisteredStores, registerStores } from '@stufftr/local';
+import { onRunningPartsChange, runningParts } from '@stufftr/local/browser';
 import { type AiImage, aiProviders } from './index';
 
 const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -65,9 +66,21 @@ const deviceKeys: AiKeyStore = {
 // Module state: the app's store, once it set one
 let keyStore: AiKeyStore = deviceKeys;
 
+const listeners = new Set<() => void>();
+const changed = (): void => {
+  for (const listener of [...listeners]) listener();
+};
+
+/** Calls `listener` when another device changed the keys, or they are kept elsewhere; returns the stop */
+export function onAiKeysChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 /** Keeps the keys in the app's own store, e.g. synced settings; without one, on this device */
 export const setAiKeyStore = (store: AiKeyStore = deviceKeys): void => {
   keyStore = store;
+  changed();
 };
 
 /** The provider the user picked last */
@@ -184,9 +197,22 @@ export async function keepAiKeysIn(
   setAiKeyStore(store);
   for (const name of all) await moveFromDevice(settings, name).catch(() => {});
   await read().catch(() => {});
-  const unsubscribe = settings.subscribe(() => void read().catch(() => {}));
+  const unsubscribe = settings.subscribe(() => void read().then(changed, () => {}));
   return () => {
     unsubscribe();
     setAiKeyStore();
   };
+}
+
+/** `keepAiKeysIn` the page's sync, as soon as there is one; resolves once the keys are read */
+export async function keepAiKeysInSync(names: AiSettingNames = {}): Promise<void> {
+  let kept: AiSettings | undefined;
+  const follow = async (): Promise<void> => {
+    const settings = runningParts().sync?.settings;
+    if (!settings || settings === kept) return;
+    kept = settings;
+    await keepAiKeysIn(settings, names);
+  };
+  onRunningPartsChange(() => void follow());
+  await follow();
 }

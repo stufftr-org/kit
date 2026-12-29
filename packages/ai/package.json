@@ -27,6 +27,14 @@
     "./react": {
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "import": "./dist/stub.js"
     }
   },
   "files": [
@@ -37,6 +45,7 @@
   "sideEffects": [
     "./dist/claude.js",
     "./dist/gemini.js",
+    "./dist/components.js",
     "./dist/web.js",
     "./dist/web/**/*.js"
   ],

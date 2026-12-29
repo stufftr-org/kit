@@ -4,7 +4,15 @@
  */
 
 import type { Page } from '@playwright/test';
-import { KEEPING_PAGE, menuItem, openDemo, openMenu, pasteManifest, pick } from './support/demo';
+import {
+  ASKED_PAGE,
+  KEEPING_PAGE,
+  menuItem,
+  openDemo,
+  openMenu,
+  pasteManifest,
+  pick,
+} from './support/demo';
 import { expect, test } from './support/fixtures';
 
 const PROMPT = 'Keep these outside this device?';
@@ -20,7 +28,7 @@ const openOnThisDevice = async (page: Page) => {
 
 test('The question about keeping data', async ({ page, shot }) => {
   await openDemo(page);
-  const preview = await pasteManifest(page, KEEPING_PAGE);
+  const preview = await pasteManifest(page, ASKED_PAGE);
   await expect(preview.getByText('Test keeping').first()).toBeVisible();
 
   // Asked at the first change, about each value kept outside this device, a switch each
@@ -133,11 +141,11 @@ test("A value that can't be saved", async ({ page, shot }) => {
   }
 });
 
-test("A value that can't be saved, with a private space", async ({ page, shot }) => {
-  // Found while testing #729: a private space, full storage, "All only on this device".
+test("A value that can't be saved, with the app's own place", async ({ page, shot }) => {
+  // Found while testing #729: an app's keeper, full storage, "All only on this device".
   // Expected: the answer counts until the page closes, no second question, "Couldn't save" shown.
   await openDemo(page);
-  const preview = await pasteManifest(page, KEEPING_PAGE);
+  const preview = await pasteManifest(page, ASKED_PAGE);
   await expect(preview.getByText('Test keeping').first()).toBeVisible();
   await fillStorage(page);
   try {

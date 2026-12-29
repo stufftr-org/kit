@@ -88,6 +88,7 @@
   ],
   "sideEffects": [
     "./dist/browser/manifestRelays.js",
+    "./dist/keepChoices.js",
     "./dist/web.js",
     "./dist/web/**/*.js"
   ],

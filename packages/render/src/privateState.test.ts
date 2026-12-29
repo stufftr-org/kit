@@ -59,6 +59,24 @@ describe('privateReads', () => {
     },
   } as never;
 
+  it('names a component that takes what its contract keeps from it', () => {
+    const chat = { stores: 'chat', label: 'The open chat', readers: ['Chat'] };
+    const stored = (type: string) =>
+      ({
+        Menu: { private: ['chat'], stored: { chat } },
+        Chat: { private: ['conversation'] },
+        Other: { private: ['open'] },
+      })[type] as never;
+    const elements = {
+      menu: { type: 'Menu', props: { chat: { $bindState: '/chat' } } },
+      chat: { type: 'Chat', props: { conversation: { $bindState: '/chat' } } },
+      other: { type: 'Other', props: { open: { $bindState: '/chat' } } },
+    };
+    expect(privateReads({ root: 'menu', elements } as never, stored)).toEqual([
+      { at: '/elements/other/props/open', path: '/chat', by: 'Menu' },
+    ]);
+  });
+
   it('names what gets no more than `true`, and why', () => {
     expect(privateReads(spec, lookup)).toEqual([
       { at: '/elements/feed/props/tags', path: '/chat', by: 'Menu' },
