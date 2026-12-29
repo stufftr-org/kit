@@ -69,8 +69,8 @@ export interface EvolustrSyncOptions {
   presets?: StorePresets;
   /**
    * Sync once someone signs in, without the user turning it on (they can turn it off); default
-   * true. `false`: off until they turn it on. Either way the user's choice is remembered on the
-   * device
+   * true. `false`: off until they turn it on. In test mode (`setDryRun`) it waits,
+   * as the first start publishes. Either way the user's choice is remembered on the device
    */
   autoStart?: boolean;
   /** The app's own Evolu tables, so it keeps one database with the sync tables */

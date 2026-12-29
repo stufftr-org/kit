@@ -141,8 +141,8 @@ test("A value that can't be saved", async ({ page, shot }) => {
   }
 });
 
-test("A value that can't be saved, with the app's own place", async ({ page, shot }) => {
-  // Found while testing #729: an app's keeper, full storage, "All only on this device".
+test("A value that can't be saved, with a group's space", async ({ page, shot }) => {
+  // Found while testing #729: a group's space, full storage, "All only on this device".
   // Expected: the answer counts until the page closes, no second question, "Couldn't save" shown.
   await openDemo(page);
   const preview = await pasteManifest(page, ASKED_PAGE);

@@ -280,6 +280,7 @@ They load only while sync is on.
 
 - `startEvolustrSync({ presets?, autoStart?, appSchema?, appId?, gateways?, relayUrls?, passkeyName?, outbox?, keepSettings?, signer?, relays?, cache?, evolu? })`: call it at app start, before the outbox is first used.
   - `autoStart` (default true): sync from the start (once signed in, the signer is asked to open the synced data, or the first time anywhere to create it); `false`: off until the user turns it on (`turnOn()`, `<str-post-sync>`).
+    In test mode (`setDryRun(true)`) it doesn't start by itself, as the first start publishes the key of the synced data; it does once test mode ends.
     The user's choice, on or off, is remembered on the device and wins over `autoStart`; once unlocked, later starts don't prompt (the database secret is cached there).
     Sync follows who is signed in (`watchSignIn`): the key the app reports (`setKnownPublicKey` of `@stufftr/signer`), else the nostr-shard-signer widget's own state (`NostrBridge`: its `window.nostr` exists before anyone signs in, so it alone doesn't count), else any `window.nostr` (an extension); nostr-login's `nlAuth` is heard too.
     It starts once someone is signed in, pauses when they sign out (`signedOut`: the session closes and its key leaves this device's cache, the synced data stays here encrypted, and settings and drafts are this device's until someone signs in), and connects again for another user; a late answer to an earlier connect is dropped.

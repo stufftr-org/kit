@@ -177,8 +177,7 @@ test('Import links and actions are kept, and changes suggested to others (#775)'
   await importer.getByLabel('Name').fill('Facebook');
   await importer.getByLabel('Link to the .ics file').fill('webcal://calendar.example/a.ics?key=1');
   await importer.getByRole('button', { name: 'Save', exact: true }).click();
-  // Asked once where links, actions and skipped events are kept
-  await page.getByRole('button', { name: 'Only on this device' }).click();
+  // Kept for the user's own devices, so nothing is asked
   const link = importer.getByRole('link', { name: 'Facebook' });
   await expect(link).toHaveAttribute('href', 'https://calendar.example/a.ics?key=1');
   await shot('kept');

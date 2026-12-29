@@ -8,7 +8,7 @@
 
 import type { ConnectResult, Evolustr } from '@evolustr/client';
 import type { Nip07 } from '@evolustr/core';
-import { DEFAULT_RELAYS } from '@stufftr/signer';
+import { DEFAULT_RELAYS, DRY_RUN_CHANGE_EVENT, isDryRun } from '@stufftr/signer';
 import { deviceId, notifyOutboxChanged } from '../browser/device';
 import { indexedDbStorage } from '../browser/indexedDb';
 import { registerSettingsKeeper } from '../browser/keepers';
@@ -358,12 +358,16 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
 
   // On at start unless the user turned it off here (no prompt once unlocked: the secret is cached). It follows who is
   // signed in: starts once someone is, pauses when they sign out, connects again for another user
-  const wanted = () => remembered() ?? options.autoStart ?? true;
+  // Not by itself in test mode: the first start publishes the key of the synced data
+  const wanted = () => remembered() ?? ((options.autoStart ?? true) && !isDryRun());
+  let latest: SignedIn = { signedIn: false };
   let user: SignedIn | undefined;
   const follow = async (who: SignedIn) => {
+    latest = who;
     if (!who.signedIn) {
+      const wasSyncing = user !== undefined;
       user = undefined;
-      if (wanted()) await pause();
+      if (wasSyncing || wanted()) await pause();
       return;
     }
     if (!wanted()) return;
@@ -377,7 +381,12 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   };
   if (options.signer) {
     if (wanted()) void turnOn();
-  } else watchSignIn((who) => void follow(who));
+  } else {
+    watchSignIn((who) => void follow(who));
+    globalThis.addEventListener?.(DRY_RUN_CHANGE_EVENT, () => {
+      if (latest.signedIn) void follow(latest);
+    });
+  }
 
   const sync: EvolustrSync = {
     state: () => current,
