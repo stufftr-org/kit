@@ -59,11 +59,15 @@ as a classic script, `pwa-sw.js`, for plain-HTML apps.
   IndexedDB, files too, and the page opens with `?share=<id>`.
 - **Updates**: a new version waits until the page says to take over (`<str-post-update>`'s
   Reload), so nothing reloads under the user.
+- **Notifications**: a pressed one (`registration.showNotification`, the only kind Android shows)
+  brings the app's window to the front, and the page gets a message (`isNotificationClick` of
+  `@stufftr/core/helpers/notificationClick`); without a window, the app opens at the `url` in the
+  notification's `data`.
 
 Its parts, for an app's own worker (beside its other code, or Workbox): `appShellHandler(plan,
 sites?)`, `shareTargetHandler({ action?, page? })`, `handleFetch(event, handlers)` (the first
 handler that answers), `precache(plan)`, `deleteOldCaches(plan, app?)`, `onUpdateMessage(event)`,
-`putShare(payload)`, `builtPrecachePlan()` (the plan the Vite plugin wrote into the worker).
+`onNotificationClick(event)`, `putShare(payload)`, `builtPrecachePlan()` (the plan the Vite plugin wrote into the worker).
 
 ```js
 // sw.js of a plain-HTML app: the parts from the CDN

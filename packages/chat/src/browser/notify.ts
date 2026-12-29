@@ -1,5 +1,6 @@
 /** Notifications while the app is open (a page or an installed app), for every account */
 
+import { isNotificationClick } from '@stufftr/core/helpers/notificationClick';
 import type { Chat } from '../chat';
 import { type ChatNotification, notifyMessages } from '../notifications';
 import { nameOf, plainText } from '../people';
@@ -13,6 +14,8 @@ export interface ShowNotificationsOptions {
   /** Whether the user is looking at that chat now: no notification then */
   isShown?: (notification: ChatNotification) => boolean;
   onClick?: (notification: ChatNotification) => void;
+  /** The app's address with that chat open: where a press leads when the app was closed meanwhile */
+  url?: (notification: ChatNotification) => string;
 }
 
 // Module state: whether the app shows notifications, so the chat list may offer them
@@ -44,14 +47,25 @@ export function showNotifications(
       ? `${nameOf(message.pubkey, names)} → ${nameOf(pubkey, names)}`
       : nameOf(message.pubkey, names);
   };
+  // Those shown through the service worker, which says when one is pressed
+  const pressable = new Map<string, ChatNotification>();
+  const onPressed = ({ data: message }: MessageEvent): void => {
+    if (!isNotificationClick(message)) return;
+    const { tag, url } = message.data;
+    const notification = pressable.get(String(tag));
+    if (notification) options.onClick?.(notification);
+    // Shown before this page was loaded
+    else if (url) window.location.assign(new URL(url, document.baseURI));
+  };
   const show = async (notification: ChatNotification): Promise<void> => {
     if (!notificationsAllowed()) return;
     const { pubkey, conversation, message } = notification;
     const heading = (options.title ?? title)(notification);
+    const tag = `${pubkey}:${conversation.id}`;
     const details = {
       body: (options.text ?? (() => plainText(message.content).slice(0, 200)))(notification),
-      tag: `${pubkey}:${conversation.id}`,
-      data: { pubkey, conversation: conversation.id },
+      tag,
+      data: { tag, ...(options.url ? { url: options.url(notification) } : {}) },
       ...(options.icon ? { icon: options.icon } : {}),
     };
     try {
@@ -63,10 +77,12 @@ export function showNotifications(
       };
     } catch {
       // Android only shows them through the service worker
+      pressable.set(tag, notification);
       await (await navigator.serviceWorker?.getRegistration())?.showNotification(heading, details);
     }
   };
   shown++;
+  navigator.serviceWorker?.addEventListener('message', onPressed);
   const stop = notifyMessages(
     chats,
     (notification) => void show(notification),
@@ -78,6 +94,7 @@ export function showNotifications(
     if (stopped) return;
     stopped = true;
     shown--;
+    navigator.serviceWorker?.removeEventListener('message', onPressed);
     stop();
   };
 }

@@ -80,7 +80,7 @@ export const upgradeOffer = (
 ) => html`<div
   class="notice str-message str-success"
 >
-  <p>${m.upgradeText}</p>
+  <p role="status">${isSwitching ? m.starting : m.upgradeText}</p>
   <button
     type="button"
     class="str-button str-tonal str-small"
