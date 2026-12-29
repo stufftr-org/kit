@@ -1,11 +1,6 @@
-/** Text about joining (a community by its invite link, a group by asking), a part of `ChatMessages` */
+/** Text about asking to join a group, a part of `ChatMessages` */
 
 export interface JoinMessages {
-  join: string;
-  joining: string;
-  joinCommunity: (title: string) => string;
-  openInvite: string;
-  openInviteHint: string;
   askToJoin: (group: string) => string;
   askSignIn: (group: string) => string;
   /** Instead of the button, to an admin */
@@ -39,11 +34,6 @@ export interface JoinMessages {
 }
 
 export const DEFAULT_JOIN_MESSAGES: JoinMessages = {
-  join: 'Join',
-  joining: 'Joining…',
-  joinCommunity: (title) => `Join ${title}?`,
-  openInvite: 'Open an invite link',
-  openInviteHint: 'You see where it leads before you join',
   askToJoin: (group) => `Ask to join ${group}`,
   askSignIn: (group) => `Sign in first to ask to join ${group}.`,
   askersComeHere: 'People who ask to join write to you: their requests are in your chats.',

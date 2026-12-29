@@ -10,10 +10,11 @@ import type { StoreChoice } from '@stufftr/core/helpers/stores';
 import { memorySettings } from '@stufftr/local';
 import { memoryRows } from '@stufftr/local/private';
 import type { SignedEvent } from '@stufftr/signer';
+import { unwrap } from '@stufftr/test-fixtures/account';
+import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { type MarmotStorage, memoryStorage } from './storage';
-import { type TestAccount, testAccount, unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
+import { type TestAccount, testAccount } from './testAccount';
 import { marmotTransport } from './transport';
 
 const SLOW = { timeout: 15_000, interval: 50 };

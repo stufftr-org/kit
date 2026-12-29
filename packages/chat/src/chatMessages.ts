@@ -1,12 +1,17 @@
 /** User-facing text of the chat elements, with English defaults apps override (`messages`) */
 
 import type { MarkdownFormat } from '@stufftr/plugin-markdown';
+import { type CommunityMessages, DEFAULT_COMMUNITY_MESSAGES } from './communityMessages';
 import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
 import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
 import { DEFAULT_JOIN_MESSAGES, type JoinMessages } from './joinMessages';
 import type { SecurityLevel } from './types';
 
-export interface ChatMessages extends DetailsMessages, FileMessages, JoinMessages {
+export interface ChatMessages
+  extends DetailsMessages,
+    CommunityMessages,
+    FileMessages,
+    JoinMessages {
   signIn: string;
   signInHint: string;
   loading: string;
@@ -19,13 +24,7 @@ export interface ChatMessages extends DetailsMessages, FileMessages, JoinMessage
   nothingOpen: string;
   deleted: string;
   removedByModerator: string;
-  authorBanned: string;
   show: string;
-  noLongerIn: string;
-  channelDeleted: string;
-  deleteHere: string;
-  deleteHereConfirm: string;
-  deleteChannelConfirm: string;
   edited: string;
   sending: string;
   sent: string;
@@ -195,8 +194,6 @@ export interface ChatMessages extends DetailsMessages, FileMessages, JoinMessage
   offerLater: string;
   leave: string;
   leaveConfirm: string;
-  leaveCommunity: string;
-  leaveCommunityConfirm: (title: string) => string;
   back: string;
   // Chat list
   chats: string;
@@ -205,7 +202,6 @@ export interface ChatMessages extends DetailsMessages, FileMessages, JoinMessage
   search: string;
   newChat: string;
   newChannel: string;
-  newCommunity: string;
   people: string;
   peopleHint: string;
   newOther: string;
@@ -220,7 +216,6 @@ export interface ChatMessages extends DetailsMessages, FileMessages, JoinMessage
   groupTitle: string;
   about: string;
   create: string;
-  community: string;
   openChannel: string;
   channelHint: string;
   locked: (count: number) => string;
@@ -241,6 +236,7 @@ export interface ChatMessages extends DetailsMessages, FileMessages, JoinMessage
 
 export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_DETAILS_MESSAGES,
+  ...DEFAULT_COMMUNITY_MESSAGES,
   ...DEFAULT_FILE_MESSAGES,
   ...DEFAULT_JOIN_MESSAGES,
   signIn: 'Sign in',
@@ -254,13 +250,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   nothingOpen: 'Choose a chat',
   deleted: 'Message deleted',
   removedByModerator: 'Removed by a moderator',
-  authorBanned: 'Its author was banned',
   show: 'Show',
-  noLongerIn: "You're no longer in this community",
-  channelDeleted: 'This channel was deleted',
-  deleteHere: 'Delete from this device',
-  deleteHereConfirm: 'Delete the whole community with its messages from this device?',
-  deleteChannelConfirm: 'Delete this channel with its messages from this device?',
   edited: 'edited',
   sending: 'Sending',
   sent: 'Sent',
@@ -273,6 +263,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   yesterday: 'Yesterday',
   members: (count) => `${count} people`,
   transports: {
+    concord: 'Concord',
     marmot: 'Marmot',
     nip17: 'NIP-17',
     nip28: 'Public channel',
@@ -446,9 +437,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   offerLater: 'Not now',
   leave: 'Leave chat',
   leaveConfirm: 'Leave this chat? Its messages are removed from this device.',
-  leaveCommunity: 'Leave community',
-  leaveCommunityConfirm: (title) =>
-    `Leave ${title}? All its channels and their messages are removed from this device.`,
   back: 'Back to the chats',
   chats: 'Chats',
   noChats: 'No chats yet',
@@ -456,7 +444,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   search: 'Search chats',
   newChat: 'New chat',
   newChannel: 'New public channel',
-  newCommunity: 'New community',
   people: 'People',
   peopleHint: 'Search by name, or paste an npub',
   newOther: 'Group, community or invite link',
@@ -468,7 +455,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   groupTitle: 'Title (for groups)',
   about: 'About',
   create: 'Start',
-  community: 'Community',
   openChannel: 'Open a channel or group',
   channelHint: "A channel's id, or a group's address (relay'group)",
   locked: (count) =>

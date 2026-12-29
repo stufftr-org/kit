@@ -162,6 +162,10 @@ export const chatStyles = css`
     font-size: var(--str-text-sm);
     font-weight: 600;
   }
+  .heading {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
   .quote {
     display: block;
     width: 100%;

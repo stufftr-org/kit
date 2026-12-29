@@ -1,0 +1,241 @@
+/**
+ * Concord: communities with channels, end-to-end encrypted with keys all members hold, over Nostr
+ * relays (@applesauce/concord). Each channel is a conversation; its id is
+ * `concord:<community>:<channel>`. Experimental (#539).
+ */
+
+import { ConcordClient, type ConcordCommunity } from '@applesauce/concord/client';
+import { isCommunityLive } from '@applesauce/concord/helpers';
+import type {
+  ChatTransport,
+  Conversation,
+  TransportContext,
+  TransportSession,
+} from '@stufftr/chat';
+import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
+import { DEFAULT_RELAYS } from '@stufftr/signer';
+import {
+  conversationId,
+  conversationsOf,
+  type Followed,
+  followCommunity,
+  splitTarget,
+} from './community';
+import { concordFiles } from './files';
+import { foundedHere } from './founding';
+import { isInvite, joinAgain, joinError, readInvite } from './invites';
+import { knownChannels } from './known';
+import { manageCommunities, PUBLIC_INVITE_APP } from './manage';
+import { addManager } from './managers';
+import { CONCORD_TEXT_KIND } from './messages';
+import { knownPictures, type PictureTools, pictureOptions } from './pictures';
+import { type ConcordStorage, memoryStorage, sealedStorage } from './storage';
+import { type Stream, until } from './streams';
+
+export interface ConcordOptions {
+  /**
+   * Where memberships are kept (`indexedDbConcordStorage`; default: in memory, for tests). Values
+   * are encrypted before they get there.
+   */
+  storage?: (pubkey: string) => ConcordStorage;
+  /** Relays of the user's own community list, and of communities that name none */
+  relays?: readonly string[];
+  /**
+   * The app's address, if it opens `<address>/invite/…` itself: new invite links lead there. The part
+   * after `#` must stay in the browser. Default: a public Concord app
+   */
+  inviteBase?: string;
+  /** Shows and changes communities' pictures (`browserPictures`; default: they aren't shown) */
+  pictures?: PictureTools;
+}
+
+/** A joined community names its channels once its relays answered */
+const CHANNELS_MS = 15_000;
+/** …and all of them soon after; a slow relay shouldn't keep the user waiting */
+const COMPLETE_MS = 5_000;
+const NOT_JOINED = "You haven't joined this community";
+
+export function concordTransport(options: ConcordOptions = {}): ChatTransport {
+  const connect = async (context: TransportContext): Promise<TransportSession> => {
+    const { signer, pubkey } = context;
+    const kept = (options.storage ?? (() => memoryStorage()))(pubkey);
+    const storage = sealedStorage(kept, signer, pubkey);
+    const relays = options.relays ?? DEFAULT_RELAYS;
+    const [known, pictures, founded] = await Promise.all([
+      knownChannels(storage),
+      knownPictures(storage, options.pictures),
+      foundedHere(storage),
+    ]);
+    const client = new ConcordClient({
+      signer,
+      storage,
+      relays: [...relays],
+      autoUnlock: true,
+      // The chat's inbox reads the gift wraps, so the signer isn't asked twice
+      watchDirectInvites: false,
+      ...pictureOptions(options.pictures, (event) => signer.signEvent(event)),
+    });
+
+    /** By instance: a newer copy of the membership replaces a community's engine */
+    const followed = new Map<ConcordCommunity, Followed>();
+    const communities$: Stream<ReadonlyArray<{ material: { community_id: string } }>> =
+      client.communities$;
+    const communities = communities$.subscribe((all) => {
+      const running = new Set(
+        all.flatMap((s) => client.getCommunity(s.material.community_id) ?? [])
+      );
+      for (const community of running) {
+        if (followed.has(community)) continue;
+        followed.set(community, followCommunity(community, context, known, pictures));
+        void founded.finish(community);
+      }
+      for (const [community, { stop }] of followed) {
+        if (running.has(community)) continue;
+        stop();
+        followed.delete(community);
+      }
+    });
+    // The user left it, here or on another device
+    const memberships$: Stream<ReturnType<typeof client.memberships>> = client.memberships$;
+    const memberships = memberships$.subscribe(({ entries, tombstones }) => {
+      const isLeft = (id: string): boolean =>
+        tombstones.some((t) => t.community_id === id) && !isCommunityLive(entries, tombstones, id);
+      for (const id of known.left(isLeft)) {
+        pictures.forget(splitTarget(id.slice('concord:'.length)).community);
+        context.onLeft(id);
+      }
+    });
+    /** The first channel in the community's own order */
+    const firstChannel = async (community: ConcordCommunity): Promise<Conversation | undefined> => {
+      const states$: Stream<unknown> = community.state$;
+      await until(states$, () => conversationsOf(community).length > 0, CHANNELS_MS);
+      // They come one by one: which is the first is known once all did
+      const complete$: Stream<boolean> = community.authoritative$;
+      await until(complete$, (isComplete) => isComplete, COMPLETE_MS);
+      return conversationsOf(community, pictures.of(community.communityId))[0];
+    };
+    const manager = manageCommunities({
+      client,
+      relays,
+      inviteBase: options.inviteBase ?? PUBLIC_INVITE_APP,
+      firstChannel,
+      idOf: conversationId,
+      founded,
+    });
+    const removeManager = addManager(pubkey, manager);
+    // An open panel shows the links the user made on another device
+    const invites$: Stream<unknown> = client.invites.entries$;
+    const invites = invites$.subscribe(() => context.onChange());
+    const end = (): void => {
+      removeManager();
+      communities.unsubscribe();
+      memberships.unsubscribe();
+      invites.unsubscribe();
+      for (const { stop } of followed.values()) stop();
+      followed.clear();
+      client.dispose();
+    };
+    // Relays may be slow or away: the chats kept on the device show meanwhile
+    let starting: Promise<void> | undefined;
+    /** Once; after it failed (the signer didn't answer, say), the next use tries again */
+    const start = (): Promise<void> => {
+      starting ??= client.start().catch((error: unknown) => {
+        starting = undefined;
+        context.onChange();
+        throw error;
+      });
+      return starting;
+    };
+    start().catch(() => {});
+
+    const attempt = <T>(use: () => Promise<Result<T>>): Promise<Result<T>> =>
+      use().catch((error: unknown) => fail(asError(error)));
+    const withClient = <T>(use: () => Promise<Result<T>>): Promise<Result<T>> =>
+      attempt(() => start().then(use));
+    /** The community as the device knows it; one it doesn't know may be in the list on the relays */
+    const followedOf = async (target: string): Promise<Followed | undefined> => {
+      const { community: id } = splitTarget(target);
+      const find = (): Followed | undefined => {
+        const community = client.getCommunity(id);
+        return community && followed.get(community);
+      };
+      const restored$: Stream<boolean> = client.restored$;
+      await Promise.race([start(), until(restored$, (is) => is, CHANNELS_MS)]);
+      return find() ?? start().then(find);
+    };
+
+    const channelsIn = (id: string): Conversation[] => {
+      const community = client.getCommunity(id);
+      return community ? conversationsOf(community) : [];
+    };
+
+    const join = async (link: string): Promise<Result<Conversation>> => {
+      try {
+        const before = new Set(followed.keys());
+        const community = await client.joinByLink(link);
+        if (before.has(community)) await joinAgain(community);
+        const first = await firstChannel(community);
+        return first ? ok(first) : fail('Joined. Its channels will show once its relays answer.');
+      } catch (error) {
+        return fail(joinError(error));
+      }
+    };
+
+    return {
+      create: ({ title = '', about }) => withClient(() => manager.create(title, about)),
+      open: (target) =>
+        withClient(async () => {
+          if (isInvite(target)) return join(target);
+          const all = channelsIn(splitTarget(target).community);
+          const found = all.find((c) => c.target === target);
+          return found ? ok(found) : fail(NOT_JOINED);
+        }),
+      // Not after the start, which waits for the slowest relay of the user's list
+      preview: (link) =>
+        attempt(async () => {
+          const invite = await readInvite(link, relays);
+          if (!invite.success) return invite;
+          const { community_id, name, description } = invite.data;
+          const [joined] = channelsIn(community_id);
+          return ok({
+            title: name,
+            ...(description ? { about: description } : {}),
+            // Who was removed can join again
+            ...(joined && !joined.closed ? { joined: joined.id } : {}),
+          });
+        }),
+      send: ({ target }, rumor) =>
+        attempt(async () => {
+          const at = await followedOf(target);
+          return at ? ok(await at.send(target, rumor)) : fail(NOT_JOINED);
+        }),
+      leave: ({ target }) =>
+        withClient(async () => {
+          await client.leave(splitTarget(target).community);
+          return ok(undefined);
+        }),
+      forget: async () => {
+        end();
+        await kept.clear();
+      },
+      files: concordFiles,
+      stop: end,
+    };
+  };
+
+  return {
+    id: 'concord',
+    level: 'basic',
+    capabilities: {
+      create: ['community'],
+      invite: false,
+      files: true,
+      reactions: true,
+      threads: true,
+    },
+    textKind: CONCORD_TEXT_KIND,
+    tagsFor: () => [],
+    opens: isInvite,
+    connect,
+  };
+}
