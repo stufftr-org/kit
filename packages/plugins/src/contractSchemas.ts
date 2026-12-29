@@ -4,6 +4,7 @@
  * list's source (the posts a feed, a gallery or an agenda shows; #696, #700).
  */
 
+import { GEOHASH_PATTERN } from '@stufftr/core/helpers/geohash';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 
@@ -73,7 +74,11 @@ const kinds: SchemaObject = {
 
 export const place: SchemaObject = {
   ...schemaObject({
-    near: { type: 'string', description: "Its geohash, e.g. a city's" },
+    near: {
+      type: 'string',
+      pattern: GEOHASH_PATTERN,
+      description: "Its geohash, e.g. a city's",
+    },
     radius: {
       type: 'number',
       exclusiveMinimum: 0,
