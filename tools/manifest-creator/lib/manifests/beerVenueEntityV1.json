@@ -7,6 +7,10 @@
     "description": "A venue page with beer reviews tasted or bought there and the breweries it is a taproom of"
   },
   "extends": "venue-entity-v1",
+  "components": {
+    "StrEntities": "0.2",
+    "StrFeed": "0.2"
+  },
   "body": [
     {
       "format": "json-render@0.24",

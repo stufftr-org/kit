@@ -703,6 +703,8 @@ A topic that isn't set is left out: every topic.
 
 Relays know no "not" and no "both of these topics", so filters have neither.
 
+Lists written before (contract version 0.1: `authors`, `tags`, `calendar`, `near`, `nearName`, `radius` on the list itself) are read as filters when the page loads ([component versions](#component-versions)).
+
 #### A place
 
 `{ "near": "u2fkb", "names": ["Prague", "Praha"] }`: posts at most `radius` km (default 25) from `near`, a geohash, by their own coordinates; and posts without coordinates that name the place as a topic or in their location, in any of its `names`.
@@ -1100,6 +1102,7 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
   "id": "punk-scene",
   "version": "1.0.0",
   "metadata": { "name": "Punk scene" },
+  "components": { "StrAgenda": "0.2" },
   "body": [
     {
       "format": "json-render@0.24",

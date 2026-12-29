@@ -154,6 +154,7 @@ export const sceneManifest = {
   id: 'prague-scene',
   version: '0.1.0',
   metadata: { name: 'Prague scene', description: 'Gigs and venue reviews of the Prague scene.' },
+  components: { StrAgenda: '0.2', StrAggregate: '0.2', StrFeed: '0.2' },
   body: [
     {
       format: 'json-render@0.24',

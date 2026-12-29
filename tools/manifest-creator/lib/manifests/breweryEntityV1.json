@@ -6,6 +6,9 @@
     "name": "Brewery Entity (NIP-54 wiki)",
     "description": "Collaborative wiki entity for a brewery — kind:30818."
   },
+  "components": {
+    "StrEntities": "0.2"
+  },
   "body": [
     {
       "format": "json-render@0.24",

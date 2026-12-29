@@ -12,6 +12,7 @@ export const TOWN_PAGE = {
   id: 'demo-town',
   version: '1.0.0',
   metadata: { name: 'Town paper', description: 'What is on, and what people write' },
+  components: { StrAgenda: '0.2', StrFeed: '0.2' },
   body: [
     {
       format: 'json-render@0.24',

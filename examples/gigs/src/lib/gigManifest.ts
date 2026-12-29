@@ -15,6 +15,7 @@ export const GIG_ENVELOPE: Envelope = {
     description: 'A concert or party: when, where, who plays',
   },
   extends: 'calendar-event-v1',
+  components: { StrGallery: '0.2' },
   body: [
     {
       format: 'json-render@0.24',

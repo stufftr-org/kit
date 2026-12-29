@@ -13,6 +13,7 @@ import {
   text,
   texts,
 } from '@stufftr/plugins/contractSchemas';
+import { LIST_VERSION, registerListMigration } from '@stufftr/plugins/listMigration';
 import { previewLayout } from './previewLayout';
 
 const manifest = { type: 'string', description: "A published manifest's address (30078:…)" };
@@ -63,8 +64,10 @@ const listInput = {
   },
 };
 
+registerListMigration('StrFeed');
 registerComponent({
   id: 'str-feed',
+  version: LIST_VERSION,
   tagName: 'str-post-feed',
   load: () => Promise.all([import('./feed'), import('./postPreviews')]),
   input: strictInput(
@@ -92,8 +95,10 @@ registerComponent({
 });
 
 // The same list as str-feed, shown as its posts' photos and videos (#696)
+registerListMigration('StrGallery');
 registerComponent({
   id: 'str-gallery',
+  version: LIST_VERSION,
   tagName: 'str-post-gallery',
   load: () => import('./gallery'),
   input: strictInput(

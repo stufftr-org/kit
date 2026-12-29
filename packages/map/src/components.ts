@@ -9,6 +9,7 @@
 import { listElementSource, strings } from '@stufftr/manifest/listFilters';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { flag, listSourceInput, schemaObject, text, texts } from '@stufftr/plugins/contractSchemas';
+import { LIST_VERSION, registerListMigration } from '@stufftr/plugins/listMigration';
 import type { MapSource } from './mapSource';
 import { nostrSource } from './nostrSource';
 import { overpassSource } from './overpassSource';
@@ -62,8 +63,10 @@ const sameSources = (input: Readonly<Record<string, unknown>>): MapSource[] => {
 
 const point = schemaObject({ lat: { type: 'number' }, lon: { type: 'number' } }, ['lat', 'lon']);
 
+registerListMigration('StrMap');
 registerComponent({
   id: 'str-map',
+  version: LIST_VERSION,
   tagName: 'str-map',
   load: () => import('./web'),
   input: strictInput(

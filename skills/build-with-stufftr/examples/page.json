@@ -6,6 +6,10 @@
     "name": "Prague punk",
     "description": "The punk scene in Prague: events of the next 60 days beside a feed of notes about punk"
   },
+  "components": {
+    "StrAgenda": "0.2",
+    "StrFeed": "0.2"
+  },
   "body": [
     {
       "format": "json-render@0.24",

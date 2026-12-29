@@ -13,6 +13,7 @@ export const ARTIST_ENVELOPE: Envelope = {
     name: 'Musician',
     description: 'A band, musician or DJ, with links to their music and profiles',
   },
+  components: { StrAgenda: '0.2', StrGallery: '0.2' },
   body: [
     {
       format: 'json-render@0.24',

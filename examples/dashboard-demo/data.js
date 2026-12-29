@@ -50,6 +50,7 @@ export const SCENE = {
   id: 'demo-scene',
   version: '1.0.0',
   metadata: { name: 'Demo scene', description: 'Events and posts by topic' },
+  components: { StrAgenda: '0.2', StrFeed: '0.2' },
   body: [
     {
       format: 'json-render@0.24',

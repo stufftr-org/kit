@@ -23,6 +23,7 @@ import {
 import { registerField } from '@stufftr/plugins/fields';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { registerKindReader } from '@stufftr/plugins/kindReaders';
+import { LIST_VERSION, registerListMigration } from '@stufftr/plugins/listMigration';
 import { STANDARD_WIKI_ENVELOPE, WIKI_KIND, wikiEventToManifestData } from './nip54';
 import { defaultResolver, type WikiEvent } from './resolver';
 import { WIKI_ARTICLE_FIELD } from './wikiArticleField';
@@ -141,8 +142,10 @@ registerComponent({
   ),
 });
 
+registerListMigration('StrEntities');
 registerComponent({
   id: 'str-entities',
+  version: LIST_VERSION,
   tagName: 'str-entity-list',
   load: () => import('./web/entityList'),
   viewOnly: true,

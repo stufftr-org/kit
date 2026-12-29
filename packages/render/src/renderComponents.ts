@@ -25,6 +25,7 @@ import {
   text,
   texts,
 } from '@stufftr/plugins/contractSchemas';
+import { LIST_VERSION, registerListMigration } from '@stufftr/plugins/listMigration';
 import { POST_PARTS } from './postParts';
 
 const { filters, place, manifests, links, kinds } = listSourceInput;
@@ -187,8 +188,10 @@ const aggregation = {
   },
 };
 
+registerListMigration('StrAggregate');
 registerComponent({
   id: 'str-aggregate',
+  version: LIST_VERSION,
   tagName: 'str-aggregate',
   viewOnly: true,
   input: strictInput(

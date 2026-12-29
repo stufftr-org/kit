@@ -19,6 +19,7 @@ import {
   values,
 } from '@stufftr/plugins/contractSchemas';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
+import { LIST_VERSION, registerListMigration } from '@stufftr/plugins/listMigration';
 import { CALENDAR_EVENT_ENVELOPE } from './calendarManifest';
 import { similarEventsText } from './duplicates';
 
@@ -34,8 +35,10 @@ registerKindPublisher({
 
 const load = () => import('./web');
 
+registerListMigration('StrAgenda');
 registerComponent({
   id: 'str-agenda',
+  version: LIST_VERSION,
   tagName: 'str-calendar-agenda',
   load,
   input: strictInput(
