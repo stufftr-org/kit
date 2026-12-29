@@ -233,6 +233,7 @@ Without a browser, `chatHistory(chat, { open, settings, places })` does the same
   `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.
   `sendFileLater` keeps a file until the device is online.
 - `allowNotifications()`, `showNotifications(chats, { icon, isShown, onClick })`: while the app is open, for every account.
+  Not for messages the user read or answered on another device, once the sync brought that here.
   Reaching a closed app needs a push server: write a `PushDriver` for it.
   While an app shows them and the browser hasn't asked yet, the chat list offers them once the user has a chat ("Get notified of new messages?"
   Turn on · Not now; Not now hides it for a week).

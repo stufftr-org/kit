@@ -142,6 +142,23 @@ describe('notifications', () => {
     stop();
   });
 
+  it('skip what another device has read or answered (#629)', async () => {
+    const { chat, says, replies, channels } = await town();
+    const root = says(me, 'Mine');
+    const told: string[] = [];
+    const stop = notifyMessages([chat], ({ message }) => told.push(message.content));
+    const { id } = channels.general;
+    await chat.configure(id, {
+      readAt: now() + 60,
+      threads: { [root.id]: { readAt: now() + 60 } },
+    });
+    says(ann, 'Read in the channel');
+    replies(ann, root, 'Read in the thread');
+    says(ann, 'Another channel', channels.music);
+    await expect.poll(() => told).toEqual(['Another channel']);
+    stop();
+  });
+
   it("don't come from a community muted as a whole", async () => {
     const { chat, says, channels } = await town();
     const notify = vi.fn();
