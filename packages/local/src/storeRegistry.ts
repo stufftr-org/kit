@@ -30,6 +30,8 @@ export interface RegisteredStores {
   /** For the user, e.g. "Chats" */
   label: string;
   stores: Stores;
+  /** What the user calls the data's `readers`, by id, e.g. `{ 'ai-fill': 'Fill with AI' }` */
+  readerLabels?: Readonly<Record<string, string>>;
   /** Which of its data a setting is, by the setting's name */
   setting?: (name: string) => StoreRef | undefined;
   /** Which of its data an outbox item is */

@@ -21,7 +21,7 @@ export interface StoreRow {
   /** It may be shared with a group; `perMember`: each has their own, so others' can be seen too */
   canShare: boolean;
   perMember: boolean;
-  /** A key or password, and who reads it */
+  /** A key or password, and what reads it, as the user calls it */
   secret: boolean;
   readers: readonly string[];
   /** How many paths below have a choice of their own */
@@ -34,7 +34,10 @@ export interface StoreGroup {
   rows: StoreRow[];
 }
 
-const rowsOf = ({ stores, applies, sharing }: RegisteredStores, path: string): StoreRow[] =>
+const rowsOf = (
+  { stores, readerLabels, applies, sharing }: RegisteredStores,
+  path: string
+): StoreRow[] =>
   Object.entries(stores.data).flatMap(([data, spec]) => {
     const ref = { path, data };
     const max = maxPlaceOf(ref);
@@ -49,7 +52,7 @@ const rowsOf = ({ stores, applies, sharing }: RegisteredStores, path: string): S
       canShare: max !== 'private' && (sharing?.(ref) ?? true),
       perMember: spec.by === 'member',
       secret: spec.secret === true,
-      readers: spec.readers ?? [],
+      readers: (spec.readers ?? []).map((id) => readerLabels?.[id] ?? id),
       apart,
     };
   });

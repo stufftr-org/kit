@@ -18,6 +18,7 @@ const register = () =>
     registerStores({
       id: 'services/app',
       label: 'App',
+      readerLabels: { StrApp: 'The app' },
       stores: {
         path: 'services/app/${service}',
         data: {
@@ -66,7 +67,7 @@ it('keeps a key here, says who reads it, and asks about the copy elsewhere (#923
     choices: () => 'same',
     removeSynced,
   });
-  expect(text()).toContain('Used by: StrApp');
+  expect(text()).toContain('Used by: The app');
   await pick('device');
   expect(readStoreChoices()['services/app']?.key?.write).toEqual(['device']);
   expect(text()).toContain('Your other devices still have what synced before');

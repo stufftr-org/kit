@@ -100,6 +100,7 @@ const refOfChatSetting = (what: string): StoreRef | undefined => {
 export const CHAT_STORES: RegisteredStores = {
   id: CHATS,
   label: 'Chats',
+  readerLabels: { StrChat: 'Chats' },
   stores: CHAT_CONTRACT,
   setting: (name) => {
     if (name.startsWith(CHAT_HISTORY_PREFIX)) return chatRef('keys');

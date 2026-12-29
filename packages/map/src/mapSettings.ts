@@ -121,6 +121,7 @@ export const MAP_STORES: RegisteredStores = {
       key: service('Keys for maps', ['StrMap', 'StrMapSettings'], true),
     },
   },
+  readerLabels: { StrMap: 'Maps', StrMapSettings: 'Map settings' },
   setting: (setting) => {
     const name = names.find((known) => MAP_SETTING[known] === setting);
     if (!name) return undefined;

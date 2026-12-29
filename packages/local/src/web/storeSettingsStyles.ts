@@ -10,6 +10,9 @@ export const storeSettingsStyles = css`
   .body,
   fieldset {
     display: grid;
+    /* No wider than there is room: a fieldset grows with its content otherwise */
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: var(--str-space-3);
     justify-items: start;
   }
@@ -27,15 +30,20 @@ export const storeSettingsStyles = css`
     color: var(--str-color-on-surface-variant);
   }
   .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--str-space-1) var(--str-space-3);
     width: 100%;
   }
+  /* On a phone the choice goes under its label */
+  .row > [part='label'] {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
   .row > .note,
   .sharing {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
   .sharing {
     display: flex;

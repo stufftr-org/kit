@@ -7,6 +7,7 @@
 import { type Stores, storePath } from '@stufftr/core/helpers/stores';
 import { type RegisteredStores, registerStores } from '@stufftr/local';
 import { onRunningPartsChange, runningParts } from '@stufftr/local/browser';
+import { DEFAULT_AI_FILL_MESSAGES } from './aiFillMessages';
 import { type AiImage, aiProviders } from './index';
 
 const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -145,6 +146,7 @@ export function aiStores(names: AiSettingNames = {}): RegisteredStores {
     id: 'services/ai',
     label: 'AI',
     stores: { path: 'services/ai/${service}', data: AI_SERVICE_DATA },
+    readerLabels: { 'ai-fill': DEFAULT_AI_FILL_MESSAGES.label, StrAiSettings: 'AI settings' },
     setting: (name) => {
       if (name === provider) return { path: 'services/ai', data: 'service' };
       const service = providerOf(name);

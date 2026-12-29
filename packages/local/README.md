@@ -169,6 +169,7 @@ chooseStore(notes, { write: ['device'], read: ['device'] });
 goesToDevices(notes); // false
 ```
 
+- A key or password (`secret`) says what uses it; `readerLabels` gives its `readers` names for the user (`{ 'ai-fill': 'Fill with AI' }`).
 - The user's choice comes first, then the app's preset (`setStorePresets`, or `presets` of `startEvolustrSync`), then the contract's `default`; the most specific path wins, so `chats/nip17` goes before `chats`. Nothing passes `max`; a preset may only lower it.
 - Data nobody registered stays on this device.
 - Choices (`readStoreChoices`, `saveStoreChoices`, `chooseStore`, `onStoreChoicesChange`) are one list per account and device. Sync shows it to the user's other devices, which keep their own and ask "Use the same here?" (`choices()` and `joinChoices()` of the sync). So "this device only" on the phone changes nothing on the desktop.
