@@ -127,7 +127,7 @@ export const lockFilters: SchemaObject = {
     { type: 'array', items: { type: 'string', enum: [...SCOPE_FILTERS] }, uniqueItems: true },
   ],
   description:
-    'Filters the reader may not remove or change: true for all, or names of authors, area (the place), topic, calendar, links, rsvp',
+    'Filters the reader may not remove or change: true for all, or names of authors, area (the place), topic, calendar, links, rsvp (who is going), postType',
 };
 
 /** The inputs of a list's source and heading, as a feed, a gallery and an agenda take them */

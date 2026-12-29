@@ -710,6 +710,8 @@ Lists written before (contract version 0.1: `authors`, `tags`, `calendar`, `near
 
 `{ "near": "u2fkb", "names": ["Prague", "Praha"] }`: posts at most `radius` km (default 25) from `near`, a geohash, by their own coordinates; and posts without coordinates that name the place as a topic or in their location, in any of its `names`.
 Without `near` (a country) only the names count.
+Relays are asked for every geohash cell the area touches (`#g`), and posts farther away are left out; one placed only by its city counts when the area touches its cell.
+Relays can't search a location's words, so with `names` the newest others are loaded too (an agenda's for its days), and those that name the place are kept.
 `venues` narrows it to places called so (`"venues": ["Cross Club"]`), only together with the place, as many share a name; a venue with a page or an OSM id is better a `links` filter.
 
 **How they show.**
