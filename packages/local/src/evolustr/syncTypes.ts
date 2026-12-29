@@ -5,9 +5,10 @@
 import type { createEvolu, EvoluSchema } from '@evolu/common';
 import type { Evolustr, SecretCache, Status, UserAction } from '@evolustr/client';
 import type { Relays, Signer } from '@evolustr/core';
+import type { StorePresets, StoreRef } from '@stufftr/core/helpers/stores';
 import type { SettingsStore } from '../settings';
 import type { OutboxItemStore } from '../storage';
-import type { SyncParts } from '../syncParts';
+import type { ChoiceSyncState } from './choiceSync';
 import type { ConnectStep } from './connectSteps';
 import type { SyncEvolu } from './evoluStores';
 import type { VaultChange } from './vaultLookup';
@@ -62,13 +63,14 @@ export interface EvolustrSyncOptions {
   /** Relays for the vault (the database's secret, encrypted); default `DEFAULT_RELAYS` */
   relayUrls?: string[];
   /**
-   * What syncs, in parts the user can switch off (or on): outbox items and settings each part
-   * names; default drafts (`DEFAULT_SYNC_PARTS`)
+   * The app's presets for what its packages registered (`registerStores`), by path and data:
+   * another default, a nearer limit; the user's choices go before a default
    */
-  parts?: SyncParts;
+  presets?: StorePresets;
   /**
-   * Sync from the start, without the user turning it on (they can turn it off); default false:
-   * off until they turn it on. Either way the user's choice is remembered on the device.
+   * Sync once someone signs in, without the user turning it on (they can turn it off); default
+   * true. `false`: off until they turn it on. In test mode (`setDryRun`) it waits,
+   * as the first start publishes. Either way the user's choice is remembered on the device
    */
   autoStart?: boolean;
   /** The app's own Evolu tables, so it keeps one database with the sync tables */
@@ -95,17 +97,15 @@ export interface EvolustrSyncOptions {
   evolu?: Omit<Parameters<typeof createEvolu>[1], 'appName' | 'appOwner'>;
   /**
    * What components keep in `private` (its keepers) goes to these settings
-   * (`kept:<key>`), synced in the part "Kept settings" the user can turn off; default true.
+   * (`kept:<key>`), synced unless the user chose otherwise for `pages`; default true.
    * `false`: no `private` keeper is registered (the app may register its own)
    */
   keepSettings?: boolean;
-  /** The label of the "Kept settings" part (e.g. translated) */
-  keptLabel?: string;
 }
 
 export interface EvolustrSync {
   state: () => SyncState;
-  /** Calls `listener` when the state changes, or what syncs (parts, secrets) */
+  /** Calls `listener` when the state changes, or where the user keeps something */
   subscribe: (listener: (state: SyncState) => void) => () => void;
   /** The storage and relays it uses, once ready */
   details: () => Promise<SyncDetails | undefined>;
@@ -113,17 +113,14 @@ export interface EvolustrSync {
   onDetails: (listener: () => void) => () => void;
   /** Turns sync on (the user asked): connects, and remembers it for the next start */
   turnOn: () => Promise<SyncState>;
-  /** The parts of what syncs, each with whether it's on */
-  parts: () => Array<{ name: string; label: string; on: boolean }>;
-  /** Switches a part on or off (the user's choice, remembered); what it covers moves over */
-  setPart: (name: string, on: boolean) => Promise<void>;
-  /**
-   * The secret settings there are (API keys, passwords: `SyncPart.secrets` or named like one) in
-   * the parts that are on, with their label and whether they sync or stay on this device
-   */
-  secrets: () => Promise<Array<{ name: string; label: string; synced: boolean }>>;
-  /** Keeps a setting on this device (`false`) or syncs it again (the user's choice, remembered) */
-  setSynced: (name: string, synced: boolean) => Promise<void>;
+  /** Resolves once everything is where the user's choices have it now */
+  settled: () => Promise<void>;
+  /** Whether another of the user's devices keeps things elsewhere, and they weren't asked yet */
+  choices: () => ChoiceSyncState;
+  /** Uses the other device's choices here too (`true`), or keeps this device's */
+  joinChoices: (joins: boolean) => Promise<void>;
+  /** Takes what is kept only on this device now, under a path, off every other device */
+  removeSynced: (ref: StoreRef) => Promise<void>;
   /** After `needsUserAction`: confirms, asks the signer or a passkey, or takes the recovery phrase */
   unlock: (recoveryPhrase?: string) => Promise<SyncState>;
   /** After `vaultChanged`: the user's choice */

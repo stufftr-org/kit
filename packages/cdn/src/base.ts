@@ -274,7 +274,7 @@ export {
 } from '@stufftr/plugins/views';
 // Publishing and reading posts without the components (@stufftr/posts)
 // Post presets (#427): a manifest, values and settings the user picks; kept as settings (on the
-// device, or synced with split/sync.js and presetSyncPart)
+// device, or synced with split/sync.js, as the user chooses)
 export {
   appliedUpdates,
   buildFeedFilters,
@@ -306,13 +306,13 @@ export {
   newestItems,
   newPreset,
   type PostPreset,
+  PRESET_STORES,
   type PresetStore,
   type PublishMessages,
   presetFormData,
   presetFromForm,
   // A preset that hides a required field without a value (Q22 on #698)
   presetHiddenRequired,
-  presetSyncPart,
   publishReaction,
   publishWithHooks,
   queuePost,

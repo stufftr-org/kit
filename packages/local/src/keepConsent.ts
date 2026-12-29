@@ -1,13 +1,13 @@
 /**
  * @stufftr/local - The user's say over where their values are kept (#713, Q28). The manifest proposes
  * a target, the app may override it, and the user has the final say: the first time a value would
- * be kept outside this device, they are asked (where it goes, who can read it) and may keep it on
- * this device instead. `device` is never asked. Their answers are kept on this device
- * (`stufftr:keep-choices`), listed by `keepChoices` and changed by `setKeepChoice` (the value
- * moves with the choice).
+ * be shared with a group or another app, they are asked (where it goes, who can read it) and may
+ * keep it on this device instead. This device and their own devices are never asked about. Their
+ * answers are in the one list of choices (`storeChoices`), listed by `keepChoices` and changed by
+ * `setKeepChoice` (the value moves with the choice).
  *
  * The question is asked through the prompt a UI registers (`setKeepPrompt`; `/web/keep`'s
- * `ensureKeepPrompt`, a `<str-keep-prompt>`). Without one, nothing leaves the device: values are kept in `device`.
+ * `ensureKeepPrompt`, a `<str-keep-prompt>`). Without one, nothing is shared: such values are kept in `device`.
  * A target nothing keeps in here falls back (`availableKeepTarget`): `community` (or the
  * group space the page runs in, `community:<id>`, when it isn't open here) to `private`
  * (the user's private space when sync runs), that one and any other to this device (Q30 on #713).
@@ -18,8 +18,14 @@
  */
 
 import { DEVICE_KEEPER, keeperOf } from './keep';
-import { askAgain, knownKeepPlace, markUnanswered, readChoices, saveChoices } from './keepChoices';
-import { answerFor, askKeep, type KeepConsentQuestion } from './keepQuestion';
+import {
+  askAgain,
+  type KeepChoice,
+  knownKeepPlace,
+  markUnanswered,
+  saveChoices,
+} from './keepChoices';
+import { answerFor, askKeep, type KeepQuestion } from './keepQuestion';
 import { availableKeepTarget, keepReach } from './keepTargets';
 import type { SharedSetting } from './sharedSettings';
 
@@ -70,7 +76,7 @@ const notAskedYet = (values: readonly KeepRequest[]): KeepRequest[] =>
 
 /**
  * Where each value goes (by key): its target once the user agreed, else this device (`device`).
- * The first time, asks once for all of them that need it (`KeepConsentQuestion`), together with
+ * The first time, asks once for all of them that need it (`KeepQuestion`), together with
  * `alongside`'s (the page's other values) not asked yet, so a page asks one question; a value or
  * place added later asks only about that one. A question closed without an answer isn't asked again
  * in this page session for automatic writes; `ask` (a press of the user's own, like "Use for all
@@ -123,7 +129,7 @@ async function askAbout(
   label: string | undefined
 ): Promise<Record<string, string>> {
   const groups = new Map(values.map((v) => [v.key, keeperOf(v.target)?.group]));
-  const question: KeepConsentQuestion = {
+  const question: KeepQuestion = {
     kind: 'consent',
     ...(label ? { label } : {}),
     values: values.map((value) => {
@@ -144,22 +150,22 @@ async function askAbout(
     return Object.fromEntries(values.map((value) => [value.key, DEVICE_KEEPER]));
   }
   const at = Date.now();
-  const choices = { ...readChoices() };
+  const chosen: KeepChoice[] = [];
   const places: Record<string, string> = {};
   for (const value of values) {
     const keep = answerFor(reply, value.key);
     const group = groups.get(value.key);
-    choices[value.key] = {
+    chosen.push({
       key: value.key,
       target: value.target,
       keep,
       ...(value.label ? { label: value.label } : {}),
       ...(group ? { group } : {}),
       at,
-    };
+    });
     places[value.key] = keep === 'device' ? DEVICE_KEEPER : value.target;
   }
-  saveChoices(choices);
+  saveChoices(chosen);
   return places;
 }
 

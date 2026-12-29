@@ -3,11 +3,13 @@
  * store (e.g. a synced one), applied to every map on the page
  */
 
-import { localStorageSettings, type SettingsStore } from '@stufftr/local';
+import { localStorageSettings, registerStores, type SettingsStore } from '@stufftr/local';
 import { setUserMapConfig } from '../mapConfig';
 import {
   configOfSettings,
+  MAP_STORES,
   readMapSettings,
+  splitMapKeys,
   type UserMapSettings,
   writeMapSettings,
 } from '../mapSettings';
@@ -27,6 +29,7 @@ const read = async (from: SettingsStore): Promise<void> => {
 
 /** Keeps the settings in `next` from now on, and follows changes made on other devices */
 export function keepMapSettingsIn(next: SettingsStore): Promise<void> {
+  registerStores(MAP_STORES);
   store = next;
   loaded = read(next);
   next.subscribe(() => void read(next));
@@ -44,7 +47,7 @@ export const currentMapSettings = async (): Promise<UserMapSettings> => {
 
 export async function saveMapSettings(settings: UserMapSettings): Promise<void> {
   await loadMapSettings();
-  current = settings;
-  setUserMapConfig(configOfSettings(settings));
-  if (store) await writeMapSettings(store, settings);
+  current = splitMapKeys(settings);
+  setUserMapConfig(configOfSettings(current));
+  if (store) await writeMapSettings(store, current);
 }

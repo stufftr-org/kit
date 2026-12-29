@@ -14,7 +14,7 @@ import {
   spaces,
 } from '@stufftr/local/private';
 import type { Chat } from './chat';
-import { type GroupKeys, groupKeys, movedFrom } from './groupKeys';
+import { type GroupKeys, groupKeys, movedFrom, startKeysOf } from './groupKeys';
 
 export interface GroupSpace {
   store: GroupStore;
@@ -98,13 +98,7 @@ export function groupSpace(
         listeners.delete(listener);
       };
     },
-    start: async () => {
-      if (keys.ring().length > 0) return { success: true, data: undefined };
-      if (!keys.canRotate()) return keys.request();
-      const made = await keys.rotate();
-      // The space may have older keys, from before this device was in the chat
-      return made.success ? keys.request() : made;
-    },
+    start: () => startKeysOf(keys),
     stop: () => {
       unfollow();
       unwatch();

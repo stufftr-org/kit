@@ -42,9 +42,11 @@ test('Open an example, change it, publish in test mode', async ({
   await shot('changed');
 
   await publishManifest(creator);
-  // Test mode signs without sending: logged in the header, nothing reaches a relay
+  // Test mode signs without sending: logged in the header, no post reaches a relay
+  // (sync, on since the page opened signed in, may have put its own key there)
   await expect(page.locator('header').getByText(/1 test event/)).toBeVisible();
-  expect(relay.publishedTo()).toEqual([]);
+  const isSyncKey = (tags: string[][]) => tags.some(([, d]) => d?.startsWith('evolustr:'));
+  expect(relay.events().filter(({ tags }) => !isSyncKey(tags))).toEqual([]);
   await shot('published in test mode');
 });
 

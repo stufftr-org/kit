@@ -11,6 +11,7 @@ const src = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 /** The bundle's files: stufftr.js (the sum of the split parts but chat and sync) and the others */
 const ENTRIES = {
   'stufftr.js': src('./index.ts'),
+  'split/ai.js': src('./ai.ts'),
   'split/chat.js': src('./chatSplit.ts'),
   'split/sync.js': src('./sync.ts'),
   'pwa-sw.js': src('./pwaSw.ts'),

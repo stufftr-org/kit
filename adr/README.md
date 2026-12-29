@@ -46,3 +46,4 @@ Small points stay in their issues.
 | [0030](0030-suggested-changes.md) | Update comments write places, people, pages and dates as text with links (`nostr:`, OpenStreetMap, `geo:`), on the same `update:<field>:<value>` lines | Accepted |
 | [0031](0031-places-in-lists.md) | A place without a wiki page is a list item by one of its ids, as an `i` tag; items a wiki page says are one place are merged when read | Accepted |
 | [0032](0032-things-without-a-page.md) | What a post names without a wiki page (a place, a beer) has plain `i` tags and a line of the text, one way for every field type; a list has an `i` tag for every id of a place | Accepted |
+| [0033](0033-where-data-is-kept.md) | Where the user's data is kept: a path and sorts of data in the contract, four places, the user's choice over the app's preset over the default, a list per device; `readers` replaces `x-private` of 0028 | Accepted |

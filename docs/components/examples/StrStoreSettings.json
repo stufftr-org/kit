@@ -1,0 +1,12 @@
+{
+  "root": "it",
+  "elements": {
+    "it": {
+      "type": "StrStoreSettings",
+      "props": {
+        "of": "drafts"
+      },
+      "children": []
+    }
+  }
+}

@@ -47,6 +47,8 @@ Every module is its own subpath (there is no root entry):
 | `geohash` | Geohash values and prefix tags; `geohashOfTags(tags)`, where an event is (the longest valid `g`); `metresBetween`, the distance of two points (#766) |
 | `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
 | `url` | Web addresses in content, which is anyone's: `isWebUrl` (`http(s)://` only, not `javascript:`), `webUrl(value)` for an `href` or `src` from relay data (undefined for anything else), `pictureUrl` (also `data:image/`); `urlKey` (as compared), `shortUrl` (as shown), `siteOf` (the site's name), `urlsInText` (#765) |
+| `placeholders` | `${name}` in a text (`alt`, titles, storage paths): `fillPlaceholders`, `placeholderNames`, `barePlaceholders`, `writtenPlaceholders` |
+| `stores` | Where data is kept, by path (ADR-0033): a contract's `Stores` and its check (`storesProblems`), `storePath`, `storePlaces` (the user's choice, the app's preset, the default, within `max`), `mayRead`, `mergeAll` (deletions merge too) |
 | `jsonSchema` | `JsonSchema`, the type of contracts |
 | `values` | `isEmptyValue`: a field's value not given (`undefined`, `null`, `''`, an empty list; `0`, `false` and `{}` are values), the one rule for "required", "hide when empty" and publishing |
 | `json` | JSON values: `isObject` (a plain object), `sameValue` (the same value, objects in any key order), JSON Pointers (`escapePointer`, `unescapePointer`, `pointer(...keys)`), `nestedDeeperThan(value, limit)` (iterative, for values from anyone) |

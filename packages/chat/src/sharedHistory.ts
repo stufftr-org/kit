@@ -6,22 +6,21 @@
  */
 
 import { bytesToHex, hexToBytes, isHex } from '@stufftr/core/helpers/hex';
-import type { Result } from '@stufftr/core/helpers/result';
+import type { StoreChoice } from '@stufftr/core/helpers/stores';
 import type { SettingsStore } from '@stufftr/local';
 import type { SignedEvent } from '@stufftr/signer';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import type { Chat } from './chat';
-import { isExpired } from './disappearing';
 import { type GroupKeys, isKeyMessage } from './groupKeys';
-import { type HistoryEntry, type HistoryLog, historyLog, type OpenRows } from './historyLog';
-import { inParts } from './historyParts';
+import { type HistoryLog, historyLog, type OpenRows } from './historyLog';
+import { messagePages } from './messagePages';
 import { parseRumor } from './rumor';
 import type { ChatMessage } from './types';
 
 const PROOF = 'stufftr/chat-history-key';
 
 /** The account's word that a key is its own */
-const isProof = (event: SignedEvent | undefined, key: string): event is SignedEvent =>
+export const isProof = (event: SignedEvent | undefined, key: string): event is SignedEvent =>
   event?.kind === 30078 &&
   Array.isArray(event.tags) &&
   event.tags.some((t) => t[0] === 'd' && t[1] === `${PROOF}/${key}`) &&
@@ -50,12 +49,19 @@ export function messagesOf(
   });
 }
 
-/** This browser's key for shared histories, with the account's proof; the signer may ask once */
-async function historyKey(chat: Chat, settings: SettingsStore) {
-  const name = `chat:${chat.pubkey}:history-key`;
-  const kept = (await settings.get(name)) as { key?: string; proof?: unknown } | undefined;
-  const keptKey = isHex(kept?.key, 32) ? hexToBytes(kept.key) : undefined;
-  if (keptKey && kept?.proof) return { secretKey: keptKey, proof: kept.proof as SignedEvent };
+const keyName = (chat: Chat): string => `chat:${chat.pubkey}:history-key`;
+
+/** The key `historyKey` made before, without asking the signer */
+export async function keptKey(chat: Chat, settings: SettingsStore) {
+  const kept = (await settings.get(keyName(chat))) as { key?: string; proof?: unknown } | undefined;
+  const secretKey = isHex(kept?.key, 32) ? hexToBytes(kept.key) : undefined;
+  return secretKey && kept?.proof ? { secretKey, proof: kept.proof as SignedEvent } : undefined;
+}
+
+/** This browser's key for what it shares with groups, with the account's proof; the signer may ask once */
+export async function historyKey(chat: Chat, settings: SettingsStore) {
+  const kept = await keptKey(chat, settings);
+  if (kept) return kept;
   const secretKey = generateSecretKey();
   const key = bytesToHex(secretKey);
   const proof = await chat.signer.signEvent({
@@ -64,7 +70,7 @@ async function historyKey(chat: Chat, settings: SettingsStore) {
     tags: [['d', `${PROOF}/${getPublicKey(secretKey)}`], ['-']],
     content: '',
   });
-  await settings.set(name, { key, proof: JSON.parse(JSON.stringify(proof)) });
+  await settings.set(keyName(chat), { key, proof: JSON.parse(JSON.stringify(proof)) });
   return { secretKey, proof };
 }
 
@@ -77,47 +83,44 @@ export function sharedHistory(
   chat: Chat,
   conversation: string,
   keys: GroupKeys,
-  options: { open: OpenRows; settings: SettingsStore; onChange: () => void }
+  options: {
+    open: OpenRows;
+    settings: SettingsStore;
+    /** Where the user has their messages here: with the group, and whether they read it */
+    places: () => StoreChoice;
+    onChange: () => void;
+  }
 ): SharedHistory {
   const log: HistoryLog = historyLog(keys, options.open);
   const unsubscribe = log.onChange(options.onChange);
-  const saved = new Set<string>();
-  const put = async (
-    messages: ChatMessage[],
-    name = `messages/${messages[0]?.id}`
-  ): Promise<Result<void>> => {
-    const { secretKey, proof } = await historyKey(chat, options.settings);
-    const page: Page = { conversation, proof, messages };
-    return log.put(name, page, secretKey);
-  };
-  /** Rewrites the user's own pages without the messages whose time is up */
-  const dropExpired = async (entries: HistoryEntry[]): Promise<void> => {
-    const at = Math.floor(Date.now() / 1000);
-    const { secretKey } = await historyKey(chat, options.settings);
-    const mine = getPublicKey(secretKey);
-    for (const entry of entries.filter((e) => e.pubkey === mine)) {
-      const all = messagesOf(entry, conversation);
-      const left = all.filter((m) => !isExpired(m, chat.conversation(conversation), at));
-      if (left.length < all.length) await put(left, entry.name);
-    }
-  };
+  const pages = messagePages(chat, log, {
+    read: (entry) => messagesOf(entry, conversation),
+    nameOf: ([first]) => `messages/${first?.id}`,
+    put: async (name, messages, at) => {
+      const { secretKey, proof } = await historyKey(chat, options.settings);
+      return log.put(name, { conversation, proof, messages }, secretKey, at);
+    },
+    isMine: async ({ pubkey }) => {
+      const own = await keptKey(chat, options.settings);
+      return !!own && getPublicKey(own.secretKey) === pubkey;
+    },
+  });
   return {
     update: async () => {
       const since = keys.history();
       if (!since) return;
-      const entries = await log.entries();
-      if (chat.conversation(conversation)?.disappearAfter) await dropExpired(entries);
-      const kept = entries.flatMap((entry) => messagesOf(entry, conversation));
-      for (const m of kept) saved.add(m.id);
-      chat.restore(kept);
-      const own = chat
-        .messages(conversation)
-        .filter((m) => m.pubkey === chat.pubkey && m.state === 'sent' && m.created_at >= since)
-        .filter((m) => !saved.has(m.id) && !isKeyMessage(m));
-      for (const part of inParts(own)) {
-        const put_ = await put(part);
-        if (put_.success) for (const m of part) saved.add(m.id);
-      }
+      const { write, read } = options.places();
+      await pages.read(() => ({ reads: read.includes('community') }));
+      if (!write.includes('community')) return pages.drop(conversation);
+      // Everyone adds what they sent since it is on
+      await pages.save(
+        conversation,
+        (m) =>
+          m.pubkey === chat.pubkey &&
+          m.state === 'sent' &&
+          m.created_at >= since &&
+          !isKeyMessage(m)
+      );
     },
     stop: () => {
       unsubscribe();

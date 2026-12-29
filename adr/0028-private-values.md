@@ -1,6 +1,6 @@
 # ADR-0028: Values a manifest passes on but can't read
 
-- **Status:** Accepted (Jan, 2026-12-26)
+- **Status:** Accepted (Jan, 2026-12-26); how a component marks a prop (`x-private`) is replaced by [ADR-0033](0033-where-data-is-kept.md)
 - **Date:** 2026-12-26
 - **Issues:** #743, #718, #707
 

@@ -54,7 +54,7 @@ describe('<str-keep-prompt>', () => {
   it('answers nothing when it leaves while asking', () => {
     const el = document.createElement('str-keep-prompt');
     document.body.append(el);
-    el.question = { kind: 'move', reach: 'devices', count: 2 };
+    el.question = { kind: 'consent', values: [{ key: 'a', reach: 'devices' }] };
     const answers: unknown[] = [];
     el.addEventListener('str-keep-answer', (e) => answers.push(e.detail.answer));
     el.remove();

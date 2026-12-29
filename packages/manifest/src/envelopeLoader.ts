@@ -15,6 +15,7 @@
  */
 
 import { escapePointer, nestedDeeperThan } from '@stufftr/core/helpers/json';
+import { barePlaceholders } from '@stufftr/core/helpers/placeholders';
 import { addressParts } from '@stufftr/core/nostr/address';
 import { isPublicRelayUrl } from '@stufftr/core/nostr/relays';
 import type { ActionOutput } from './actionTypes';
@@ -225,7 +226,7 @@ function ruleNameIssues(envelope: Envelope, spec: Spec, base: string): ManifestI
  * the coordinator and the wiki read `@stufftr/manifest/template`'s (`{name}`)
  */
 export function specTemplates(value: unknown): unknown {
-  if (typeof value === 'string') return value.replace(/\$\{([^}]+)\}/g, '{$1}');
+  if (typeof value === 'string') return barePlaceholders(value);
   if (Array.isArray(value)) return value.map(specTemplates);
   if (value === null || typeof value !== 'object') return value;
   return Object.fromEntries(

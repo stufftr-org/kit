@@ -25,7 +25,6 @@ import {
   type AiImage,
   type AiProvider,
   aiProvider,
-  aiProviders,
   askFill,
   excludedFields,
   fieldsToFill,
@@ -48,6 +47,7 @@ import {
   renderFilled,
   renderKey,
   renderLinks,
+  renderProviders,
   renderSuggestions,
 } from './aiFillParts';
 import {
@@ -307,20 +307,6 @@ export class StrAiFill extends StrElement {
     this._answer = { ...answer, ticked: withTick(answer.ticked, link, on) };
   }
 
-  _renderProviders() {
-    const providers = aiProviders();
-    if (providers.length < 2) return nothing;
-    return html`<label class="str-field">
-      <span class="str-label">${this._m.provider}</span>
-      <select class="str-input" part="input" @change=${(e: Event) => this._pick(inputValue(e))}>
-        ${providers.map(
-          (p) =>
-            html`<option value=${p.id} ?selected=${p.id === this._providerId}>${p.name}</option>`
-        )}
-      </select>
-    </label>`;
-  }
-
   /** The links the text doesn't have, each to open and tick */
   _renderLinks(answer: Answer) {
     const m = this._m;
@@ -448,7 +434,7 @@ export class StrAiFill extends StrElement {
   /** Which AI, with its key, and the button that asks it */
   _renderProvider(provider: AiProvider) {
     const m = this._m;
-    return html`${this._renderProviders()}
+    return html`${renderProviders(provider.id, (id) => this._pick(id), m)}
       ${renderKey(
         provider,
         this._key,

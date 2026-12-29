@@ -1114,16 +1114,16 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
 ### Private values
 
 Some props take what is the reader's own: which chat is open (`StrAppNav`'s `chat`, `StrChat`'s `conversation`), which manifest and section, what they pinned.
-Their contract marks them `x-private`.
+Their contract names the data they take (`stores`) and who may read it.
 The state path such a prop is bound to is private from then on:
 
-- Only props marked `x-private` get the value. Everything else in the manifest (other props, `visible`, `$template`, `$cond`, `$computed`, `repeat`, actions and what they copy, checks, what a post publishes) gets `true` when something is there, else the empty value.
+- Only such props get the value. Everything else in the manifest (other props, `visible`, `$template`, `$cond`, `$computed`, `repeat`, actions and what they copy, checks, what a post publishes) gets `true` when something is there, else the empty value.
 - So `"visible": { "$state": "/chat" }` works, and a feed with `{ "$state": "/chat" }` as its tag never sees which chat it is.
 - Several components may share a path: a menu writes `/chat`, a chat beside it shows it. For two chats use two paths (`/left`, `/right`); both are private.
 - Kept with `persist`, it is stored apart and read back only while a component takes it as private: a later version of the manifest without the menu finds nothing. `community` keeps it for the reader only (`private`).
 - It isn't sent to relays the manifest names.
 
-`checkManifest` warns (`private-state`) where a manifest reads such a path elsewhere, and names the component that makes it private.
+`checkManifest` warns (`private-state`) where a manifest reads such a path elsewhere, or gives it to a component its owner doesn't name as a reader, and names the component that makes it private.
 This protects from a manifest, not from a site's own code, which can read all it draws.
 
 ### Keeping state (`persist`)
@@ -1137,7 +1137,7 @@ A reader's state (a filter, a selection, a theme) lives in the page, unless the 
 | Target | Where | Who can read it |
 | ------ | ----- | --------------- |
 | `device` | This device's storage (`stufftr:kept:<key>`) | Only this device |
-| `private` | The user's private space (`@stufftr/local`'s sync): on this device while sync isn't active, synced between their devices while it is and its "Kept settings" are on | Only the user, on their devices |
+| `private` | The user's private space (`@stufftr/local`'s sync): on this device while sync isn't active, synced between their devices while it is, unless they keep what pages keep on this device | Only the user, on their devices |
 | `community` | The group space the page runs in: the one the host names (`/host/space`, its `id` and `name`), or the app's own (`community:<space id>` in its `persist`). One row per page and pointer, synced between the members (`@stufftr/local`'s group spaces, e.g. a Marmot group's through `@stufftr/chat`'s `groupSpace`). Where the page runs without one, or that space isn't open here, it falls back to the user's private space while sync runs, else this device; the loader warns that it may (`persist-fallback`) | The group's members; else as where it falls back |
 
 - `nostr` is not a target (Q30 on #713): the settings all the user's apps share on Nostr (evolustr's settings event) are for harmless preferences, written only by components with their own button ("Use for all apps" of the theme editor), never with a page's values.

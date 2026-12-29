@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto';
+import { setDryRun, setKnownPublicKey } from '@stufftr/signer';
 import { describe, expect, it, vi } from 'vitest';
 import { indexedDbStorage } from '../browser/indexedDb';
 import { draftItem, type OutboxItem } from '../item';
@@ -74,5 +75,19 @@ describe('a device two accounts share (#789)', () => {
     const carols = memorySettings();
     await bridge.attach(carols, syncs);
     expect(await carols.all()).toEqual({});
+  });
+});
+
+describe('test mode', () => {
+  it("doesn't start sync by itself, and does once it ends", async () => {
+    localStorage.clear();
+    setDryRun(true);
+    setKnownPublicKey('bob');
+    const sync = startEvolustrSync({ settleMs: 0, outbox: false });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sync.state().state).toBe('off');
+    setDryRun(false);
+    await vi.waitFor(() => expect(sync.state().state).not.toBe('off'));
+    setKnownPublicKey(undefined);
   });
 });

@@ -31,12 +31,12 @@ An installable app (`@stufftr/pwa`) also keeps the app itself for offline, and r
 ## Between the user's devices
 
 `startEvolustrSync()` (`@stufftr/local/evolustr`; `split/sync.js` of the CDN) syncs drafts and settings between the user's devices through Evolu, which sees only encrypted changes.
-The app decides what syncs (by default drafts only), and the user can switch parts off.
+Each sort of data has a place it starts with, the app can change it, and the user decides (`<str-store-settings>`): this device only, or their other devices too.
 Photos never sync: a draft's photos stay on the device where they were added.
 
 ## Values a page keeps
 
 A page's state (a reader's theme, a filter they chose) is kept where the manifest proposes (`persist`) or the app chooses: on the device, in the user's private sync, in their Nostr settings, or in a group's space.
-Nothing leaves the device before the user agreed.
+The user is asked before a value goes anywhere but their own devices.
 
 Everything above, and the relay helpers and relay health checks, is in the [local README](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md).

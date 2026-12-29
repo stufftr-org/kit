@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import '@stufftr/ai/components';
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
 import '@stufftr/chat/components';
@@ -54,6 +55,7 @@ const PARTS = [
   'str-chat-history',
   'str-chat-info',
   'str-chat-lazy',
+  'str-chat-leave',
   'str-chat-list-details',
   'str-chat-manifest',
   'str-chat-media',

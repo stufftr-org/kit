@@ -7,9 +7,10 @@ import { packSplit } from './packSplit.mjs';
 
 const isWatch = process.argv.includes('--watch');
 
-/** The split build's parts (src/<name>.ts → dist/split/<name>.js); index.ts is their sum */
+/** The split build's parts (src/<name>.ts → dist/split/<name>.js); index.ts is their sum, without `ai` and `sync` */
 const SPLIT_ENTRIES = [
   'base',
+  'ai',
   'plugins',
   'wiki',
   'calendar',

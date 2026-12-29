@@ -3,12 +3,24 @@
  * bundle would run the registration with the element, after what builds on it
  */
 
-import { PRIVATE, registerComponent, strictInput } from '@stufftr/plugins/components';
+import type { StoreData } from '@stufftr/core/helpers/stores';
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { flag, schemaObject as object, text, texts } from '@stufftr/plugins/contractSchemas';
 import { menuProperties } from './manifest';
 
-const own = { [PRIVATE]: true };
-const shown = (what: string) => ({ ...text, ...own, description: `${what}; \`""\`: none` });
+const shown = (what: string, stores: string) => ({
+  ...text,
+  stores,
+  description: `${what}; \`""\`: none`,
+});
+/** What the reader sees and arranged here: theirs, for the component that shows it */
+const own = (label: string, max: 'device' | 'private', readers: string[] = []): StoreData => ({
+  label,
+  default: max,
+  max,
+  merge: 'newest',
+  readers,
+});
 
 registerComponent({
   id: 'str-app-nav',
@@ -59,23 +71,35 @@ registerComponent({
         ),
         description: 'The manifests in the menu, each with its sections',
       },
-      chat: shown("The open chat: a `StrChat`'s `conversation`"),
-      manifest: shown("The open manifest: a `StrDashboard`'s `src`"),
-      section: shown("The open manifest's section: its `section`"),
+      chat: shown("The open chat: a `StrChat`'s `conversation`", 'chat'),
+      manifest: shown("The open manifest: a `StrDashboard`'s `src`", 'manifest'),
+      section: shown("The open manifest's section: its `section`", 'manifest'),
       added: {
         ...texts,
-        ...own,
+        stores: 'arranged',
         description:
           'Addresses of the manifests the reader added; a list of their own to bind, and to keep with `persist`',
       },
-      pinned: { ...texts, ...own, description: 'What the reader pinned' },
-      folded: { type: 'object', ...own, description: 'What the reader folded or opened' },
+      pinned: { ...texts, stores: 'arranged', description: 'What the reader pinned' },
+      folded: {
+        type: 'object',
+        stores: 'arranged',
+        description: 'What the reader folded or opened',
+      },
     },
     {
       description:
         "An app's menu with its search: the reader's chats and manifests with their sections; pressing one opens it",
     }
   ),
+  stores: {
+    path: 'nav',
+    data: {
+      chat: own('The open chat', 'device', ['StrChat']),
+      manifest: own('The open page', 'device', ['StrDashboard']),
+      arranged: own('What you added, pinned and folded', 'private'),
+    },
+  },
   output: object({
     chat: text,
     manifest: text,

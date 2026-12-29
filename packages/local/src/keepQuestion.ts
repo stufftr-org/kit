@@ -24,25 +24,14 @@ export interface KeepValueQuestion {
  * Asked once per page, at the first change that would leave this device (#713, 2026-12-22): every
  * value the page keeps outside it that the user wasn't asked about yet, each answered on its own
  */
-export interface KeepConsentQuestion {
+export interface KeepQuestion {
   kind: 'consent';
   /** Whose values: the page's name */
   label?: string;
   values: KeepValueQuestion[];
 }
 
-/** Asked when values kept on this device could now move to `target` (sync became active) */
-export interface KeepMoveQuestion {
-  kind: 'move';
-  target: string;
-  reach: KeepReach;
-  /** How many values would move */
-  count: number;
-}
-
-export type KeepQuestion = KeepConsentQuestion | KeepMoveQuestion;
-
-/** `target`: keep it there (or move it); `device`: keep it on this device only */
+/** `target`: keep it there; `device`: keep it on this device only */
 export type KeepAnswer = 'target' | 'device';
 
 /** An answer for every value asked (by key), or one for all; a value left out: this device */

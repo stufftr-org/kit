@@ -8,6 +8,7 @@
  * option selected in an enum field, or of an object value), in either mode.
  */
 
+import { fillPlaceholders, placeholderNames } from '@stufftr/core/helpers/placeholders';
 import { matchFieldOption } from './enumOptions';
 import type { PostField } from './types';
 
@@ -41,9 +42,6 @@ export const isTemplate = (value: unknown): value is Template =>
   value !== null &&
   typeof (value as Template).pattern === 'string' &&
   ((value as Template).mode === 'text' || (value as Template).mode === 'raw');
-
-/** A `{placeholder}`: a field id, or a dotted path into its stored value */
-export const PLACEHOLDER = /\{([\w-]+(?:\.[\w-]+)*)\}/g;
 
 /**
  * A dotted placeholder's stored value (`style.code`): the key of the option selected in an enum
@@ -105,10 +103,9 @@ export function interpolateTemplate(
   fields: readonly PostField[] = []
 ): string {
   return (
-    template
-      .replace(PLACEHOLDER, (_, key: string) =>
-        key.includes('.') ? (storedKey(key, formData, fields) ?? '') : templateText(formData[key])
-      )
+    fillPlaceholders(template, (key) =>
+      key.includes('.') ? (storedKey(key, formData, fields) ?? '') : templateText(formData[key])
+    )
       // An empty optional part leaves "()" behind: "Café ({city})" without a city
       .replace(/\(\s*\)/g, '')
       .replace(/\s{2,}/g, ' ')
@@ -126,5 +123,5 @@ export function interpolateTemplate(
  *   templateFieldIds("{brand}-{model}")  → ["brand", "model"]
  */
 export function templateFieldIds(template: string): string[] {
-  return [...template.matchAll(PLACEHOLDER)].map((m) => (m[1] ?? '').split('.')[0] ?? '');
+  return placeholderNames(template).map((name) => name.split('.')[0] ?? '');
 }

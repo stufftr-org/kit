@@ -12,7 +12,8 @@ import {
   type Component,
   listComponents,
   onComponentsChange,
-  PRIVATE,
+  privateInputs,
+  storedInputs,
 } from '@stufftr/plugins/components';
 import { listFields, onFieldsChange } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
@@ -117,21 +118,14 @@ function hostLock(component: Component, ctx: PropertyContext): Record<string, un
   return lock !== undefined && schema?.properties?.lockFilters ? { hostLockFilters: lock } : {};
 }
 
-/** The props a contract marks `x-private` */
-const privateProps = (component: Component): string[] => {
-  const { properties = {} } = (component.input ?? {}) as { properties?: Record<string, unknown> };
-  return Object.entries(properties).flatMap(([name, schema]) =>
-    (schema as { [PRIVATE]?: unknown } | null)?.[PRIVATE] === true ? [name] : []
-  );
-};
-
 const viewComponent = (component: Component, entry: CatalogEntry): RenderComponent => ({
   type: entry.type,
   tagName: () => component.tagName,
   ...(component.load ? { load: component.load } : {}),
   props: Object.keys(entry.props.properties),
   slots: entry.slots,
-  private: privateProps(component),
+  private: privateInputs(component),
+  stored: storedInputs(component),
   events: component.events ?? {},
   ...(component.scope ? { scope: component.scope } : {}),
   ...(component.viewOnly ? { viewOnly: true } : {}),

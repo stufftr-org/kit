@@ -4,7 +4,6 @@ import { draftItem, filesElsewhere, type OutboxItem, signedItem } from './item';
 import { isSafeSetting, looksSecret, memorySettings, splitSettings } from './settings';
 import { memoryStorage, type OutboxItemStore } from './storage';
 import { changedElsewhere, mergeItems, splitItemStore } from './sync';
-import { partList, secretLabel, syncRules } from './syncParts';
 
 const draft = (id: string, updatedAt = 1): OutboxItem => ({
   ...draftItem({ pubkey: 'me', draft: { manifest: 'm', formData: {} } }),
@@ -113,48 +112,5 @@ describe('settings', () => {
     expect(looksSecret('kept:app#private:/pinned')).toBe(false);
     expect(looksSecret('kept:app#private:/api-key')).toBe(true);
     expect(isSafeSetting('preset.relays', ['wss://a'])).toBe(true);
-  });
-});
-
-describe('sync parts', () => {
-  const parts = {
-    drafts: { label: 'Drafts', items: (i: OutboxItem) => i.state === 'draft' },
-    presets: { label: 'Presets', settings: (n: string) => n.startsWith('preset.') },
-    theme: { label: 'Theme', settings: (n: string) => n === 'theme', on: false },
-  };
-
-  it('are on by default unless the app says off; the user can switch any', () => {
-    expect(partList(parts, {}).map((p) => [p.name, p.on])).toEqual([
-      ['drafts', true],
-      ['presets', true],
-      ['theme', false],
-    ]);
-    const rules = syncRules(parts, { presets: false, theme: true });
-    expect(rules.item(draft('d'))).toBe(true);
-    expect(rules.setting('preset.gig')).toBe(false);
-    expect(rules.setting('theme')).toBe(true);
-    expect(syncRules(parts, { drafts: false }).item(draft('d'))).toBe(false);
-  });
-});
-
-describe('secret settings', () => {
-  const parts = {
-    settings: {
-      label: 'Settings',
-      settings: (n: string) => n.startsWith('app:'),
-      secrets: { 'app:gemini-key': 'Gemini API key' },
-    },
-  };
-
-  it('sync with their part unless the user keeps them on this device', () => {
-    expect(syncRules(parts, {}).setting('app:gemini-key')).toBe(true);
-    expect(syncRules(parts, {}, new Set(['app:gemini-key'])).setting('app:gemini-key')).toBe(false);
-    expect(syncRules(parts, { settings: false }).setting('app:gemini-key')).toBe(false);
-  });
-
-  it('are named by the app, or by how they look', () => {
-    expect(secretLabel(parts, 'app:gemini-key')).toBe('Gemini API key');
-    expect(secretLabel(parts, 'app:password')).toBe('app:password');
-    expect(secretLabel(parts, 'app:theme')).toBeUndefined();
   });
 });

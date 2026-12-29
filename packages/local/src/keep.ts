@@ -77,19 +77,6 @@ export const failed = (error: unknown): KeepResult<never> => ({
   error: asError(error),
 });
 
-/** The JSON value under `key` in `storage` (`undefined`: none, or no storage) */
-export function readStored(
-  storage: () => KeepStorage | undefined,
-  key: string
-): KeepResult<unknown> {
-  try {
-    const raw = storage()?.getItem(key) ?? null;
-    return kept(raw === null ? undefined : (JSON.parse(raw) as unknown));
-  } catch (error) {
-    return failed(error);
-  }
-}
-
 /** Keeps `value` as JSON under `key` in `storage`; fails without storage */
 export function writeStored(
   storage: () => KeepStorage | undefined,

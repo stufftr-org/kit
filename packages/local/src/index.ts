@@ -102,8 +102,6 @@ export {
   askKeep,
   hasKeepPrompt,
   type KeepAnswer,
-  type KeepConsentQuestion,
-  type KeepMoveQuestion,
   type KeepPrompt,
   type KeepQuestion,
   type KeepReply,
@@ -304,16 +302,39 @@ export {
   splitItemStore,
   syncsDrafts,
 } from './sync';
+// Where the user keeps what is stored, by path (ADR-0033)
+export { DRAFT_STORES } from './draftStores';
 export {
-  DEFAULT_SYNC_PARTS,
-  isPartOn,
-  type PartChoices,
-  partList,
-  type SyncPart,
-  type SyncParts,
-  secretLabel,
-  syncRules,
-} from './syncParts';
+  chooseStore,
+  onStoreChoicesChange,
+  readStoreChoices,
+  saveStoreChoices,
+  setStoreAccount,
+  storeAccount,
+  withStoreChoice,
+} from './storeChoices';
+export { presetChoices, presetOf, STORE_PRESETS, type StorePresetName } from './storePreset';
+export {
+  goesToDevices,
+  maxPlaceOf,
+  onStoresChange,
+  placesOf,
+  type RegisteredStores,
+  refOfItem,
+  refOfSetting,
+  registeredStores,
+  registerStores,
+  setStorePresets,
+  storeDataOf,
+} from './storeRegistry';
+export {
+  chooseOwnPlace,
+  chooseSharing,
+  followAbove,
+  type StoreGroup,
+  type StoreRow,
+  storeGroups,
+} from './storeSettings';
 // Deletion requests (NIP-09) in a store that keeps them: what a reader leaves out (Q40.4 on #560)
 export { newestPerAddress } from '@stufftr/core/helpers/compare';
 export { deletionFilters, eventAddress, withoutDeleted } from './deletions';

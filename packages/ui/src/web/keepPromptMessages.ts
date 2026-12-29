@@ -28,10 +28,6 @@ export interface KeepPromptMessages {
   allHere: string;
   /** The list of several values (`<str-kept-data>`'s text) */
   list: Partial<KeptDataMessages>;
-  /** The question when values kept on this device could now move (sync became active) */
-  moveHeading: string;
-  move: (count: number) => string;
-  moveConfirm: string;
 }
 
 export const DEFAULT_KEEP_PROMPT_MESSAGES: KeepPromptMessages = {
@@ -58,10 +54,6 @@ export const DEFAULT_KEEP_PROMPT_MESSAGES: KeepPromptMessages = {
   keepChosen: 'Keep as chosen',
   allHere: 'All only on this device',
   list: { heading: 'Where each goes' },
-  moveHeading: 'Sync your kept settings?',
-  move: (count) =>
-    `${count === 1 ? 'A setting' : `${count} settings`} kept on this device can now sync between your devices. Only you can read them.`,
-  moveConfirm: 'Sync them',
 };
 
 /** User-facing text of `<str-kept-data>` */

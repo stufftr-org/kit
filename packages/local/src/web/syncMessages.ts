@@ -44,14 +44,6 @@ export interface SyncMessages {
   size: (size: string) => string;
   noRelays: string;
   keyRelays: string;
-  /** Above the parts the user can switch off */
-  partsHeading: string;
-  /** Above the secret settings (API keys, passwords), each synced or kept on this device */
-  secretsHeading: string;
-  /** What syncing a secret means; `strong`: strict mode (only the user can read it) */
-  secretsWarning: (strong: boolean) => string;
-  thisDevice: string;
-  allDevices: string;
   /** What the user is asked to do */
   actions: Record<NeedsAction, string>;
   unlock: string;
@@ -72,11 +64,11 @@ export interface SyncMessages {
 
 export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
   heading: 'Sync between your devices',
-  off: 'Drafts and settings stay on this device. Turn sync on to have them on every device you sign in on (photos stay where they were added).',
+  off: 'Sync is off: your data stays on this device. Turn it on to have it on every device you sign in on, as you choose (photos stay where they were added).',
   turnOn: 'Turn sync on',
   notBackup:
     'Your data lives on your devices; sync only passes it between them, encrypted. The relay in between isn’t a backup and may delete it, so keep the app on a second device.',
-  signedOut: 'Sync starts once you sign in.',
+  signedOut: 'Sync starts once you sign in. Until then everything stays on this device.',
   connecting: 'Connecting…',
   slow: 'Still connecting. Your signer may be waiting for you: check its window or app (e.g. Amber), then wait, or turn sync off and on again.',
   steps: {
@@ -97,7 +89,6 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
       ? 'Synced. Only you can read it.'
       : 'Synced. As private as your Nostr direct messages: apps you let decrypt can read it.',
   turnOff: 'Turn sync off on this device',
-  partsHeading: 'What syncs',
   details: 'Details',
   storage: 'Storage',
   storageHint:
@@ -118,13 +109,6 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
   size: (size) => `${size}, with every change so far`,
   noRelays: 'No relay: this device syncs with no other.',
   keyRelays: 'Its encrypted key is kept on (Nostr)',
-  secretsHeading: 'Keys and passwords',
-  secretsWarning: (strong) =>
-    strong
-      ? 'They sync encrypted: only you can read them. Keep one on this device if you never want it elsewhere.'
-      : 'They sync encrypted, readable with your Nostr sign-in: an app or device that has your signer could read them. Keep one on this device if that’s too much.',
-  thisDevice: 'This device',
-  allDevices: 'All devices',
   actions: {
     confirmWeak:
       'First time on this device: your data opens through your Nostr signer. If you made it strict on another device, use your passkey or recovery phrase instead.',

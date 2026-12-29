@@ -211,7 +211,13 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
           }
         : {}),
     },
-    { appId: found.value, relayUrls: options.relayUrls, onProgress: steps.onProgress }
+    {
+      appId: found.value,
+      relayUrls: options.relayUrls,
+      onProgress: steps.onProgress,
+      // A second device starts by itself, as the first did (#1032)
+      confirmWeakOnNewDevice: false,
+    }
   );
   return {
     ok: true,

@@ -128,7 +128,8 @@ It adds its styles once to the document or shadow root it is in (`mapCss`; `styl
 
 - `fitGoogleCard(holder)`: keeps Google's card (`itemCardUrl`) at the size where it shows the name, rating and number of reviews, scaled to `holder`.
 - `locateUser()`: the user's position, a rough one first.
-- `keepMapSettingsIn(store)`: where the user's settings are kept, any `SettingsStore` of `@stufftr/local`; default this device's `localStorage`.
+- `keepMapSettingsIn(store)`: where the user's settings are kept, any `SettingsStore` of `@stufftr/local`; default this device's `localStorage`. With a sync's `settings` the user chooses where they go (`services/map/${service}`: `service`, and `key`, a secret only maps read; `MAP_STORES`).
+  An address that needs a key says `{key}` (`https://tiles.example/{z}/{x}/{y}.png?key={key}`): the key is kept apart, and one in a pasted address is taken out (`splitMapKeys`).
   `loadMapSettings()`, `currentMapSettings()`, `saveMapSettings(settings)`.
 
 ## `@stufftr/map/web`: Lit

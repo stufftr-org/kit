@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_KEEPER, type Keeper, readKept, registerKeeper, writeKept } from './keep';
-import { clearKeepChoices, KEEP_CHOICES_KEY, keepChoiceOf, keepChoices } from './keepChoices';
+import { clearKeepChoices, keepChoiceOf, keepChoices } from './keepChoices';
 import { type KeepRequest, keepPlace, keepPlaces } from './keepConsent';
 import {
-  type KeepMoveQuestion,
   type KeepQuestion,
   type KeepReply,
   type KeepValueQuestion,
@@ -19,6 +18,7 @@ import {
   writeKeptValue,
 } from './keptValues';
 import { registerSharedSetting, sharedSettingOf, sharedSettings } from './sharedSettings';
+import { chooseStore, saveStoreChoices } from './storeChoices';
 import {
   readKeptTheme,
   registerThemeSettings,
@@ -50,8 +50,8 @@ function memoryKeeper(extra: Partial<Keeper> = {}) {
   return { keeper, values, writes };
 }
 
-/** A value asked about (a consent's values one by one), or a move */
-type Asked = (KeepValueQuestion & { kind: 'consent' }) | KeepMoveQuestion;
+/** A value asked about (a consent's values one by one) */
+type Asked = KeepValueQuestion & { kind: 'consent' };
 
 /** A prompt that answers `answer` and records what it was asked, and the questions */
 function prompt(answer: KeepReply | undefined, questions: KeepQuestion[] = []) {
@@ -59,8 +59,7 @@ function prompt(answer: KeepReply | undefined, questions: KeepQuestion[] = []) {
   stops.push(
     setKeepPrompt(async (question) => {
       questions.push(question);
-      if (question.kind === 'move') asked.push(question);
-      else asked.push(...question.values.map((value) => ({ kind: 'consent' as const, ...value })));
+      asked.push(...question.values.map((value) => ({ kind: 'consent' as const, ...value })));
       return answer;
     })
   );
@@ -70,81 +69,81 @@ function prompt(answer: KeepReply | undefined, questions: KeepQuestion[] = []) {
 describe('keepConsent', () => {
   it('asks once per page: about every value it keeps outside this device, each answered (#713)', async () => {
     const { keeper, values } = memoryKeeper();
-    stops.push(registerKeeper('private', keeper));
+    stops.push(registerKeeper('my-app', keeper));
     const questions: KeepQuestion[] = [];
     prompt({ 'p#/a': 'target', 'p#/b': 'device' }, questions);
     const all = [
-      { target: 'private', key: 'p#/a', label: 'A' },
-      { target: 'private', key: 'p#/b', label: 'B' },
+      { target: 'my-app', key: 'p#/a', label: 'A' },
+      { target: 'my-app', key: 'p#/b', label: 'B' },
       { target: 'device', key: 'p#/c', label: 'C' },
     ];
     const places = await keepPlaces([all[0] as KeepRequest], { label: 'Page', alongside: all });
-    expect(places).toEqual({ 'p#/a': 'private' });
+    expect(places).toEqual({ 'p#/a': 'my-app' });
     expect(questions).toEqual([
       {
         kind: 'consent',
         label: 'Page',
         values: [
-          { key: 'p#/a', target: 'private', reach: 'devices', label: 'A' },
-          { key: 'p#/b', target: 'private', reach: 'devices', label: 'B' },
+          { key: 'p#/a', target: 'my-app', reach: 'app', label: 'A' },
+          { key: 'p#/b', target: 'my-app', reach: 'app', label: 'B' },
         ],
       },
     ]);
     // The other value's answer was kept: writing it asks nothing
-    expect(await writeKeptValue('private', 'p#/b', 1)).toEqual({ success: true, data: 'device' });
+    expect(await writeKeptValue('my-app', 'p#/b', 1)).toEqual({ success: true, data: 'device' });
     expect(values.size).toBe(0);
     // A value added later asks only about itself
-    await keepPlaces([{ target: 'private', key: 'p#/d' }], { alongside: all });
+    await keepPlaces([{ target: 'my-app', key: 'p#/d' }], { alongside: all });
     expect(questions[1]).toMatchObject({ values: [{ key: 'p#/d' }] });
     expect(questions).toHaveLength(2);
   });
 
-  it("reads choices made under the places' old names under the new ones, and saves them so", () => {
-    const old = { key: 'k', keep: 'target', at: 1 };
-    localStorage.setItem(
-      KEEP_CHOICES_KEY,
-      JSON.stringify({
-        k: { ...old, target: 'space:private' },
-        c: { ...old, key: 'c', target: 'space:community:g1' },
-        d: { ...old, key: 'd', target: 'local' },
-      })
-    );
-    expect(keepChoices().map((c) => [c.key, c.target])).toEqual([
-      ['c', 'community:g1'],
-      ['d', 'device'],
-      ['k', 'private'],
-    ]);
-    expect(localStorage.getItem(KEEP_CHOICES_KEY)).not.toContain('space:');
-  });
-
   it('asks once before a value first leaves the device, and keeps the choice', async () => {
     const { keeper, values } = memoryKeeper();
-    stops.push(registerKeeper('private', keeper));
+    stops.push(registerKeeper('my-app', keeper));
     const asked = prompt('target');
-    const first = await writeKeptValue('private', 'page#/genre', 'jazz', { label: 'Genre' });
-    expect(first).toEqual({ success: true, data: 'private' });
-    await writeKeptValue('private', 'page#/genre', 'blues');
+    const first = await writeKeptValue('my-app', 'page#/genre', 'jazz', { label: 'Genre' });
+    expect(first).toEqual({ success: true, data: 'my-app' });
+    await writeKeptValue('my-app', 'page#/genre', 'blues');
     expect(asked).toEqual([
       {
         kind: 'consent',
         key: 'page#/genre',
-        target: 'private',
-        reach: 'devices',
+        target: 'my-app',
+        reach: 'app',
         label: 'Genre',
       },
     ]);
     expect(values.get('page#/genre')).toBe('blues');
-    expect(keepChoiceOf('page#/genre')).toMatchObject({ target: 'private', keep: 'target' });
-    expect(JSON.parse(localStorage.getItem(KEEP_CHOICES_KEY) ?? '{}')['page#/genre'].keep).toBe(
-      'target'
-    );
+    expect(keepChoiceOf('page#/genre')).toMatchObject({ target: 'my-app', keep: 'target' });
   });
 
   it('asks one question for writes made while it waits', async () => {
-    stops.push(registerKeeper('private', memoryKeeper().keeper));
+    stops.push(registerKeeper('my-app', memoryKeeper().keeper));
     const asked = prompt('target');
-    await Promise.all([keepPlace('private', 'k'), keepPlace('private', 'k')]);
+    await Promise.all([keepPlace('my-app', 'k'), keepPlace('my-app', 'k')]);
     expect(asked).toHaveLength(1);
+  });
+
+  it('keeps a value on the user’s devices without asking, and they can change it', async () => {
+    const { keeper, values } = memoryKeeper();
+    stops.push(registerKeeper('private', keeper));
+    const asked = prompt('target');
+    await writeKeptValue('private', 'page#/genre', 'jazz', { label: 'Genre' });
+    expect(asked).toEqual([]);
+    expect(values.get('page#/genre')).toBe('jazz');
+    expect(keepChoices()).toMatchObject([{ label: 'Genre', keep: 'target' }]);
+    expect((await setKeepChoice('page#/genre', 'device')).success).toBe(true);
+    await writeKeptValue('private', 'page#/genre', 'blues');
+    expect(values.get('page#/genre')).toBe('jazz');
+    expect(await readKeptValue('private', 'page#/genre')).toMatchObject({ data: 'blues' });
+  });
+
+  it('follows the choice for all pages in the one list (ADR-0033)', async () => {
+    stops.push(registerKeeper('private', memoryKeeper().keeper));
+    chooseStore({ path: 'pages', data: 'kept' }, { write: ['device'], read: ['device'] });
+    expect(await keepPlace('private', 'k')).toBe('device');
+    saveStoreChoices({});
   });
 
   it('keeps it on this device when the user says so', async () => {
@@ -161,13 +160,13 @@ describe('keepConsent', () => {
 
   it('keeps it on this device without a prompt, and asks again later', async () => {
     const { keeper, values } = memoryKeeper();
-    stops.push(registerKeeper('private', keeper));
-    expect((await writeKeptValue('private', 'k', 1)).success).toBe(true);
+    stops.push(registerKeeper('my-app', keeper));
+    expect((await writeKeptValue('my-app', 'k', 1)).success).toBe(true);
     expect(values.size).toBe(0);
     expect(keepChoices()).toEqual([]);
     clearKeepChoices();
     const asked = prompt(undefined);
-    expect(await keepPlace('private', 'k')).toBe('device');
+    expect(await keepPlace('my-app', 'k')).toBe('device');
     expect(asked).toHaveLength(1);
   });
 
@@ -184,11 +183,9 @@ describe('keepConsent', () => {
   it('keeps community in the private space while sync runs (its fallback)', async () => {
     const { keeper, values } = memoryKeeper();
     stops.push(registerKeeper('private', keeper));
-    const asked = prompt('target');
     expect(availableKeepTarget('community')).toBe('private');
     const written = await writeKeptValue('community', 'page#/genre', 'jazz');
     expect(written).toEqual({ success: true, data: 'private' });
-    expect(asked[0]).toMatchObject({ target: 'private', reach: 'devices' });
     expect(values.get('page#/genre')).toBe('jazz');
     expect(await readKeptValue('community', 'page#/genre')).toEqual({
       success: true,
@@ -342,9 +339,9 @@ describe('keepConsent', () => {
   });
 
   it('reads what was kept here before the user agreed', async () => {
-    stops.push(registerKeeper('private', memoryKeeper().keeper));
-    await writeKeptValue('private', 'k', 'here');
-    expect(await readKeptValue('private', 'k')).toEqual({ success: true, data: 'here' });
+    stops.push(registerKeeper('my-app', memoryKeeper().keeper));
+    await writeKeptValue('my-app', 'k', 'here');
+    expect(await readKeptValue('my-app', 'k')).toEqual({ success: true, data: 'here' });
   });
 });
 

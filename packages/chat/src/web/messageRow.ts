@@ -8,6 +8,7 @@ import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
 import { type MessageAction, messageActionsFor } from '../actions';
+import { readersOf } from '../browser/history';
 import type { ChatMessages } from '../chatMessages';
 import { expiresAt } from '../disappearing';
 import { hide, mute, repliedTo, typedContent } from '../messages';
@@ -129,6 +130,15 @@ const timer = (message: ChatMessage, { conversation, messages: m }: RowContext) 
     : nothing;
 };
 
+/** ✓ a relay took it; ✓✓ someone read it, if they share that (#626) */
+const sent = (message: ChatMessage, { messages: m, chat }: RowContext) => {
+  const readers = readersOf(chat.pubkey, message).map((p) => nameOf(p, chat.nicknames()));
+  const label = readers.length > 0 ? m.readBy(readers) : m.sent;
+  return html`<span role="img" title=${label} aria-label=${label}
+    >${readers.length > 0 ? '✓✓' : '✓'}</span
+  >`;
+};
+
 const status = ({ message, edited, hidden }: TimelineEntry, context: RowContext) => {
   const { messages: m, on, chat } = context;
   return html`
@@ -151,7 +161,7 @@ const status = ({ message, edited, hidden }: TimelineEntry, context: RowContext)
             </button>`
           : message.state === 'sending'
             ? html`<span title=${m.sending} aria-label=${m.sending}>◌</span>`
-            : html`<span title=${m.sent} aria-label=${m.sent}>✓</span>`
+            : sent(message, context)
     }
   </div>
 `;

@@ -28,6 +28,8 @@ export interface SplitItemsOptions {
   device: string;
   /** Which items go to the synced store; default `syncsDrafts`. Never a queued sign-later item */
   syncs?: SyncsItem;
+  /** Items the user keeps on this device now: the copy their other devices have stays */
+  staysHere?: SyncsItem;
   /** When changed items go to the synced store; default at once */
   settle?: Settler;
 }
@@ -75,7 +77,10 @@ export function splitItemStore(
   };
   return {
     items: async (pubkey) =>
-      mergeItems(await local.items(pubkey), await synced.items(pubkey).catch(() => [])),
+      mergeItems(
+        await local.items(pubkey),
+        (await synced.items(pubkey).catch(() => [])).filter((item) => !options.staysHere?.(item))
+      ),
     putItem: async (item) => {
       const stamped: OutboxItem = {
         ...item,
@@ -85,7 +90,7 @@ export function splitItemStore(
       if (!syncs(stamped)) {
         settle.drop(item.id);
         await local.putItem(stamped);
-        await synced.removeItem(item.id).catch(() => {});
+        if (!options.staysHere?.(stamped)) await synced.removeItem(item.id).catch(() => {});
         return;
       }
       // Here first, and gone from here once the synced store has it: one it refuses (too big, not

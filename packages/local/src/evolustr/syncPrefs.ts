@@ -1,17 +1,9 @@
-/** Device-local sync preferences (`localStorage`): on/off, enabled parts, and local-only settings */
+/** Device-local sync preferences (`localStorage`): on/off, and whose copy it holds */
 
-import {
-  isBoolean,
-  isString,
-  listOf,
-  readStoredJson,
-  recordOf,
-} from '@stufftr/core/helpers/storedJson';
+import { isString, listOf, readStoredJson } from '@stufftr/core/helpers/storedJson';
 import { moveLegacyKeys } from '@stufftr/signer';
-import type { PartChoices } from '../syncParts';
 
 const ON_KEY = 'stufftr:evolustr-sync';
-const PARTS_KEY = 'stufftr:evolustr-sync:parts';
 const LOCAL_ONLY_KEY = 'stufftr:evolustr-sync:local-only';
 const COPY_OWNER_KEY = 'stufftr:evolustr-sync:copy-of';
 
@@ -34,31 +26,10 @@ export const remember = (on: boolean): void => {
   }
 };
 
-export const readChoices = (): PartChoices => {
-  moveLegacyKeys();
-  return readStoredJson(PARTS_KEY, recordOf(isBoolean), {});
-};
-
-export const saveChoices = (choices: PartChoices): void => {
-  try {
-    localStorage.setItem(PARTS_KEY, JSON.stringify(choices));
-  } catch {
-    // private mode: the choice holds for this page
-  }
-};
-
-/** Settings the user keeps on this device */
+/** Settings the user kept on this device before choices were by path: they stay here (ADR-0033) */
 export const readLocalOnly = (): Set<string> => {
   moveLegacyKeys();
   return new Set(readStoredJson(LOCAL_ONLY_KEY, listOf(isString), []));
-};
-
-export const saveLocalOnly = (names: ReadonlySet<string>): void => {
-  try {
-    localStorage.setItem(LOCAL_ONLY_KEY, JSON.stringify([...names]));
-  } catch {
-    // private mode: the choice holds for this page
-  }
 };
 
 /** Whose synced settings this device's copy holds */

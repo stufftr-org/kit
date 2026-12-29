@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readChoices, readLocalOnly } from '../evolustr/syncPrefs';
+import { readLocalOnly } from '../evolustr/syncPrefs';
 import { savedBudget } from '../idb/offlineCache';
 import { readPrefs } from './relayHealthPrefs';
 
@@ -25,11 +25,9 @@ describe('preferences stored in another shape (#768)', () => {
     expect(readPrefs('pk')).toEqual({ muted: [], dismissed: {} });
   });
 
-  it('sync choices, local-only names and the budget too', () => {
-    values.set('stufftr:evolustr-sync:parts', '{"drafts":false,"posts":"no"}');
+  it('local-only names and the budget too', () => {
     values.set('stufftr:evolustr-sync:local-only', '{"a":1}');
     values.set('stufftr-cache:budget', '{"own":10,"seen":"much"}');
-    expect(readChoices()).toEqual({ drafts: false });
     expect(readLocalOnly().size).toBe(0);
     expect(savedBudget()).toEqual({ own: 10 });
   });

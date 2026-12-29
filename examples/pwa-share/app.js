@@ -21,7 +21,6 @@ import {
   presetFromForm,
   presetHiddenRequired,
   presetPost,
-  presetSyncPart,
   requestSignIn,
   STANDARD_KIND1_POST_MANIFEST,
   setDryRun,
@@ -31,7 +30,7 @@ import {
   validatePreset,
 } from '../../split/base.js';
 import { onShare, registerServiceWorker } from '../../split/pwa.js';
-import { DEFAULT_SYNC_PARTS, startEvolustrSync } from '../../split/sync.js';
+import { startEvolustrSync } from '../../split/sync.js';
 import { exampleHeader } from '../shared/examplePage.js';
 
 exampleHeader(document.getElementById('example'), {
@@ -55,11 +54,8 @@ testMode.addEventListener('change', () => {
   localStorage.setItem('pwa-share:test-mode', testMode.checked ? '1' : '0');
 });
 
-// Drafts and presets sync from the start once signed in; the user can turn either off
-const sync = startEvolustrSync({
-  autoStart: true,
-  parts: { ...DEFAULT_SYNC_PARTS, presets: presetSyncPart() },
-});
+// Drafts and presets sync from the start once signed in; the user chooses which go to their devices
+const sync = startEvolustrSync();
 $('sync').sync = sync;
 const presets = settingsPresetStore(sync.settings);
 

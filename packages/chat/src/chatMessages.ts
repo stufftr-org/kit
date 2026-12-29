@@ -28,6 +28,8 @@ export interface ChatMessages extends DetailsMessages, FileMessages {
   edited: string;
   sending: string;
   sent: string;
+  /** On an own message, by who shares what they read */
+  readBy: (names: readonly string[]) => string;
   notSent: string;
   /** Instead of `notSent` while test mode is on */
   notSentTesting: string;
@@ -181,8 +183,6 @@ export interface ChatMessages extends DetailsMessages, FileMessages {
   historyShare: string;
   historyStop: string;
   historyAdmins: string;
-  historyOwn: string;
-  historyDevice: string;
   syncWaits: string;
   syncOpen: string;
   /** The chat list offers notifications of new messages (the app shows them) */
@@ -266,6 +266,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   edited: 'edited',
   sending: 'Sending',
   sent: 'Sent',
+  readBy: (names) => `Read by ${names.join(', ')}`,
   notSent: 'Not sent',
   notSentTesting: 'Not sent, test mode is on',
   retry: 'Try again',
@@ -421,7 +422,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   disappearOffOwn: 'Messages you send here stay. Everyone chooses for their own messages.',
   disappearPublic: 'This chat is public: relays and readers may keep messages anyway.',
   disappearKept: "Apps that don't support it may keep them, and anyone can take a screenshot.",
-  history: 'Message history',
+  history: 'Where this chat is kept',
   posts: 'Private posts',
   postsAbout: 'Posts only the members of this group can read.',
   postsAboutTwo: 'Posts only the two of you can read.',
@@ -437,10 +438,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   historyShare: 'Keep a shared history from now on',
   historyStop: 'Stop the shared history',
   historyAdmins: "Only the chat's admins can change this.",
-  historyOwn:
-    'Your copy is in your own sync too: it is on your other devices, and comes back when you sign in again.',
-  historyDevice:
-    'Your copy is only in this browser. Turn sync on under "On this device" to keep it there too.',
   syncWaits: 'Your sync is locked. Unlock it to get the chats it keeps from your other devices.',
   syncOpen: 'Unlock',
   notifyOffer: 'Get notified of new messages?',

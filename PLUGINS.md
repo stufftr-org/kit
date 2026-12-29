@@ -721,13 +721,15 @@ registerComponent({
 ```
 
 - `input`: JSON Schema of an object, strict (`additionalProperties: false`): a prop the schema doesn't name is an error in a spec.
-  A prop with `[PRIVATE]: true` (`x-private`, exported beside `strictInput`) takes a value that is the reader's own, such as the open chat: see [private values](MANIFEST.md#private-values).
-  Mark one only when the component gives the value to nobody.
+  A prop that takes the reader's own data, such as the open chat, names it: `stores: 'open'`, one of the component's `stores` (below). Unless a manifest may read that data, the rest of the manifest doesn't get the value: see [private values](MANIFEST.md#private-values).
+  The component must give such a value to nobody.
   `strictInput(properties, { required?, bindable?, description? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them); `description` says what the component is.
   Give every prop a `description` too: the manifest JSON Schema, editors, AI agents and the docs' component pages show them, and a test of `@stufftr/cdn` fails for a prop without one.
   The pieces several components share are in `@stufftr/plugins/contractSchemas` (`text`, `texts`, `tags`, `people`, `postType`, `lockFilters`, `schemaObject`; a list's source as `listSourceInput`, its relay filters from `listElementFilters` of `@stufftr/manifest/listFilters`).
   Each input is set as the element's property of that name, or as what `properties(input, { id })` returns (`id`: its element's id in the spec, e.g. a tab's id in its tabs).
   Name only what is safe to take from anyone (no HTML, no handlers).
+- `stores`: the reader's own data it keeps or shows ([ADR-0033](adr/0033-where-data-is-kept.md)): `path` (`chats/${protocol}/${chat}`, with the placeholders of `alt`) and `data`, each with `label`, `default` and `max` place (`device`, `private`, `community`, `nostr`), `merge` (`newest`, `highest`, `all`), and as needed `by: 'member'`, `text`, `secret`, `readers` (other components or functions; `components` for all, `manifest` for manifests).
+  Data several components share is registered once by its package (`registerStores` of `@stufftr/local`); a component names it in `uses`: `['services/map']`.
 - `output` and `events`: the event an output comes with; its value is `event.detail[<output>]`.
   An event without an output is a gesture a spec can handle in `on` (a button's `press`).
 - `slots`: where its children go (`default` for `children`, others by name, as `StrSplit`'s `start` and `end`).

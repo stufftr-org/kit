@@ -17,9 +17,9 @@ NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players
 - **Outbox** (`#/outbox`): gigs not published yet, kept in this browser (`<str-post-outbox>`, `@stufftr/local`): drafts ("Save draft" in the composer), gigs to publish at a set time ("Publish at"), and gigs whose poster uploads later ("Upload later, on wifi").
   Edit opens a draft in Add a gig (`#/add?draft=<id>`, `openDraft`).
   The app runs the outbox on every page (`ensureOutboxRunner`).
-  Below the queue: syncing drafts between the user's devices (`<str-post-sync>`, `src/lib/sync.ts`: `startEvolustrSync` from `@stufftr/local/evolustr`; on from the start, the user can turn it off; only drafts sync, a gig waiting for its poster stays on the device with the poster), the relays' health with "Check now" (`<str-post-relay-health show-status>`) and what is kept on this device, with limits to change (`<str-post-storage>`).
-- **Settings that sync** (`src/lib/sync.ts`, `src/lib/store.ts`): the AI and its API keys (`aiSyncPart` and `keepAiKeysIn` of `@stufftr/ai/browser`) and the cities picked before sync with the drafts ("Settings (AI, cities)" on the Outbox page).
-  The keys are secrets: the Outbox page warns what syncing them means and lets the user keep each on one device.
+  Below the queue: syncing drafts between the user's devices (`<str-post-sync>`, `src/lib/sync.ts`: `startEvolustrSync` from `@stufftr/local/evolustr`; on from the start, the user can turn it off or keep drafts here; a gig waiting for its poster stays on the device with the poster), the relays' health with "Check now" (`<str-post-relay-health show-status>`) and what is kept on this device, with limits to change (`<str-post-storage>`).
+- **Settings that sync** (`src/lib/sync.ts`, `src/lib/store.ts`): the AI and its API keys (`keepAiKeysIn` of `@stufftr/ai/browser`) and the cities picked before sync with the drafts (`registerStores` of `@stufftr/local`).
+  The Outbox page says where each is kept and lets the user change it, e.g. keep the keys on one device.
   Test mode, the theme and the last filter stay on each device.
 - **Installable** (`src/lib/pwa.ts`, `@stufftr/pwa`): the Vite plugin writes the manifest and the service worker (the app starts offline); "Install app" in the header (`<str-post-install>`), "A new version is available" (`<str-post-update>`) and the offline notice (`<str-post-offline>`).
   Sharing a post, link or poster from another app (Android) opens **Add a gig** with the poster in the form and the text in "Fill with AI".

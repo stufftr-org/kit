@@ -6,10 +6,10 @@ import {
   type DryRunEntry,
   dryRunEvents,
   isDryRun,
-  moveLegacyKeys,
   setDryRun,
 } from '@stufftr/signer';
 import { type DetailedHTMLProps, type HTMLAttributes, useEffect, useState } from 'react';
+import { readTestMode, storeTestMode } from '../lib/testMode';
 
 declare module 'react' {
   namespace JSX {
@@ -20,9 +20,6 @@ declare module 'react' {
     }
   }
 }
-
-/** Remembers the toggle for the browser tab, so a reload doesn't silently publish for real */
-const STORAGE_KEY = 'stufftr-manifest-creator-test-mode';
 
 const styles = {
   toggle: {
@@ -67,29 +64,12 @@ const styles = {
   },
 } as const;
 
-const readStoredToggle = (): boolean => {
-  try {
-    moveLegacyKeys(sessionStorage);
-    return sessionStorage.getItem(STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
-
-const storeToggle = (on: boolean) => {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, on ? '1' : '0');
-  } catch {
-    // Ignore storage errors
-  }
-};
-
 /** Toggle for test mode (signer dry-run) and the log of events that weren't published */
 export const TestModeToggle = () => {
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    setDryRun(readStoredToggle());
+    setDryRun(readTestMode());
     setEnabled(isDryRun());
     const onChange = (e: WindowEventMap['stufftr:dry-run']) => setEnabled(e.detail.enabled);
     window.addEventListener(DRY_RUN_CHANGE_EVENT, onChange);
@@ -97,7 +77,7 @@ export const TestModeToggle = () => {
   }, []);
 
   const toggle = (on: boolean) => {
-    storeToggle(on);
+    storeTestMode(on);
     setDryRun(on);
   };
 

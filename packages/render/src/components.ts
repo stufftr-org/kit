@@ -5,6 +5,7 @@
  * tests and apps may give their own.
  */
 
+import type { StoreData } from '@stufftr/core/helpers/stores';
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { inputWithRelays } from '@stufftr/manifest/fieldRelays';
 import { withoutHints } from '@stufftr/manifest/naddrHints';
@@ -26,8 +27,10 @@ export interface RenderComponent {
   load?: () => Promise<unknown>;
   /** The props it takes (its contract's property names); others never reach the element */
   props: readonly string[];
-  /** Props that take private values, and make the path they are bound to private (`x-private`) */
+  /** Props that take private values, and make the path they are bound to private (`stores`) */
   private?: readonly string[];
+  /** What the contract says about the values its props take, by prop: who else reads them */
+  stored?: Readonly<Record<string, StoreData>>;
   /** Props set as attributes (from the contract); the others are set as properties */
   attributes?: readonly string[];
   /**

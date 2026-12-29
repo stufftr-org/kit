@@ -4,9 +4,7 @@ import { shouldApplySyncedDraft } from './draftSync';
 import { matchesSearch } from './listFilter';
 import { conversationName, nameOf } from './people';
 import {
-  CHAT_PREFIX,
   chatSettings,
-  chatSyncPart,
   hideMessages,
   isMuted,
   nicknames,
@@ -16,12 +14,6 @@ import {
 } from './settings';
 
 describe('chat settings and draft sync (#641)', () => {
-  it('chatSyncPart matches chat settings prefix', () => {
-    const part = chatSyncPart();
-    expect(part.settings?.(`${CHAT_PREFIX}${'a'.repeat(64)}:c1`)).toBe(true);
-    expect(part.settings?.('other:key')).toBe(false);
-  });
-
   it('does not overwrite local typing or editing with synced drafts', () => {
     expect(
       shouldApplySyncedDraft({ draft: '' }, { draft: 'from phone', draftAt: 10 }, false, false)
@@ -67,7 +59,7 @@ describe('chat settings and draft sync (#641)', () => {
     expect(togglePinnedMessage(['m1', 'm2'], 'm1')).toEqual(['m2']);
   });
 
-  it('stores nicknames and custom chat titles synced via chatSyncPart (#628)', async () => {
+  it('stores nicknames and custom chat titles (#628)', async () => {
     const store = memorySettings();
     const self = 'a'.repeat(64);
     const peer = 'b'.repeat(64);

@@ -19,7 +19,10 @@ import { findJsonObject } from '@stufftr/manifest/formJson';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { checkSuggestedLinks, keepKnownLinks, type SuggestedLink } from '@stufftr/plugin-links';
 import { formJsonSchema, type ParsedFormJson, parseFormJson } from '@stufftr/plugins/formJson';
+import { AI_FILL_ACTION } from './fillAction';
 import { givenFields, givenValues, labelOf } from './given';
+
+export { AI_FILL_ACTION, AI_FILL_INPUT } from './fillAction';
 
 /** The dialog's text, for apps with their own UI too (its "How do I get a key?") */
 export { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from './aiFillMessages';
@@ -73,16 +76,6 @@ export const aiProviders = (): readonly AiProvider[] => providers.list();
 /** The provider with `id`, else the first registered */
 export const aiProvider = (id?: string | null): AiProvider | undefined =>
   (id ? providers.get(id) : undefined) ?? providers.list()[0];
-
-/** The registered action of AI fill (`/web` registers it at `composer-menu`) */
-export const AI_FILL_ACTION = 'ai-fill';
-
-/** The action's input: fields it never fills */
-export const AI_FILL_INPUT: JsonSchema = {
-  type: 'object',
-  properties: { exclude: { type: 'array', items: { type: 'string' } } },
-  additionalProperties: false,
-};
 
 /** The fields a manifest's `ai-fill` declarations leave out (`input.exclude`), plus `extra` */
 export function excludedFields(

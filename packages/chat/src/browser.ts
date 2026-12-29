@@ -31,6 +31,13 @@ export {
   startChatHistory,
 } from './browser/history';
 export { indexedDbChatStore } from './browser/indexedDbStore';
+export {
+  type AskLeave,
+  type LeaveChoice,
+  type LeaveQuestion,
+  leaveChat,
+  setLeavePrompt,
+} from './browser/leaving';
 export { type ChatMenuProps, chatMenuSource } from './browser/menuSource';
 export {
   allowNotifications,

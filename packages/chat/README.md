@@ -72,8 +72,8 @@ An entry's id is a chat's, or a thread's: `chatEntryTarget(id)` gives `{ convers
 
 **The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or `chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`) for them only.
 `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees; `nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own.
-With `chatSyncPart()` they all sync between the user's devices; settings kept on the device before move over once.
-A chat's draft is a draft of the outbox, as a post's is (`createChat`'s `outbox`, the browser's in `accountChat`): its photos wait there until it is sent, it syncs with the user's other drafts (`DEFAULT_SYNC_PARTS`), and another device says which files it doesn't have. `chat.settings(id)` has it as `draft` and `draftFiles`, `chat.configure` changes it.
+With sync they go to all the user's devices, or stay on this one: the user chooses for all chats, a protocol or one chat (`CHAT_STORES`, paths `chats/${protocol}/${chat}`; `chatRef(data, conversation?)` names one of them).
+A chat's draft is a draft of the outbox, as a post's is (`createChat`'s `outbox`, the browser's in `accountChat`): its photos wait there until it is sent, it syncs unless the user keeps drafts of chats here, and another device says which files it doesn't have. `chat.settings(id)` has it as `draft` and `draftFiles`, `chat.configure` changes it.
 `createDraftSync()` saves the draft as the user types, and `shouldApplySyncedDraft` says when a draft from another device may replace the text box (not while they type).
 
 **Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages (`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
@@ -184,32 +184,41 @@ A wrap that has expired (NIP-40 `expiration`) isn't decrypted.
 The user's sync doesn't keep them: they would come back from it no faster than from the relays.
 
 Marmot messages can be read once, so afterwards they are only where they were kept.
+For privacy that is this browser only, until the user chooses otherwise, for all chats or one ("Where this chat is kept" in its menu); an app can start with another place (`presets` of `startEvolustrSync`: `{ chats: { messages: { default: 'private' } } }`).
 Besides this browser, that can be:
 
 - **the user's own sync:** on all their devices, and back after signing out and in.
-  At sign-out the browser's chat keys move there too, and one browser takes them back at the next sign-in.
+  Messages deleted on one device are deleted from the copy too, and stay deleted on the others.
+  At sign-out, if the user agrees, all chats and the browser's chat keys move there, and one browser takes them back at the next sign-in.
 - **a history the group shares:** for new devices and people added later.
   An admin turns it on, and it starts with the messages sent from then on.
   Turning it off doesn't delete what members have.
+  A member may keep theirs out: this browser takes back the messages it shared. Their other devices do it once they choose the same there.
 
 ```ts
-import { chatHistoryPart, chatSyncPart } from '@stufftr/chat';
 import { startChatHistory } from '@stufftr/chat/browser';
-import { DEFAULT_SYNC_PARTS } from '@stufftr/local';
 import { startEvolustrSync } from '@stufftr/local/evolustr';
 
-const sync = startEvolustrSync({
-  parts: { ...DEFAULT_SYNC_PARTS, chats: chatHistoryPart(), chatSettings: chatSyncPart() },
-});
+const sync = startEvolustrSync();
 startChatHistory({
-  sync, // the user turns it on, in <str-post-sync>
+  sync, // the user chooses what goes there, in <str-post-sync> or <str-store-settings of="chats">
   open: async () => (await import('@stufftr/local/evolu')).spaceRows(['wss://your-evolu-relay']),
 });
 ```
 
 Both are encrypted; Evolu relays see only that something changed.
 After sign-out the chats are only on those relays, so use one that keeps data: `wss://free.evoluhq.com` is for testing and may delete it.
-Without a browser, `chatHistory(chat, { open, settings })` does the same for one chat.
+### Who read what
+
+✓ at an own message: a relay took it. ✓✓: someone read it; its title says who.
+Members of an end-to-end encrypted chat (NIP-17, Marmot) may share up to where they read, in the storage of the chat's members (`open` above). Both choices are off, for all chats and for each: sending one's own mark ("Share mine with the group") and seeing the others' ("See the others'").
+A mark is signed by the member's account and only the members can read it. Who answers has read what came before, so their app sends no mark then, else at most one a minute for each chat.
+Turning it off takes this browser's mark back. Other chats have none, and no protocol tells whether a message was delivered.
+`sharedReads(chat, { open, settings, places, onChange })` does it without a browser: `readers(message)`.
+
+### Without a browser
+
+`chatHistory(chat, { open, settings, places })` does the same; `places(conversation)` says where its messages go (`placesOf` of `@stufftr/local`), default everywhere that is on.
 
 ## `/browser`
 
@@ -223,9 +232,9 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
   `setPageChat(chat)`: an app with several accounts says whose chats the page shows, also in a manifest's `StrChat` and menu (undefined: nobody's).
   Messages are kept in IndexedDB; `forgetChat(pubkey)` removes them, e.g. after signing out.
 - `startChatHistory({ open, sync })`: [where messages are kept](#where-messages-are-kept).
-  After signing out, `saveChat(pubkey)` moves the account's chats to the user's sync, if `canSaveChat(pubkey)`.
-  If that fails, they stay in this browser.
-  `pageChat` does this by itself.
+- `leaveChat(pubkey)`: after signing out, asks what happens to the account's chats here (`<str-chat-leave>`): move them to the user's sync, keep them for the next sign-in, or remove them.
+  It doesn't ask when the user already keeps all messages that can be read once in their sync: they move there (`saveChat(pubkey)`, if `canSaveChat(pubkey)`; when it fails they stay in this browser).
+  `pageChat` calls it by itself when there are messages that would be lost. `setLeavePrompt(ask)`: your own question instead of `/web`'s.
 - `shareIntoChat(chat, { text?, files? })` (`/web`): asks which chat, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page.
 - `addDraftFiles(chat, conversation, files, { thread?, config?, max? })`: adds photos and files to a chat's draft; returns the names of those too large.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
@@ -234,6 +243,7 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
   `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.
   `sendFileLater` keeps a file until the device is online.
 - `allowNotifications()`, `showNotifications(chats, { icon, isShown, onClick })`: while the app is open, for every account.
+  Not for messages the user read or answered on another device, once the sync brought that here.
   Reaching a closed app needs a push server: write a `PushDriver` for it.
   While an app shows them and the browser hasn't asked yet, the chat list offers them once the user has a chat ("Get notified of new messages?"
   Turn on · Not now; Not now hides it for a week).

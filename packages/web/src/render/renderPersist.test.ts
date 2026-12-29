@@ -75,9 +75,9 @@ describe('<str-render> persist', () => {
     expect(await readKept('device', 'genres#/genre')).toEqual({ success: true, data: 'ska' });
   });
 
-  it('asks before keeping it in the private space, naming the page', async () => {
+  it('asks before it leaves the user’s devices, naming the page', async () => {
     const { keeper, values } = memoryKeeper();
-    stops.push(registerKeeper('private', keeper));
+    stops.push(registerKeeper('my-app', { ...keeper, reach: 'app' }));
     const asked: unknown[] = [];
     stops.push(
       setKeepPrompt(async (question) => {
@@ -87,7 +87,7 @@ describe('<str-render> persist', () => {
     );
     vi.useFakeTimers();
     const el = await render((el) => {
-      el.persist = { '/genre': 'private' };
+      el.persist = { '/genre': 'my-app' };
       el.keepPage = { key: '30078:pk:genres', name: 'Genres' };
     });
     el.runtime?.set('/genre', 'punk');
@@ -99,8 +99,8 @@ describe('<str-render> persist', () => {
         values: [
           {
             key: '30078:pk:genres#/genre',
-            target: 'private',
-            reach: 'devices',
+            target: 'my-app',
+            reach: 'app',
             label: 'Genres: genre',
           },
         ],

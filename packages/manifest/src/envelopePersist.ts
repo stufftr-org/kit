@@ -20,8 +20,8 @@
  *
  * Not the host's context (`/host`, read-only) nor a post's field values (`/post…`: a post keeps
  * them by publishing, its drafts in the outbox). The manifest proposes; the app may override
- * (`<str-dashboard>`'s `persist`), and the user decides, asked before anything leaves the device
- * (`@stufftr/ui`'s `keepConsent`). `extends` changes it per pointer (`null` takes one out).
+ * (`<str-dashboard>`'s `persist`), and the user decides (`<str-store-settings>`), asked before a
+ * value goes anywhere but their own devices. `extends` changes it per pointer (`null` takes one out).
  */
 
 import { escapePointer } from '@stufftr/core/helpers/json';

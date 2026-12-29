@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
+import { mayRead, storesProblems } from '@stufftr/core/helpers/stores';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   type AiSettings,
-  aiSyncPart,
+  aiStores,
   keepAiKeysIn,
   rememberedKey,
   rememberedProvider,
@@ -43,14 +44,15 @@ function memory(values: Record<string, string> = {}) {
 afterEach(() => localStorage.clear());
 
 describe('AI keys in an app’s settings', () => {
-  it('names the settings that sync, the keys as secrets', () => {
-    const part = aiSyncPart({ keys: { one: 'app:key' } });
-    expect(part.secrets).toEqual({ 'app:key': 'One API key' });
-    expect(['stufftr:ai-provider', 'app:key', 'app:other'].map(part.settings)).toEqual([
-      true,
-      true,
-      false,
-    ]);
+  it('has a place for the AI picked and for each key, the keys only for the AI (#923)', () => {
+    const { stores, setting } = aiStores({ keys: { one: 'app:key' } });
+    expect(storesProblems(stores)).toEqual([]);
+    expect(setting?.('app:key')).toEqual({ path: 'services/ai/one', data: 'key' });
+    expect(setting?.('stufftr:ai-provider')).toEqual({ path: 'services/ai', data: 'service' });
+    expect(setting?.('app:other')).toBeUndefined();
+    expect(mayRead(stores.data.key, 'ai-fill')).toBe(true);
+    expect(mayRead(stores.data.key, 'StrMap')).toBe(false);
+    expect(mayRead(stores.data.service, 'manifest')).toBe(false);
   });
 
   it('reads, writes and follows them there, and on this device again once stopped', async () => {

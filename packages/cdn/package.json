@@ -16,6 +16,7 @@
     "@evolu/web": "^3.9.1",
     "@evolustr/client": "^0.1.3",
     "@evolustr/core": "^0.1.3",
+    "@stufftr/ai": "workspace:*",
     "@stufftr/article": "workspace:*",
     "@stufftr/calendar": "workspace:*",
     "@stufftr/chat": "workspace:*",

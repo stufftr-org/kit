@@ -1,33 +1,90 @@
 /**
- * @stufftr/local - The user's answers to where their values are kept (`keepConsent`), kept on this
- * device, and the questions they closed without one
+ * @stufftr/local - Where the user keeps the values pages keep (`persist`, a theme): in the one list
+ * of choices (`storeChoices`, ADR-0033) under `pages/<page>/<value>`. Beside it this device notes what each
+ * value is and where its page asked for it, for the list the user changes it in, and the questions
+ * they closed without an answer
  */
 
-import { DEVICE_KEEPER, keeperOf, readStored, writeStored } from './keep';
+import { isObject } from '@stufftr/core/helpers/json';
+import { readStoredJson, recordOf } from '@stufftr/core/helpers/storedJson';
+import { type StorePlace, type StoreRef, storePath } from '@stufftr/core/helpers/stores';
+import { DEVICE_KEEPER, keeperOf, writeStored } from './keep';
+import { KEPT_SETTING_PREFIX } from './keepers';
 import type { KeepAnswer } from './keepQuestion';
-import { availableKeepTarget } from './keepTargets';
+import { availableKeepTarget, keepReach } from './keepTargets';
+import {
+  onStoreChoicesChange,
+  readStoreChoices,
+  saveStoreChoices,
+  withStoreChoice,
+} from './storeChoices';
+import { placesOf, type RegisteredStores, registerStores } from './storeRegistry';
 
-/** The user's choice for one kept value */
-export interface KeepChoice {
+/** What a page keeps, by the key it is kept under */
+interface KeptNote {
   key: string;
-  /** The target they were asked about */
+  /** The target its page asked for */
   target: string;
-  keep: KeepAnswer;
   label?: string;
   /** Whom it shares with, when they were asked: a community's group */
   group?: string;
-  /** When they chose (ms) */
+  /** When it was first kept, or chosen (ms) */
   at: number;
 }
 
-/** Where the user's choices are kept on this device (`localStorage`) */
+/** The user's choice for one kept value */
+export interface KeepChoice extends KeptNote {
+  keep: KeepAnswer;
+}
+
+/** Where this device notes what pages keep (`localStorage`) */
 export const KEEP_CHOICES_KEY = 'stufftr:keep-choices';
 
-/** All the choices when the storage refused them (none, full): they count for this page */
-let unstored: Record<string, KeepChoice> | undefined;
+const PAGES = 'pages';
+const PAGE_PATH = 'pages/${page}/${value}';
+/** `<page>#<pointer>` under its page; a value of no page (the theme) by its key */
+const keptRef = (key: string): StoreRef => {
+  const at = key.lastIndexOf('#');
+  const path =
+    at < 0
+      ? storePath('pages/${value}', { value: key })
+      : storePath(PAGE_PATH, { page: key.slice(0, at), value: key.slice(at + 1) });
+  return { path, data: 'kept' };
+};
+
+/** What pages keep, as data the user chooses for */
+const PAGE_STORES: RegisteredStores = {
+  id: PAGES,
+  label: 'Pages',
+  stores: {
+    path: PAGE_PATH,
+    data: {
+      kept: {
+        label: 'What pages remember (theme, filters)',
+        default: 'private',
+        max: 'nostr',
+        merge: 'newest',
+        readers: ['components', 'manifest'],
+      },
+    },
+  },
+  // A group is asked about per value, with its name
+  sharing: () => false,
+  setting: (name) =>
+    name.startsWith(KEPT_SETTING_PREFIX)
+      ? keptRef(name.slice(KEPT_SETTING_PREFIX.length))
+      : undefined,
+};
+registerStores(PAGE_STORES);
+
+/** All the notes when the storage refused them (none, full): they count for this page */
+let unstored: Record<string, KeptNote> | undefined;
 /** Questions closed without an answer, this page: kept on this device, asked again next time */
 const unanswered = new Set<string>();
 const listeners = new Set<() => void>();
+const changed = () => {
+  for (const listener of [...listeners]) listener();
+};
 
 const storage = (): Storage | undefined => {
   try {
@@ -37,71 +94,84 @@ const storage = (): Storage | undefined => {
   }
 };
 
-const isChoice = (value: unknown): value is KeepChoice => {
-  const choice = value as Partial<KeepChoice> | null;
-  return (
-    typeof choice?.key === 'string' &&
-    typeof choice.target === 'string' &&
-    (choice.keep === 'target' || choice.keep === 'device')
-  );
+const isNote = (value: unknown): value is KeptNote =>
+  isObject(value) && typeof value.key === 'string' && typeof value.target === 'string';
+
+const readNotes = (): Record<string, KeptNote> =>
+  unstored ?? readStoredJson(KEEP_CHOICES_KEY, recordOf(isNote), {});
+
+const saveNotes = (notes: Record<string, KeptNote>): void => {
+  unstored = writeStored(storage, KEEP_CHOICES_KEY, notes).success ? undefined : notes;
 };
 
-/**
- * A place by its name before 2026-12-22 (`local`, `space:private`, `space:community[:<id>]`, #713):
- * choices made then are read under the new names (and saved so once); manifests have no aliases
- */
-const renamedPlace = (target: string): string => {
-  if (target === 'local') return DEVICE_KEEPER;
-  if (target === 'space:private') return 'private';
-  return target.startsWith('space:community') ? target.slice('space:'.length) : target;
+/** A target as a place of the list: an app's own storage counts as the farthest */
+const placeOf = (target: string): StorePlace => {
+  const reach = keepReach(target);
+  if (reach === 'device') return 'device';
+  if (reach === 'devices') return 'private';
+  return reach === 'community' ? 'community' : 'nostr';
 };
 
-/** The choices kept on this device, by key */
-export function readChoices(): Record<string, KeepChoice> {
-  if (unstored) return unstored;
-  const read = readStored(storage, KEEP_CHOICES_KEY);
-  const raw = read.success ? read.data : undefined;
-  if (typeof raw !== 'object' || raw === null) return {};
-  const choices = Object.values(raw).filter(isChoice);
-  const renamed = choices.some((choice) => renamedPlace(choice.target) !== choice.target);
-  const current = Object.fromEntries(
-    choices.map((choice) => [choice.key, { ...choice, target: renamedPlace(choice.target) }])
+const keepOf = ({ key, target }: { key: string; target: string }): KeepAnswer =>
+  placesOf(keptRef(key)).write.includes(placeOf(target)) ? 'target' : 'device';
+
+/** What pages keep, each with where the user has it now, by key */
+export const readChoices = (): Record<string, KeepChoice> =>
+  Object.fromEntries(
+    Object.entries(readNotes()).map(([key, note]) => [key, { ...note, keep: keepOf(note) }])
   );
-  if (renamed) writeStored(storage, KEEP_CHOICES_KEY, current);
-  return current;
+
+/** The user chose: noted, and put in their list */
+export function saveChoices(chosen: readonly KeepChoice[]): void {
+  const notes = { ...readNotes() };
+  let choices = readStoreChoices();
+  for (const { keep, ...note } of chosen) {
+    notes[note.key] = note;
+    const places = [keep === 'device' ? 'device' : placeOf(note.target)] as const;
+    choices = withStoreChoice(choices, keptRef(note.key), { write: places, read: places });
+  }
+  saveNotes(notes);
+  saveStoreChoices(choices);
 }
 
-/** Keeps the choices, and tells the listeners */
-export function saveChoices(choices: Record<string, KeepChoice>): void {
-  unstored = writeStored(storage, KEEP_CHOICES_KEY, choices).success ? undefined : choices;
-  for (const listener of listeners) listener();
+/** A value kept without asking (their own devices): noted, so the user can change it */
+export function noteKept(key: string, target: string, label?: string): void {
+  const notes = readNotes();
+  if (notes[key]?.target === target) return;
+  saveNotes({ ...notes, [key]: { key, target, ...(label ? { label } : {}), at: Date.now() } });
+  changed();
 }
 
-/** The user's choices, by label (or key) */
+/** What pages keep and where, by label (or key) */
 export const keepChoices = (): KeepChoice[] =>
   Object.values(readChoices()).sort((a, b) => (a.label ?? a.key).localeCompare(b.label ?? b.key));
 
-/** The user's choice for `key`; undefined before they were asked */
+/** The user's choice for `key`; undefined before it was kept or asked about */
 export const keepChoiceOf = (key: string): KeepChoice | undefined => readChoices()[key];
 
 /** Calls `listener` when a choice changed; returns the function that stops it */
 export function onKeepChoicesChange(listener: () => void): () => void {
   listeners.add(listener);
+  const stop = onStoreChoicesChange(listener);
   return () => {
+    stop();
     listeners.delete(listener);
   };
 }
 
 /**
- * Where `key` goes in `target` without asking: undefined while the user hasn't been asked. A
- * target with no keeper here is its fallback (`availableKeepTarget`)
+ * Where `key` goes in `target` without asking: undefined while the user hasn't been asked. Their
+ * own devices need no question, only a group or another app does. A target with no keeper here is
+ * its fallback (`availableKeepTarget`)
  */
 export function knownKeepPlace(requested: string, key: string): string | undefined {
   const target = availableKeepTarget(requested);
   // This device's storage, and another place on it (the page's address): nothing to ask
   if (keeperOf(target)?.reach === 'device') return target;
-  const choice = readChoices()[key];
-  if (choice?.target === target) return choice.keep === 'device' ? DEVICE_KEEPER : target;
+  const isOwn = keepReach(target) === 'devices';
+  if (isOwn || readNotes()[key]?.target === target) {
+    return keepOf({ key, target }) === 'device' ? DEVICE_KEEPER : target;
+  }
   return unanswered.has(`${target}\n${key}`) ? DEVICE_KEEPER : undefined;
 }
 
@@ -115,14 +185,18 @@ export const askAgain = (target: string, key: string): void => {
   unanswered.delete(`${target}\n${key}`);
 };
 
-/** Forgets every choice and unanswered question (tests; a "reset" in an app's settings) */
+/** Forgets what is kept, every choice about it and unanswered question (tests; a "reset") */
 export function clearKeepChoices(): void {
   unanswered.clear();
   unstored = undefined;
+  let choices = readStoreChoices();
+  for (const key of Object.keys(readNotes())) {
+    choices = withStoreChoice(choices, keptRef(key), undefined);
+  }
   try {
     storage()?.removeItem(KEEP_CHOICES_KEY);
   } catch {
     // storage refused: nothing was kept there
   }
-  for (const listener of listeners) listener();
+  saveStoreChoices(choices);
 }

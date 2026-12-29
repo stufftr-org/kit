@@ -4,7 +4,7 @@ import { html, nothing } from 'lit';
 import '@stufftr/ui/web/copy';
 import type { AiFillMessages } from '../aiFillMessages';
 import { valueText } from '../improve';
-import type { AiProvider, SuggestedLink, UnusedAnswer } from '../index';
+import { type AiProvider, aiProviders, type SuggestedLink, type UnusedAnswer } from '../index';
 
 import { inputValue, type Offered, withTick } from './fillable';
 
@@ -32,6 +32,24 @@ const renderKeyHelp = (provider: AiProvider, m: AiFillMessages) =>
     }
     <p>${m.keyHelpSafety(provider.name)}</p>
   </details>`;
+
+/** Which AI, where there are several */
+export const renderProviders = (
+  picked: string,
+  onPick: (id: string) => void,
+  m: AiFillMessages
+) => {
+  const providers = aiProviders();
+  if (providers.length < 2) return nothing;
+  return html`<label class="str-field">
+    <span class="str-label">${m.provider}</span>
+    <select class="str-input" part="input" @change=${(e: Event) => onPick(inputValue(e))}>
+      ${providers.map(
+        ({ id, name }) => html`<option value=${id} ?selected=${id === picked}>${name}</option>`
+      )}
+    </select>
+  </label>`;
+};
 
 /** The user's key for the AI, with where and how to get one */
 export const renderKey = (

@@ -5,14 +5,9 @@
  * A dotted placeholder (`{style.code}`) is a stored key in either mode.
  */
 
+import { fillPlaceholders } from '@stufftr/core/helpers/placeholders';
 import { altValue } from './altValue';
-import {
-  interpolateTemplate,
-  PLACEHOLDER,
-  storedKey,
-  type Template,
-  templateText,
-} from './template';
+import { interpolateTemplate, storedKey, type Template, templateText } from './template';
 import type { PostField } from './types';
 
 const PART = '; ';
@@ -38,7 +33,7 @@ export function fillTemplate(
   const parts = template.pattern.split(PART).flatMap((part) => {
     let named = false;
     let filled = false;
-    const text = part.replace(PLACEHOLDER, (_, name: string) => {
+    const text = fillPlaceholders(part, (name) => {
       named = true;
       const value = textValue(name, formData, fields);
       if (value) filled = true;

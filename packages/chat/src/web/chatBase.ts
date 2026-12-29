@@ -5,9 +5,13 @@ import { StrElement } from '@stufftr/ui/web';
 import { html, type PropertyValues, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { onPageChatChange } from '../browser/chats';
+import { setLeavePrompt } from '../browser/leaving';
 import { signedInChat } from '../browser/signedInChat';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
+
+// Asked on any page that shows a chat; an app's own prompt replaces it
+setLeavePrompt(async (question) => (await import('./leaveDialog')).askLeave(question));
 
 export abstract class ChatElement extends StrElement {
   /** The chat shown; default: the one of whoever is signed in on the page */
