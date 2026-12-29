@@ -142,6 +142,13 @@ names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })
   themselves are kept by `@stufftr/chat`, as for every transport. Whoever is in the community can read
   them from the relays again, so signing out doesn't ask about them, and the user's sync doesn't take them.
 
+## Joining a large community
+The community opens as soon as its channels are known. Members and messages follow, and the join is
+announced after them; if that fails, it is tried once more. Measured with 400 members and 200 messages on
+a relay that answers at once: open after 1 s, the first message after 9 s. The time grows faster than the
+number of members, inside the library. Signatures found valid are remembered while the page is open
+(`src/signatures.ts`), as the library checks each one 5 to 10 times.
+
 ## Limits
 
 - After a while away, about the last 1000 events of a channel are read.
