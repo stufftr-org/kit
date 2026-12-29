@@ -5,7 +5,8 @@
  * time (timed posts), the reason it failed, and its actions: Upload now, Send now, Retry, Cancel
  * (a running upload or publish),
  * Edit (drafts: fires `outbox-edit` with the item, for the app to open its composer), Remove;
- * and "Send all now". Default: the browser outbox (`browserOutbox`) and the signer's pubkey.
+ * and "Send all now". Drafts have a preview, where the page can draw them
+ * (`setDraftPreview`; `@stufftr/web` does). Default: the browser outbox (`browserOutbox`) and the signer's pubkey.
  */
 
 import { getPublicKey, isDryRun } from '@stufftr/signer';
@@ -31,6 +32,7 @@ import {
 import type { Outbox } from '../outbox';
 import { onSpacesChange, openSpaceIds, spaces } from '../private/spaces';
 import { changedElsewhere } from '../sync';
+import { type DraftPreview, previewOf } from './draftPreview';
 import { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from './outboxMessages';
 import { outboxStyles } from './outboxStyles';
 
@@ -66,6 +68,8 @@ export class NostrPostOutbox extends StrElement {
   @state() _items: OutboxItem[] = [];
   /** Object URLs of thumbnails by file key */
   @state() _thumbs = new Map<string, string>();
+  /** The drafts shown in full, by id */
+  @state() _open: ReadonlySet<string> = new Set();
   _unsubscribe?: () => void;
   _stopSpaces?: () => void;
   _owner?: string;
@@ -147,9 +151,10 @@ export class NostrPostOutbox extends StrElement {
     return [space ? m.toSpace(space.name) : m.spaceNotOpen];
   }
 
-  _meta(item: OutboxItem, now: number) {
+  _meta(item: OutboxItem, now: number, about?: string) {
     const m = this._m;
     const parts: string[] = [isInterrupted(item, now) ? m.interrupted : m.states[item.state]];
+    if (about) parts.push(about);
     const bytes = pendingBytes(item);
     if (bytes > 0) parts.push(m.size(bytes));
     if (item.sendAt !== undefined) parts.push(m.sendAt(new Date(item.sendAt * 1000)));
@@ -168,16 +173,28 @@ export class NostrPostOutbox extends StrElement {
     </div>`;
   }
 
+  _title(item: OutboxItem, preview?: DraftPreview) {
+    if (!preview) return html`<div class="title">${item.title || this._m.untitled}</div>`;
+    const isOpen = this._open.has(item.id);
+    const toggle = () => {
+      const open = new Set(this._open);
+      if (!open.delete(item.id)) open.add(item.id);
+      this._open = open;
+    };
+    return preview.view({ isOpen, toggle });
+  }
+
   _row(item: OutboxItem, now: number) {
     const m = this._m;
+    const preview = previewOf(item);
     const canSend = isSpaceOpen(item, openSpaceIds());
     const image = item.uploads.find((u) => u.type.startsWith('image/'));
     const thumb = image ? this._thumbs.get(image.fileKey) : undefined;
     return html`<li class="str-list-item" part="card">
       ${thumb ? html`<img class="thumb" part="media" src=${thumb} alt="" />` : nothing}
       <div class="body">
-        <div class="title">${item.title || m.untitled}</div>
-        ${this._meta(item, now)}
+        ${this._title(item, preview)}
+        ${this._meta(item, now, preview?.about)}
         ${item.error ? html`<div class="str-field-error" part="error">${item.error}</div>` : nothing}
         <div class="actions str-toolbar" part="actions">
           ${itemActions(item, now)

@@ -114,12 +114,16 @@ const listeners = new Set<() => void>();
 const versionOf = ({ id, updatedAt, draft }: OutboxItem): string =>
   `${id} ${updatedAt} ${JSON.stringify(draft)}`;
 
-async function build(item: OutboxItem): Promise<DraftPost | undefined> {
+/** One draft as the post it will be; undefined when its post type can't be loaded */
+export async function draftPostFor(
+  item: OutboxItem,
+  loadType: LoadDraftType
+): Promise<DraftPost | undefined> {
   const version = versionOf(item);
   const known = built.get(version);
   if (known) return known;
   const manifest = item.draft?.manifest as string | NostrPostManifest | undefined;
-  const post = manifest && (await load?.(manifest).catch(() => undefined));
+  const post = manifest && (await loadType(manifest).catch(() => undefined));
   if (!post) return undefined;
   // Its photos on this device can be drawn, and uploaded when it is published
   await draftForComposer(browserOutbox(), item);
@@ -137,7 +141,9 @@ async function read(): Promise<void> {
       state === 'draft' && draft && !draft.owner && draft.manifest !== MANIFEST_DRAFT
   );
   const own = pubkey ? posts : [];
-  const found = (await Promise.all(own.map(build))).flatMap((draft) => draft ?? []);
+  const found = (await Promise.all(own.map((item) => load && draftPostFor(item, load)))).flatMap(
+    (draft) => draft ?? []
+  );
   if (call !== reads) return;
   const versions = new Set(own.map(versionOf));
   for (const version of built.keys()) if (!versions.has(version)) built.delete(version);

@@ -179,3 +179,12 @@ export function matchingItems(items: readonly TreeItem[], query: string): TreeIt
     return children.length > 0 ? [{ ...item, folded: false, children }] : [];
   });
 }
+
+/** What a page's menu was read from; `key`: with which entries and relays */
+export interface PageRead extends Pick<NavPage, 'manifest' | 'src'> {
+  key: string;
+}
+
+/** Whether a page given again (e.g. with the open one's `sections`) is as it was read */
+export const isSameRead = (page: NavPage, last: PageRead | undefined, key: string): boolean =>
+  !!last && last.manifest === page.manifest && last.src === page.src && last.key === key;

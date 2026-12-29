@@ -80,6 +80,10 @@ export function splitMapKeys(settings: UserMapSettings): UserMapSettings {
 
 const isUrl = (url: string): boolean => isWebUrl(url.replace(/[{}]/g, ''));
 
+/** The settings a change sets: those in it, and the keys taken out of its addresses */
+export const changedMapSettings = (change: UserMapSettings): (keyof UserMapSettings)[] =>
+  names.filter((name) => name in splitMapKeys(change));
+
 /** The settings that aren't a usable address, or miss its key, e.g. to mark their fields */
 export const invalidMapSettings = (settings: UserMapSettings): (keyof UserMapSettings)[] => [
   ...URLS.filter((name) => {
@@ -143,13 +147,17 @@ export async function readMapSettings(store: SettingsStore): Promise<UserMapSett
   return split;
 }
 
-/** Keeps the settings; "this session" isn't kept, so it ends with the page */
+/**
+ * Keeps the settings, or only those named in `only`, so one not read yet isn't taken for removed;
+ * "this session" isn't kept, so it ends with the page
+ */
 export async function writeMapSettings(
   store: SettingsStore,
-  settings: UserMapSettings
+  settings: UserMapSettings,
+  only: readonly (keyof UserMapSettings)[] = names
 ): Promise<void> {
   const split = splitMapKeys(settings);
-  for (const name of names) {
+  for (const name of only) {
     const value = split[name]?.trim();
     const keep = value && value !== 'session' && value !== 'off';
     if (keep) await store.set(MAP_SETTING[name], value);

@@ -12,6 +12,7 @@ export {
 export {
   type DraftPost,
   draftOfEvent,
+  draftPostFor,
   draftsFor,
   followDraftPosts,
   hasHiddenDrafts,

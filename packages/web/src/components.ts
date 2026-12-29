@@ -400,7 +400,15 @@ registerComponent({
 registerComponent({
   id: 'str-post-local',
   tagName: 'str-post-local',
-  load: () => import('@stufftr/local/web/local'),
+  // Its drafts can be looked at
+  load: async () => {
+    const [{ setDraftPreview }, { outboxPreview }] = await Promise.all([
+      import('@stufftr/local/web'),
+      import('./outboxPreview'),
+    ]);
+    setDraftPreview(outboxPreview);
+    return import('@stufftr/local/web/local');
+  },
   input: strictInput(
     {
       parts: {

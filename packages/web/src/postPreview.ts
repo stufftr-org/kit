@@ -3,10 +3,13 @@
  * `postPreview` (`@stufftr/render`), and what doesn't fit is left out whole; only long text is
  * shortened. Its first picture is at the top of a tall box and at the side of a wide one, with
  * how many more there are; a box too low for a picture has none. Fires `str-open` when pressed.
- * Parts: `card`, `media`.
+ * `manifestEvent` makes the event of a manifest that isn't published, e.g. a draft or one somebody
+ * sent. Parts: `card`, `media`.
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { mediaShownAs } from '@stufftr/plugin-media';
 import { withUpdates } from '@stufftr/posts';
 import { loadShownUrl, shownUrl } from '@stufftr/posts/browser';
@@ -40,6 +43,12 @@ export function previewLines(values: readonly PreviewValue[]): PreviewValue[][] 
   }
   return lines;
 }
+
+/** A manifest as the event it would be, to preview it: unsigned, `id` tells it from others */
+export const manifestEvent = (
+  manifest: Envelope,
+  { id, pubkey, created_at }: Pick<SignedEvent, 'id' | 'pubkey' | 'created_at'>
+): SignedEvent => ({ ...envelopeToEvent(manifest, pubkey), id, pubkey, created_at, sig: '' });
 
 /** What a preview needs of the list around it: at least the authors' names */
 type PreviewContext = Pick<

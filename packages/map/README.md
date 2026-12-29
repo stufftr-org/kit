@@ -130,7 +130,7 @@ It adds its styles once to the document or shadow root it is in (`mapCss`; `styl
 - `locateUser()`: the user's position, a rough one first.
 - `keepMapSettingsIn(store)`: where the user's settings are kept, any `SettingsStore` of `@stufftr/local`; default this device's `localStorage`. With a sync's `settings` the user chooses where they go (`services/map/${service}`: `service`, and `key`, a secret only maps read; `MAP_STORES`).
   An address that needs a key says `{key}` (`https://tiles.example/{z}/{x}/{y}.png?key={key}`): the key is kept apart, and one in a pasted address is taken out (`splitMapKeys`).
-  `loadMapSettings()`, `currentMapSettings()`, `saveMapSettings(settings)`.
+  `loadMapSettings()`, `followMapSettings(listener)` (now and at each change, e.g. once a sync is open), `saveMapSettings(change)` (only what is in it changes).
 
 ## `@stufftr/map/web`: Lit
 

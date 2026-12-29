@@ -2,7 +2,7 @@
 
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { ensureMapStyles } from '../browser/mapCss';
-import { currentMapSettings, saveMapSettings } from '../browser/userSettings';
+import { followMapSettings, saveMapSettings } from '../browser/userSettings';
 import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
 import {
   invalidMapSettings,
@@ -31,27 +31,31 @@ export interface StrMapSettingsProps {
 /** The user's own map servers and Google key, used by every map (`keepMapSettingsIn` to sync them) */
 export function StrMapSettings({ messages, onSaved }: StrMapSettingsProps) {
   const m = useMemo(() => ({ ...DEFAULT_MAP_MESSAGES, ...messages }), [messages]);
-  const [settings, setSettings] = useState<UserMapSettings>({});
+  // As they are kept, and what the user changed here since
+  const [kept, setKept] = useState<UserMapSettings>({});
+  const [changed, setChanged] = useState<UserMapSettings>({});
+  const settings = { ...kept, ...changed };
   const [invalid, setInvalid] = useState<readonly string[]>([]);
   const [saved, setSaved] = useState(false);
   const id = useId();
   const needed = mapKeysNeeded(settings);
   useEffect(() => {
     ensureMapStyles(document.body);
-    void currentMapSettings().then(setSettings);
+    return followMapSettings(setKept);
   }, []);
   const change = (next: UserMapSettings): void => {
-    setSettings((now) => ({ ...now, ...next }));
+    setChanged((now) => ({ ...now, ...next }));
     setSaved(false);
   };
   const save = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    const next = splitMapKeys(settings);
-    setSettings(next);
-    const bad = invalidMapSettings(next);
+    const next = splitMapKeys(changed);
+    setChanged(next);
+    const bad = invalidMapSettings({ ...kept, ...next });
     setInvalid(bad);
     if (bad.length > 0) return;
     await saveMapSettings(next);
+    setChanged({});
     setSaved(true);
     onSaved?.();
   };

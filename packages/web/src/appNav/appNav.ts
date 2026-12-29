@@ -38,6 +38,7 @@ import { countOf, entryPlaces, matchingEntries, pinnedEntries, pinnedFirst } fro
 import {
   flattened,
   hasEntries,
+  isSameRead,
   matchingItems,
   type NavEntry,
   type NavItemsContext,
@@ -45,6 +46,7 @@ import {
   type NavTarget,
   navKey,
   navTarget,
+  type PageRead,
   PIN_ACTION,
   pageItem,
   pageLabel,
@@ -101,7 +103,7 @@ export class StrAppNav extends StrElement {
   /** The entry whose action its component's panel shows, by its place */
   @state() _shown: ReadonlyMap<string, { id: string; action: string }> = new Map();
   /** What each page's menu was read from */
-  _read = new Map<string, Pick<NavPage, 'manifest' | 'src'> & { key: string }>();
+  _read = new Map<string, PageRead>();
   _loads = 0;
   _stop?: () => void;
 
@@ -147,24 +149,22 @@ export class StrAppNav extends StrElement {
   async _load(): Promise<void> {
     const load = ++this._loads;
     const withEntries = listMenuEntries().map((entries) => entries.id);
-    // Pages given again as they were (e.g. with the open one's `sections`) aren't read again
-    const isKnown = ({ id, manifest, src }: NavPage): boolean => {
-      const last = this._read.get(id);
-      const key = `${withEntries} ${this.relays}`;
-      return !!last && last.manifest === manifest && last.src === src && last.key === key;
-    };
+    const key = `${withEntries} ${this.relays}`;
     await Promise.all(
       this._allPages.map(async (page) => {
-        if (isKnown(page) || (page.manifest === undefined && !page.src)) return;
+        if (
+          isSameRead(page, this._read.get(page.id), key) ||
+          (page.manifest === undefined && !page.src)
+        )
+          return;
         // A page that can't be read keeps its line, with the name the app gave it
         const menu = await import('./pages')
-          .then(({ readPage }) => readPage(page, { withEntries, relays: this.relays }))
+          .then(({ readPage }) => readPage(this, page, withEntries))
           .catch(() => undefined);
         // Each shows as soon as it is read: one from relays holds up no other
         if (load !== this._loads || !menu) return;
         this._menus = new Map(this._menus).set(page.id, menu);
-        const { manifest, src } = page;
-        this._read.set(page.id, { manifest, src, key: `${withEntries} ${this.relays}` });
+        this._read.set(page.id, { manifest: page.manifest, src: page.src, key });
       })
     );
   }
