@@ -208,7 +208,17 @@ startChatHistory({
 
 Both are encrypted; Evolu relays see only that something changed.
 After sign-out the chats are only on those relays, so use one that keeps data: `wss://free.evoluhq.com` is for testing and may delete it.
-Without a browser, `chatHistory(chat, { open, settings, places })` does the same; `places(conversation)` says where its messages go (`placesOf` of `@stufftr/local`), default everywhere that is on.
+### Who read what
+
+✓ at an own message: a relay took it. ✓✓: someone read it; its title says who.
+Members of an end-to-end encrypted chat (NIP-17, Marmot) may share up to where they read, in the storage of the chat's members (`open` above). Both choices are off, for all chats and for each: sending one's own mark ("Share mine with the group") and seeing the others' ("See the others'").
+A mark is signed by the member's account and only the members can read it. Who answers has read what came before, so their app sends no mark then, else at most one a minute for each chat.
+Turning it off takes this browser's mark back. Other chats have none, and no protocol tells whether a message was delivered.
+`sharedReads(chat, { open, settings, places, onChange })` does it without a browser: `readers(message)`.
+
+### Without a browser
+
+`chatHistory(chat, { open, settings, places })` does the same; `places(conversation)` says where its messages go (`placesOf` of `@stufftr/local`), default everywhere that is on.
 
 ## `/browser`
 

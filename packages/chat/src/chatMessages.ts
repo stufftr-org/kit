@@ -28,6 +28,8 @@ export interface ChatMessages extends DetailsMessages, FileMessages {
   edited: string;
   sending: string;
   sent: string;
+  /** On an own message, by who shares what they read */
+  readBy: (names: readonly string[]) => string;
   notSent: string;
   /** Instead of `notSent` while test mode is on */
   notSentTesting: string;
@@ -264,6 +266,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   edited: 'edited',
   sending: 'Sending',
   sent: 'Sent',
+  readBy: (names) => `Read by ${names.join(', ')}`,
   notSent: 'Not sent',
   notSentTesting: 'Not sent, test mode is on',
   retry: 'Try again',

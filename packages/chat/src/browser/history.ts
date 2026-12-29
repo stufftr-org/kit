@@ -15,6 +15,9 @@ import type { Chat } from '../chat';
 import { CHAT_STORES, chatAt, chatRef } from '../chatStores';
 import { type ChatHistory, chatHistory } from '../history';
 import type { OpenRows } from '../historyLog';
+import { hasPrivateSpace } from '../security';
+import { type SharedReads, sharedReads } from '../sharedReads';
+import type { ChatMessage } from '../types';
 
 /** What it needs of `startEvolustrSync` (`@stufftr/local/evolustr`) */
 export interface HistorySync {
@@ -36,9 +39,15 @@ export interface ChatHistoryOptions {
   sync?: HistorySync;
 }
 
+interface Followed {
+  chat: Chat;
+  history: ChatHistory;
+  reads: SharedReads;
+}
+
 // Module state: the app's options, and the histories of the open chats by account
 let options: ChatHistoryOptions | undefined;
-const histories = new Map<string, { chat: Chat; history: ChatHistory }>();
+const histories = new Map<string, Followed>();
 const listeners = new Set<() => void>();
 
 /** The key of the user's copy is on their devices, so they can read it there */
@@ -56,6 +65,12 @@ const isReadOnce = (id: string): boolean => {
 /** The group keeps a shared history, which an admin turned on */
 const isShared = (id: string): boolean => !!openChatOf(id)?.history.shared(id)?.since;
 
+const hasStorage = (id: string): boolean => {
+  const chat = openChatOf(id)?.chat;
+  const conversation = chat?.conversation(id);
+  return !!chat && !!conversation && hasPrivateSpace(chat, conversation);
+};
+
 /** What the open chats know about the user's data */
 const PAGE_STORES: RegisteredStores = {
   ...CHAT_STORES,
@@ -66,6 +81,8 @@ const PAGE_STORES: RegisteredStores = {
   },
   sharing: ({ path, data }) => {
     const id = chatAt(path);
+    // For all chats at once, or one with a storage of its members
+    if (data === 'readAt') return !id || hasStorage(id);
     return data === 'messages' && !!id && isShared(id);
   },
   shared: ({ path, data }) => {
@@ -90,10 +107,14 @@ const syncedSettings = ({ pubkey, transports }: Chat): SettingsStore | undefined
   return hasOwnCopy() && transports.some((t) => t.readOnce) ? sync.settings : undefined;
 };
 
-const updateOwn = ({ chat, history }: { chat: Chat; history: ChatHistory }): void => {
+const updateOwn = ({ chat, history }: Followed): void => {
   // While signed out the copy stays open: signing out moves the chats there
   if (options?.sync?.state().state === 'signedOut' || knownPublicKey() !== chat.pubkey) return;
   void history.setOwn(syncedSettings(chat)).catch(() => undefined);
+};
+
+const told = (): void => {
+  for (const listener of listeners) listener();
 };
 
 export function startChatHistory(given: ChatHistoryOptions): void {
@@ -105,11 +126,12 @@ export function startChatHistory(given: ChatHistoryOptions): void {
       for (const entry of histories.values()) {
         updateOwn(entry);
         entry.history.update();
+        entry.reads.update();
       }
     });
     given.sync?.subscribe(() => {
       for (const entry of histories.values()) updateOwn(entry);
-      for (const listener of listeners) listener();
+      told();
     });
   }
 }
@@ -152,19 +174,28 @@ export function followHistory(chat: Chat, onRestored: () => void = () => {}): ()
     return () => {};
   }
   const { open } = options;
-  const history = chatHistory(chat, {
-    open: async (keys) => (await open())(keys),
+  const shared = {
+    open: async (keys: Parameters<OpenRows>[0]) => (await open())(keys),
     settings: localStorageSettings(),
+  };
+  const history = chatHistory(chat, {
+    ...shared,
     places: (id) => placesOf(chatRef('messages', id)),
     onRestored: restored,
   });
-  const entry = { chat, history };
+  const reads = sharedReads(chat, {
+    ...shared,
+    places: (id) => placesOf(chatRef('readAt', id)),
+    onChange: told,
+  });
+  const entry = { chat, history, reads };
   histories.set(chat.pubkey, entry);
   updateOwn(entry);
   return () => {
     clearTimeout(timer);
     unlisten();
     history.stop();
+    reads.stop();
     if (histories.get(chat.pubkey) === entry) histories.delete(chat.pubkey);
   };
 }
@@ -194,7 +225,10 @@ export const offerableSync = (pubkey: string): HistorySync | undefined => {
   return off && sync.turnOn ? sync : undefined;
 };
 
-/** Calls `listener` when the user's sync changes; also before `startChatHistory` */
+/**
+ * Calls `listener` when the user's sync changes, or what others say they read (`readersOf`); also
+ * before `startChatHistory`
+ */
 export const onHistorySync = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -210,6 +244,10 @@ export const groupRows = (): ChatHistoryOptions['open'] | undefined => options?.
 /** The history of an account's open chat, if the app keeps one */
 export const historyOf = (pubkey: string): ChatHistory | undefined =>
   histories.get(pubkey)?.history;
+
+/** Who read an own message, as far as they share it and the user chose to see it */
+export const readersOf = (pubkey: string, message: ChatMessage): string[] =>
+  histories.get(pubkey)?.reads.readers(message) ?? [];
 
 /** Whether signing out can move the account's chats to the user's sync */
 export const canSaveChat = (pubkey: string): boolean => historyOf(pubkey)?.isOwn() ?? false;

@@ -99,6 +99,15 @@ export function groupKeys(chat: Chat, conversation: string): GroupKeys {
   };
 }
 
+/** Makes the first keys (an admin; any member without admins), or asks for them */
+export async function startKeysOf(keys: GroupKeys): Promise<Result<unknown>> {
+  if (keys.ring().length > 0) return ok(undefined);
+  if (!keys.canRotate()) return keys.request();
+  const made = await keys.rotate();
+  // There may be older keys, from before this device was in the chat
+  return made.success ? keys.request() : made;
+}
+
 const sortedMessages = (chat: Chat, conversation: string): ChatMessage[] =>
   [...chat.messages(conversation)].sort((a, b) => a.created_at - b.created_at);
 
@@ -247,7 +256,19 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
   /** An admin's part: new keys when someone left, the keys again for who asked */
   const maintain = async (): Promise<void> => {
     const last = shares().at(-1);
-    if (!mayManage() || allShares().length === 0) return;
+    if (!mayManage()) return;
+    const isAsked = messages().some(
+      (m) =>
+        m.kind === APP_DATA_KIND &&
+        typedContent(m)?.type === REQUEST &&
+        m.created_at >= (last?.message.created_at ?? 0) &&
+        !answered.has(m.id)
+    );
+    if (allShares().length === 0) {
+      // A member wants the first keys, which only an admin makes
+      if (isAsked && isAdmin()) await rotate();
+      return;
+    }
     // Without admins, the member who shared last answers, so not every member does
     const answers = !noAdmins() || last?.message.pubkey === chat.pubkey;
     const here = members();
@@ -260,13 +281,6 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
       await share(sharedRing());
       return;
     }
-    const isAsked = messages().some(
-      (m) =>
-        m.kind === APP_DATA_KIND &&
-        typedContent(m)?.type === REQUEST &&
-        m.created_at >= last.message.created_at &&
-        !answered.has(m.id)
-    );
     if (!isAsked || !answers) return;
     for (const m of messages()) answered.add(m.id);
     await share(sharedRing());

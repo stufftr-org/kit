@@ -11,6 +11,7 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
+import { onHistorySync } from '../browser/history';
 import { onPageLeave } from '../browser/pageLeave';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
@@ -154,6 +155,7 @@ export class NostrChat extends ChatElement {
     super.connectedCallback();
     const stops = [
       followMenu(this),
+      onHistorySync(() => this.requestUpdate()),
       takeDroppedFiles(this, () => {
         const input = this.renderRoot.querySelector('str-chat-input');
         return input?.takesFiles ? (files) => input._keep(files) : undefined;

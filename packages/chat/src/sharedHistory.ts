@@ -22,7 +22,7 @@ import type { ChatMessage } from './types';
 const PROOF = 'stufftr/chat-history-key';
 
 /** The account's word that a key is its own */
-const isProof = (event: SignedEvent | undefined, key: string): event is SignedEvent =>
+export const isProof = (event: SignedEvent | undefined, key: string): event is SignedEvent =>
   event?.kind === 30078 &&
   Array.isArray(event.tags) &&
   event.tags.some((t) => t[0] === 'd' && t[1] === `${PROOF}/${key}`) &&
@@ -53,14 +53,15 @@ export function messagesOf(
 
 const keyName = (chat: Chat): string => `chat:${chat.pubkey}:history-key`;
 
-async function keptKey(chat: Chat, settings: SettingsStore) {
+/** The key `historyKey` made before, without asking the signer */
+export async function keptKey(chat: Chat, settings: SettingsStore) {
   const kept = (await settings.get(keyName(chat))) as { key?: string; proof?: unknown } | undefined;
   const secretKey = isHex(kept?.key, 32) ? hexToBytes(kept.key) : undefined;
   return secretKey && kept?.proof ? { secretKey, proof: kept.proof as SignedEvent } : undefined;
 }
 
 /** This browser's key for what it shares with groups, with the account's proof; the signer may ask once */
-async function historyKey(chat: Chat, settings: SettingsStore) {
+export async function historyKey(chat: Chat, settings: SettingsStore) {
   const kept = await keptKey(chat, settings);
   if (kept) return kept;
   const secretKey = generateSecretKey();

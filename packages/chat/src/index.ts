@@ -61,6 +61,7 @@ export { type GroupKeys, groupKeys } from './groupKeys';
 export { type GroupSpace, groupSpace } from './groupSpace';
 export { type ChatHistory, chatHistory, type HistoryOptions } from './history';
 export type { OpenRows } from './historyLog';
+export { type SharedReads, type SharedReadsOptions, sharedReads } from './sharedReads';
 export type { InboxOptions } from './inbox';
 export { actionForMessage, type NavCommand, navigableEntries, stepMessage } from './keyboardNav';
 export {
