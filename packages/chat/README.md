@@ -336,7 +336,7 @@ While the list shows, ↑/↓ move through it, Enter (or a click) puts the menti
 With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
 Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 
-Forwarding to a chat that protects less, leaving a chat and continuing it over a less secure transport ask first, in a `<str-confirm-dialog>` (leaving as a dangerous action).
+Forwarding to a chat that protects less, leaving a chat and continuing it over another transport ("Details", with the chat there is with the same people, else a new one) ask first, in a `<str-confirm-dialog>` (leaving as a dangerous action).
 A chat whose messages disappear shows ⏱ and the time in its header, and on each message that will.
 
 With `startChatHistory`, a chat's Details have "Message history", and the list says when the user's sync must be unlocked to get their chats back.

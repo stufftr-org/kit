@@ -7,7 +7,7 @@
  * `button`, `card`, `avatar`, `badge`, `input`.
  */
 
-import { ok } from '@stufftr/core/helpers/result';
+import { fail, ok } from '@stufftr/core/helpers/result';
 import { loadAction } from '@stufftr/plugins/actions';
 import { fetchProfiles } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -19,7 +19,7 @@ import type { Chat } from '../chat';
 import { endOf } from '../chatDetails';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { communityKey } from '../communities';
-import { pubkeysFromText } from '../openConversation';
+import { pubkeysFromText, switchTransport } from '../openConversation';
 import {
   isPanelRow,
   type PanelContext,
@@ -215,23 +215,25 @@ export class StrChatDetails extends StrElement {
     };
   }
 
-  /** Asks, then continues with the same people over a less secure transport */
-  _switchDown({ chat, conversation }: Subject, transport: TransportId): void {
+  /** Asks, then continues with the same people over a less or more secure transport */
+  _switch({ chat, conversation }: Subject, transport: TransportId): void {
     const m = this.messages;
     const continueWith = m.continueWith(transportName(transport, m));
+    const isLess = chat.transports.find((t) => t.id === transport)?.level !== 'high';
     this._asking = {
-      message: `${continueWith}? ${m.lessWarning}`,
+      message: isLess ? `${continueWith}? ${m.lessWarning}` : `${continueWith}?`,
       confirm: continueWith,
       run: () =>
         void this._do(async () => {
-          const members = conversation.members.filter((p) => p !== chat.pubkey);
-          const created = await chat.create(transport, { members });
-          if (!created.success) return created;
+          const opened = await switchTransport(chat, conversation.members, transport);
+          if (opened.type !== 'open')
+            return opened.type === 'error' ? fail(opened.error) : ok(undefined);
+          const { id } = opened.conversation;
           // The user's choice: a better one isn't offered later
-          await chat.configure(created.data.id, { acceptedDowngrade: true });
-          this._tell('chat-open-id', created.data.id);
+          if (isLess) await chat.configure(id, { acceptedDowngrade: true });
+          this._tell('chat-open-id', id);
           this._close();
-          return created;
+          return ok(undefined);
         }),
     };
   }

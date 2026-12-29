@@ -4,6 +4,7 @@ import {
   deletion,
   groupKeys,
   nip17Transport,
+  switchTransport,
   textMessage,
   timeline,
 } from '@stufftr/chat';
@@ -86,6 +87,24 @@ describe('Marmot chats', () => {
     a.stop();
     b.stop();
   }, 30_000);
+
+  it('are made once when a chat with somebody is switched to them twice (#1040)', async () => {
+    const [alice, bob] = [testAccount(), testAccount()];
+    const [a, b] = [await start(alice), await start(bob)];
+    await vi.waitFor(
+      () => expect(relay.some((e) => e.pubkey === bob.pubkey && e.kind === 30443)).toBe(true),
+      10_000
+    );
+    const { members } = unwrap(await a.create('nip17', { members: [bob.pubkey] }));
+    const first = await switchTransport(a, members, 'marmot');
+    expect(first).toMatchObject({ type: 'open', conversation: { transport: 'marmot' } });
+    expect(await switchTransport(a, members, 'marmot')).toEqual(first);
+    const marmot = async () =>
+      (await b.list()).filter((s) => s.conversation.transport === 'marmot').length;
+    await vi.waitFor(async () => expect(await marmot()).toBe(1), 10_000);
+    a.stop();
+    b.stop();
+  }, 60_000);
 
   it('delete a message for everyone also where marmot-ts keeps it', async () => {
     const [alice, bob] = [testAccount(), testAccount()];

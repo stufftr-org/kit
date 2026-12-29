@@ -99,6 +99,7 @@ export {
   type OpenedConversation,
   openConversation,
   pubkeysFromText,
+  switchTransport,
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
 export {

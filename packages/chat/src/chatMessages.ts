@@ -133,6 +133,7 @@ export interface ChatMessages extends DetailsMessages, FileMessages {
   upgradeText: string;
   upgrade: string;
   switchDown: string;
+  switchUp: string;
   // Chat menu
   chatMenu: string;
   /** The "⋯" menu of a community or channel in the list */
@@ -378,6 +379,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   upgradeText: 'Everyone here can use a more secure chat now.',
   upgrade: 'Switch',
   switchDown: 'Use a less secure chat…',
+  switchUp: 'Use a more secure chat…',
   chatMenu: 'Chat options',
   optionsFor: (name) => `Options for ${name}`,
   mute: 'Mute',

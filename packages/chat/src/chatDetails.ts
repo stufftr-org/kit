@@ -21,6 +21,15 @@ export const lowerTransports = (
     ? transports.filter((t) => t.level === 'basic' && startsWithPeople(t)).map((t) => t.id)
     : [];
 
+/** More secure private transports the user may switch a chat with people to */
+export const higherTransports = (
+  { transports }: Pick<Chat, 'transports'>,
+  level: SecurityLevel
+): TransportId[] =>
+  level === 'basic'
+    ? transports.filter((t) => t.level === 'high' && startsWithPeople(t)).map((t) => t.id)
+    : [];
+
 /** What ends it: a community is left as a whole, so in its own panel */
 export const endOf = (
   conversation: Pick<Conversation, 'closed' | 'community'>,
