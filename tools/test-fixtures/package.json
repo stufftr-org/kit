@@ -2,7 +2,7 @@
   "name": "@stufftr/test-fixtures",
   "version": "0.1.0",
   "private": true,
-  "description": "Data the packages' tests share (not published): example manifests and specs",
+  "description": "Data the packages' tests share (not published): example manifests and specs, a pretend relay and accounts",
   "type": "module",
   "exports": {
     "./*": {
@@ -14,6 +14,11 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@stufftr/core": "workspace:*",
+    "@stufftr/signer": "workspace:*",
+    "nostr-tools": "^2.26.1"
   },
   "devDependencies": {
     "typescript": "^7.1.2"

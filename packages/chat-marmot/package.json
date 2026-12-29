@@ -58,7 +58,7 @@
     "@stufftr/signer": "workspace:*"
   },
   "devDependencies": {
-    "nostr-tools": "^2.26.1",
+    "@stufftr/test-fixtures": "workspace:*",
     "typescript": "^7.1.2"
   },
   "publishConfig": {

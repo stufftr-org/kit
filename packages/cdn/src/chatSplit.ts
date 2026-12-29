@@ -2,4 +2,4 @@
 
 import '@stufftr/embed/web';
 
-export * from './chat';
+export * from './chatEsm';

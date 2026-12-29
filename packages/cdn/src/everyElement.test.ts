@@ -69,6 +69,13 @@ const PARTS = [
   'str-chat-waiting',
   'str-completing-textarea',
   'str-compose-linked',
+  // In a Concord community's details
+  'str-concord-access',
+  'str-concord-bans',
+  'str-concord-channel',
+  'str-concord-invites',
+  'str-concord-manage',
+  'str-concord-person',
   'str-dry-run-publish',
   'str-embed',
   'str-entity',

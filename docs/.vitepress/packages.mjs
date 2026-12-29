@@ -13,7 +13,7 @@ const GROUPS = [
   { title: 'Components', names: ['ui', 'web', 'react', 'json-render-lit'] },
   {
     title: 'Domains',
-    names: ['wiki', 'calendar', 'article', 'list', 'map', 'chat', 'chat-marmot'],
+    names: ['wiki', 'calendar', 'article', 'list', 'map', 'chat', 'chat-marmot', 'chat-concord'],
   },
   { title: 'Fields', test: (name) => name.startsWith('plugin-') },
   { title: 'Putting it online', names: ['cdn', 'embed', 'nsite', 'pwa', 'ai'] },

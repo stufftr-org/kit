@@ -85,7 +85,7 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 | **@stufftr/plugins** | ✅ **Complete** | Plugin registry + types (extraTags, resolveFromTags)                  |
 | **@stufftr/posts**   | ✅ **Complete** | Publishing and reading posts without a UI (bundles, threads, feeds) — [README](./packages/posts/README.md) |
 | **@stufftr/local**   | 🚧 **In progress** | Events on the device: the outbox (drafts, timed posts, upload later), an offline cache, sync, private spaces — [README](./packages/local/README.md) |
-| **@stufftr/chat**    | 🚧 **In progress** | Private chats, groups and public channels; Marmot groups (experimental) with `@stufftr/chat-marmot` — [README](./packages/chat/README.md) |
+| **@stufftr/chat**    | 🚧 **In progress** | Private chats, groups and public channels; Marmot groups (experimental) with `@stufftr/chat-marmot`; Concord communities (experimental, in progress) with `@stufftr/chat-concord` — [README](./packages/chat/README.md) |
 | **@stufftr/ai**      | 🚧 **In progress** | AI fill: a post's form filled from text with Claude or Gemini and the user's own key — [README](./packages/ai/README.md) |
 | **@stufftr/embed**   | 🚧 **In progress** | Any component as a copy-paste snippet or a page to share — [README](./packages/embed/README.md) |
 | **@stufftr/nsite**   | 🚧 **In progress** | Static sites on Nostr (NIP-5A), deployed from the browser — [README](./packages/nsite/README.md) |

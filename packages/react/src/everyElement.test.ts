@@ -29,6 +29,14 @@ const NONE: Record<string, readonly string[]> = {
     'str-chat-waiting',
     'str-community-preview',
   ],
+  'parts of a chat’s details for Concord communities, which draw them': [
+    'str-concord-access',
+    'str-concord-bans',
+    'str-concord-channel',
+    'str-concord-invites',
+    'str-concord-manage',
+    'str-concord-person',
+  ],
   'parts of a post or its form, which draw them': [
     'str-completing-textarea',
     'str-field-action-panel',

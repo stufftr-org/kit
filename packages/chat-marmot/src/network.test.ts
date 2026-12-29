@@ -1,9 +1,10 @@
 import { createChat, nip17Transport, textMessage } from '@stufftr/chat';
 import type { SignedEvent } from '@stufftr/signer';
+import { unwrap } from '@stufftr/test-fixtures/account';
+import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { groupRelay, isUnreachable, marmotNetwork } from './network';
-import { testAccount, unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
+import { testAccount } from './testAccount';
 import { marmotTransport } from './transport';
 
 const PUBLIC = 'wss://relay.example.com';

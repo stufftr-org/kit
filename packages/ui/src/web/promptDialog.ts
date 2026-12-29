@@ -3,6 +3,7 @@
  * and the primary action). The input: `label`, `hint`, `value` (where it starts), `placeholder`,
  * `required`. Fires `str-submit` (detail `{ value }`) on the primary action or Enter (it stays
  * open: the caller closes it) and `str-cancel` when it closes otherwise (Cancel, Close, Escape).
+ * What is inside the element shows below the input, e.g. a `<str-tick-list>`.
  * `confirm-label` and `cancel-label` name the buttons (defaults from `messages`). Parts: `dialog`,
  * `header`, `label`, `input`, `hint`, `actions`, `button`, `primary`.
  */
@@ -51,11 +52,16 @@ export class StrPromptDialog extends StrAskDialog {
           class="str-input"
           part="input"
           .value=${live(this.value)}
+          @input=${(e: Event) => {
+            // Another property may change while the user types
+            this.value = (e.target as HTMLInputElement).value;
+          }}
           placeholder=${this.placeholder || nothing}
           ?required=${this.required}
         />
         ${this.hint ? html`<span class="str-hint" part="hint">${this.hint}</span>` : nothing}
       </label>
+      <slot></slot>
       <div class="str-dialog-actions" part="actions">
         <button type="button" class="str-button" part="button" @click=${() => this.close()}>
           ${this.cancelLabel ?? m.cancel}
