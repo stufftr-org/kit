@@ -57,6 +57,14 @@ export const CHAT_CONTRACT = {
       secret: true,
       readers: ['StrChat'],
     },
+    communityKeys: {
+      label: 'Keys of your communities (Concord), encrypted to you',
+      default: 'device',
+      max: 'device',
+      merge: 'newest',
+      secret: true,
+      readers: ['StrChat'],
+    },
     open: {
       label: 'The open chat',
       default: 'device',

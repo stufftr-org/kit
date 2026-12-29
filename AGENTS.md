@@ -138,7 +138,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 - `@stufftr/map`: places on a map (ADR-0026): sources (Nostr, OpenStreetMap, lists), search, the map's state, with Lit and native React components.
   Below the field plugins (`plugin-geo` and `plugin-venue` build on it) and never depending on them or `web`; everything that asks Nominatim, Overpass or Google Places goes through it.
 - `@stufftr/place-review`: other apps' place reviews (kind 30360), read only (#473). Registers itself as a kind reader, so neither `map` nor `plugin-venue` knows the format.
-- `@stufftr/chat`: chats of one account over transports (NIP-17, 28, 29; `chat-marmot` adds Marmot's MLS groups, so apps without it don't load that code).
+- `@stufftr/chat`: chats of one account over transports (NIP-17, 28, 29; `chat-marmot` adds Marmot's MLS groups and `chat-concord` Concord's communities, so apps without them don't load that code).
   A domain: it uses `web`'s field plugins in messages; `web` never depends on it.
 - `@stufftr/nsite`: deploys files as a site on Nostr (NIP-5A); knows nothing of what they are.
 - `@stufftr/embed`: components as snippets and pages.

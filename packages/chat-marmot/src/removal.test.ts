@@ -7,10 +7,11 @@ import {
   timeline,
 } from '@stufftr/chat';
 import type { SignedEvent } from '@stufftr/signer';
+import { unwrap } from '@stufftr/test-fixtures/account';
+import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { type MarmotStorage, memoryStorage } from './storage';
-import { type TestAccount, testAccount, unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
+import { type TestAccount, testAccount } from './testAccount';
 import { marmotTransport } from './transport';
 
 const SLOW = 20_000;

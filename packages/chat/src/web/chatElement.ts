@@ -443,7 +443,7 @@ export class NostrChat extends ChatElement {
         on: selectionActions(this, chat, level, rowContext.entries),
       });
     if (this.mode === 'read') return nothing;
-    return conversation.closed
+    return conversation.closed || conversation.readOnly
       ? closedNote(conversation, m)
       : chatInputView(this, conversation, level);
   }

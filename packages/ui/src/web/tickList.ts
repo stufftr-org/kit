@@ -1,12 +1,14 @@
 /**
  * <str-tick-list>: a few things to agree to, each a tickbox with what it means (a description,
  * e.g. what happens while it's unticked), under an optional `label`. Plain data: `items`
- * ({ id, label, description?, checked, disabled? }); fires `change` (detail: { id, checked }).
+ * ({ id, label, description?, checked, disabled? }); fires `change` (detail: { id, checked });
+ * with the next `items` each box shows its `checked` again, e.g. after a change that failed.
  * Laid out like `<str-choice-list>`.
  */
 
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import { choiceListStyles } from './dropZoneStyles';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
@@ -42,7 +44,7 @@ export class StrTickList extends StrElement {
           <input
             type="checkbox"
             part="input"
-            .checked=${item.checked}
+            .checked=${live(item.checked)}
             ?disabled=${item.disabled}
             @change=${(e: Event) => this._tick(item.id, (e.target as HTMLInputElement).checked)}
           />

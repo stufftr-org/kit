@@ -3,11 +3,12 @@
 import { type Chat, createChat, nip17Transport, textMessage, timeline } from '@stufftr/chat';
 import { hexToBytes } from '@stufftr/core/helpers/hex';
 import { clearEventCache, type SignedEvent } from '@stufftr/signer';
+import { unwrap } from '@stufftr/test-fixtures/account';
+import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { unpackDevice } from './pack';
 import { type MarmotStorage, memoryStorage } from './storage';
-import { type TestAccount, testAccount, unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
+import { type TestAccount, testAccount } from './testAccount';
 import { marmotTransport } from './transport';
 import { V09_STORES } from './v09';
 import data from './v09Data.json';

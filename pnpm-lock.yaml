@@ -417,6 +417,9 @@ importers:
       '@stufftr/chat':
         specifier: workspace:*
         version: link:../chat
+      '@stufftr/chat-concord':
+        specifier: workspace:*
+        version: link:../chat-concord
       '@stufftr/chat-marmot':
         specifier: workspace:*
         version: link:../chat-marmot
@@ -579,6 +582,43 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
 
+  packages/chat-concord:
+    dependencies:
+      '@applesauce/concord':
+        specifier: npm:@jsr/applesauce__concord@0.4.0
+        version: '@jsr/applesauce__concord@0.4.0(@capacitor/core@9.2.1)(nostr-wasm@0.1.0)(typescript@7.1.2)'
+      '@stufftr/chat':
+        specifier: workspace:*
+        version: link:../chat
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
+      '@stufftr/local':
+        specifier: workspace:*
+        version: link:../local
+      '@stufftr/plugin-media':
+        specifier: workspace:*
+        version: link:../plugin-media
+      '@stufftr/plugins':
+        specifier: workspace:*
+        version: link:../plugins
+      '@stufftr/signer':
+        specifier: workspace:*
+        version: link:../signer
+      '@stufftr/ui':
+        specifier: workspace:*
+        version: link:../ui
+      lit:
+        specifier: ^3.3.3
+        version: 3.3.3
+    devDependencies:
+      '@stufftr/test-fixtures':
+        specifier: workspace:*
+        version: link:../../tools/test-fixtures
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+
   packages/chat-marmot:
     dependencies:
       '@internet-privacy/marmot-ts':
@@ -597,9 +637,9 @@ importers:
         specifier: workspace:*
         version: link:../signer
     devDependencies:
-      nostr-tools:
-        specifier: ^2.26.1
-        version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
+      '@stufftr/test-fixtures':
+        specifier: workspace:*
+        version: link:../../tools/test-fixtures
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -745,8 +785,8 @@ importers:
         specifier: workspace:*
         version: link:../ui
       applesauce-core:
-        specifier: 7.2.0
-        version: 7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+        specifier: 7.3.0
+        version: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
       lit:
         specifier: ^3.3.3
         version: 3.3.3
@@ -1455,8 +1495,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       applesauce-relay:
-        specifier: 7.3.0
-        version: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+        specifier: 7.3.1
+        version: 7.3.1(nostr-wasm@0.1.0)(typescript@7.1.2)
       nostr-tools:
         specifier: ^2.26.1
         version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
@@ -1758,6 +1798,16 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   tools/test-fixtures:
+    dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@stufftr/signer':
+        specifier: workspace:*
+        version: link:../../packages/signer
+      nostr-tools:
+        specifier: ^2.26.1
+        version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
     devDependencies:
       typescript:
         specifier: ^7.1.2
@@ -1966,6 +2016,9 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@capacitor/core@9.2.1':
+    resolution: {integrity: sha512-yckk7ImcP0zO3Ic9bK1SMx32YN8l86Hkfd69a5jBYtwPjfjjsEWrk37vukJLw/15jrUyKkbSvEZ5IHxbXPO8+w==}
 
   '@cfworker/json-schema@4.1.9':
     resolution: {integrity: sha512-H7IlKgkw7PsiKYpvVEPPZgQAv7kEKuobC4LWVdOW3REgcedGVx214jIwIOWlLSIrKl7497rUlr8upIZG5YqPRQ==}
@@ -2622,6 +2675,9 @@ packages:
     peerDependencies:
       zod: ^4.0.0
 
+  '@jsr/applesauce__concord@0.4.0':
+    resolution: {integrity: sha512-SgvkOl5TzEM0MmfCPE28fYjJmB3juWyF2/zxzrnmvE/nR4ycs5xT0E1Uwj1IVvC7eoDyHxGjF7TQ41tftimsmw==, tarball: https://npm.jsr.io/~/11/@jsr/applesauce__concord/0.4.0.tgz}
+
   '@lit-labs/ssr-dom-shim@1.5.0':
     resolution: {integrity: sha512-HLomZXMmrCFHSRKESF5vklAKsDY7/fsT/ZhqCu3V0UoW/Qbv8wxmO4W9bx4KnCCF2Zak4yuk+AGraK/bPmI4kA==}
 
@@ -2817,6 +2873,10 @@ packages:
     resolution: {integrity: sha512-vs1Az2OOTBiP4q0pwjW5aF0xp9n4MxVrmkFBxc6EKZc6ddYx5gaZiAsZoq0uRRXWbi3AT/sBqn05eRPtn1JCPw==}
     engines: {node: '>= 20.19.0'}
 
+  '@noble/curves@2.5.0':
+    resolution: {integrity: sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ==}
+    engines: {node: '>= 20.19.0'}
+
   '@noble/curves@2.5.2':
     resolution: {integrity: sha512-3bU/EFdhd0MOqZOtnbY3LleUMT4ZFoGJxSWo8vZkmDnsxcQ3iUPHJ0F9PV6nQHo3RAaAG9VGy/OJYQUCk93meQ==}
     engines: {node: '>= 20.19.0'}
@@ -2829,9 +2889,16 @@ packages:
     resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
     engines: {node: '>= 20.19.0'}
 
+  '@noble/hashes@2.5.0':
+    resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
+    engines: {node: '>= 20.19.0'}
+
   '@noble/hashes@2.5.1':
     resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
+
+  '@noble/secp256k1@3.3.0':
+    resolution: {integrity: sha512-CK4x4wbZ69I1EoRMb4gtKlRXUwcRliCyuXfdwv93zcj8a9Ghn0JO+Ro8DB8GF+b4wh8wQE7rD6/BMqSxg15VWQ==}
 
   '@opentelemetry/api@1.10.0':
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
@@ -3430,8 +3497,14 @@ packages:
   '@scure/base@2.4.0':
     resolution: {integrity: sha512-thZ1TuJwFwBblOhgsjDKvvGirBxNp+wSvY/DR6tJBJOTDhdAAcHJ8Vbr2eFnqaxeca4+t0i9KBf+uHYGWwZORg==}
 
+  '@scure/base@2.5.1':
+    resolution: {integrity: sha512-pi38Cjk4fPUzffos11L3gf7w5WQMcY1PUG96T7FNb7OOdUxpvJaKg/SCSU/O8xaDqoJdcfDj1w3bz75wYW6fqQ==}
+
   '@scure/bip32@2.0.1':
     resolution: {integrity: sha512-4Md1NI5BzoVP+bhyJaY3K6yMesEFzNS1sE/cP+9nuvE7p/b0kx9XbpDHHFl8dHtufcbdHRUUQdRqLIPHN/s7yA==}
+
+  '@scure/bip32@2.5.0':
+    resolution: {integrity: sha512-ZdQ3fO9XtSEu1iyJLMAmR3r0Io7UYqIXrOod+SJnlYqtTaWNXqcuVOFanSIGXQ5C6a8ZjkunHWu8be5X7eAElg==}
 
   '@scure/bip39@2.0.1':
     resolution: {integrity: sha512-PsxdFj/d2AcJcZDX1FXN3dDgitDDTmwf78rKZq1a6c1P1Nan1X/Sxc7667zU3U+AN60g7SxxP0YCVw2H/hBycg==}
@@ -3866,14 +3939,52 @@ packages:
   any-promise@1.3.0:
     resolution: {integrity: sha512-7UvmKalWRt1wgjL1RrGxoSJW/0QZFIegpeGvZG9kjp8vrRu55XTHbwnqq2GpXm9uLbcuhxm3IqX9OB4MZR1b2A==}
 
+  applesauce-actions@7.1.1:
+    resolution: {integrity: sha512-RFotjfJP1lWWWpsGv62MANOykIdkQw/PF/GaaovD0naGO2+kvZuA4PwIKZuaQMAGFPvfj9pAZSJhdQBMUpP4ZQ==}
+
   applesauce-common@7.1.2:
     resolution: {integrity: sha512-N2MEFIu/NodFxfpdNGoCztF7hen60o6vG6qvetfQ3aff5uc/iZFO1+8Zb9HAVv2wEyhsGx8znjKq4+NnzYlIQg==}
 
   applesauce-core@7.2.0:
     resolution: {integrity: sha512-s5KSYAHdOZPbgsup/3Bz6WDaZMSL2N924M5ct7Bg/q7MFB29xmWDK/6sE9d1bhMDGxByw7Ckc6/6Mg7WfOwOCw==}
 
-  applesauce-relay@7.3.0:
-    resolution: {integrity: sha512-KIOvs4WasPC9Ep7Yx2FKZCu6i01785lmE+k4Hp9fQLA9repwDPLMSGeaAWspvBBbVLL0Qnz4enyNq+JSbI+mwA==}
+  applesauce-core@7.3.0:
+    resolution: {integrity: sha512-sPG2qjsk3Mxx1CVFT1Ma+tGER+tQjOiTIUTVWOqX8EzNiB3+Gx1FtgMnBmlPSv8iYhnsPKiIl14ldnA+doAY4A==}
+
+  applesauce-extra@7.5.1:
+    resolution: {integrity: sha512-UPllQXXy+JeHvOhwSQMdxTgWb3iC1NLv+lD/ZC7Hwa/UDSgD0kM/JRGTwNdYxM4rJ4U2C/oNzq7i8QxbgdcBEA==}
+    peerDependencies:
+      '@contextvm/mcp-sdk': 1.30.0 || 1.30.1
+      '@contextvm/sdk': 0.13.10 || ^0.14.3
+      '@kehto/nip': ^0.8.1
+      '@kehto/runtime': ^0.31.1 || ^0.32.0
+      '@kehto/services': ^0.36.0
+      '@kehto/shell': ^0.36.0 || ^0.38.0
+      nostr-double-ratchet: 0.0.185 || 0.0.190
+    peerDependenciesMeta:
+      '@contextvm/mcp-sdk':
+        optional: true
+      '@contextvm/sdk':
+        optional: true
+      '@kehto/nip':
+        optional: true
+      '@kehto/runtime':
+        optional: true
+      '@kehto/services':
+        optional: true
+      '@kehto/shell':
+        optional: true
+      nostr-double-ratchet:
+        optional: true
+
+  applesauce-loaders@7.4.2:
+    resolution: {integrity: sha512-BMuuCw56E+qE7wn3mGPXpzIoezOEDVppFaR5uDhxD4+pG7MziDDSh2A7mk3bHt05abqCFPD157q40coVtf9ZyQ==}
+
+  applesauce-relay@7.3.1:
+    resolution: {integrity: sha512-mCbrqGiE5cSBvNVN+/2URzy2y/hIWULrP/TTiAaN8G/A9iUyCLA8bmL4qiHJOVyvdlSV+hAB82Sb0qBnDwAi3w==}
+
+  applesauce-signers@7.4.0:
+    resolution: {integrity: sha512-wb54PolNkmntM2Y4VipBAAgQxYXt45IuEEokfNJWY8Evq5Zoz3qU+jfiSegjMbYyJAkx3mcuK8bV1N2cGZY79g==}
 
   argparse@3.0.5:
     resolution: {integrity: sha512-U1dXhyJkpza1NJXMyVfCTWtELao3TFxb8BW060AdsHFNCOtfRxPCCB9vQTthvAJJv7WdSX1wFBc6r4/y/zeiyw==}
@@ -3915,6 +4026,15 @@ packages:
   birpc@2.9.0:
     resolution: {integrity: sha512-KrayHS5pBi69Xi9JmvoqrIgYGDkD6mcSe/i6YKi3w5kekCLzrX4+nawcXqrj2tIp50Kw/mT/s3p+GVK0A0sKxw==}
 
+  blossom-client-sdk@5.2.1:
+    resolution: {integrity: sha512-vRlqngfBe0worTj7Ryhb0ondlkKNve/iBd6yYBXSxTj924EDX0TPvGHXONt4zbFqoGq33JOsUkBpBG08dZlK+A==}
+    engines: {node: '>=20.19.0'}
+    peerDependencies:
+      hls.js: ^1.6.16
+    peerDependenciesMeta:
+      hls.js:
+        optional: true
+
   buffer-equal-constant-time@1.0.1:
     resolution: {integrity: sha512-zRpUiDwd/xk6ADqPMATG8vc9VPrkck7T07OIx0gnjmJAnHnTVXNQG3vfvWNuiZIkwu9KrKdA1iJKfsfTVxE6NA==}
 
@@ -3928,6 +4048,11 @@ packages:
 
   caniuse-lite@1.0.30001835:
     resolution: {integrity: sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==}
+
+  capacitor-plugin-nostr-signer@0.2.0:
+    resolution: {integrity: sha512-zXOdpfiefHJ7AmGhcxCiZiyZ1AEPRbgig0d4/DREapKnkHwPAP7VFExlA9RvQw7BFiws5kMCAYFvBuX0EGF6Eg==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
 
   ccount@2.0.1:
     resolution: {integrity: sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg==}
@@ -5567,6 +5692,11 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.11':
     optional: true
 
+  '@capacitor/core@9.2.1':
+    dependencies:
+      tslib: 2.9.1
+    optional: true
+
   '@cfworker/json-schema@4.1.9': {}
 
   '@changesets/apply-release-plan@8.2.0':
@@ -6097,6 +6227,32 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
+  '@jsr/applesauce__concord@0.4.0(@capacitor/core@9.2.1)(nostr-wasm@0.1.0)(typescript@7.1.2)':
+    dependencies:
+      '@noble/ciphers': 2.4.0
+      '@noble/curves': 2.5.2
+      '@noble/hashes': 2.5.1
+      '@scure/base': 2.4.0
+      applesauce-common: 7.1.2(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-core: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-extra: 7.5.1(@capacitor/core@9.2.1)(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-loaders: 7.4.2(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-relay: 7.3.1(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-signers: 7.4.0(@capacitor/core@9.2.1)(nostr-wasm@0.1.0)(typescript@7.1.2)
+      rxjs: 7.8.2
+    transitivePeerDependencies:
+      - '@capacitor/core'
+      - '@contextvm/mcp-sdk'
+      - '@contextvm/sdk'
+      - '@kehto/nip'
+      - '@kehto/runtime'
+      - '@kehto/services'
+      - '@kehto/shell'
+      - hls.js
+      - nostr-double-ratchet
+      - nostr-wasm
+      - typescript
+
   '@lit-labs/ssr-dom-shim@1.5.0': {}
 
   '@lit/context@1.1.6':
@@ -6258,6 +6414,10 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.0.1
 
+  '@noble/curves@2.5.0':
+    dependencies:
+      '@noble/hashes': 2.5.0
+
   '@noble/curves@2.5.2':
     dependencies:
       '@noble/hashes': 2.5.1
@@ -6266,7 +6426,11 @@ snapshots:
 
   '@noble/hashes@2.4.0': {}
 
+  '@noble/hashes@2.5.0': {}
+
   '@noble/hashes@2.5.1': {}
+
+  '@noble/secp256k1@3.3.0': {}
 
   '@opentelemetry/api@1.10.0': {}
 
@@ -6612,11 +6776,19 @@ snapshots:
 
   '@scure/base@2.4.0': {}
 
+  '@scure/base@2.5.1': {}
+
   '@scure/bip32@2.0.1':
     dependencies:
       '@noble/curves': 2.0.1
       '@noble/hashes': 2.0.1
       '@scure/base': 2.0.0
+
+  '@scure/bip32@2.5.0':
+    dependencies:
+      '@noble/curves': 2.5.0
+      '@noble/hashes': 2.5.0
+      '@scure/base': 2.5.1
 
   '@scure/bip39@2.0.1':
     dependencies:
@@ -7021,11 +7193,21 @@ snapshots:
 
   any-promise@1.3.0: {}
 
+  applesauce-actions@7.1.1(nostr-wasm@0.1.0)(typescript@7.1.2):
+    dependencies:
+      applesauce-common: 7.1.2(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-core: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      rxjs: 7.8.2
+    transitivePeerDependencies:
+      - nostr-wasm
+      - typescript
+    optional: true
+
   applesauce-common@7.1.2(nostr-wasm@0.1.0)(typescript@7.1.2):
     dependencies:
       '@noble/hashes': 2.5.1
       '@scure/base': 2.4.0
-      applesauce-core: 7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-core: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
       hash-sum: 2.0.0
       light-bolt11-decoder: 3.2.0
       nanoid: 6.0.2
@@ -7045,14 +7227,70 @@ snapshots:
       - nostr-wasm
       - typescript
 
-  applesauce-relay@7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2):
+  applesauce-core@7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2):
     dependencies:
-      '@noble/hashes': 2.5.1
-      applesauce-core: 7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      fast-deep-equal: 3.1.3
+      hash-sum: 2.0.0
       nanoid: 6.0.2
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
       rxjs: 7.8.2
     transitivePeerDependencies:
+      - nostr-wasm
+      - typescript
+
+  applesauce-extra@7.5.1(@capacitor/core@9.2.1)(nostr-wasm@0.1.0)(typescript@7.1.2):
+    dependencies:
+      '@noble/hashes': 2.5.1
+      applesauce-core: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      rxjs: 7.8.2
+    optionalDependencies:
+      applesauce-actions: 7.1.1(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-common: 7.1.2(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-loaders: 7.4.2(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-relay: 7.3.1(nostr-wasm@0.1.0)(typescript@7.1.2)
+      applesauce-signers: 7.4.0(@capacitor/core@9.2.1)(nostr-wasm@0.1.0)(typescript@7.1.2)
+      blossom-client-sdk: 5.2.1
+    transitivePeerDependencies:
+      - '@capacitor/core'
+      - hls.js
+      - nostr-wasm
+      - typescript
+
+  applesauce-loaders@7.4.2(nostr-wasm@0.1.0)(typescript@7.1.2):
+    dependencies:
+      applesauce-core: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      nanoid: 6.0.2
+      rxjs: 7.8.2
+    optionalDependencies:
+      applesauce-relay: 7.3.1(nostr-wasm@0.1.0)(typescript@7.1.2)
+    transitivePeerDependencies:
+      - nostr-wasm
+      - typescript
+
+  applesauce-relay@7.3.1(nostr-wasm@0.1.0)(typescript@7.1.2):
+    dependencies:
+      '@noble/hashes': 2.5.1
+      applesauce-core: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      nanoid: 6.0.2
+      nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
+      rxjs: 7.8.2
+    transitivePeerDependencies:
+      - nostr-wasm
+      - typescript
+
+  applesauce-signers@7.4.0(@capacitor/core@9.2.1)(nostr-wasm@0.1.0)(typescript@7.1.2):
+    dependencies:
+      '@noble/secp256k1': 3.3.0
+      '@scure/base': 2.4.0
+      '@scure/bip32': 2.5.0
+      '@scure/bip39': 2.4.0
+      applesauce-core: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+      nanoid: 6.0.2
+      rxjs: 7.8.2
+    optionalDependencies:
+      capacitor-plugin-nostr-signer: 0.2.0(@capacitor/core@9.2.1)
+    transitivePeerDependencies:
+      - '@capacitor/core'
       - nostr-wasm
       - typescript
 
@@ -7092,6 +7330,11 @@ snapshots:
 
   birpc@2.9.0: {}
 
+  blossom-client-sdk@5.2.1:
+    dependencies:
+      '@noble/hashes': 2.5.1
+    optional: true
+
   buffer-equal-constant-time@1.0.1: {}
 
   buffer-image-size@0.6.4:
@@ -7101,6 +7344,11 @@ snapshots:
   cac@7.1.1: {}
 
   caniuse-lite@1.0.30001835: {}
+
+  capacitor-plugin-nostr-signer@0.2.0(@capacitor/core@9.2.1):
+    dependencies:
+      '@capacitor/core': 9.2.1
+    optional: true
 
   ccount@2.0.1: {}
 

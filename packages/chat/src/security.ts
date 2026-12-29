@@ -115,6 +115,8 @@ export const upgradeFor = (
         .filter((o) => o.missing.length === 0 && RANK[o.level] > RANK[current])
         .sort((a, b) => RANK[b.level] - RANK[a.level])[0];
 
-/** A transport's name as the user sees it */
+const isNew = (id: TransportId): boolean => id === 'marmot' || id === 'concord';
+
+/** "Marmot (experimental)": the transport's name, and that it's new where it is */
 export const transportName = (id: TransportId, m: ChatMessages): string =>
-  `${m.transports[id] ?? id}${id === 'marmot' ? ` (${m.experimental})` : ''}`;
+  `${m.transports[id] ?? id}${isNew(id) ? ` (${m.experimental})` : ''}`;
