@@ -82,10 +82,14 @@ async function openWith(
   const { transport = 'auto', title } = request;
   // A titled group is a new one; a chat with the same people is continued
   const known = title ? undefined : await existingChat(chat, members, request);
-  if (known) return { type: 'open', conversation: known };
+  // Nothing was written in it yet: the most secure one is still to be chosen (#1036)
+  const isEmpty = known && transport === 'auto' && chat.messages(known.id).length === 0;
+  if (known && !isEmpty) return { type: 'open', conversation: known };
   const input = { members, ...(title ? { title } : {}) };
   if (transport !== 'auto') return opened(await chat.create(transport, input));
   const choice = await chat.choose(members, request);
+  if (known && (choice.type !== 'use' || choice.transport === known.transport))
+    return { type: 'open', conversation: known };
   if (choice.type === 'needsChoice') return { type: 'choose', choice, members };
   return choice.type === 'none'
     ? error('No private chat reaches these people')
