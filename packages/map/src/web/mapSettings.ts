@@ -77,9 +77,10 @@ export class StrMapSettings extends StrElement {
       <label class="str-label" for=${name}>${this._m[name]}</label>
       <input
         id=${name}
-        class="str-input"
+        class="str-input ${secret ? 'str-secret' : ''}"
         part="input"
-        type=${secret ? 'password' : 'text'}
+        type="text"
+        autocapitalize="off"
         autocomplete="off"
         spellcheck="false"
         aria-invalid=${invalid ? 'true' : nothing}
