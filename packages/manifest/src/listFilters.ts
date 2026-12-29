@@ -138,22 +138,29 @@ const NAMING: ReadonlySet<string> = new Set([
 
 const isUnset = (value: unknown): boolean => value === undefined || value === null || value === '';
 
+const isEmpty = (value: unknown): boolean =>
+  isUnset(value) || (Array.isArray(value) && value.every(isUnset));
+
+/** One of a page's filters: a key naming people or posts stays without a value, others don't */
+const boundFilter = (filter: unknown): PostFilter =>
+  Object.fromEntries(
+    Object.entries(filter ?? {}).flatMap(([key, value]) =>
+      !isEmpty(value) ? [[key, value]] : NAMING.has(key) ? [[key, []]] : []
+    )
+  ) as PostFilter;
+
 /**
  * A page's filters, whose values may come from its state: a key naming people or posts without a
  * value (nobody is signed in) stays, as one that finds nothing; others without one are left out (no
- * topic was picked)
+ * topic was picked: every topic). A filter nothing is left of doesn't count beside others, as it
+ * would show everything
  */
-export const boundFilters = (filters: unknown): PostFilter[] | undefined =>
-  Array.isArray(filters)
-    ? filters.map(
-        (filter) =>
-          Object.fromEntries(
-            Object.entries(filter ?? {}).flatMap(([key, value]) =>
-              !isUnset(value) ? [[key, value]] : NAMING.has(key) ? [[key, []]] : []
-            )
-          ) as PostFilter
-      )
-    : undefined;
+export function boundFilters(filters: unknown): PostFilter[] | undefined {
+  if (!Array.isArray(filters)) return undefined;
+  const bound = filters.map(boundFilter);
+  const kept = bound.filter((filter) => Object.keys(filter).length > 0);
+  return kept.length > 0 ? kept : bound.slice(0, 1);
+}
 
 /** A key of a component's own that names events by address, e.g. an agenda's `rsvp` */
 export type AddressReader = (value: unknown, options: ListOptions) => Promise<string[]>;

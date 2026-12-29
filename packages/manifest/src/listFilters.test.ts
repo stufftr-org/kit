@@ -120,6 +120,11 @@ describe('a list’s filters (#696, #1028)', () => {
       within: { postType: gig },
     });
     expect(listElementSource({})).toEqual({});
+    // Nothing picked in a list of topics: every topic, but beside another filter not everything
+    expect(listElementSource({ filters: [{ '#t': [] }] })).toEqual({ filters: [{}] });
+    expect(listElementSource({ filters: [{ '#t': [] }, { authors: A }] })).toEqual({
+      filters: [{ authors: A }],
+    });
   });
 
   it('splits what relays don’t take in one filter', async () => {

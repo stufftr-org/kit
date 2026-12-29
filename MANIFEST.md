@@ -699,7 +699,7 @@ A list of lists gives what is on those lists; several addresses are taken togeth
 When a list changes, the posts load again.
 
 A list that is empty or can't be read finds nothing, never everything; so does a list or person bound to the page's state while it isn't set (signed out).
-A topic that isn't set is left out: every topic.
+A topic that isn't set, or an empty choice of topics, is left out: every topic; a filter with nothing else in it then doesn't count beside others.
 
 Relays know no "not" and no "both of these topics", so filters have neither.
 
