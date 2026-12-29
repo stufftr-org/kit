@@ -39,11 +39,12 @@ const relaysOf = (state: State, database: Name, ownerId: OwnerId): SyncRelay[] =
 
 export const syncDetails = async (
   state: State,
-  database: { name: Name; owner: { id: OwnerId } },
+  /** `owner`: whose rows are written now; `id`: the storage's own, the same in every epoch */
+  database: { name: Name; owner: { id: OwnerId }; id: OwnerId },
   keyRelays: string[],
   bytes?: number
 ): Promise<SyncDetails> => ({
-  code: await storageCode(database.owner.id),
+  code: await storageCode(database.id),
   ...(bytes === undefined ? {} : { bytes }),
   relays: relaysOf(state, database.name, database.owner.id),
   keyRelays,

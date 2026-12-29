@@ -84,11 +84,6 @@ export interface EvolustrSyncOptions {
   /** Where the database secret is kept on this device; default `webSecretCache()` */
   cache?: SecretCache;
   /**
-   * The size at which what syncs moves to a fresh storage, in bytes as a relay counts them (every
-   * change so far); default 100,000. Evolu's free relay takes some 300 KB of a user
-   */
-  maxBytes?: number;
-  /**
    * How long a changed draft or setting waits for the next change before it is sent (ms); default
    * 5000. It is on this device at once. Evolu's relay counts every change it gets
    */

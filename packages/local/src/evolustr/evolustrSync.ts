@@ -49,8 +49,6 @@ const SLOW_CONNECT_MS = 20_000;
 
 /** How long a change waits for the next one before it's sent */
 const SETTLE_MS = 5000;
-/** `maxBytes` */
-const MAX_BYTES = 100_000;
 
 const nostr = (): Nip07 | undefined => (globalThis as { nostr?: Nip07 }).nostr;
 
@@ -61,6 +59,8 @@ const SYNCED_PREFIX = 'stufftr:synced-setting:';
 const COPY_PREFIX = 'stufftr:synced-copy:';
 const REMOVED_PREFIX = 'stufftr:synced-removed:';
 const REMOVED_ITEMS_PREFIX = 'stufftr:synced-removed-item:';
+/** Which epoch of an account's storage this device is in */
+const EPOCH_KEY = 'stufftr:evolustr-sync:epoch:';
 const COPY_DATABASE = 'stufftr-outbox-synced';
 
 /**
@@ -175,14 +175,10 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     owner = client?.status()?.pubkey;
     opened?.watch();
     const storage = owner
-      ? (
-          await opened?.openEpoch(evolu, {
-            pubkey: owner,
-            device,
-            maxBytes: options.maxBytes ?? MAX_BYTES,
-            onNext: () => void followEpoch(),
-          })
-        )?.owner
+      ? await opened?.openEpochs(evolu, {
+          key: `${EPOCH_KEY}${owner}`,
+          onNext: () => void followEpoch(),
+        })
       : undefined;
     synced = stores.evoluItemStore(evolu, owner, storage);
     copyIsOf(owner);
@@ -198,7 +194,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     return put({ state: 'ready', status: client?.status() ?? null });
   };
 
-  /** Another device moved to a fresh storage: this one goes there too */
+  /** The next epoch began, here or on another device */
   const followEpoch = async () => {
     if (current.state !== 'ready') return;
     detach();

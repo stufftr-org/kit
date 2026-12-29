@@ -27,7 +27,7 @@ vi.mock('./open', () => ({
       onOtherTab: () => () => {},
       onReopen: () => {},
       watch: () => {},
-      openEpoch: async () => undefined,
+      openEpochs: async () => undefined,
       onDetails: () => {},
       details: async () => undefined,
       close: () => {},
