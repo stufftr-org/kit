@@ -13,6 +13,8 @@
 
 import type { Spec, StateModel } from '@json-render/core';
 import { escapePointer } from '@stufftr/core/helpers/json';
+import { writtenPlaceholders } from '@stufftr/core/helpers/placeholders';
+import { mayRead } from '@stufftr/core/helpers/stores';
 import { overlaps } from '@stufftr/json-render-lit/runtime';
 import type { ComponentLookup } from './components';
 import type { RepeatScope } from './runtime';
@@ -44,7 +46,7 @@ const itemPath = (base: string | undefined, path: string): string =>
 
 /** The paths a `$template`'s `${…}` read: absolute ones, else the repeat item's field or `/<it>` */
 const templatePaths = (template: string, base: string | undefined): string[] =>
-  [...template.matchAll(/\$\{([^}]+)\}/g)].flatMap(([, raw = '']) =>
+  writtenPlaceholders(template).flatMap((raw) =>
     raw.startsWith('/') ? [raw] : [`/${raw}`, ...(base === undefined ? [] : [itemPath(base, raw)])]
   );
 
@@ -92,7 +94,10 @@ export const readsPrivate = (
     (path) => path === UNKNOWN || privates.some((prefix) => overlaps(path, prefix))
   );
 
-/** A path a component keeps private (`x-private`), read by an element that gets only `true` */
+/**
+ * A path a component keeps private (`stores`), read where its contract names no reader: by an
+ * element that gets only `true`, or by another component that takes it
+ */
 export interface PrivateRead {
   /** Where it is read, in the spec */
   at: string;
@@ -113,24 +118,35 @@ export function privateReads(spec: Spec, lookup: ComponentLookup): PrivateRead[]
     element,
     props: Object.entries((element.props ?? {}) as Record<string, unknown>),
     takes: new Set(lookup(element.type)?.private),
+    stored: lookup(element.type)?.stored ?? {},
   }));
-  const kept = entries.flatMap(({ element, props, takes }) =>
+  const kept = entries.flatMap(({ element, props, takes, stored }) =>
     props.flatMap(([name, value]) => {
       const path = takes.has(name) ? bindingOf(value) : undefined;
-      return path === undefined ? [] : [{ path, by: element.type }];
+      return path === undefined ? [] : [{ path, by: element.type, spec: stored[name] }];
     })
   );
+  /** Another component's data taken by one its contract doesn't name */
+  const taken = (type: string, value: unknown, at: string): PrivateRead[] => {
+    const path = bindingOf(value);
+    const found = kept.find(
+      (other) =>
+        other.path === path && other.by !== type && !!other.spec && !mayRead(other.spec, type)
+    );
+    return found ? [{ at, path: found.path, by: found.by }] : [];
+  };
   const reads = (value: unknown, at: string): PrivateRead[] => {
     const paths = readPaths(value).filter((path) => path !== UNKNOWN);
     const found = kept.find(({ path }) => paths.some((read) => overlaps(read, path)));
-    return found ? [{ at, ...found }] : [];
+    return found ? [{ at, path: found.path, by: found.by }] : [];
   };
   return entries.flatMap(({ id, element, props, takes }) => {
     const at = `/elements/${escapePointer(id)}`;
     return [
-      ...props.flatMap(([name, value]) =>
-        takes.has(name) ? [] : reads(value, `${at}/props/${escapePointer(name)}`)
-      ),
+      ...props.flatMap(([name, value]) => {
+        const prop = `${at}/props/${escapePointer(name)}`;
+        return takes.has(name) ? taken(element.type, value, prop) : reads(value, prop);
+      }),
       ...(element.on ? reads(element.on, `${at}/on`) : []),
     ];
   });

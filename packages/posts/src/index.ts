@@ -191,6 +191,7 @@ export {
 export {
   duplicatePreset,
   LAST_PRESET_SETTING,
+  PRESET_STORES,
   newPreset,
   PRESET_PREFIX,
   type PostPreset,
@@ -198,7 +199,6 @@ export {
   type PresetStore,
   presetFormData,
   presetFromForm,
-  presetSyncPart,
   type SharedContent,
   settingsPresetStore,
   sharedFormData,

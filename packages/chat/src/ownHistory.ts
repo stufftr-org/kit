@@ -6,7 +6,7 @@
 
 import { bytesToHex, hexToBytes } from '@stufftr/core/helpers/hex';
 import { fail, type Result } from '@stufftr/core/helpers/result';
-import type { SettingsStore, SyncPart } from '@stufftr/local';
+import type { SettingsStore } from '@stufftr/local';
 import {
   currentSecret,
   deriveKey,
@@ -21,15 +21,11 @@ import { type HistoryLog, historyLog, type OpenRows } from './historyLog';
 import { inParts } from './historyParts';
 import type { ChatMessage } from './types';
 
-const PREFIX = 'chat-history:';
+/** The settings with the key of the user's copy */
+export const CHAT_HISTORY_PREFIX = 'chat-history:';
 /** How long another browser's claim to the keys counts (s), and how long claims may take (ms) */
 const CLAIM_AGE = 120;
 const CLAIM_WAIT_MS = 4_000;
-
-/** As a part of what syncs between the user's devices (`startEvolustrSync`) */
-export const chatHistoryPart = (
-  label = 'Private chats: messages, and this browser\u2019s keys when you sign out'
-): SyncPart => ({ label, settings: (name) => name.startsWith(PREFIX) });
 
 const random = (length: number): string =>
   bytesToHex(crypto.getRandomValues(new Uint8Array(length)));
@@ -65,7 +61,7 @@ export interface OwnHistoryOptions {
 
 /** The user's key, made on first use. Two devices may each make one: both are read. */
 async function ownKeys(settings: SettingsStore, pubkey: string) {
-  const prefix = `${PREFIX}${pubkey}:`;
+  const prefix = `${CHAT_HISTORY_PREFIX}${pubkey}:`;
   const kept = async (): Promise<KeyRing> =>
     Object.entries(await settings.all()).flatMap(([name, value]) =>
       name.startsWith(prefix) && isGenerationSecret(value)

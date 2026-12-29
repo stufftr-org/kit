@@ -6,19 +6,18 @@
  * In a manifest's body (a json-render spec, #691) an element's `type` is the id in PascalCase,
  * `Str` and the rest of the id without `str-` (`str-date-picker` → `StrDatePicker`; #693). Inputs
  * a spec may bind to state are marked `x-bindable: true` in `input`; contracts are strict
- * (`additionalProperties: false`). An input marked `x-private: true` (`PRIVATE`) takes the reader's
- * own values, such as which chat is open, and the state path it is bound to gives them to such
- * inputs only: the rest of the manifest sees `true`. Mark one only if the element shows the value
- * and never sends it. A stub carries only `id` and `load`: its contract registers
+ * (`additionalProperties: false`). `stores` says where the reader's own data may be kept and who
+ * reads it (ADR-0033); an input that names some of it (`stores: 'open'`), such as which chat is
+ * open, takes values the manifest may not read: the state path it is bound to gives them to such
+ * inputs only, the rest of the manifest sees `true`. The element shows such a value and never
+ * sends it. A stub carries only `id` and `load`: its contract registers
  * when it loads.
  */
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
+import { mayRead, type StoreData, type Stores } from '@stufftr/core/helpers/stores';
 import { BINDABLE } from '@stufftr/manifest/fieldProps';
-
-/** Marks an input of a contract that takes and gives out the reader's own values */
-export const PRIVATE = 'x-private';
 
 export interface Component {
   /** Its registry id, as data names it; renaming one is a breaking change */
@@ -33,6 +32,13 @@ export interface Component {
   input?: JsonSchema;
   /** What it gives out (events, values), JSON Schema */
   output?: JsonSchema;
+  /**
+   * The reader's own data it stores or shows: where it may go, how copies are merged, who reads it
+   * (ADR-0033). An input's schema names the data it takes: `stores: '<name>'`
+   */
+  stores?: Stores;
+  /** Data several components share, by the id its package registered it with, e.g. `services/ai` */
+  uses?: readonly string[];
   /** The custom element that implements it on the web */
   tagName?: string;
   /**
@@ -112,3 +118,21 @@ export const onComponentsChange = (listener: () => void): (() => void) =>
 
 /** Every registered component */
 export const listComponents = (): readonly Component[] => components.list();
+
+/** The inputs that take the reader's own data, by name, with what the contract says about it */
+export function storedInputs(component: Component): Record<string, StoreData> {
+  const { properties = {} } = (component.input ?? {}) as { properties?: Record<string, unknown> };
+  return Object.fromEntries(
+    Object.entries(properties).flatMap(([name, schema]) => {
+      const data = (schema as { stores?: unknown } | null)?.stores;
+      const spec = typeof data === 'string' ? component.stores?.data[data] : undefined;
+      return spec ? [[name, spec] as const] : [];
+    })
+  );
+}
+
+/** The inputs whose values the manifest may not read */
+export const privateInputs = (component: Component): string[] =>
+  Object.entries(storedInputs(component)).flatMap(([name, spec]) =>
+    mayRead(spec, 'manifest') ? [] : [name]
+  );

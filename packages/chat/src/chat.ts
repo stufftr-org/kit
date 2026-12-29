@@ -125,7 +125,7 @@ export interface Chat {
   configure: (id: string, change: ChatSettings) => Promise<void>;
   /** A draft as the outbox keeps it, a thread's with `thread` */
   draftItem: ChatDrafts['item'];
-  /** Personal nicknames for contacts (pubkey -> name), synced with `chatSyncPart` */
+  /** Personal nicknames for contacts (pubkey -> name), on all the user's devices unless they chose otherwise */
   nicknames: () => Readonly<Record<string, string>>;
   setNickname: (target: string, name: string) => Promise<void>;
   /** Messages the signer hasn't decrypted yet (the user said no, or wasn't asked) */

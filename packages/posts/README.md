@@ -173,7 +173,7 @@ Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_P
 | `presetFromForm(name, formData, { manifest?, composer?, skip? })` | "Save as preset": the form's values as `prefill`, without the empty ones and those in `skip` (what was shared), with the other attributes in `composer` |
 | `sharedFormData(manifest, { text?, url? })` | Shared content as form values: in the fields whose `sources` say `share: 'text'` / `'url'` ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#fields)); without one, the text (and the link) in `content` |
 | `presetFormData(preset, shared?, edits?)` | A form's start: the preset's `prefill`, then the shared content, then the user's edits (empty ones don't override) |
-| `settingsPresetStore(settings)` | A `PresetStore`: `list`, `get`, `put`, `remove`, `last`/`setLast` (the one used last), `subscribe`. On `localStorageSettings()` they stay on the device; on `startEvolustrSync().settings` with `presetSyncPart(label?)` in its `parts` they sync |
+| `settingsPresetStore(settings)` | A `PresetStore`: `list`, `get`, `put`, `remove`, `last`/`setLast` (the one used last), `subscribe`. On `localStorageSettings()` they stay on the device; on `startEvolustrSync().settings` with `PRESET_STORES(label?)` in its `parts` they sync |
 
 ## Editing with update comments
 

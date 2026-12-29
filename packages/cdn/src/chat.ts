@@ -12,12 +12,12 @@ import '@stufftr/ui/web/account-switcher';
 import '@stufftr/ui/web/notice';
 
 export {
+  CHAT_STORES,
   type Chat,
   type ChatTransport,
   chatEntryId,
   chatEntryTarget,
-  chatHistoryPart,
-  chatSyncPart,
+  chatRef,
   createChat,
   groupSpace,
   type MessageAction,

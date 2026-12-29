@@ -1,9 +1,11 @@
 /**
  * @stufftr/ai/browser - Browser parts of AI fill without UI: an image file for a request, and
  * the user's keys remembered on this device (`localStorage`, `stufftr:ai-key:<provider id>`), or in
- * the app's own store (`setAiKeyStore`) or its synced settings (`aiSyncPart`, `keepAiKeysIn`)
+ * the app's own store (`setAiKeyStore`) or its synced settings (`keepAiKeysIn`)
  */
 
+import { type Stores, storePath } from '@stufftr/core/helpers/stores';
+import { type RegisteredStores, registerStores } from '@stufftr/local';
 import { type AiImage, aiProviders } from './index';
 
 const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -102,16 +104,41 @@ const settingNames = ({ provider = PROVIDER_NAME, keys = {} }: AiSettingNames) =
   key: (id: string): string => keys[id] ?? keyName(id),
 });
 
-/** The registered AIs' settings as a part of what syncs, the keys as secrets with their label */
-export function aiSyncPart(names: AiSettingNames = {}) {
+/** What is stored of a service: which one, for every component, and its key, for the AI only */
+export const AI_SERVICE_DATA = {
+  service: {
+    label: 'Which AI you use',
+    default: 'private',
+    max: 'private',
+    merge: 'newest',
+    readers: ['components'],
+  },
+  key: {
+    label: 'API keys',
+    default: 'private',
+    max: 'private',
+    merge: 'newest',
+    secret: true,
+    readers: ['ai-fill', 'StrAiSettings'],
+  },
+} as const satisfies Stores['data'];
+
+/** The AIs' settings as data the user chooses the place of (ADR-0033), under `services/ai` */
+export function aiStores(names: AiSettingNames = {}): RegisteredStores {
   const { provider, key } = settingNames(names);
-  const secrets: Readonly<Record<string, string>> = Object.fromEntries(
-    aiProviders().map(({ id, keyLabel }) => [key(id), keyLabel])
-  );
+  const providerOf = (name: string): string | undefined =>
+    aiProviders().find(({ id }) => key(id) === name)?.id;
   return {
-    label: 'AI and its keys',
-    settings: (name: string): boolean => name === provider || Object.hasOwn(secrets, name),
-    secrets,
+    id: 'services/ai',
+    label: 'AI',
+    stores: { path: 'services/ai/${service}', data: AI_SERVICE_DATA },
+    setting: (name) => {
+      if (name === provider) return { path: 'services/ai', data: 'service' };
+      const service = providerOf(name);
+      return service
+        ? { path: storePath('services/ai/${service}', { service }), data: 'key' }
+        : undefined;
+    },
   };
 }
 
@@ -125,12 +152,14 @@ async function moveFromDevice(settings: AiSettings, name: string): Promise<void>
 
 /**
  * Keeps the registered AIs' keys and the AI picked last in `settings`. Wait for it before the
- * first form is drawn: they are read once here, then as they change. Returns what stops it
+ * first form is drawn: they are read once here, then as they change. The user chooses where they
+ * go (`aiStores`). Returns what stops it
  */
 export async function keepAiKeysIn(
   settings: AiSettings,
   names: AiSettingNames = {}
 ): Promise<() => void> {
+  registerStores(aiStores(names));
   const { provider, key } = settingNames(names);
   const all = [provider, ...aiProviders().map(({ id }) => key(id))];
   const values = new Map<string, string>();

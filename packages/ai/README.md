@@ -59,14 +59,13 @@ A provider with heavy dependencies gets a package of its own (`@stufftr/ai-routs
 To sync them between the user's devices with [`@stufftr/local`](../local/README.md), after importing the providers:
 
 ```ts
-import { aiSyncPart, keepAiKeysIn } from '@stufftr/ai/browser';
+import { keepAiKeysIn } from '@stufftr/ai/browser';
 
-const sync = startEvolustrSync({ parts: { ...DEFAULT_SYNC_PARTS, ai: aiSyncPart() } });
+const sync = startEvolustrSync();
 await keepAiKeysIn(sync.settings); // before the first form is drawn
 ```
 
-- `aiSyncPart(names?)`: the registered AIs' settings as a `SyncPart`, their keys as secrets, so `<str-post-sync>` warns about them and lets the user keep each on one device.
-- `keepAiKeysIn(settings, names?)`: keeps the keys and the AI picked last in a `SettingsStore`, follows changes from other devices, and moves what this browser kept before under the same names. Returns what stops it.
+- `keepAiKeysIn(settings, names?)`: registers them as data the user chooses the place of (`services/ai/${service}`: `service`, and `key`, a secret only `ai-fill` and `StrAiSettings` read; `aiStores(names?)`), keeps the keys and the AI picked last in a `SettingsStore`, follows changes from other devices, and moves what this browser kept before under the same names. Returns what stops it.
 - `names` (`AiSettingNames`: `{ provider?, keys? }`): other setting names than `stufftr:ai-provider` and `stufftr:ai-key:<provider id>`.
 
 ## `/web`

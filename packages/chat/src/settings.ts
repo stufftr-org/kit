@@ -2,11 +2,11 @@
  * Per-chat settings: the read marker, muted, pinned, and the user's default transport. The draft is
  * read with them, and kept in the outbox (`chatDrafts`).
  * They live in a `SettingsStore` (`@stufftr/local`): on the device, or synced between the
- * user's devices with evolustr (`chatSyncPart`).
+ * user's devices with evolustr, as they choose (`CHAT_STORES`).
  */
 
 import { isObject } from '@stufftr/core/helpers/json';
-import type { SettingsStore, SettingValue, SyncPart } from '@stufftr/local';
+import type { SettingsStore, SettingValue } from '@stufftr/local';
 import type { TransportId } from './types';
 
 export const CHAT_PREFIX = 'chat:';
@@ -147,7 +147,7 @@ export const setDefaultTransport = (
   transport: TransportId | 'auto'
 ) => store.set(defaultName(pubkey), transport);
 
-/** Personal nicknames for contacts (pubkey -> name), synced with `chatSyncPart` */
+/** Personal nicknames for contacts (pubkey -> name), on all the user's devices unless they chose otherwise */
 export async function nicknames(
   store: SettingsStore,
   pubkey: string
@@ -182,9 +182,3 @@ export async function clearChatSettings(store: SettingsStore, pubkey: string): P
     if (name.startsWith(`${CHAT_PREFIX}${pubkey}:`)) await store.remove(name);
   }
 }
-
-/** Chat settings as a part of what syncs between the user's devices (`startEvolustrSync`) */
-export const chatSyncPart = (label = 'Chats: read markers and settings'): SyncPart => ({
-  label,
-  settings: (name) => name.startsWith(CHAT_PREFIX),
-});

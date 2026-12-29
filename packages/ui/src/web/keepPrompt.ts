@@ -3,10 +3,9 @@
  * once per page: one value is said in a sentence (where it goes and who can read it, a community by
  * its group: "members of <group> will see this"), several are listed with a switch each, like a
  * signer's grouped permissions; "Keep it there" (or "Keep as chosen") and "Only on this device".
- * When sync became active it asks whether values kept here meanwhile move. Before "Use for all
+ * Before "Use for all
  * apps" it also says what each shared setting written holds. It shows `.question` (plain data) and
- * fires `str-keep-answer` with the answer (per value by key for a consent, `target` or `device` for
- * a move, or none: closed), then clears it; removed while asking, it answers none.
+ * fires `str-keep-answer` with the answer (per value by key, or none: closed), then clears it; removed while asking, it answers none.
  * The page's prompt is wired to it elsewhere (`ensureKeepPrompt` of `@stufftr/local/web/keep`).
  * Built on `<str-confirm-dialog>`; `.messages` (`KeepPromptMessages`) overrides its text.
  */
@@ -42,32 +41,22 @@ export interface KeepPromptValue {
   settings?: readonly { description: string }[];
 }
 
-/** The question: keeping a page's values there for the first time, or moving values kept here */
-export type KeepPromptQuestion =
-  | {
-      kind: 'consent';
-      /** Whose values: the page's name */
-      label?: string;
-      values: readonly KeepPromptValue[];
-    }
-  | { kind: 'move'; reach: KeepPromptReach; count: number };
+/** The question: keeping a page's values there for the first time */
+export interface KeepPromptQuestion {
+  kind: 'consent';
+  /** Whose values: the page's name */
+  label?: string;
+  values: readonly KeepPromptValue[];
+}
 
-/** `target`: keep it there (or move it); `device`: on this device only */
+/** `target`: keep it there; `device`: on this device only */
 export type KeepPromptAnswer = 'target' | 'device';
 
-/** The answer: per value (by key) for a consent, one for a move */
+/** The answer: per value (by key), or one for all */
 export type KeepPromptReply = KeepPromptAnswer | Readonly<Record<string, KeepPromptAnswer>>;
 
 /** The question's text: its heading, message and the two answers */
 export function keepQuestionText(question: KeepPromptQuestion, m: KeepPromptMessages) {
-  if (question.kind === 'move') {
-    return {
-      heading: m.moveHeading,
-      message: m.move(question.count),
-      there: m.moveConfirm,
-      here: m.keepHere,
-    };
-  }
   const [one, ...more] = question.values;
   if (!one || more.length > 0) {
     return {
@@ -87,9 +76,9 @@ export function keepQuestionText(question: KeepPromptQuestion, m: KeepPromptMess
   };
 }
 
-/** Each value of a consent: the same answer for all */
+/** The same answer for each value */
 const allAs = (
-  question: Extract<KeepPromptQuestion, { kind: 'consent' }>,
+  question: KeepPromptQuestion,
   answer: KeepPromptAnswer
 ): Record<string, KeepPromptAnswer> =>
   Object.fromEntries(question.values.map((value) => [value.key, answer]));
@@ -117,9 +106,8 @@ export class StrKeepPrompt extends StrElement {
     if (changed.has('question')) this._off = new Set();
   }
 
-  /** The answer of "Keep it there": each value as switched (all there for one or a move) */
+  /** The answer of "Keep it there": each value as switched (there for one) */
   _there(question: KeepPromptQuestion): KeepPromptReply {
-    if (question.kind === 'move') return 'target';
     return Object.fromEntries(
       question.values.map((value) => [value.key, this._off.has(value.key) ? 'device' : 'target'])
     );
@@ -136,7 +124,7 @@ export class StrKeepPrompt extends StrElement {
     const question = this.question;
     if (!question) return nothing;
     const text = keepQuestionText(question, this._m);
-    const listed = question.kind === 'consent' && question.values.length > 1;
+    const listed = question.values.length > 1;
     const items: KeptDataItem[] = listed
       ? question.values.map((value) => ({
           key: value.key,
@@ -146,7 +134,7 @@ export class StrKeepPrompt extends StrElement {
           ...(value.group ? { group: value.group } : {}),
         }))
       : [];
-    const here = question.kind === 'consent' ? allAs(question, 'device') : 'device';
+    const here = allAs(question, 'device');
     return html`<str-confirm-dialog
       .open=${true}
       heading=${text.heading}

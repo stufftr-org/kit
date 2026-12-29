@@ -419,3 +419,24 @@ registerComponent({
   // Nothing on a page made from a manifest opens a draft
   properties: ({ parts }) => ({ noEdit: true, ...(parts ? { parts } : {}) }),
 });
+
+registerComponent({
+  id: 'str-store-settings',
+  tagName: 'str-store-settings',
+  load: () => import('@stufftr/local/web/storeSettings'),
+  input: strictInput(
+    {
+      of: {
+        ...text,
+        description:
+          'Only the data under this path, e.g. `services/ai`, `chats` or `drafts`; default everything the page stores',
+      },
+      noHeading: { ...flag, description: 'true: without the heading, inside something with one' },
+    },
+    {
+      description:
+        "Where the reader's data is kept, for them to change: on this device, on all of theirs, or shared with a group",
+    }
+  ),
+  viewOnly: true,
+});

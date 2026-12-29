@@ -7,8 +7,6 @@ import {
   browserChatSigner,
   bunkerBackend,
   canSaveChat,
-  chatHistoryPart,
-  chatSyncPart,
   closeChat,
   connectBunker,
   createAccounts,
@@ -27,7 +25,7 @@ import {
   startOfflineCache,
 } from '../../split/chat.js';
 import { registerServiceWorker } from '../../split/pwa.js';
-import { DEFAULT_SYNC_PARTS, spaceRows, startEvolustrSync } from '../../split/sync.js';
+import { spaceRows, startEvolustrSync } from '../../split/sync.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('panel');
@@ -40,7 +38,6 @@ switcher.messages = { add: 'Another account' };
 const openRows = () => spaceRows(['wss://free.evoluhq.com']);
 const sync = startEvolustrSync({
   gateways: ['nsite.lol'],
-  parts: { ...DEFAULT_SYNC_PARTS, chats: chatHistoryPart(), chatSettings: chatSyncPart() },
 });
 $('sync').sync = sync;
 // Turning it on or unlocking asks the signer, whose questions a dialog would cover

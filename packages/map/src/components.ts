@@ -146,8 +146,10 @@ registerComponent({
   input: strictInput(
     {},
     {
-      description: "The reader's own map servers and Google key, for every map; kept on the device",
+      description:
+        "The reader's own map servers and Google key, for every map; kept where they choose",
     }
   ),
+  uses: ['services/map'],
   viewOnly: true,
 });

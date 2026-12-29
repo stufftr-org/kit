@@ -62,6 +62,10 @@
       "types": "./dist/web/sync.d.ts",
       "import": "./dist/web/sync.js"
     },
+    "./web/storeSettings": {
+      "types": "./dist/web/storeSettings.d.ts",
+      "import": "./dist/web/storeSettings.js"
+    },
     "./web/keep": {
       "types": "./dist/web/keep.d.ts",
       "import": "./dist/web/keep.js"

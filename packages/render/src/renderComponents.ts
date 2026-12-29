@@ -15,7 +15,7 @@
 
 import { TEMPLATE_SCHEMA } from '@stufftr/manifest/template';
 import { registerAction } from '@stufftr/plugins/actions';
-import { PRIVATE, registerComponent, strictInput } from '@stufftr/plugins/components';
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
   flag,
   manifestRelays,
@@ -147,10 +147,10 @@ registerComponent({
   scope: 'dashboard',
   input: strictInput(
     {
-      src: { type: 'string', [PRIVATE]: true, description: "A page's address (30078:…, naddr1…)" },
+      src: { type: 'string', stores: 'open', description: "A page's address (30078:…, naddr1…)" },
       section: {
         type: 'string',
-        [PRIVATE]: true,
+        stores: 'open',
         description: 'Only this section of it (its id); default all',
       },
       relays: { ...texts, description: 'Relay URLs it reads the page from' },
@@ -159,6 +159,18 @@ registerComponent({
     },
     { required: ['src'], description: 'Another page, drawn here with its own state' }
   ),
+  stores: {
+    path: 'dashboard',
+    data: {
+      open: {
+        label: 'The open page',
+        default: 'device',
+        max: 'device',
+        merge: 'newest',
+        readers: ['StrAppNav'],
+      },
+    },
+  },
 });
 
 const aggregation = {

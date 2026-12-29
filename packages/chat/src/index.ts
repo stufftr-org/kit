@@ -13,6 +13,7 @@ export {
   type ChatOptions,
   createChat,
 } from './chat';
+export { CHAT_CONTRACT, CHAT_STORES, type ChatData, chatRef } from './chatStores';
 export {
   type ChatField,
   type ChatForm,
@@ -99,7 +100,6 @@ export {
   pubkeysFromText,
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
-export { chatHistoryPart } from './ownHistory';
 export {
   createPendingDelete,
   type PendingDelete,
@@ -132,7 +132,6 @@ export {
   CHAT_PREFIX,
   type ChatSettings,
   chatSettings,
-  chatSyncPart,
   defaultTransport,
   hideMessages,
   isMuted,

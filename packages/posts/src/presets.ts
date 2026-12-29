@@ -4,7 +4,7 @@
  * `StrPost`'s properties (`composer`): values filled in first (`prefill`: hashtags, links, a
  * venue), fixed fields, relays, "Upload later"… Posts link the post type itself: the preset is
  * never a manifest of its own. Kept in a `SettingsStore`, one setting per preset, so they stay on
- * the device or sync between the user's devices like any setting (`presetSyncPart`; the last
+ * the device or sync between the user's devices, as the user chooses (`PRESET_STORES`; the last
  * write wins per preset). `@stufftr/web` applies them (`applyPreset`) and makes the form of a
  * post's options (`postOptionsManifest`).
  */
@@ -12,7 +12,12 @@
 import { isObject } from '@stufftr/core/helpers/json';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
-import type { SettingsStore, SettingValue, SyncPart } from '@stufftr/local';
+import {
+  type RegisteredStores,
+  registerStores,
+  type SettingsStore,
+  type SettingValue,
+} from '@stufftr/local';
 import { type Envelope, isEnvelope } from '@stufftr/manifest/envelope';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
@@ -36,7 +41,7 @@ export interface PostPreset {
   updatedAt: number;
 }
 
-/** Where presets are kept in a settings store; also what `presetSyncPart` syncs */
+/** Where presets are kept in a settings store; also what `PRESET_STORES` covers */
 export const PRESET_PREFIX = 'stufftr:preset:';
 /** The preset used last (picked first next time) */
 export const LAST_PRESET_SETTING = 'stufftr:preset-last';
@@ -184,9 +189,10 @@ export interface PresetStore {
 
 /**
  * Presets kept in a settings store, one setting each (`PRESET_PREFIX` + id): `localStorageSettings`
- * keeps them on the device, `startEvolustrSync().settings` syncs them (with `presetSyncPart`)
+ * keeps them on the device, `startEvolustrSync().settings` syncs them
  */
 export function settingsPresetStore(settings: SettingsStore): PresetStore {
+  registerStores(PRESET_STORES);
   const get = async (id: string) => {
     const found = validatePreset(await settings.get(PRESET_PREFIX + id));
     return found.success ? found.data : undefined;
@@ -221,8 +227,24 @@ export function settingsPresetStore(settings: SettingsStore): PresetStore {
   };
 }
 
-/** The sync part for presets (`startEvolustrSync({ parts })`) */
-export const presetSyncPart = (label = 'Post presets'): SyncPart => ({
-  label,
-  settings: (name) => name.startsWith(PRESET_PREFIX) || name === LAST_PRESET_SETTING,
-});
+/** Presets as data the user chooses the place of (ADR-0033) */
+export const PRESET_STORES: RegisteredStores = {
+  id: 'presets',
+  label: 'Post presets',
+  stores: {
+    path: 'presets',
+    data: {
+      presets: {
+        label: 'Saved presets',
+        default: 'private',
+        max: 'private',
+        merge: 'newest',
+        text: true,
+      },
+    },
+  },
+  setting: (name) =>
+    name.startsWith(PRESET_PREFIX) || name === LAST_PRESET_SETTING
+      ? { path: 'presets', data: 'presets' }
+      : undefined,
+};

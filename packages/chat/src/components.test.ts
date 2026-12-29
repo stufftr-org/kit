@@ -1,4 +1,4 @@
-import { getComponent, PRIVATE } from '@stufftr/plugins/components';
+import { getComponent, privateInputs } from '@stufftr/plugins/components';
 import { describe, expect, it } from 'vitest';
 import './components';
 
@@ -20,7 +20,7 @@ describe('chats in a manifest (#743)', () => {
     expect(getComponent('str-chat-panel')?.events).toBeUndefined();
     const chat = getComponent('str-chat');
     // A path a private input is bound to gives the rest of the manifest only `true`
-    expect(chat?.input).toMatchObject({ properties: { conversation: { [PRIVATE]: true } } });
+    expect(chat && privateInputs(chat)).toEqual(['conversation']);
     expect(Object.keys(chat?.events ?? {})).toEqual(['conversation']);
     expect(chat?.output).toMatchObject({
       additionalProperties: false,

@@ -276,6 +276,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/local':
+        specifier: workspace:*
+        version: link:../local
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest

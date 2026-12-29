@@ -8,6 +8,7 @@ import type { NostrPostLocal } from './web/localElement';
 import type { NostrPostPrivate } from './web/privateElement';
 import type { NostrPostRelayHealth } from './web/relayHealthElement';
 import type { NostrPostStorage } from './web/storageElement';
+import type { StrStoreSettings as StrStoreSettingsElement } from './web/storeSettings';
 import type { NostrPostSync } from './web/syncElement';
 
 /** Drafts, storage, relays and sync in one panel */
@@ -65,3 +66,11 @@ export const StrKeptSettings = /* @__PURE__ */ strComponent<StrKeptSettingsEleme
   'str-kept-settings',
   () => import('./web/keep')
 );
+
+const STORE_SETTINGS_EVENTS = { onChange: 'str-store-change' } as const;
+
+/** Where each sort of the user’s data is kept, for them to change (`of`: only under a path) */
+export const StrStoreSettings = /* @__PURE__ */ strComponent<
+  StrStoreSettingsElement,
+  typeof STORE_SETTINGS_EVENTS
+>('str-store-settings', () => import('./web/storeSettings'), STORE_SETTINGS_EVENTS);

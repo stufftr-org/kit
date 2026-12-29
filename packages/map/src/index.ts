@@ -44,6 +44,9 @@ export {
 export { DEFAULT_MAP_MESSAGES, type MapMessages } from './mapMessages';
 export {
   configOfSettings,
+  MAP_STORES,
+  mapKeysNeeded,
+  splitMapKeys,
   invalidMapSettings,
   MAP_SETTING,
   readMapSettings,

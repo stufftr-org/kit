@@ -13,10 +13,16 @@ import {
   writeKept,
   writeKeptAll,
 } from './keep';
-import { knownKeepPlace, onKeepChoicesChange, readChoices, saveChoices } from './keepChoices';
+import {
+  knownKeepPlace,
+  noteKept,
+  onKeepChoicesChange,
+  readChoices,
+  saveChoices,
+} from './keepChoices';
 import { keepPlace } from './keepConsent';
 import type { KeepAnswer } from './keepQuestion';
-import { availableKeepTarget } from './keepTargets';
+import { availableKeepTarget, keepReach } from './keepTargets';
 import { type SharedSetting, sharedSettingOf } from './sharedSettings';
 
 /**
@@ -94,6 +100,9 @@ export async function writeKeptValue(
       ? quietly()
       : await keepPlace(target, key, options);
   const written = await writeKept(place, key, value);
+  if (written.success && place === target && keepReach(target) === 'devices') {
+    noteKept(key, target, options.label);
+  }
   return written.success ? ok(place) : written;
 }
 
@@ -149,6 +158,6 @@ export async function setKeepChoice(key: string, keep: KeepAnswer): Promise<Keep
       if (!written.success) return written;
     }
   }
-  saveChoices({ ...readChoices(), [key]: { ...choice, keep, at: Date.now() } });
+  saveChoices([{ ...choice, keep, at: Date.now() }]);
   return ok(undefined);
 }

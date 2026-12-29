@@ -72,8 +72,8 @@ An entry's id is a chat's, or a thread's: `chatEntryTarget(id)` gives `{ convers
 
 **The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or `chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`) for them only.
 `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees; `nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own.
-With `chatSyncPart()` they all sync between the user's devices; settings kept on the device before move over once.
-A chat's draft is a draft of the outbox, as a post's is (`createChat`'s `outbox`, the browser's in `accountChat`): its photos wait there until it is sent, it syncs with the user's other drafts (`DEFAULT_SYNC_PARTS`), and another device says which files it doesn't have. `chat.settings(id)` has it as `draft` and `draftFiles`, `chat.configure` changes it.
+With sync they go to all the user's devices, or stay on this one: the user chooses for all chats, a protocol or one chat (`CHAT_STORES`, paths `chats/${protocol}/${chat}`; `chatRef(data, conversation?)` names one of them).
+A chat's draft is a draft of the outbox, as a post's is (`createChat`'s `outbox`, the browser's in `accountChat`): its photos wait there until it is sent, it syncs unless the user keeps drafts of chats here, and another device says which files it doesn't have. `chat.settings(id)` has it as `draft` and `draftFiles`, `chat.configure` changes it.
 `createDraftSync()` saves the draft as the user types, and `shouldApplySyncedDraft` says when a draft from another device may replace the text box (not while they type).
 
 **Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages (`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
@@ -193,16 +193,12 @@ Besides this browser, that can be:
   Turning it off doesn't delete what members have.
 
 ```ts
-import { chatHistoryPart, chatSyncPart } from '@stufftr/chat';
 import { startChatHistory } from '@stufftr/chat/browser';
-import { DEFAULT_SYNC_PARTS } from '@stufftr/local';
 import { startEvolustrSync } from '@stufftr/local/evolustr';
 
-const sync = startEvolustrSync({
-  parts: { ...DEFAULT_SYNC_PARTS, chats: chatHistoryPart(), chatSettings: chatSyncPart() },
-});
+const sync = startEvolustrSync();
 startChatHistory({
-  sync, // the user turns it on, in <str-post-sync>
+  sync, // the user chooses what goes there, in <str-post-sync> or <str-store-settings of="chats">
   open: async () => (await import('@stufftr/local/evolu')).spaceRows(['wss://your-evolu-relay']),
 });
 ```

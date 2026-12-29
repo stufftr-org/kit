@@ -144,6 +144,7 @@ describe('community (#713)', () => {
       },
     };
     stops.push(registerKeeper('private', privateSpace));
+    // The user's own devices: no question
     const asked = prompt('target');
     vi.useFakeTimers();
     const el = await render((el) => {
@@ -152,8 +153,7 @@ describe('community (#713)', () => {
     });
     el.runtime?.set('/genre', 'bebop');
     await vi.advanceTimersByTimeAsync(500);
-    expect(asked[0]).toMatchObject({ target: 'private', reach: 'devices' });
-    expect(asked[0]).not.toHaveProperty('group');
+    expect(asked).toEqual([]);
     expect(values.get('genres#/genre')).toBe('bebop');
   });
 

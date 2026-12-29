@@ -2,14 +2,15 @@
  * @stufftr/chat/components - The chat's components for manifests (#743), registered as stubs: their
  * elements (`/web`) load when a manifest places one.
  *
- * Which chat is open, and with whom, is the reader's own (`PRIVATE`). A manifest names a
+ * Which chat is open, and with whom, is the reader's own (`CHAT_CONTRACT`). A manifest names a
  * chat by its id only. By people it would start a chat without a click, and a NIP-29 group would
  * log the reader in at the relay the manifest names.
  */
 
-import { PRIVATE, registerComponent, strictInput } from '@stufftr/plugins/components';
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { schemaObject as object, text } from '@stufftr/plugins/contractSchemas';
 import { chatEntryTarget } from './chatEntryTarget';
+import { CHAT_CONTRACT } from './chatStores';
 
 const load = () => import('./web');
 
@@ -36,7 +37,7 @@ registerComponent({
       conversation: {
         type: 'string',
         pattern: OPENS,
-        [PRIVATE]: true,
+        stores: 'open',
         description:
           "The chat's id: `marmot:<group>`, `nip17:<members>` or `nip28:<channel>`. A private one shows only to its members, on a device that has it",
       },
@@ -45,6 +46,7 @@ registerComponent({
     },
     { required: ['conversation'], description: 'One chat: a private group or a public channel' }
   ),
+  stores: CHAT_CONTRACT,
   // Bound, it follows what the reader opens in the chat: a thread, a person's own chat; '' when they leave
   output: object({ conversation: text }),
   events: { conversation: 'str-chat-open' },
