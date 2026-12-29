@@ -212,6 +212,7 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `filters`            | [Filters](../../MANIFEST.md#filters) of which an event matches any: people, topics, a calendar (`{ "addresses": { "$list": "31924:…" } }`; its maintainer's update comments apply), what somebody is going to (`{ "rsvp": { "authors": "<pubkey>" } }`) |
 | `place`              | Only events around [a place](../../MANIFEST.md#a-place), or naming it |
 | `kinds`, `.within`   | Default 31922 and 31923; `.within` is a filter that holds for all of them, not shown to the reader |
+| `.shownScope`        | Read-only: the `{ filters?, place? }` it shows now, with the reader's changes, e.g. for `resolveAgenda` to share the same events |
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled`, `.manifestRelays` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |

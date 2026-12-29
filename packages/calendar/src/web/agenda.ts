@@ -139,6 +139,11 @@ export class NostrCalendarAgenda extends StrElement {
     return effectiveScope(this, this._ownScope);
   }
 
+  /** The filters and place it shows now, with the reader's changes, e.g. to share the same events */
+  get shownScope(): ListScope {
+    return this._scope;
+  }
+
   get _window(): AgendaWindow {
     const window = agendaWindowFor(this.from, this.days, this.timeZone, this.view);
     return this.eventZones ? { ...window, eventZones: true } : window;

@@ -13,8 +13,8 @@ NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players
   The performers field (`@stufftr/plugin-wiki-entity`) removes a performer's profile links with them; performers without a page get a `Performers: <name> (<links>)` line, and the view lists them with their links, or with their page once one with the same link exists.
 - **Venues** are wiki pages of the venue page type published on Nostr (`VENUE_ENTITY_MANIFEST` in `manifests.ts`, `venue-entity-v1`, shared with worldtrip.guide): publishing or editing a gig, or suggesting changes to one, creates the venue's page from OpenStreetMap when you tick it, and links it; a page the venue has is linked when a gig is published.
 - **New performers' pages** are published with the gig, like the venue's: a performer read from a post, or filled in with "+ Create" / "Create page" (the dialog's "Add" doesn't publish), gets a checkbox next to the publish button; each page is one more event to sign.
-- **My gigs** (`#/mine`, signed in): the gigs you added (`filters: [{ authors }]`) and the ones you're going to, from your RSVPs (`filters: [{ rsvp: { authors, status } }]`): Going and maybe, Going only, or Maybe only.
-  The browse page has the same filter, for you or the people you follow (`{ $list: "3:<you>:" }`), and-ed with city and genre; the link doesn't carry it.
+- **My gigs** (`#/mine`, signed in): the gigs you added (`filters: [{ authors }]`) and the ones you're going to, from your RSVPs (`filters: [{ rsvp: { authors } }]`).
+  Going, maybe or both, and whose answers count, is chosen in the agenda's own filter bar (`filterBar`), as on the browse page, where the city and genre (`within`) hold for whatever is added; the link doesn't carry what the bar adds.
 - **Outbox** (`#/outbox`): gigs not published yet, kept in this browser (`<str-post-outbox>`, `@stufftr/local`): drafts ("Save draft" in the composer), gigs to publish at a set time ("Publish at"), and gigs whose poster uploads later ("Upload later, on wifi").
   Edit opens a draft in Add a gig (`#/add?draft=<id>`, `openDraft`).
   The app runs the outbox on every page (`ensureOutboxRunner`).

@@ -124,6 +124,11 @@ describe('removable filters of an agenda (#700)', () => {
       'people you follow (maybe)',
     ]);
     expect(el._filters).toContainEqual(expect.objectContaining({ '#d': ['fest'] }));
+    // Changed beside the chip, without adding it again
+    await choose('Answer', 'accepted');
+    expect(JSON.stringify(el._filters)).not.toContain('fest');
+    await choose('Answer', 'accepted,tentative');
+    expect(JSON.stringify(el._filters)).toContain('fest');
     await press(el, "Remove Who's going");
     expect(JSON.stringify(el._filters)).not.toContain('fest');
   });

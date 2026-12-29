@@ -31,11 +31,16 @@ const nameText = (value: string, m: ListFiltersMessages): string => {
 export const statusText = (status: readonly string[], m: ListFiltersMessages): string =>
   status.map((one) => m.answers[one] ?? one).join(` ${m.or} `);
 
+/** The answers an `rsvp` asks for: going or maybe, if it names none */
+export const answersOf = (value: unknown): readonly string[] => {
+  const status = strings((value as { status?: unknown }).status);
+  return status.length > 0 ? status : GOING;
+};
+
 const rsvpText = (value: unknown, m: ListFiltersMessages): string => {
-  const { authors, status } = value as { authors?: unknown; status?: unknown };
+  const { authors } = value as { authors?: unknown };
   const who = [...strings(authors), ...listRefsOf(authors)].map((one) => nameText(one, m));
-  const answers = strings(status);
-  return `${who.join(', ')} (${statusText(answers.length > 0 ? answers : GOING, m)})`;
+  return `${who.join(', ')} (${statusText(answersOf(value), m)})`;
 };
 
 const postTypeText = (value: string, m: ListFiltersMessages): string =>

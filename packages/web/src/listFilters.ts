@@ -31,6 +31,7 @@ import {
   placeOf,
   removeCondition,
   removePlace,
+  replaceCondition,
   type ScopeCondition,
   type ScopeFilter,
   type ScopeOverride,
@@ -54,7 +55,7 @@ import {
 } from './listFilterInputs';
 import { DEFAULT_LIST_FILTERS_MESSAGES, type ListFiltersMessages } from './listFiltersMessages';
 import { listFiltersStyles } from './listFiltersStyles';
-import { filterText, GOING } from './listFilterText';
+import { answersOf, filterText, GOING } from './listFilterText';
 
 export interface ScopeChangeDetail {
   override?: ScopeOverride;
@@ -155,6 +156,15 @@ export class StrListFilters extends StrElement {
     ></str-removable-chip>`;
   }
 
+  /** Beside whose answers count: which, to change at once */
+  _answersOf(index: number, { name, key }: ScopeCondition, value: unknown) {
+    if (name !== 'rsvp' || this.locked.has(name)) return nothing;
+    return answerSelect(answersOf(value), this._m, (status) => {
+      const next = { ...(value as object), status };
+      this._change(replaceCondition(this._shown, index, key, value, next));
+    });
+  }
+
   _word(word: string) {
     return html`<span class="str-hint">${word}</span>`;
   }
@@ -170,10 +180,11 @@ export class StrListFilters extends StrElement {
         ${line > 0 ? this._word(m.or) : nothing}
         ${conditions.map(
           (condition, nth) =>
-            html`${nth > 0 ? this._word(m.and) : nothing}${condition.values.map((value) =>
-              this._chip(condition, value, () =>
-                this._change(removeCondition(scope, index, condition.key, value))
-              )
+            html`${nth > 0 ? this._word(m.and) : nothing}${condition.values.map(
+              (value) =>
+                html`${this._chip(condition, value, () =>
+                  this._change(removeCondition(scope, index, condition.key, value))
+                )}${this._answersOf(index, condition, value)}`
             )}`
         )}
       </div>`

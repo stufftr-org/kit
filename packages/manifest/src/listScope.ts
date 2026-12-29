@@ -181,6 +181,24 @@ export function removeCondition(
 const valueAt = (filter: PostFilter, key: string): unknown =>
   (filter as Readonly<Record<string, unknown>>)[key];
 
+/** Puts another value in the place of one: e.g. only who may go, instead of all who answered */
+export function replaceCondition(
+  scope: ListScope,
+  index: number,
+  key: string,
+  value: unknown,
+  next: unknown
+): ScopeOverride {
+  const change = (filter: PostFilter): PostFilter => {
+    const values = [valueAt(filter, key)].flat().map((v) => (same(v, value) ? next : v));
+    return { ...filter, [key]: values } as PostFilter;
+  };
+  const filters = (scope.filters ?? []).map((filter, at) =>
+    at === index ? change(filter) : filter
+  );
+  return { ...scope, filters };
+}
+
 /** Removes the list's place */
 export const removePlace = ({ place: _, ...scope }: ListScope): ScopeOverride => scope;
 

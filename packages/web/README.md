@@ -201,7 +201,7 @@ In code, `resolveLists` of `@stufftr/signer` reads one.
 
 #### Removable filters
 
-With `filter-bar`, a feed says which posts it shows, a line for each filter with "and" and "or", and the place; the reader can remove (×) any value and add one, to see beyond a community: people, topics, calendars, what the posts are about (`links`), post types (`postType`, `manifests`), in an agenda who goes (`rsvp`: the reader, the people they follow, or somebody; going, maybe or both) and the place, which they find by name.
+With `filter-bar`, a feed says which posts it shows, a line for each filter with "and" and "or", and the place; the reader can remove (×) any value and add one, to see beyond a community: people, topics, calendars, what the posts are about (`links`), post types (`postType`, `manifests`), in an agenda who goes (`rsvp`: the reader, the people they follow, or somebody; going, maybe or both, also changed beside its chip) and the place, which they find by name.
 What few need is folded away under "Details": kinds, times, a search text, and what the page sets for all of its filters (`within`), which can't be removed.
 A filter whose last value is removed goes, unless it is the only one: then all is shown.
 The reader's change is the feed's own: its props stay as given, and "Reset to the community" goes back to them.

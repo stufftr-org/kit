@@ -7,11 +7,6 @@
     "description": "Collaborative wiki entity for a beer — kind:30818. Multiple pubkeys can contribute."
   },
   "extends": "beer-style-bjcp-2021",
-  "components": {
-    "StrAggregate": "0.2",
-    "StrFeed": "0.2",
-    "StrGallery": "0.2"
-  },
   "body": [
     {
       "format": "json-render@0.24",

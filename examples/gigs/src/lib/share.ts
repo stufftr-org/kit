@@ -5,7 +5,7 @@
  */
 
 import {
-  type AgendaFilter,
+  type AgendaQuery,
   type AgendaWindow,
   agendaFilters,
   agendaSummary,
@@ -16,15 +16,15 @@ import {
 } from '@stufftr/calendar';
 import { agendaImage } from '@stufftr/calendar/browser';
 import { fetchEvents } from '@stufftr/signer';
-import { placeOf, shortName } from './filter';
+import { shortName } from './filter';
 
 /** What the browse page shows */
 export interface ShareOptions {
   city: string;
   g: string;
   genre: string;
-  /** What the gigs shown match */
-  filters?: readonly AgendaFilter[] | undefined;
+  /** What the gigs shown match, as the agenda has it */
+  query: AgendaQuery;
   from?: string;
   days?: number;
   view: 'list' | 'month';
@@ -39,15 +39,12 @@ const titleOf = ({ city, genre }: ShareOptions): string => {
 };
 
 /** The shown window's gigs, as the agenda asks for them */
-const loadGigs = async ({ city, g, filters, from, days, view }: ShareOptions) => {
+const loadGigs = async ({ query, from, days, view }: ShareOptions) => {
   const window: AgendaWindow = {
     ...agendaWindowFor(from, days, undefined, view),
     eventZones: true,
   };
-  const agenda = await resolveAgenda({
-    place: placeOf({ name: city, g }),
-    ...(filters ? { filters } : {}),
-  });
+  const agenda = await resolveAgenda(query);
   const events = await fetchEvents(agendaFilters(agenda, window)).catch(() => []);
   return { window, events: events.filter((event) => isInAgenda(event, agenda)) };
 };

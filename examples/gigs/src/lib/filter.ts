@@ -57,6 +57,9 @@ export const writeFilter = (filter: Filter): void => {
   history.replaceState(null, '', `#/?${params}`);
 };
 
+/** What the agendas' filter bar says here: this app is no community's page */
+export const BAR_MESSAGES = { reset: 'Reset' };
+
 /** Cities picked before, the latest first: name and geohash. Several can have one name */
 const RECENT_CITIES = 8;
 type RecentCity = readonly [name: string, g: string];

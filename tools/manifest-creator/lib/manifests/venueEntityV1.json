@@ -6,12 +6,6 @@
     "name": "Venue Entity (NIP-54 wiki)",
     "description": "Venue hub — kind:30818, filled from OpenStreetMap when a venue review is published; reviews link to it."
   },
-  "components": {
-    "StrAgenda": "0.2",
-    "StrAggregate": "0.2",
-    "StrFeed": "0.2",
-    "StrGallery": "0.2"
-  },
   "body": [
     {
       "format": "json-render@0.24",

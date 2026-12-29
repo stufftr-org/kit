@@ -34,7 +34,8 @@ export const listFiltersStyles = css`
     align-items: center;
     gap: var(--str-space-2);
   }
-  .add .str-input {
+  .add .str-input,
+  select {
     flex: 0 1 auto;
     width: auto;
     max-width: 100%;

@@ -1,7 +1,7 @@
 /**
- * Browsing gigs: an agenda, a week or a month of them by city, genre, and who is going: the user, or
- * the people they follow. City and genre are in the page's link, so it can be shared, as text or an
- * image; whose answers isn't, as it is about the user.
+ * Browsing gigs: an agenda, a week or a month of them by city and genre. The filter is in the page's
+ * link, so it can be shared, as text or an image. More filters (who's going, people, calendars) are
+ * the agenda's own bar; the link doesn't have them.
  */
 
 import { encodeGeohash } from '@stufftr/core/helpers/geohash';
@@ -9,8 +9,8 @@ import type { PostField } from '@stufftr/manifest/types';
 import type { VenueData } from '@stufftr/plugin-venue';
 import '@stufftr/plugin-venue/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GoingSelect } from '../GoingSelect';
 import {
+  BAR_MESSAGES,
   cityName,
   type Filter,
   placeOf,
@@ -22,19 +22,9 @@ import {
   writeFilter,
 } from '../lib/filter';
 import { GENRES } from '../lib/gigConstants';
-import {
-  type GoingId,
-  goingFilter,
-  isGoingId,
-  isWhoId,
-  usePubkey,
-  WHO,
-  type WhoId,
-} from '../lib/going';
 import { GIG_MANIFEST } from '../lib/manifests';
 import { eventLink } from '../lib/routes';
 import { shareImage, shareText } from '../lib/share';
-import { store } from '../lib/store';
 
 interface City {
   name: string;
@@ -85,6 +75,9 @@ function CityPicker({ city, onPick }: { city: City; onPick: (city: City) => void
   );
 }
 
+/** What the bar needn't offer */
+const PICKED_ABOVE = ['area', 'topic'];
+
 export function Browse({ query }: { query: string }) {
   // The link's filter when the page opens; afterwards the page writes it
   const [initial] = useState(() => readFilter(query));
@@ -95,22 +88,13 @@ export function Browse({ query }: { query: string }) {
   const [genre, setGenre] = useState(initial.genre.trim().toLowerCase());
   const [view, setView] = useState<ViewId>(initial.view);
   const [status, setStatus] = useState('');
-  const pubkey = usePubkey();
-  const [who, setWho] = useState<WhoId>('all');
-  const [going, setGoing] = useState<GoingId>(() => {
-    const saved = store.get('gigs:going');
-    return isGoingId(saved) ? saved : 'all';
-  });
   const agenda = useRef<HTMLElementTagNameMap['str-calendar-agenda']>(null);
 
-  // New ones only when the filter changes: the agenda reloads on them
-  const filters = useMemo(() => {
-    const answered = who === 'all' ? {} : goingFilter(who, going, pubkey);
-    return genre || who !== 'all'
-      ? [{ ...answered, ...(genre ? { '#t': [genre] } : {}) }]
-      : undefined;
-  }, [genre, who, going, pubkey]);
-  const place = useMemo(() => placeOf(city), [city]);
+  // A new one only when the filter changes: the agenda reloads on it
+  const within = useMemo(
+    () => ({ place: placeOf(city), ...(genre ? { '#t': [genre] } : {}) }),
+    [city, genre]
+  );
   const current = (): Filter => ({
     city: city.name,
     g: city.g,
@@ -127,7 +111,7 @@ export function Browse({ query }: { query: string }) {
   const commitGenre = (value: string) => setGenre(value.trim().toLowerCase());
   const shareOptions = () => ({
     ...current(),
-    filters,
+    query: { ...agenda.current?.shownScope, within },
     days: agenda.current?.days,
     view: agenda.current?.view ?? 'list',
   });
@@ -155,29 +139,6 @@ export function Browse({ query }: { query: string }) {
             onBlur={(e) => commitGenre(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && commitGenre(e.currentTarget.value)}
           />
-        </label>
-        <label>
-          Who's going
-          <select
-            className="str-input"
-            value={who}
-            onChange={(e) => isWhoId(e.target.value) && setWho(e.target.value)}
-          >
-            {Object.entries(WHO).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-          {who !== 'all' && (
-            <GoingSelect
-              value={going}
-              onChange={(id) => {
-                setGoing(id);
-                store.set('gigs:going', id);
-              }}
-            />
-          )}
         </label>
         <label>
           View
@@ -213,18 +174,6 @@ export function Browse({ query }: { query: string }) {
       <p className="str-hint" role="status">
         {status}
       </p>
-      {who !== 'all' && !pubkey && (
-        <p className="str-hint">
-          Sign in to see who's going.{' '}
-          <button
-            type="button"
-            className="str-button"
-            onClick={() => window.NostrBridge?.login().catch(console.error)}
-          >
-            Sign in
-          </button>
-        </p>
-      )}
       <datalist id="genres">
         {GENRES.map((g) => (
           <option key={g} value={g} />
@@ -238,9 +187,12 @@ export function Browse({ query }: { query: string }) {
         // Rows link to the gig's page; "Details" opens it in place
         eventHref={eventLink}
         from={initial.from}
-        place={place}
+        // The city and genre picked above hold for whatever the reader adds in the bar
+        within={within}
+        filterBar
+        lockFilters={PICKED_ABOVE}
+        filterMessages={BAR_MESSAGES}
         editable
-        filters={filters}
         view={selected.view}
         days={'days' in selected ? selected.days : undefined}
         onstr-calendar-agenda-change={() => writeFilter(current())}
