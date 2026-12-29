@@ -15,6 +15,7 @@ import { setBrowserOutboxItems } from '../browser/runner';
 import { setRunningParts } from '../browser/running';
 import { KEPT_SETTING_PREFIX } from '../keepers';
 import { type SyncsSetting, splitSettings } from '../settings';
+import { settler } from '../settle';
 import { localStorageSettings, moveLocalSettings } from '../storageSettings';
 import { type SyncsItem, splitItemStore } from '../sync';
 import { DEFAULT_SYNC_PARTS, isPartOn, partList, secretLabel, syncRules } from '../syncParts';
@@ -46,6 +47,9 @@ const withStep = (state: Connecting, step: ConnectStep | undefined): Connecting 
 /** After this, "Connecting…" says the signer may be waiting for the user */
 const SLOW_CONNECT_MS = 20_000;
 
+/** How long a change waits for the next one before it's sent */
+const SETTLE_MS = 5000;
+
 const nostr = (): Nip07 | undefined => (globalThis as { nostr?: Nip07 }).nostr;
 
 /** Where this device keeps settings that don't sync, and those that do until sync is ready */
@@ -55,6 +59,8 @@ const SYNCED_PREFIX = 'stufftr:synced-setting:';
 const COPY_PREFIX = 'stufftr:synced-copy:';
 const REMOVED_PREFIX = 'stufftr:synced-removed:';
 const REMOVED_ITEMS_PREFIX = 'stufftr:synced-removed-item:';
+/** Which epoch of an account's storage this device is in */
+const EPOCH_KEY = 'stufftr:evolustr-sync:epoch:';
 const COPY_DATABASE = 'stufftr-outbox-synced';
 
 /**
@@ -95,7 +101,16 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     localStorageSettings(REMOVED_ITEMS_PREFIX)
   );
   const local = indexedDbStorage();
-  const items = splitItemStore(local, itemsBridge.store, { device, syncs: syncsItem });
+  const sending = settler(options.settleMs ?? SETTLE_MS);
+  // The page may not come back: another device should have what was typed here
+  globalThis.document?.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void sending.flush();
+  });
+  const items = splitItemStore(local, itemsBridge.store, {
+    device,
+    syncs: syncsItem,
+    settle: sending,
+  });
   if (options.outbox !== false) {
     try {
       setBrowserOutboxItems(items);
@@ -108,10 +123,16 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   // so they're found where the synced store reads them; switching parts later moves them (resync)
   moveLocalSettings(LOCAL_PREFIX, SYNCED_PREFIX, syncsSetting);
   const waitingSettings = localStorageSettings(SYNCED_PREFIX);
-  const settingsBridge = deferredSettings(waitingSettings, {
-    values: localStorageSettings(COPY_PREFIX),
-    removed: localStorageSettings(REMOVED_PREFIX),
+  /** Each account's copy of its own: one that comes back finds its settings at once (#1021) */
+  const settingsCopy = (pubkey: string) => ({
+    values: localStorageSettings(`${COPY_PREFIX}${pubkey}:`),
+    removed: localStorageSettings(`${REMOVED_PREFIX}${pubkey}:`),
   });
+  const settingsBridge = deferredSettings(
+    waitingSettings,
+    settingsCopy(copyOwner() ?? ''),
+    sending
+  );
   const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
   // What components keep in `private` (its keepers): these settings
   if (keep) registerSettingsKeeper(combinedSettings, undefined, KEPT_SETTING_PREFIX);
@@ -134,10 +155,10 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     notifyOutboxChanged();
   };
   /** The settings' copy is one account's: another's never shows */
-  const copyIsOf = async (pubkey: string | undefined) => {
+  const copyIsOf = (pubkey: string | undefined) => {
     if (!pubkey || copyOwner() === pubkey) return;
-    if (copyOwner()) await settingsBridge.forget();
     saveCopyOwner(pubkey);
+    settingsBridge.use(settingsCopy(pubkey));
   };
   const syncEvolu = (): SyncEvolu | null => opened?.evolu() ?? null;
 
@@ -152,9 +173,15 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     // The database is one account's: only its items move over, another account's on this
     // device stay here (#789)
     owner = client?.status()?.pubkey;
-    synced = stores.evoluItemStore(evolu, owner);
     opened?.watch();
-    await copyIsOf(owner);
+    const storage = owner
+      ? await opened?.openEpochs(evolu, {
+          key: `${EPOCH_KEY}${owner}`,
+          onNext: () => void followEpoch(),
+        })
+      : undefined;
+    synced = stores.evoluItemStore(evolu, owner, storage);
+    copyIsOf(owner);
     if (owner) {
       await itemsBridge.attach(synced, owner);
       await itemsBridge.moveOver(local, owner, (item) => syncsItem(item) && items.putItem(item));
@@ -162,9 +189,16 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     synced.onChange(notifyOutboxChanged);
     notifyOutboxChanged();
     if (keep) await moveKept();
-    await settingsBridge.attach(stores.evoluSettingsStore(evolu), syncsSetting);
+    await settingsBridge.attach(stores.evoluSettingsStore(evolu, storage), syncsSetting);
     remember(true);
     return put({ state: 'ready', status: client?.status() ?? null });
+  };
+
+  /** The next epoch began, here or on another device */
+  const followEpoch = async () => {
+    if (current.state !== 'ready') return;
+    detach();
+    await becameReady().catch(() => {});
   };
 
   const handle = async (result: ConnectResult, put: Put): Promise<SyncState> => {
@@ -248,11 +282,14 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
    * Signed out: the session closes (its key leaves this device's cache; the synced data stays
    * here, encrypted), and settings and drafts are this device's again until someone signs in
    */
-  const pause = async () => {
+  const pause = async (isSwitch = false) => {
     generation++;
     const leaving = owner;
+    // What still waits is this account's: it goes before the next one's database is open
+    await sending.flush();
     detach();
-    if (leaving) await Promise.all([itemsBridge.forget(leaving), settingsBridge.forget()]);
+    // Drafts are texts: gone from here with who signs out, not with a switch between accounts
+    if (leaving && !isSwitch) await itemsBridge.forget(leaving);
     await client?.logout().catch(() => {});
     notifyOutboxChanged();
     set({ state: 'signedOut' });
@@ -350,10 +387,10 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     if (!wanted()) return;
     const previous = user;
     user = who;
-    await copyIsOf(who.pubkey);
     const switched = previous?.pubkey && who.pubkey && previous.pubkey !== who.pubkey;
     if (previous && !switched) return;
-    if (switched) await pause();
+    if (switched) await pause(true);
+    copyIsOf(who.pubkey);
     await turnOn();
   };
   if (options.signer) {
@@ -432,6 +469,9 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       await client?.logout({ deleteLocalData });
       resetOpened();
       set({ state: 'off' });
+    },
+    forget: async (pubkey) => {
+      await Promise.all([itemsBridge.forget(pubkey), settingsBridge.forget(settingsCopy(pubkey))]);
     },
     settings: combinedSettings,
     items,

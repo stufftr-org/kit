@@ -5,7 +5,9 @@
  * this device also keeps what the synced store has, so it shows while sync connects (#1009).
  */
 
+import { ok } from '@stufftr/core/helpers/result';
 import { looksSecret, memorySettings, type SettingsStore, type SyncsSetting } from '../settings';
+import { type Settler, settler } from '../settle';
 
 /** What this device keeps of the synced settings */
 export interface SettingsCopy {
@@ -22,8 +24,11 @@ const clear = async (store: SettingsStore) => {
 
 export const deferredSettings = (
   local: SettingsStore,
-  copy: SettingsCopy = { values: memorySettings(), removed: memorySettings() }
+  first: SettingsCopy = { values: memorySettings(), removed: memorySettings() },
+  settle: Settler = settler(0)
 ) => {
+  /** The copy in use: the signed-in account's */
+  let copy = first;
   let target: SettingsStore | undefined;
   const listeners = new Set<() => void>();
   /** The listeners' subscriptions to the synced store, ended when sync pauses */
@@ -54,16 +59,28 @@ export const deferredSettings = (
     },
   };
 
+  /** What was set here last goes to the synced store; one it doesn't take waits here */
+  const move = async (name: string) => {
+    const value = await local.get(name);
+    if (!target || value === undefined) return;
+    if (!same(await target.get(name), value)) await target.set(name, value);
+    if (same(await local.get(name), value)) await local.remove(name);
+  };
+
   const store: SettingsStore = {
-    get: (name) => (target ?? waiting).get(name),
-    all: () => (target ?? waiting).all(),
+    get: async (name) =>
+      target ? ((await local.get(name)) ?? target.get(name)) : waiting.get(name),
+    all: async () => (target ? { ...(await target.all()), ...(await local.all()) } : waiting.all()),
     set: async (name, value) => {
-      if (!target) return waiting.set(name, value);
-      // One the synced store doesn't take waits here for the next time
-      return target.set(name, value).catch(() => waiting.set(name, value));
+      if (same(await store.get(name), value)) return ok(undefined);
+      const set = await waiting.set(name, value);
+      if (target) await settle.settle(name, () => move(name).catch(() => {}));
+      return set;
     },
     remove: async (name) => {
       if (!target) return waiting.remove(name);
+      settle.drop(name);
+      await local.remove(name);
       await target.remove(name).catch(() => waiting.remove(name));
     },
     subscribe: (listener) => {
@@ -78,13 +95,14 @@ export const deferredSettings = (
 
   /** The copy as `synced` is now */
   const refresh = async (synced: SettingsStore) => {
-    const [now, held] = [await synced.all(), await copy.values.all()];
+    const { values } = copy;
+    const [now, held] = [await synced.all(), await values.all()];
     if (target !== synced) return;
     for (const [name, value] of Object.entries(now)) {
-      if (!looksSecret(name) && !same(held[name], value)) await copy.values.set(name, value);
+      if (!looksSecret(name) && !same(held[name], value)) await values.set(name, value);
     }
     for (const name of Object.keys(held)) {
-      if (now[name] === undefined) await copy.values.remove(name);
+      if (now[name] === undefined) await values.remove(name);
     }
   };
 
@@ -128,10 +146,15 @@ export const deferredSettings = (
     for (const stop of attached.splice(0)) stop();
     for (const listener of listeners) listener();
   };
-  /** Takes the copy off this device */
-  const forget = async () => {
-    await clear(copy.values);
-    await clear(copy.removed);
+  /** Another account's copy from now on; only while the synced store isn't attached */
+  const use = (next: SettingsCopy) => {
+    copy = next;
+    for (const listener of listeners) listener();
   };
-  return { store, attach, detach, forget };
+  /** Takes a copy (default the one in use) off this device */
+  const forget = async (from: SettingsCopy = copy) => {
+    await clear(from.values);
+    await clear(from.removed);
+  };
+  return { store, attach, detach, use, forget };
 };

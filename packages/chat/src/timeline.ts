@@ -146,3 +146,13 @@ export function searchTimeline(entries: readonly TimelineEntry[], query: string)
   if (!wanted) return [];
   return entries.filter((e) => e.text.toLowerCase().includes(wanted)).reverse();
 }
+
+/**
+ * How many of them `reader` hasn't read: others' messages after `readAt`, and after their own
+ * newest one, as who answers has read what came before, on whichever device (#629)
+ */
+export function unreadCount(entries: readonly TimelineEntry[], reader: string, readAt = 0): number {
+  const answered = entries.filter((e) => e.message.pubkey === reader).at(-1);
+  const upTo = Math.max(readAt, answered?.message.created_at ?? 0);
+  return entries.filter((e) => e.message.pubkey !== reader && e.message.created_at > upTo).length;
+}

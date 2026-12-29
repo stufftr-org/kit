@@ -24,6 +24,7 @@ vi.mock('./open', async () => {
       onFailure: () => {},
       onReopen: () => {},
       watch: () => {},
+      openEpochs: async () => undefined,
       onDetails: () => {},
       details: async () => undefined,
       close: () => {},
@@ -68,14 +69,14 @@ describe('kept settings in sync (#713, Q29)', () => {
       write: async () => ({ success: true as const, data: undefined }),
     };
     stops.push(registerKeeper('private', mine));
-    const sync = startEvolustrSync({ outbox: false, keepSettings: false });
+    const sync = startEvolustrSync({ settleMs: 0, outbox: false, keepSettings: false });
     expect(keeperOf('private')).toBe(mine);
     expect(sync.parts().map((p) => p.name)).toEqual(['drafts']);
   });
 
   it('keeps private on this device until sync is active, then asks to move it', async () => {
     const asked = answer('target');
-    const sync = startEvolustrSync({ outbox: false });
+    const sync = startEvolustrSync({ settleMs: 0, outbox: false });
     expect(sync.parts()).toContainEqual({
       name: 'kept',
       label: 'Kept settings (theme, page choices)',
@@ -99,7 +100,7 @@ describe('kept settings in sync (#713, Q29)', () => {
 
   it('"Only on this device" keeps them here and turns the part off', async () => {
     answer('device');
-    const sync = startEvolustrSync({ outbox: false });
+    const sync = startEvolustrSync({ settleMs: 0, outbox: false });
     await writeKept('private', 'theme', 'x');
     await sync.turnOn();
     expect(await syncedStore().all()).toEqual({});
@@ -112,7 +113,7 @@ describe('kept settings in sync (#713, Q29)', () => {
 
   it('without an answer they stay on this device for this page, and nothing is asked when none wait', async () => {
     const asked = answer(undefined);
-    const sync = startEvolustrSync({ outbox: false });
+    const sync = startEvolustrSync({ settleMs: 0, outbox: false });
     await writeKept('private', 'theme', 'x');
     await sync.turnOn();
     expect(asked).toHaveLength(1);
@@ -121,7 +122,7 @@ describe('kept settings in sync (#713, Q29)', () => {
 
     localStorage.clear();
     const fresh = answer('target');
-    await startEvolustrSync({ outbox: false }).turnOn();
+    await startEvolustrSync({ settleMs: 0, outbox: false }).turnOn();
     expect(fresh).toEqual([]);
   });
 });

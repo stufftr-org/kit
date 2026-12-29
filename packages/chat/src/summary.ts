@@ -2,7 +2,7 @@
 
 import type { ChatSettings } from './settings';
 import { type JoinedThread, joinedThreads } from './threads';
-import { timeline } from './timeline';
+import { timeline, unreadCount } from './timeline';
 import type { ChatMessage, Conversation, SecurityLevel } from './types';
 
 export interface ConversationSummary {
@@ -43,14 +43,13 @@ export function summarize(input: SummaryInput): ConversationSummary {
   // Hidden by someone else: neither the last message nor unread
   const entries = timeline(kept, pubkey).filter((e) => !e.hidden);
   const last = entries.at(-1);
-  const isUnread = (m: ChatMessage) => m.pubkey !== pubkey && m.created_at > (settings.readAt ?? 0);
   return {
     conversation,
     level,
     settings,
     ...(last ? { last: last.message } : {}),
     lastText: last?.text ?? '',
-    unread: entries.filter((e) => isUnread(e.message)).length,
+    unread: unreadCount(entries, pubkey, settings.readAt),
     threads: hasThreads ? joinedThreads(kept, pubkey, settings.threads) : [],
   };
 }

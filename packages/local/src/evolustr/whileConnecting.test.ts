@@ -111,4 +111,20 @@ describe('settings while sync connects (#1009)', () => {
     await bridge.attach(db, () => true);
     expect(await db.all()).toEqual({ theme: 'mine', name: 'theirs', 'my-api-key': 'old' });
   });
+
+  it("are each account's own, and there again when it comes back (#1021)", async () => {
+    const copyOf = () => ({ values: memorySettings(), removed: memorySettings() });
+    const [ann, ben] = [copyOf(), copyOf()];
+    const db = memorySettings();
+    await db.set('read', 5);
+    const bridge = deferredSettings(memorySettings(), ann);
+    await bridge.attach(db, () => true);
+    await vi.waitFor(async () => expect(await ann.values.get('read')).toBe(5));
+
+    bridge.detach();
+    bridge.use(ben);
+    expect(await bridge.store.get('read')).toBeUndefined();
+    bridge.use(ann);
+    expect(await bridge.store.get('read')).toBe(5);
+  });
 });

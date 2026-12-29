@@ -23,6 +23,7 @@ vi.mock('./open', () => ({
     onFailure: () => {},
     onReopen: () => {},
     watch: () => {},
+    openEpochs: async () => undefined,
     onDetails: () => {},
     details: async () => undefined,
     close: () => {},
@@ -48,7 +49,12 @@ describe('a device two accounts share (#789)', () => {
     const bobs = draftItem({ pubkey: 'bob', draft: { manifest: {}, formData: { b: 1 } } });
     await local.putItem(alices);
     await local.putItem(bobs);
-    const sync = startEvolustrSync({ outbox: false, autoStart: true, signer: {} as never });
+    const sync = startEvolustrSync({
+      settleMs: 0,
+      outbox: false,
+      autoStart: true,
+      signer: {} as never,
+    });
     await vi.waitFor(() => expect(sync.state().state).toBe('ready'));
     expect(db.puts.map((i) => i.pubkey)).toEqual(['bob']);
     expect((await local.items('alice')).map((i) => i.id)).toEqual([alices.id]);

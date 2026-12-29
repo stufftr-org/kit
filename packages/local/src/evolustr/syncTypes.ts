@@ -84,6 +84,11 @@ export interface EvolustrSyncOptions {
   /** Where the database secret is kept on this device; default `webSecretCache()` */
   cache?: SecretCache;
   /**
+   * How long a changed draft or setting waits for the next change before it is sent (ms); default
+   * 5000. It is on this device at once. Evolu's relay counts every change it gets
+   */
+  settleMs?: number;
+  /**
    * More of Evolu's config, e.g. `transports` (the Evolu relays the database syncs through;
    * `[]` keeps it on this device)
    */
@@ -125,6 +130,11 @@ export interface EvolustrSync {
   resolveVaultChange: (choice: VaultChoice, recoveryPhrase?: string) => Promise<SyncState>;
   /** Turns sync off on this device (remembered); `deleteLocalData` also deletes the synced copy here */
   turnOff: (deleteLocalData?: boolean) => Promise<void>;
+  /**
+   * Takes this device's copy of an account's synced drafts and settings off it, e.g. when they
+   * sign out and leave nothing here. The synced data stays
+   */
+  forget: (pubkey: string) => Promise<void>;
   /** The app's settings: those it syncs through evolustr, the others in this browser */
   settings: SettingsStore;
   /** The outbox's item store: synced items and local ones */
