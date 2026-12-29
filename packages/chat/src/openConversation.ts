@@ -96,6 +96,19 @@ async function openWith(
     : opened(await chat.create(choice.transport, input));
 }
 
+/**
+ * The chat with the same people over another transport: the one there is, else a new one, so
+ * switching twice doesn't make two
+ */
+export const switchTransport = (
+  chat: Chat,
+  members: readonly string[],
+  transport: TransportId
+): Promise<OpenedConversation> => {
+  const others = members.filter((m) => m !== chat.pubkey);
+  return openWith(chat, others.length > 0 ? others : [chat.pubkey], { transport });
+};
+
 /** The people the request names; undefined when it names a channel or group */
 const peopleOf = ({ members, target }: ConversationRequest): string[] | undefined =>
   members?.length

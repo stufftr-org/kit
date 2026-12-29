@@ -4,7 +4,7 @@ import { ok } from '@stufftr/core/helpers/result';
 import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import type { Chat } from '../chat';
-import { lowerTransports } from '../chatDetails';
+import { higherTransports, lowerTransports } from '../chatDetails';
 import { communityKey } from '../communities';
 import { communityPicture, conversationName, conversationPicture } from '../people';
 import { isWithPeople } from '../security';
@@ -90,6 +90,8 @@ const ofConversation = (element: StrChatDetails, subject: Subject): TemplateResu
   const { messages: m, _settings: settings } = element;
   const configure = (change: ChatSettings) => void chat.configure(conversation.id, change);
   const [lower] = lowerTransports(chat, transport.level, element);
+  const [higher] = higherTransports(chat, transport.level);
+  const other = higher ?? lower;
   const { community } = conversation;
   const toCommunity = () =>
     element._push({ panel: 'chat:community', conversation: conversation.id });
@@ -125,8 +127,11 @@ const ofConversation = (element: StrChatDetails, subject: Subject): TemplateResu
     ${protocolSection(
       transport,
       m,
-      lower
-        ? detailsRow({ label: m.switchDown, run: () => element._switchDown(subject, lower) })
+      other
+        ? detailsRow({
+            label: higher ? m.switchUp : m.switchDown,
+            run: () => element._switch(subject, other),
+          })
         : nothing
     )}
     <div>

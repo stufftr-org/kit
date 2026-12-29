@@ -17,7 +17,7 @@ import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
 import { createDraftSync, refreshOpenSettings } from '../draftSync';
 import type { NavCommand } from '../keyboardNav';
-import { type OpenedConversation, openConversation } from '../openConversation';
+import { type OpenedConversation, openConversation, switchTransport } from '../openConversation';
 import { createPendingDelete } from '../pendingDelete';
 import { startsWithPeople } from '../security';
 import type { ChatSettings, DraftFile } from '../settings';
@@ -100,6 +100,7 @@ export class NostrChat extends ChatElement {
   @state() _uploading = false;
   @state() _notice = '';
   @state() _upgrade?: TransportId;
+  @state() _switching = false;
   /** Of what the details show */
   @state() _details?: DetailsTarget;
   @state() _pinIndex = 0;
@@ -339,17 +340,17 @@ export class NostrChat extends ChatElement {
   /** Continues with the same people over a more secure transport */
   async _switchTo(transport: TransportId, members: readonly string[]): Promise<void> {
     const chat = this._chat;
-    if (!chat) return;
-    const created = await chat.create(transport, {
-      members: members.filter((m) => m !== chat.pubkey),
-    });
-    this._report(created);
-    if (created.success) await this._show({ type: 'open', conversation: created.data });
+    if (!chat || this._switching) return;
+    this._switching = true;
+    const opened = await switchTransport(chat, members, transport);
+    this._switching = false;
+    if (opened.type === 'error') this._notice = this._m.failed(opened.error.message);
+    else await this._show(opened);
   }
 
   /** The offer of a more secure chat; closed, it isn't made again in this chat */
   _offer({ members }: Conversation) {
-    return upgradeOffer(this._m, {
+    return upgradeOffer(this._m, this._switching, {
       use: () => void this._switchTo(this._upgrade ?? '', members),
       close: () => {
         this._upgrade = undefined;

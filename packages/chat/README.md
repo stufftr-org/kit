@@ -242,7 +242,7 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
 - `sendFile(chat, conversation, file)`, `sendWithFiles(chat, conversation, files, text?)`, `loadFile`: through the user's media servers (Blossom), or public ones that take encrypted files when theirs don't.
   `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.
   `sendFileLater` keeps a file until the device is online.
-- `allowNotifications()`, `showNotifications(chats, { icon, isShown, onClick })`: while the app is open, for every account.
+- `allowNotifications()`, `showNotifications(chats, { icon, isShown, onClick, url })`: while the app is open, for every account. On Android a press reaches the page through the service worker (`onNotificationClick` of `@stufftr/pwa/sw`, part of `startServiceWorker`); When the app was closed meanwhile, it opens at `url`, by default `#chat=<id>` (`keepChatInAddress`).
   Not for messages the user read or answered on another device, once the sync brought that here.
   Reaching a closed app needs a push server: write a `PushDriver` for it.
   While an app shows them and the browser hasn't asked yet, the chat list offers them once the user has a chat ("Get notified of new messages?"
@@ -336,7 +336,7 @@ While the list shows, ↑/↓ move through it, Enter (or a click) puts the menti
 With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
 Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 
-Forwarding to a chat that protects less, leaving a chat and continuing it over a less secure transport ask first, in a `<str-confirm-dialog>` (leaving as a dangerous action).
+Forwarding to a chat that protects less, leaving a chat and continuing it over another transport ("Details", with the chat there is with the same people, else a new one) ask first, in a `<str-confirm-dialog>` (leaving as a dangerous action).
 A chat whose messages disappear shows ⏱ and the time in its header, and on each message that will.
 
 With `startChatHistory`, a chat's Details have "Message history", and the list says when the user's sync must be unlocked to get their chats back.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   endOf,
   endsWith,
+  higherTransports,
   lowerTransports,
   muteChange,
   muteChoiceOf,
@@ -33,6 +34,13 @@ describe('what the details offer', () => {
     expect(lowerTransports({ transports }, 'basic', any)).toEqual([]);
     expect(lowerTransports({ transports }, 'high', { ...any, allowDowngrade: false })).toEqual([]);
     expect(lowerTransports({ transports }, 'high', { ...any, minSecurity: 'high' })).toEqual([]);
+  });
+
+  it('switches up from a less secure private chat', () => {
+    const transports = [transport('marmot', 'high', ['dm']), transport('nip17', 'basic', ['dm'])];
+    expect(higherTransports({ transports }, 'basic')).toEqual(['marmot']);
+    expect(higherTransports({ transports }, 'high')).toEqual([]);
+    expect(higherTransports({ transports }, 'public')).toEqual([]);
   });
 
   it('leaves a community as a whole, and deletes what is closed', () => {

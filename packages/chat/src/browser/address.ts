@@ -24,7 +24,8 @@ const fromAddress = (): { conversation?: string; thread?: string } => {
   return { ...(conversation ? { conversation } : {}), ...(thread ? { thread } : {}) };
 };
 
-const toHash = (conversation: string | null, thread: string | null): string =>
+/** The end of the address that opens a chat, `''` for none */
+export const chatHash = (conversation: string | null, thread: string | null): string =>
   conversation
     ? `${PREFIX}${encodeURIComponent(conversation)}${thread ? THREAD + encodeURIComponent(thread) : ''}`
     : '';
@@ -52,9 +53,9 @@ export function keepChatInAddress(
   const onAddress = () => show(fromAddress());
   const observer = new MutationObserver(() => {
     const open = element.getAttribute('conversation');
-    const hash = toHash(open && keeps(open) ? open : null, element.getAttribute('thread'));
+    const hash = chatHash(open && keeps(open) ? open : null, element.getAttribute('thread'));
     const { conversation = null, thread = null } = fromAddress();
-    if (hash === toHash(conversation, thread)) return;
+    if (hash === chatHash(conversation, thread)) return;
     history.pushState(null, '', `${location.pathname}${location.search}${hash}`);
   });
   observer.observe(element, { attributes: true, attributeFilter: ['conversation', 'thread'] });
