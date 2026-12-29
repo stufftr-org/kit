@@ -168,6 +168,10 @@ textarea.${c.input} {
   resize: vertical;
   line-height: var(--str-line-height);
 }
+/* A key: hidden without type="password", which browsers offer to save as a login */
+.${c.input}.str-secret:not(:placeholder-shown) {
+  -webkit-text-security: disc;
+}
 .${c.input}::placeholder {
   color: var(--str-color-on-surface-variant);
   opacity: 0.8;

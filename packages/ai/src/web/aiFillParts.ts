@@ -61,10 +61,12 @@ export const renderKey = (
   html`<label class="str-field">
       <span class="str-label">${provider.keyLabel}</span>
       <input
-        class="str-input"
+        class="str-input str-secret"
         part="input"
-        type="password"
+        type="text"
         autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
         .value=${key}
         @input=${(e: Event) => onKey(inputValue(e))}
       />

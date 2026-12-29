@@ -77,8 +77,9 @@ export function StrMapSettings({ messages, onSaved }: StrMapSettingsProps) {
             </label>
             <input
               id={`${id}-${name}`}
-              className="str-input"
-              type={isSecret ? 'password' : 'text'}
+              className={isSecret ? 'str-input str-secret' : 'str-input'}
+              type="text"
+              autoCapitalize="off"
               autoComplete="off"
               spellCheck={false}
               aria-invalid={bad || undefined}
