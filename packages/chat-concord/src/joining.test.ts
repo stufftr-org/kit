@@ -74,8 +74,9 @@ describe('joining a community', () => {
     await client.invites.revoke(invite);
     client.dispose();
     // The one that is behind answers first
-    vi.stubGlobal('WebSocket', (url: string) => {
-      if (url.includes('behind')) return new Behind(url);
+    // biome-ignore lint/complexity/useArrowFunction: called with `new`
+    vi.stubGlobal('WebSocket', function (url: string | URL) {
+      if (String(url).includes('behind')) return new Behind(url);
       const socket = new Current(url);
       const { send } = socket;
       socket.send = (data) => void setTimeout(() => send(data), 300);
