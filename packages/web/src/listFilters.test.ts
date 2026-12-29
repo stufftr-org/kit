@@ -29,6 +29,12 @@ vi.mock('@stufftr/posts', async (original) => ({
   fetchFeedInteractions: async () => ({ interactionEvents: [], profileMap: {} }),
 }));
 
+// Reading a list asks relays: none in a test
+vi.mock('@stufftr/signer', async (original) => ({
+  ...(await original<typeof import('@stufftr/signer')>()),
+  resolveLists: async () => ['30818:x:garage'],
+}));
+
 const { registerSpamFilter } = await import('@stufftr/posts');
 await import('./feed');
 
