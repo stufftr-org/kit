@@ -7,7 +7,7 @@
  * `button`, `card`, `avatar`, `badge`, `input`.
  */
 
-import { ok } from '@stufftr/core/helpers/result';
+import { fail, ok } from '@stufftr/core/helpers/result';
 import { loadAction } from '@stufftr/plugins/actions';
 import { fetchProfiles } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -19,7 +19,7 @@ import type { Chat } from '../chat';
 import { endOf } from '../chatDetails';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { communityKey } from '../communities';
-import { pubkeysFromText } from '../openConversation';
+import { pubkeysFromText, switchTransport } from '../openConversation';
 import {
   isPanelRow,
   type PanelContext,
@@ -27,6 +27,7 @@ import {
   type PanelView,
   sectionsOf,
 } from '../panels';
+import { transportName } from '../security';
 import type { ChatSettings } from '../settings';
 import type { Result, SecurityLevel, TransportId } from '../types';
 import {
@@ -36,7 +37,7 @@ import {
   questionDialog,
   renameDialog,
 } from './chatDialogs';
-import { transportName } from './chatHeader';
+import { menuItems, menuItemView } from './chatMenu';
 import type { DetailsTarget } from './details';
 import { ownDetails, type Subject } from './detailsPanels';
 import { detailsRow } from './detailsParts';
@@ -85,13 +86,30 @@ export class StrChatDetails extends StrElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    if (changed.has('target')) this._to(this.target ? [this.target] : []);
+    if (changed.has('target')) {
+      this._to(this.target ? [this.target] : []);
+      void this._openItem();
+    }
     if (changed.has('chat')) this._follow();
   }
 
   override updated(changed: Map<string, unknown>): void {
     // Left or deleted, maybe on another device
     if (changed.size > 0 && this.chat && this.target && !this._subject()) this._close();
+  }
+
+  /** Goes on to the item the details were opened at */
+  async _openItem(): Promise<void> {
+    const { target } = this;
+    const subject = this._subject();
+    if (!target?.item || !subject) return;
+    const { chat, conversation } = subject;
+    const item = menuItems(this, chat, conversation, this.messages).find(
+      (i) => i.id === target.item
+    );
+    if (!item) return;
+    const view = await menuItemView(item, chat, conversation, this.messages);
+    if (target === this.target) this._pushView(item.label ?? item.id, view);
   }
 
   _follow(): void {
@@ -197,23 +215,25 @@ export class StrChatDetails extends StrElement {
     };
   }
 
-  /** Asks, then continues with the same people over a less secure transport */
-  _switchDown({ chat, conversation }: Subject, transport: TransportId): void {
+  /** Asks, then continues with the same people over a less or more secure transport */
+  _switch({ chat, conversation }: Subject, transport: TransportId): void {
     const m = this.messages;
     const continueWith = m.continueWith(transportName(transport, m));
+    const isLess = chat.transports.find((t) => t.id === transport)?.level !== 'high';
     this._asking = {
-      message: `${continueWith}? ${m.lessWarning}`,
+      message: isLess ? `${continueWith}? ${m.lessWarning}` : `${continueWith}?`,
       confirm: continueWith,
       run: () =>
         void this._do(async () => {
-          const members = conversation.members.filter((p) => p !== chat.pubkey);
-          const created = await chat.create(transport, { members });
-          if (!created.success) return created;
+          const opened = await switchTransport(chat, conversation.members, transport);
+          if (opened.type !== 'open')
+            return opened.type === 'error' ? fail(opened.error) : ok(undefined);
+          const { id } = opened.conversation;
           // The user's choice: a better one isn't offered later
-          await chat.configure(created.data.id, { acceptedDowngrade: true });
-          this._tell('chat-open-id', created.data.id);
+          if (isLess) await chat.configure(id, { acceptedDowngrade: true });
+          this._tell('chat-open-id', id);
           this._close();
-          return created;
+          return ok(undefined);
         }),
     };
   }

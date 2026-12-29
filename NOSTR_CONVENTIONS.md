@@ -1,5 +1,7 @@
 # Nostr Conventions
 
+<!-- #region body -->
+
 What stufftr writes to Nostr beyond the NIPs, and what other clients see of it.
 Standard usage (NIP-01, 09, 10, 23, 27, 32, 51, 52, 54, 73, 78, 98) is described where it's used: [MANIFEST.md](./MANIFEST.md), the package READMEs.
 This file lists only our own tags, values and formats, so that other apps can read our events and so we know what can surprise other clients.
@@ -45,6 +47,10 @@ Tags in the example manifests (`tools/manifest-creator/lib/examples.ts`) that no
 | `title` on kind 1           | text                         | NIP-23/NIP-52 define `title`; kind-1 clients ignore it      |
 | `location` on kind 1, 30818 | place name                   | NIP-52's tag, used on other kinds by the venue field        |
 
+## Place reviews of other apps
+
+Reviews here are kind 1 posts (and 30078 data copies) of a manifest. Kind 30360, one JSON review per author and OpenStreetMap place, is [a draft of the Marco maps app](https://gitea.kosmos.org/raucao/marco): `@stufftr/place-review` reads it for feeds, maps and place cards, nothing here writes it (#473).
+
 ## External IDs (`i` tags)
 
 NIP-73 defines URLs, `isbn:`, `geo:`, `iso3166:`, `isan:`, `doi:`, `#`, `podcast:…` and blockchain IDs.
@@ -58,7 +64,7 @@ We also write our own namespaces:
 | `wikidata:Q<id>`             | venue field (cities, countries) | A Wikidata item                                        |
 | `<prefix>:<id>`              | `identifier` field            | Any prefix a manifest sets (`input.prefix`), e.g. the examples' `gtin`, `ean`, `upc`, `asin` |
 
-Each kind of `i` tag on an event also gets NIP-73's `k` tag (`@stufftr/core/nostr/nip73`): a URL is `web`, a hashtag `#`, any other ID its prefix (`iso3166:CZ` → `iso3166`), our own namespaces included (`osm:node:123` → `osm:node`, `gcid:…` → `gcid`).
+Each kind of `i` tag on an event also gets NIP-73's `k` tag (`@stufftr/core/nostr/nip73`): a URL is `web`, a hashtag `#`, an OpenStreetMap ID `osm`, any other ID its prefix (`iso3166:CZ` → `iso3166`), our own namespaces included (`gcid:…` → `gcid`).
 Posts get them from the coordinator, wiki pages from `manifestToWikiEvent` and the venue hub.
 
 Geohashes are `g` tags with every prefix (`u2fk`, `u2fkb`, …), as NIP-52 suggests, on kind 1 and wiki pages too.
@@ -78,6 +84,7 @@ A venue page of a place OpenStreetMap and Google don't have (placed by its addre
 A manifest can publish a post as kind 30078 instead of or next to kind 1 (`publishFormats`).
 The content is JSON keyed by field id (`{"rating": 4, "tasting_at": "30818:…"}`).
 Only apps that know the manifest show these.
+A venue field also mapped to the `g` tag of kind 30078 writes the place's tags there too (`g`, `i`, `location`), so maps and venue pages find the review; the example venue review does.
 
 With two kinds at once (`kinds: [1, 30078]`), the note (kind 1) is signed first and each other event links to it with `["e", <note id>]`, which `StrPost`'s card (`<str-post-card>`) uses to find a note's data copy (`#e`) and the feed to show the post once.
 The link has no NIP-10 marker and never goes on a note, so no client shows an event as a reply to its own copy.
@@ -99,14 +106,38 @@ Proposed in [ADR-0025](adr/0025-keeping-values.md).
 ## Roles in plain text
 
 A reference field mapped to an `a` tag and to the content of a plain-text kind (kind 1, NIP-52 calendar events) appends one line per entity after the text, `<field label>: nostr:naddr1…` (NIP-27), e.g. a gig's `Performers: nostr:naddr1…`.
-An entity without a page gets a line with its name and web links instead, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; its links are `i` tags too.
+An entity without a page gets a line with its name and web links instead, `Performers: Not Proven (https://notproven.bandcamp.com)`, also when the text names it; its links are `r` tags too.
 Other clients show the lines and links; our view reads the role from the label, hides the lines and shows a row per page and per name (as a page when one created later has one of its links).
 The `.ics` export leaves them out.
+What a post names (a place, a beer, a performer) also has its ids as plain NIP-73 `i` tags, with their links if they have any, and its web links as `r` tags (`i` only where the manifest of its page type maps the field to `i`), so the post is found by the thing without a wiki page ([ADR-0032](adr/0032-things-without-a-page.md)).
+Its line has the same links or ids, after the name or the page's mention, and so says the role and which ids are one thing's:
+
+```
+Tasted at: Fuga, Bratislava (https://www.openstreetmap.org/node/1, https://maps.google.com/?cid=123)
+Beer: Budvar (untappd:beer:5)
+
+["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]
+["i", "gcid:123", "https://maps.google.com/?cid=123"]
+["i", "untappd:beer:5"]
+```
+
+A field that only links a page (the reviewed beer) has such a line only without a page.
+Another client that reads only the tags may take a role's place for what the post is about.
+
 A reference field mapped only to an `a` tag shows the same rows in our view (`<str-wiki-entity-view>`), but other clients see nothing of it.
 
 ## Update comments
 
 A comment (kind-1 reply or NIP-22 comment, see below) whose every line is `update: <field id>: <value>` changes that field in our view (`@stufftr/manifest/eventUpdates`).
+Places, people, linked pages and dates are names with links ([ADR-0030](adr/0030-suggested-changes.md)), a list's items separated by `; `, `-` for none:
+
+```
+update:performers:nostr:naddr1…; Faust (https://faust.example)
+update:location:Fuga, Bratislava (https://www.openstreetmap.org/way/7, geo:u2s1xyz)
+update:participants:nostr:npub1… (speaker)
+update:when:2027-03-05 20:00 – 2027-03-05 23:00 (Europe/Prague)
+```
+
 Other clients show it as an ordinary comment, and the event itself never changes.
 
 - **Applied** from the event's author, from people it names in a `p` tag with role `host`, `co-host`, `organizer` or `editor` (`["p", pubkey, relay, "organizer"]`; NIP-52 defines the role, not that it may edit), and from editors the app adds (a calendar's maintainer).
@@ -132,6 +163,17 @@ Likes we published before have no `a` or `k` tag: they stay with the version the
 Bookmark sets (kind 30003) and people sets (30000) are standard; their d-tags are ours: `stufftr:<listType>:<id>` (`stufftr:venue:visited`), `stufftr:<slug of the name>` for lists created by name, or a manifest's fixed `dTag`.
 Other clients show them as normal sets.
 A user's list from before the rename (`nostr-post:<listType>:<id>`) still stands for its preset.
+
+Something without a wiki page, e.g. a place, is saved in a bookmark list or set by its ids, each as NIP-73's `i` tag with the page about it, and its links as `r` tags ([ADR-0031](adr/0031-places-in-lists.md), [ADR-0032](adr/0032-things-without-a-page.md)):
+
+```json
+["i", "osm:node:8093765177", "https://www.openstreetmap.org/node/8093765177"]
+["i", "gcid:123", "https://maps.google.com/?cid=123"]
+```
+
+**Beyond the standard:** NIP-51 says lists "can contain references to anything", but for bookmarks (10003, 30003) its table names only `e` (kind 1 notes) and `a` (kind 30023 articles).
+No list of it names `i` items or places.
+So our place ids, and also our wiki pages (`a` with kind 30818), may be skipped by other clients; not tested in any.
 
 ## Imported events (NIP-48)
 
@@ -159,6 +201,8 @@ Version 1:
 - **The event** is a normal signed one with the `-` tag (NIP-70), so relays refuse it if it gets out.
 - **Its wrapper** is a kind 30078 event signed with a key of the space, with one tag: `["d", "stufftr/private/<hex>"]`, the first 16 bytes of an HMAC-SHA256 (content key) of the event's id, or of `kind:pubkey:d` if it's replaceable.
   Content: `{"v":1,"g":<generation>,"c":<NIP-44 payload of the event's JSON>}`.
+  A reader refuses a wrapper whose `d` isn't the one of the event inside (#778), so a member can't put one event in another's row.
+  Every member holds the keys, though: any member can still empty another's row, or put back an older version of it they saw.
 - **Keys**, each generation from one 32-byte secret: HKDF-SHA256 without salt, info `stufftr/private/v1/<generation>/` and `content`, `wrapper`, `owner` or `kept`.
   Test vectors: `packages/local/src/private/private.test.ts`.
   Before the rename (#648) the d-tag prefix and the info started with `nostr-post/`; those keys and wrappers aren't read anymore.
@@ -167,6 +211,10 @@ Version 1:
   Once the current generation holds a kept value, older generations' copies of it don't count, whatever their date: `created_at` is the writer's to choose.
   So a kept value nobody has moved to the current generation yet can still be forged, by someone removed who keeps the old secret, until a member's app moves it.
   Someone removed still has the old secret, so what they write with it later is ignored, while an offline member's write from before the change is kept.
+
+- **An encrypted photo or file** of a private post (#790) is linked as `https://<server>/<sha256 of the encrypted bytes>#aes-gcm.<key>.<nonce>.<extension>`, wherever the post has its URL (a tag, the text, the JSON): AES-GCM with a 32-byte key and a 12-byte nonce of its own, both in hex, the extension of the file inside.
+  A browser doesn't send what follows the `#`, so the server gets neither the key nor what kind of file it is.
+  Chats carry the same in tags instead (NIP-17 kind 15).
 
 ## Chat messages
 
@@ -178,3 +226,5 @@ Version 1:
   The keys' data is `{ secrets, members, history?, space? }`: the ring, who was in the group, since when history is shared, and the space's lasting id.
   In a group with admins (Marmot) only admins' keys are written with; in a NIP-17 group (no admins), any member's.
   NIP-17 groups send them gift-wrapped like any message (#720); a group with fewer members is a new conversation, and the keys sent there keep `space`.
+
+<!-- #endregion body -->

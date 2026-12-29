@@ -5,7 +5,7 @@
  * a real one (e.g. Concord) does the same with relays.
  */
 
-import { createChat, makeRumor, registerAction, threadReply } from '../../stufftr-chat.js';
+import { createChat, makeRumor, registerAction, threadReply } from '../../split/chat.js';
 
 const person = (digit) => digit.repeat(64);
 export const [ME, ANN, BEN, CLEO, DAN] = ['a', 'b', 'c', 'd', 'e'].map(person);

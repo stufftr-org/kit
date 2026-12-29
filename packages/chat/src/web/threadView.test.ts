@@ -1,8 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
-
 import { detailsOf } from '../fixtures/details';
 import { ann, ben, me, town } from '../fixtures/town';
 import { timeline } from '../timeline';
@@ -44,7 +42,12 @@ describe('a thread in <str-chat>', () => {
     const opened = vi.fn();
     element.addEventListener('chat-thread', (e) => opened((e as CustomEvent).detail));
 
+    const bound = vi.fn();
+    element.addEventListener('str-chat-open', (e) => bound((e as CustomEvent).detail));
+
     await click('.replies');
+    const { id } = channels.general;
+    expect(bound).toHaveBeenLastCalledWith({ conversation: `${id} ${lunch.id}` });
     expect(opened).toHaveBeenLastCalledWith(lunch.id);
     expect(ids()).toEqual([lunch.id, yes.id]);
     // One level only: no thread in a thread
@@ -62,6 +65,19 @@ describe('a thread in <str-chat>', () => {
     expect(timeline(chat.messages(channels.general.id), me)[0]?.replies).toBe(2);
   });
 
+  it('closes when its chat is left in a menu beside it', async () => {
+    const { element, channels } = await open();
+    const bound = vi.fn();
+    element.addEventListener('str-chat-open', (e) => bound((e as CustomEvent).detail));
+    const leave = (id: string) =>
+      document.dispatchEvent(new CustomEvent('chat-left', { detail: { id } }));
+    leave('nip17:other');
+    expect(bound).not.toHaveBeenCalled();
+    leave(channels.general.id);
+    expect(bound).toHaveBeenLastCalledWith({ conversation: '' });
+    expect(element._open).toBeUndefined();
+  });
+
   it('starts from the message menu, and is joined and left with its own', async () => {
     const { element, root, says, click, chat, channels } = await open();
     const lunch = says(ann, 'Lunch?');
@@ -72,6 +88,11 @@ describe('a thread in <str-chat>', () => {
     await click('.header .str-menu-item', 'Join thread');
     await expect.poll(async () => (await choice())?.joined).toBe(true);
     await expect.poll(() => root.textContent).toContain('Leave thread');
+    await click('.header .str-menu-item', 'Mute');
+    await expect.poll(async () => (await choice())?.muted).toBe(true);
+    expect(root.querySelector('.header .about')?.textContent).toContain('🔕');
+    const details = await detailsOf(element, () => click('.header .str-menu-item', 'Details'));
+    expect(details.heading()).toBe('Message');
     await click('.header .str-menu-item', 'Leave thread');
     await expect.poll(async () => (await choice())?.joined).toBe(false);
   });

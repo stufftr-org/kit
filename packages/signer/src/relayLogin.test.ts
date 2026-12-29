@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { publishToRelay, type SignedEvent, subscribeToRelay } from './index';
+import { publishToRelay, subscribeToRelay } from './index';
+import { signed } from './signedEvents.testHelpers';
 
-const event = { id: 'e1', pubkey: 'p', kind: 1059, tags: [] } as unknown as SignedEvent;
+const event = signed({ kind: 1059 });
 
 /** A relay that does nothing until the client logs in; returns who did */
 const privateRelay = () => {

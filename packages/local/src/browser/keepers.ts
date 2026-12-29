@@ -8,11 +8,10 @@
 
 import {
   fetchEvents,
-  getPublicKey,
   getPublishRelays,
+  pageSigner,
   publishToRelays,
   type SignedEvent,
-  signEvent,
 } from '@stufftr/signer';
 import { registerKeeper } from '../keep';
 import { type NostrKeeperOptions, nostrKeeper, settingsKeeper } from '../keepers';
@@ -35,28 +34,11 @@ export const registerSettingsKeeper = (
   prefix = ''
 ): (() => void) => registerKeeper(target, settingsKeeper(store, prefix));
 
-interface Nip44 {
-  encrypt: (pubkey: string, plaintext: string) => Promise<string>;
-  decrypt: (pubkey: string, ciphertext: string) => Promise<string>;
-}
-
-const pageNip44 = (): Nip44 => {
-  const nip44 = (globalThis as { nostr?: { nip44?: Nip44 } }).nostr?.nip44;
-  if (!nip44) throw new Error("The signer can't encrypt (NIP-44): the setting isn't kept on Nostr");
-  return nip44;
-};
-
 /** The page's signer (NIP-07) and the user's relays, as the Nostr keeper uses them */
 export const pageNostrKeeperOptions = (): NostrKeeperOptions => ({
-  signer: {
-    getPublicKey,
-    signEvent: async (event) =>
-      signEvent({ ...event, pubkey: await getPublicKey() }, { exact: true }),
-    nip44: {
-      encrypt: (pubkey, text) => pageNip44().encrypt(pubkey, text),
-      decrypt: (pubkey, text) => pageNip44().decrypt(pubkey, text),
-    },
-  },
+  signer: pageSigner({
+    cantEncrypt: "The signer can't encrypt (NIP-44): the setting isn't kept on Nostr",
+  }),
   fetch: async (filter, pubkey) =>
     fetchEvents(filter, await getPublishRelays(pubkey), { waitForAll: true }),
   publish: async (event: SignedEvent) => {

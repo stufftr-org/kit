@@ -33,6 +33,18 @@ describe('hostLinks', () => {
   });
 });
 
+describe('hostLinks: web links', () => {
+  it("has a page's website (`r`), not a post's links", () => {
+    const tags: [string, string][] = [
+      ['d', 'x'],
+      ['r', 'https://band.example'],
+      ['r', 'not a link'],
+    ];
+    expect(hostLinks([event({ kind: 30818, tags })]).links).toEqual(['https://band.example']);
+    expect(hostLinks([event({ kind: 1, tags })]).links).toEqual([]);
+  });
+});
+
 describe('hostLinks: a country', () => {
   it("doesn't link an event at a place or in a city by its country (#691)", () => {
     const gig = event({
@@ -45,6 +57,22 @@ describe('hostLinks: a country', () => {
       ],
     });
     expect(hostLinks([gig]).links).toEqual(['osm:node:1']);
+  });
+
+  it("doesn't link a page by the country it only names (#97)", () => {
+    const musician = event({
+      kind: 30818,
+      tags: [
+        ['d', 'slayer-musician'],
+        ['title', 'Slayer (musician)'],
+        ['i', 'https://slayer.bandcamp.com'],
+        ['i', 'osm:relation:148838'],
+        ['i', 'iso3166:US'],
+        ['i', 'wikidata:Q30'],
+        ['location', 'United States'],
+      ],
+    });
+    expect(hostLinks([musician]).links).toEqual(['https://slayer.bandcamp.com']);
   });
 
   it('links a country where it is what the event is about (no geohash)', () => {

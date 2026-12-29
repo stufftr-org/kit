@@ -1,7 +1,7 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "venue-entity-v1",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "metadata": {
     "name": "Venue Entity (NIP-54 wiki)",
     "description": "Venue hub — kind:30818, filled from OpenStreetMap when a venue review is published; reviews link to it."
@@ -15,6 +15,42 @@
           "post": {
             "type": "StrPost",
             "props": {
+              "actions": [
+                {
+                  "id": "ai-fill",
+                  "action": "ai-fill",
+                  "place": "composer-menu",
+                  "input": {
+                    "exclude": [
+                      "category",
+                      "street",
+                      "city",
+                      "opening_hours",
+                      "website",
+                      "phone",
+                      "cuisine",
+                      "email",
+                      "instagram",
+                      "facebook",
+                      "bitcoin",
+                      "lightning",
+                      "lightning_contactless",
+                      "onchain",
+                      "bitcoin_checked",
+                      "wheelchair",
+                      "outdoor_seating",
+                      "internet_access",
+                      "reservation",
+                      "takeaway",
+                      "dog",
+                      "smoking",
+                      "live_music",
+                      "cash",
+                      "cards"
+                    ]
+                  }
+                }
+              ],
               "lists": [
                 {
                   "id": "want-to-go",
@@ -59,17 +95,18 @@
             "children": [
               "wiki-header",
               "wiki-slug",
+              "summary",
               "facts",
+              "top_picks",
+              "good_to_know",
               "description",
               "wiki-links",
               "wiki-versions",
-              "media",
-              "media-add",
-              "reviews",
+              "media-fold",
               "reviews-numbers",
-              "reviews-add",
-              "events",
-              "events-add"
+              "reviews-fold",
+              "events-fold",
+              "posts-fold"
             ]
           },
           "facts": {
@@ -78,16 +115,21 @@
             "children": [
               "name",
               "category",
+              "cuisine",
               "street",
               "city",
               "opening_hours",
               "website",
               "phone",
+              "email",
+              "instagram",
+              "facebook",
               "bitcoin",
               "lightning",
               "lightning_contactless",
               "onchain",
-              "bitcoin_checked"
+              "bitcoin_checked",
+              "details"
             ]
           },
           "name": {
@@ -218,6 +260,78 @@
             },
             "children": []
           },
+          "cuisine": {
+            "type": "StrText",
+            "props": {
+              "label": "Cuisine",
+              "description": "What it cooks or serves, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "cuisine"
+              }
+            },
+            "children": []
+          },
+          "email": {
+            "type": "StrText",
+            "props": {
+              "label": "E-mail",
+              "description": "From OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "email|contact:email"
+              }
+            },
+            "children": []
+          },
+          "instagram": {
+            "type": "StrText",
+            "props": {
+              "label": "Instagram",
+              "description": "Its profile, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "contact:instagram"
+              }
+            },
+            "children": []
+          },
+          "facebook": {
+            "type": "StrText",
+            "props": {
+              "label": "Facebook",
+              "description": "Its page, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "contact:facebook|facebook"
+              }
+            },
+            "children": []
+          },
           "bitcoin": {
             "type": "StrText",
             "props": {
@@ -308,12 +422,258 @@
             },
             "children": []
           },
+          "wheelchair": {
+            "type": "StrText",
+            "props": {
+              "label": "Wheelchair access",
+              "description": "yes, limited or no, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "wheelchair"
+              }
+            },
+            "children": []
+          },
+          "outdoor_seating": {
+            "type": "StrText",
+            "props": {
+              "label": "Outdoor seating",
+              "description": "yes/no, or what kind, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "outdoor_seating"
+              }
+            },
+            "children": []
+          },
+          "internet_access": {
+            "type": "StrText",
+            "props": {
+              "label": "Internet",
+              "description": "wlan, yes or no, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "internet_access"
+              }
+            },
+            "children": []
+          },
+          "reservation": {
+            "type": "StrText",
+            "props": {
+              "label": "Reservation",
+              "description": "yes, no, required or recommended, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "reservation"
+              }
+            },
+            "children": []
+          },
+          "takeaway": {
+            "type": "StrText",
+            "props": {
+              "label": "Takeaway",
+              "description": "yes, no or only, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "takeaway"
+              }
+            },
+            "children": []
+          },
+          "dog": {
+            "type": "StrText",
+            "props": {
+              "label": "Dogs",
+              "description": "yes, no or leashed, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "dog"
+              }
+            },
+            "children": []
+          },
+          "smoking": {
+            "type": "StrText",
+            "props": {
+              "label": "Smoking",
+              "description": "no, outside, separated or yes, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "smoking"
+              }
+            },
+            "children": []
+          },
+          "live_music": {
+            "type": "StrText",
+            "props": {
+              "label": "Live music",
+              "description": "yes/no, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "live_music"
+              }
+            },
+            "children": []
+          },
+          "cash": {
+            "type": "StrText",
+            "props": {
+              "label": "Cash",
+              "description": "yes/no: cash payments, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "payment:cash"
+              }
+            },
+            "children": []
+          },
+          "cards": {
+            "type": "StrText",
+            "props": {
+              "label": "Cards",
+              "description": "yes/no: card payments, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "payment:cards|payment:credit_cards|payment:debit_cards"
+              }
+            },
+            "children": []
+          },
+          "details": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "More details"
+            },
+            "children": [
+              "wheelchair",
+              "outdoor_seating",
+              "internet_access",
+              "reservation",
+              "takeaway",
+              "dog",
+              "smoking",
+              "live_music",
+              "cash",
+              "cards"
+            ]
+          },
+          "summary": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "In short",
+              "description": "One or two neutral sentences: what kind of place it is, where, and what it is known for. No marketing text. Shown in lists and previews",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "summary"
+                }
+              ]
+            },
+            "children": []
+          },
+          "top_picks": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Top picks",
+              "placeholder": "e.g. dark lager, goulash, the beer garden",
+              "description": "What people come for: up to five dishes, drinks or things to do here, separated by commas. The AI may name what reviews of a well-known place agree on, never a guess",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
+          "good_to_know": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Good to know",
+              "placeholder": "e.g. Cash only; book a table on weekends",
+              "description": "What helps before a visit, e.g. how to book, when it is full, how to get in or pay, noise. Only what the text or well-known reviews say",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
           "description": {
             "type": "StrWikiArticle",
             "props": {
               "label": "About",
               "placeholder": "What the community knows about this place…",
-              "description": "Written by the community; never overwritten from OpenStreetMap",
+              "description": "The place in a few neutral paragraphs: its history, what it offers, the atmosphere. For a well-known place the AI may add what it knows for certain. Written by the community; never overwritten from OpenStreetMap",
               "type": "string",
               "mapTo": [
                 {
@@ -327,7 +687,6 @@
           "media": {
             "type": "StrGallery",
             "props": {
-              "label": "Photos and videos",
               "self": {
                 "$state": "/host/event/address"
               },
@@ -335,13 +694,19 @@
                 "$state": "/host/event/links"
               }
             },
+            "visible": {
+              "$state": "/open/media"
+            },
             "children": []
           },
           "media-add": {
             "type": "StrButton",
             "props": {
-              "label": "Add",
+              "label": "Add a photo or video",
               "variant": "outlined"
+            },
+            "visible": {
+              "$state": "/open/media"
             },
             "children": [],
             "on": {
@@ -363,12 +728,14 @@
           "reviews": {
             "type": "StrFeed",
             "props": {
-              "label": "Reviews",
               "kinds": [1, 30078],
               "manifests": ["venue-review-v1"],
               "links": {
                 "$state": "/host/event/links"
               }
+            },
+            "visible": {
+              "$state": "/open/reviews"
             },
             "children": []
           },
@@ -399,8 +766,11 @@
           "reviews-add": {
             "type": "StrButton",
             "props": {
-              "label": "Add",
+              "label": "Add a review",
               "variant": "outlined"
+            },
+            "visible": {
+              "$state": "/open/reviews"
             },
             "children": [],
             "on": {
@@ -419,22 +789,40 @@
               }
             }
           },
+          "posts": {
+            "type": "StrFeed",
+            "props": {
+              "kinds": [1, 30078, 30360],
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "visible": {
+              "$state": "/open/posts"
+            },
+            "children": []
+          },
           "events": {
             "type": "StrAgenda",
             "props": {
-              "label": "Upcoming events",
               "kinds": [31922, 31923],
               "links": {
                 "$state": "/host/event/links"
               }
+            },
+            "visible": {
+              "$state": "/open/events"
             },
             "children": []
           },
           "events-add": {
             "type": "StrButton",
             "props": {
-              "label": "Add",
+              "label": "Add an event",
               "variant": "outlined"
+            },
+            "visible": {
+              "$state": "/open/events"
             },
             "children": [],
             "on": {
@@ -484,6 +872,50 @@
               }
             },
             "children": []
+          },
+          "media-fold": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Photos and videos",
+              "foldIn": "view",
+              "open": {
+                "$bindState": "/open/media"
+              }
+            },
+            "children": ["media", "media-add"]
+          },
+          "reviews-fold": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Reviews",
+              "foldIn": "view",
+              "open": {
+                "$bindState": "/open/reviews"
+              }
+            },
+            "children": ["reviews", "reviews-add"]
+          },
+          "events-fold": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Upcoming events",
+              "foldIn": "view",
+              "open": {
+                "$bindState": "/open/events"
+              }
+            },
+            "children": ["events", "events-add"]
+          },
+          "posts-fold": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "All posts about this place",
+              "foldIn": "view",
+              "open": {
+                "$bindState": "/open/posts"
+              }
+            },
+            "children": ["posts"]
           }
         }
       }

@@ -7,6 +7,7 @@
  */
 
 import { fail, ok } from '@stufftr/core/helpers/result';
+import { canonicalRelayUrl } from '@stufftr/core/nostr/relays';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import type { CacheBackend, CachedRecord } from './cacheBackend';
 import { followsIn, type KeepPlan, keepCategory, type References, referencesIn } from './keepPlan';
@@ -33,7 +34,8 @@ export interface CacheStore extends EventStore {
 /** Categories whose records note the relays holding them */
 const TRACKED = ['own', 'referenced'];
 
-const isRelay = (from: string | undefined): from is string => !!from && /^wss?:\/\//.test(from);
+const isRelay = (from: string | undefined): from is string =>
+  !!from && canonicalRelayUrl(from, { own: true }) !== undefined;
 
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 

@@ -28,6 +28,21 @@ describe('<str-disclosure>', () => {
     expect(el.hasAttribute('open')).toBe(true);
   });
 
+  it('opens once its value is filled, and stays as the user leaves it (#746)', async () => {
+    const el = document.createElement('str-disclosure') as StrDisclosure;
+    el.openWith = '';
+    document.body.append(el);
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    el.openWith = 'https://example.com';
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    el.open = false;
+    el.openWith = 'https://example.com/2';
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+  });
+
   it('shows its content as it is in view mode, without the header', async () => {
     const el = document.createElement('str-disclosure') as StrDisclosure;
     el.label = 'Links';
@@ -36,5 +51,18 @@ describe('<str-disclosure>', () => {
     await el.updateComplete;
     expect(el.shadowRoot?.querySelector('summary, igc-expansion-panel')).toBeNull();
     expect(el.shadowRoot?.querySelector('slot')).not.toBeNull();
+  });
+
+  it('with fold-in="view" folds in view mode and not in a form', async () => {
+    const el = document.createElement('str-disclosure') as StrDisclosure;
+    el.label = 'Reviews';
+    el.foldIn = 'view';
+    el.mode = 'view';
+    document.body.append(el);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('summary')?.textContent).toBe('Reviews');
+    el.mode = 'compose';
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('summary')).toBeNull();
   });
 });

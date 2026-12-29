@@ -12,13 +12,29 @@ import type { NostrTag } from '../nostr/event';
 /** Base32 alphabet used by geohash encoding. */
 const GEOHASH_BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz';
 
+/** What a geohash looks like, e.g. for a JSON Schema's `pattern` */
+export const GEOHASH_PATTERN = `^[${GEOHASH_BASE32}]+$`;
+
+const GEOHASH = new RegExp(GEOHASH_PATTERN);
+
 /** Type guard for geohash strings. */
-export const isValidGeohash = (value: unknown): value is string => {
-  if (typeof value !== 'string' || value.length === 0) return false;
-  for (const ch of value) {
-    if (!GEOHASH_BASE32.includes(ch)) return false;
-  }
-  return true;
+export const isValidGeohash = (value: unknown): value is string =>
+  typeof value === 'string' && GEOHASH.test(value);
+
+/**
+ * Where an event's `g` tags say it is: the longest geohash (the shorter ones are its areas, for
+ * searching), in lower case. Values that aren't geohashes are left out: they'd decode to a place
+ * that isn't the event's (#766)
+ */
+export const geohashOfTags = (tags: readonly (readonly string[])[]): string | undefined => {
+  const hashes = tags.flatMap(([name, value]) => {
+    const hash = name === 'g' ? value?.trim().toLowerCase() : undefined;
+    return isValidGeohash(hash) ? [hash] : [];
+  });
+  return hashes.reduce<string | undefined>(
+    (longest, next) => (longest === undefined || next.length > longest.length ? next : longest),
+    undefined
+  );
 };
 
 /** The geohash of a value: the value itself, or its `geohash` key (e.g. a venue) */
@@ -44,6 +60,17 @@ export interface GeoCoordinates {
   lat: number;
   lon: number;
 }
+
+const EARTH_METRES = 6_371_000;
+
+/** Distance between two points in metres (great circle) */
+export const metresBetween = (aLat: number, aLon: number, bLat: number, bLon: number): number => {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((bLat - aLat) * rad) / 2) ** 2 +
+    Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(((bLon - aLon) * rad) / 2) ** 2;
+  return 2 * EARTH_METRES * Math.asin(Math.min(1, Math.sqrt(h)));
+};
 
 /** Encode lat/lon to a geohash string. */
 export const encodeGeohash = (lat: number, lon: number, precision = 6): string => {

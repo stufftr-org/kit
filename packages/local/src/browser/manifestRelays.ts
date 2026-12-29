@@ -22,6 +22,7 @@ export type ManifestRelaysMode = 'allow' | 'ask';
 /** A reader's answer for one relay */
 export type RelayAnswer = 'connect' | 'dont';
 
+import { parseStored, recordOf } from '@stufftr/core/helpers/storedJson';
 import { canonicalRelayUrl } from '@stufftr/core/nostr/relays';
 import { setRelayHintFilter } from '@stufftr/signer';
 
@@ -82,22 +83,17 @@ export const manifestRelaysMode = (): ManifestRelaysMode =>
 /** Sets the reader's choice on this device; false when storage refused it (it lasts for the visit) */
 export const setManifestRelaysMode = (mode: ManifestRelaysMode): boolean => keep(MODE_KEY, mode);
 
+const isAnswer = (value: unknown): value is RelayAnswer => value === 'connect' || value === 'dont';
+
 /** The answers given on this device, by relay URL */
 export function relayAnswers(): Readonly<Record<string, RelayAnswer>> {
-  try {
-    const parsed: unknown = JSON.parse(read(ANSWERS_KEY) ?? '{}');
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return Object.fromEntries(
-      Object.entries(parsed).flatMap(([url, answer]) => {
-        const canonical = canonicalRelayUrl(url);
-        return canonical && (answer === 'connect' || answer === 'dont')
-          ? [[canonical, answer]]
-          : [];
-      })
-    ) as Record<string, RelayAnswer>;
-  } catch {
-    return {};
-  }
+  const answers = parseStored(read(ANSWERS_KEY), recordOf(isAnswer), {});
+  return Object.fromEntries(
+    Object.entries(answers).flatMap(([url, answer]) => {
+      const canonical = canonicalRelayUrl(url);
+      return canonical ? [[canonical, answer]] : [];
+    })
+  );
 }
 
 /**

@@ -110,6 +110,40 @@ export const blossomUploadAuth = ({
   content,
 });
 
+/**
+ * An unsigned kind 24242 event asking a server to delete one file (BUD-12), for `server` only
+ * (BUD-11's `server` tag, its domain): another server that has the file can't use it
+ */
+export const blossomDeleteAuth = ({
+  sha256,
+  server,
+  expiration,
+  now = Math.floor(Date.now() / 1000),
+  content = 'Delete a file',
+}: {
+  sha256: string;
+  server: string;
+  expiration: number;
+  now?: number;
+  content?: string;
+}): EventTemplate => ({
+  kind: BLOSSOM_AUTH_KIND,
+  created_at: now,
+  tags: [
+    ['t', 'delete'],
+    ['x', sha256.toLowerCase()],
+    [
+      'server',
+      server
+        .replace(/^https?:\/\//i, '')
+        .replace(/[/:].*$/, '')
+        .toLowerCase(),
+    ],
+    ['expiration', String(expiration)],
+  ],
+  content,
+});
+
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 /** UTF-8 bytes (core has no DOM or Node types for TextEncoder) */

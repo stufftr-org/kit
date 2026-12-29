@@ -4,12 +4,20 @@
  */
 
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
-import { memorySettings, type SettingsStore } from '@stufftr/local';
+import {
+  createOutbox,
+  memorySettings,
+  memoryStorage,
+  type Outbox,
+  type SettingsStore,
+} from '@stufftr/local';
 import { communityKey } from './communities';
 import { createDelivery } from './delivery';
 import { type Disappearing, expirationTags, isExpired } from './disappearing';
+import { type ChatDrafts, chatDrafts } from './drafts';
 import { createInbox, type InboxOptions } from './inbox';
 import { createKeptMessages } from './keptMessages';
+import { keptSettings } from './keptSettings';
 import { draftToRumor, now } from './rumor';
 import {
   chooseTransport,
@@ -20,13 +28,9 @@ import {
 } from './security';
 import {
   type ChatSettings,
-  chatSettings,
   clearChatSettings,
   defaultTransport,
-  nicknames,
   setDefaultTransport,
-  setNickname,
-  updateChatSettings,
 } from './settings';
 import { type ChatStore, memoryChatStore } from './store';
 import { type ConversationSummary, sortSummaries, summarize } from './summary';
@@ -54,8 +58,10 @@ export interface ChatOptions {
   transports: readonly ChatTransport[];
   /** Where messages are kept (default: in memory) */
   store?: ChatStore;
-  /** Read markers, drafts and choices (default: in memory) */
+  /** Read markers and choices (default: in memory) */
   settings?: SettingsStore;
+  /** Where drafts are kept, as posts' are (default: in memory) */
+  outbox?: Outbox;
   inbox?: InboxOptions;
   /** Transports wait for it before they publish what makes this device known (`TransportContext`) */
   ready?: Promise<unknown>;
@@ -113,7 +119,9 @@ export interface Chat {
   markRead: (id: string, thread?: string) => Promise<void>;
   settings: (id: string) => Promise<ChatSettings>;
   configure: (id: string, change: ChatSettings) => Promise<void>;
-  /** Personal nicknames for contacts (pubkey -> name), synced with `chatSyncPart` */
+  /** A draft as the outbox keeps it, a thread's with `thread` */
+  draftItem: ChatDrafts['item'];
+  /** Personal nicknames for contacts (pubkey -> name), on all the user's devices unless they chose otherwise */
   nicknames: () => Readonly<Record<string, string>>;
   setNickname: (target: string, name: string) => Promise<void>;
   /** Messages the signer hasn't decrypted yet (the user said no, or wasn't asked) */
@@ -143,6 +151,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const store = options.store ?? memoryChatStore();
   const settings = options.settings ?? memorySettings();
   const pubkey = await signer.getPublicKey();
+  const drafts = chatDrafts(options.outbox ?? createOutbox(memoryStorage()), pubkey);
   const conversations = new Map((await store.conversations()).map((c) => [c.id, c]));
   const listeners = new Set<ChatListener>();
   const sessions = new Map<TransportId, TransportSession>();
@@ -150,6 +159,12 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const notify: ChatListener = (change) => {
     for (const listener of listeners) listener(change);
   };
+  const own = await keptSettings({
+    store: settings,
+    pubkey,
+    drafts,
+    changed: (conversation) => notify(conversation ? { conversation } : {}),
+  });
   const { all: messages, keep, hidden, forget } = createKeptMessages(store);
   for (const message of await store.messages()) {
     const { kept } = keep(message);
@@ -249,14 +264,14 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const failures = connected.flatMap((c) => (c.status === 'rejected' ? [c.reason as Error] : []));
   if (transports.length > 0 && failures.length === transports.length) throw failures[0];
 
-  const summary = (conversation: Conversation): Promise<ConversationSummary> => {
+  const summary = async (conversation: Conversation): Promise<ConversationSummary> => {
     const transport = transportOf(conversation.transport);
     return summarize({
       conversation,
       level: transport?.level ?? 'public',
       hasThreads: !!transport?.capabilities.threads,
       messages: [...(messages.get(conversation.id)?.values() ?? [])],
-      store: settings,
+      settings: await own.read(conversation.id),
       pubkey,
     });
   };
@@ -271,44 +286,6 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     if (result.success) addConversation(result.data);
     return result;
   };
-  // One after another: each change reads the settings first
-  let configured: Promise<unknown> = Promise.resolve();
-  let writingSettings = 0;
-  /** Settings changed (maybe on another device) while this one wrote: read once the write ends */
-  let changedMeanwhile = false;
-  let knownNicknames: Record<string, string> = await nicknames(settings, pubkey);
-  const settingsChanged = () => {
-    void nicknames(settings, pubkey).then((next) => {
-      knownNicknames = next;
-      notify({});
-    });
-  };
-  const unsubSettings = settings.subscribe(() => {
-    if (writingSettings === 0) settingsChanged();
-    else changedMeanwhile = true;
-  });
-  /** Runs a write of this device's settings; a change heard meanwhile is read after it */
-  const writeSettings = async <T>(write: () => Promise<T>): Promise<T> => {
-    writingSettings += 1;
-    try {
-      return await write();
-    } finally {
-      writingSettings -= 1;
-      if (writingSettings === 0 && changedMeanwhile) {
-        changedMeanwhile = false;
-        settingsChanged();
-      }
-    }
-  };
-  const configure = async (id: string, change: ChatSettings): Promise<void> => {
-    const changed = configured.then(() =>
-      writeSettings(() => updateChatSettings(settings, pubkey, id, change))
-    );
-    configured = changed.catch(() => undefined);
-    await changed;
-    notify({ conversation: id });
-  };
-
   /** Removes the messages whose time is up, here and in the store (hoisted: chats may change it first) */
   function sweep(): void {
     for (const [id, of] of messages) {
@@ -325,7 +302,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
 
   const stop = (): void => {
     clearInterval(sweeping);
-    unsubSettings();
+    own.stop();
     for (const session of sessions.values()) session.stop();
     inbox.stop();
     listeners.clear();
@@ -372,7 +349,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const kind = draft.kind ?? transport.textKind;
       const after =
         transport.capabilities.disappearing === 'message'
-          ? (await chatSettings(settings, pubkey, id)).disappearAfter
+          ? (await own.read(id)).disappearAfter
           : undefined;
       const tags = [
         ...transport.tagsFor(conversation, pubkey, kind),
@@ -422,7 +399,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const scope = at?.transport.capabilities.disappearing;
       if (!at || !scope) return undefined;
       if (scope === 'message') {
-        const after = (await chatSettings(settings, pubkey, id)).disappearAfter;
+        const after = (await own.read(id)).disappearAfter;
         return { ...(after ? { after } : {}), scope, canChange: true };
       }
       const { disappearAfter: after, admins } = at.conversation;
@@ -433,7 +410,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const scope = at?.transport.capabilities.disappearing;
       if (!at || !scope) return fail("Messages here can't disappear");
       if (scope === 'message') {
-        await configure(id, { disappearAfter: seconds });
+        await own.configure(id, { disappearAfter: seconds });
         return ok(undefined);
       }
       const set = await at.session.setDisappearing?.(at.conversation, seconds);
@@ -442,18 +419,16 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     markRead: (id, thread) => {
       const read = [...(messages.get(id)?.values() ?? [])].filter((m) => threadOf(m) === thread);
       const readAt = Math.min(Math.max(0, ...read.map((m) => m.created_at)), now());
-      return configure(
+      return own.configure(
         id,
         thread ? { threads: { [thread]: { readAt } } } : { readAt, unread: false }
       );
     },
-    settings: (id) => chatSettings(settings, pubkey, id),
-    configure,
-    nicknames: () => knownNicknames,
-    setNickname: async (target, name) => {
-      knownNicknames = await writeSettings(() => setNickname(settings, pubkey, target, name));
-      notify({});
-    },
+    settings: own.read,
+    configure: own.configure,
+    draftItem: drafts.item,
+    nicknames: own.nicknames,
+    setNickname: own.setNickname,
     locked: inbox.locked,
     unlock: inbox.unlock,
     subscribe: (listener) => {
@@ -487,6 +462,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       stop();
       await store.clear();
       await clearChatSettings(settings, pubkey);
+      await drafts.clear();
       return ok(undefined);
     },
     unpack: async (device) =>

@@ -5,6 +5,7 @@
  * Accepts .value (geohash string), .field (PostField), and .messages (GeoViewMessages).
  */
 
+import { googleMapsUrl, osmPointUrl } from '@stufftr/map';
 import type { PostField } from '@stufftr/plugins/types';
 import { icon, StrElement, strStyles } from '@stufftr/ui/web';
 import { html } from 'lit';
@@ -45,7 +46,7 @@ export class StrGeoView extends StrElement {
           <a
             class="str-chip map-link"
             part="chip"
-            href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}"
+            href=${osmPointUrl(lat, lon, 15)}
             target="_blank"
             rel="noopener noreferrer"
             >${m.openStreetMap} ${icon('openInNew')}</a
@@ -53,7 +54,7 @@ export class StrGeoView extends StrElement {
           <a
             class="str-chip map-link"
             part="chip"
-            href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}"
+            href=${googleMapsUrl(lat, lon)}
             target="_blank"
             rel="noopener noreferrer"
             >${m.googleMaps} ${icon('openInNew')}</a

@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@stufftr/ui/web/theme-editor';
 import { type StrThemeEditor, THEME_KEEP_DELAY_MS } from '@stufftr/ui/web/theme-editor';
 import { type Keeper, registerKeeper } from '../keep';
-import { clearKeepChoices, setKeepPrompt } from '../keepConsent';
+import { clearKeepChoices } from '../keepChoices';
+import { setKeepPrompt } from '../keepQuestion';
 import './keep';
 
 const stops: (() => void)[] = [];
@@ -183,6 +184,22 @@ describe('<str-theme-editor keep>', () => {
     el.remove();
     await vi.advanceTimersByTimeAsync(0);
     expect(writes.at(-1)).toEqual(['theme', { roundness: 0.4 }]);
+  });
+
+  it('asks and writes nothing while no theme was chosen', async () => {
+    const { keeper, writes } = testKeeper();
+    stops.push(registerKeeper('test', keeper));
+    const asked = vi.fn(async () => 'target' as const);
+    stops.push(setKeepPrompt(asked));
+    const { el } = await editor((e) => {
+      e.keep = 'test';
+    });
+    await settle();
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(THEME_KEEP_DELAY_MS * 2);
+    el.remove();
+    expect(asked).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
   });
 
   it('asks nothing when it leaves before the theme was placed (#705 review)', async () => {

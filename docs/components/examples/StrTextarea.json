@@ -1,0 +1,24 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrTextarea",
+      "props": {
+        "label": "Text",
+        "placeholder": "What's happening?",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "content"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

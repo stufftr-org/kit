@@ -103,10 +103,24 @@ describe('composeLinked in <str-compose-linked>', () => {
     frame.remove();
   });
 
+  it('draws no "Add" while the page itself is composed: there is nothing to link yet (#934)', async () => {
+    const render = document.createElement('str-render') as StrRender;
+    render.components = (type) => (type === 'StrButton' ? button : undefined);
+    render.spec = spec;
+    document.body.append(render);
+    await settle(render);
+    expect(render.shadowRoot?.querySelector('test-add')).toBeNull();
+    render.host = { mode: 'view', event: { address, links: [address] } };
+    await settle(render);
+    expect(render.shadowRoot?.querySelector('test-add')).not.toBeNull();
+    render.remove();
+  });
+
   it('says the action failed on a post that isn’t viewed', async () => {
     const render = document.createElement('str-render') as StrRender;
     render.components = (type) => (type === 'StrButton' ? button : undefined);
     render.spec = spec;
+    render.host = { mode: 'view' };
     document.body.append(render);
     await settle(render);
     render.shadowRoot?.querySelector<HTMLElement>('test-add')?.click();

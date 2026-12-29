@@ -21,6 +21,15 @@ export const lowerTransports = (
     ? transports.filter((t) => t.level === 'basic' && startsWithPeople(t)).map((t) => t.id)
     : [];
 
+/** More secure private transports the user may switch a chat with people to */
+export const higherTransports = (
+  { transports }: Pick<Chat, 'transports'>,
+  level: SecurityLevel
+): TransportId[] =>
+  level === 'basic'
+    ? transports.filter((t) => t.level === 'high' && startsWithPeople(t)).map((t) => t.id)
+    : [];
+
 /** What ends it: a community is left as a whole, so in its own panel */
 export const endOf = (
   conversation: Pick<Conversation, 'closed' | 'community'>,
@@ -62,6 +71,9 @@ export const muteChange = (
 export type QuickAction = 'pin' | 'mute' | 'unread' | 'archive';
 
 export const QUICK_ACTIONS: readonly QuickAction[] = ['pin', 'mute', 'unread', 'archive'];
+
+export const isQuickAction = (action: string): action is QuickAction =>
+  (QUICK_ACTIONS as readonly string[]).includes(action);
 
 export const quickChange = (action: QuickAction, settings: ChatSettings): ChatSettings => {
   switch (action) {

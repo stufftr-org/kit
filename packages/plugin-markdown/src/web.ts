@@ -4,7 +4,8 @@
  * Importing this module:
  * 1. Defines <str-markdown-input>, <str-markdown-wysiwyg>, <str-markdown-live>, <str-markdown-toolbar>
  *    and <str-markdown-view>
- * 2. Registers the markdown plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the markdown plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  *
  * Usage:
  *   import '@stufftr/plugin-markdown/web';

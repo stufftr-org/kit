@@ -2,6 +2,8 @@
 
 This guide covers how to use stufftr in your own React/Next.js projects and deploy to Vercel.
 
+<!-- #region local -->
+
 ## 🚀 Quick Start: Two Paths
 
 ### Path 1: Local Development (Before npm Publishing)
@@ -35,6 +37,8 @@ Use local workspace references while developing:
 
 - Requires local copy of stufftr
 - Path references break in CI/CD
+
+<!-- #endregion local -->
 
 ### Path 2: Published on npm (Recommended for Production)
 
@@ -85,6 +89,8 @@ Then in your project:
 - Manual version updates
 
 ---
+
+<!-- #region app -->
 
 ## 📱 Example: Venue Reviews App (OSM-Based)
 
@@ -200,11 +206,11 @@ import { StrPost } from "@stufftr/react";
 import { venueReviewEnvelope } from "@/lib/manifests";
 
 // CRITICAL: Import plugins to register them
-import "@stufftr/plugin-venue";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-stars";
-import "@stufftr/plugin-hashtag";
+import "@stufftr/plugin-venue/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-hashtag/stub";
 
 export default function CreateReview() {
   const { pubkey, login, isLoading } = useNostrAuth();
@@ -262,11 +268,11 @@ import { fetchEvents } from "@stufftr/signer";
 import { venueReviewEnvelope } from "@/lib/manifests";
 
 // Import plugins
-import "@stufftr/plugin-venue";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-stars";
-import "@stufftr/plugin-hashtag";
+import "@stufftr/plugin-venue/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-hashtag/stub";
 
 interface NostrEvent {
   id: string;
@@ -330,6 +336,8 @@ export default function ReviewPage({
 
 The signer `fetchEvents` supports progressive delivery so UIs can render results as relays respond.
 
+Events from relays are checked first, here and in `subscribeToRelay`: one whose id or signature is wrong is dropped, so a relay can't hand out posts or profiles in someone else's name. A mock relay in your tests has to send signed events too.
+
 Signature:
 
 ```ts
@@ -371,11 +379,11 @@ import { NostrPostFeed } from "@stufftr/react";
 import { venueReviewManifest } from "@/lib/manifests";
 
 // Import plugins
-import "@stufftr/plugin-venue";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-stars";
-import "@stufftr/plugin-hashtag";
+import "@stufftr/plugin-venue/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-hashtag/stub";
 
 export default function DiscoverPage() {
   return (
@@ -525,11 +533,11 @@ Solution: Import plugins in your layout.tsx:
 // app/layout.tsx
 "use client";
 
-import "@stufftr/plugin-venue";
-import "@stufftr/plugin-media";
-import "@stufftr/plugin-markdown";
-import "@stufftr/plugin-stars";
-import "@stufftr/plugin-hashtag";
+import "@stufftr/plugin-venue/stub";
+import "@stufftr/plugin-media/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-hashtag/stub";
 ```
 
 **Issue: Long build times**
@@ -695,3 +703,5 @@ Open items are tracked in [GitHub Issues](https://github.com/stufftr-org/kit/iss
 - [PLUGINS.md](./PLUGINS.md) - Plugin system
 
 For help: Open an issue on GitHub or join Nostr community relays.
+
+<!-- #endregion app -->

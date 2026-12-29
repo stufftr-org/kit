@@ -1,0 +1,27 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrMedia",
+      "props": {
+        "label": "Photos",
+        "type": "string[]",
+        "accept": ["image/*"],
+        "allowUpload": false,
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "imeta"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

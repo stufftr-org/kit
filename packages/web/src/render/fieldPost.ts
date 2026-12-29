@@ -7,10 +7,12 @@
  * rendering, so every post draws its fields one way. No elements: importing it loads none.
  */
 
+import { spaces } from '@stufftr/local/private';
 import { fieldsAttachedTo } from '@stufftr/manifest/manifestActions';
 import { getActiveKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import {
+  type BelowTextAction,
   type CompletionAction,
   fieldActions,
   type TextEventAction,
@@ -18,6 +20,7 @@ import {
 } from '@stufftr/plugins/actions';
 import type { FieldActionContext, FieldActionSetting } from '@stufftr/plugins/types';
 import type { Completer } from '../composerCompletion';
+import { postFormat } from './postFormat';
 import { drawingRender, FIELD_HOSTS, postsAround } from './postsAround';
 
 /** A field frame as the fields around it see it */
@@ -32,11 +35,10 @@ export interface FrameOfPost extends HTMLElement {
 interface PostHost extends Element {
   /** Its post type, when it holds one (`<str-post-fields>`) */
   postManifest?: NostrPostManifest;
-  /** The chosen publish format */
-  format?: string;
   /** The author, for inputs that use the user's data */
   pubkey?: string;
   uploadLater?: boolean;
+  drafts?: boolean;
 }
 
 /** The post a field is in */
@@ -52,7 +54,21 @@ export interface FieldPost {
   pubkey?: string;
   /** A post around offers "On Wi-Fi only" (`uploadLater`, #721) */
   uploadLater: boolean;
+  /** A post around offers "Save draft": its files wait for publishing (#980) */
+  drafts: boolean;
+  /** The post can go to a private space open here: its files may wait to be encrypted (#790) */
+  encryptFiles: boolean;
 }
+
+/** Whether an element's post can go to a private space: in a `StrPost`, which uploads what waits */
+export const canEncryptFiles = (element: Element): boolean =>
+  spaces().some((space) => !space.readonly) && postsAround(element).length > 0;
+
+/** Whether the post an element is in can be saved as a draft: a post around it that says no wins */
+export const offersDrafts = (element: Element): boolean => {
+  const around = postsAround<PostHost>(element);
+  return around.length > 0 && around.every((post) => post.drafts !== false);
+};
 
 /** The field frames drawn in `post` (its own, not those of a post or a group's row inside it) */
 export function framesOf(post: Element): FrameOfPost[] {
@@ -74,14 +90,17 @@ export function fieldPostOf(frame: Element): FieldPost | undefined {
     host.postManifest ??
     (drawn && fields.every((f) => drawn.fields.some((g) => g.id === f.id)) ? drawn : undefined);
   const post = loaded ?? { id: '', version: '', fields };
+  const format = postFormat(host);
   return {
     post,
     values: () =>
       Object.fromEntries(frames.flatMap((f) => (f.field ? [[f.field.id, f.value]] : []))),
     set: (id, value) => frames.find((f) => f.field?.id === id)?._changed(value),
-    activeKinds: getActiveKinds(post, host.format ? { selectedFormatId: host.format } : {}),
+    activeKinds: getActiveKinds(post, format ? { selectedFormatId: format } : {}),
     ...(host.pubkey ? { pubkey: host.pubkey } : {}),
     uploadLater: postsAround<PostHost>(frame, FIELD_HOSTS).some((p) => p.uploadLater),
+    drafts: offersDrafts(frame),
+    encryptFiles: canEncryptFiles(frame),
   };
 }
 
@@ -104,6 +123,8 @@ export interface BoundFieldAction {
   dropFiles?: (files: File[]) => void | Promise<void>;
   /** The "On Wi-Fi only" switch: only where the post offers it */
   uploadLater?: { label: string; hint?: string };
+  /** The "Encrypt, for a private space" switch: only where the post can go to one */
+  encryptFiles?: { label: string; hint?: string };
 }
 
 /** The toolbar buttons of an attached field (its plugin's `field-toolbar` actions) */
@@ -126,6 +147,8 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         getFormData: at.values,
         onUpdateField: at.set,
         uploadLater: at.uploadLater,
+        encryptFiles: at.encryptFiles,
+        drafts: at.drafts,
       });
       const { onDropFiles } = action;
       return {
@@ -136,12 +159,24 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         runLabel: action.runLabel,
         dropLabel: action.dropLabel,
         uploadLater: at.uploadLater ? action.uploadLater : undefined,
+        encryptFiles: at.encryptFiles ? action.encryptFiles : undefined,
         dropFiles: onDropFiles ? (files: File[]) => onDropFiles(files, context()) : undefined,
         run: () => action.onClick(context()),
       };
     })
   );
 }
+
+/** The elements under a text field: the attached fields' `field-below` actions */
+export const belowText = (
+  at: FieldPost,
+  field: PostField
+): { tagName: string; field: PostField }[] =>
+  attachedFields(at, field).flatMap((attached) =>
+    fieldActions<BelowTextAction>(attached.uiPlugin, { place: 'field-below' }).map(
+      ({ tagName }) => ({ tagName, field: attached })
+    )
+  );
 
 /** Completions while typing (`@` mentions): the attached fields' `completion` actions */
 export const textCompleters = (at: FieldPost, field: PostField): Completer[] =>
@@ -176,6 +211,8 @@ export function textEventHandler(
         onUpdateField: at.set,
         attachedField: attached,
         uploadLater: at.uploadLater,
+        encryptFiles: at.encryptFiles,
+        drafts: at.drafts,
       });
     }
   };

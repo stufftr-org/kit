@@ -1,0 +1,16 @@
+{
+  "name": "install-test-node",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node load.mjs"
+  },
+  "dependencies": {
+    "@evolu/common": "^8.30.0",
+    "@evolu/web": "^3.9.1",
+    "@evolustr/client": "^0.1.1",
+    "@evolustr/core": "^0.1.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

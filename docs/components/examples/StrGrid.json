@@ -1,0 +1,31 @@
+{
+  "root": "grid",
+  "elements": {
+    "grid": {
+      "type": "StrGrid",
+      "props": {},
+      "children": ["a", "b", "c"]
+    },
+    "a": {
+      "type": "StrButton",
+      "props": {
+        "label": "One"
+      },
+      "children": []
+    },
+    "b": {
+      "type": "StrButton",
+      "props": {
+        "label": "Two"
+      },
+      "children": []
+    },
+    "c": {
+      "type": "StrButton",
+      "props": {
+        "label": "Three"
+      },
+      "children": []
+    }
+  }
+}

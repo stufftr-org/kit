@@ -3,20 +3,16 @@
  * `StrPost`'s card header, e.g. the list plugin's Save for manifests with `lists`
  */
 
+import { linkAddressOf } from '@stufftr/core/nostr/address';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { actionsFor } from '@stufftr/plugins/actions';
 import { nothing } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
 /** The event's address if it's addressable, else its id (none for an unsigned preview) */
-export const eventTarget = (event: DisplayableEvent): string | undefined => {
-  const dTag = dTagOf(event);
-  return event.kind >= 30000 && event.kind < 40000 && dTag !== undefined
-    ? `${event.kind}:${event.pubkey}:${dTag}`
-    : event.id;
-};
+export const eventTarget = (event: DisplayableEvent): string | undefined =>
+  linkAddressOf(event) ?? event.id;
 
 export function renderEventActions(
   event: DisplayableEvent,

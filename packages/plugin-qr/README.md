@@ -3,6 +3,10 @@
 QR codes for stufftr: a `lightning:` invoice, a `bitcoin:` address, a `nostr:` link or an `https:` link as a QR code, made locally (no requests, no image service).
 Used by `@stufftr/plugin-payment` (invoices, Bitcoin addresses) and `@stufftr/plugin-links` (links' QR codes), and as the `qr` field plugin.
 
+```bash
+npm install @stufftr/plugin-qr
+```
+
 ## Main entry (no UI)
 
 ```ts
@@ -39,3 +43,9 @@ The composer and view load it for manifests with a `StrQr` field (`uiPlugin: 'qr
 - `<str-qr-view>`, `<str-qr-input>`: the `qr` field (`.value`, `.field`; `string[]`, several codes unless `maxItems` is 1).
   The input shows each code under its text box.
 - Messages (`QrMessages`, defaults `DEFAULT_QR_MESSAGES`): `qrCode`, `fullScreen`, `openInApp`, `openLink`, `tooLong`, `placeholder`, `add`, `remove`.
+
+## `/react`
+
+- `StrQrInput` (`<str-qr-input>`, `onChange`): The input of a `StrQr` field
+- `StrQrView` (`<str-qr-view>`): A `StrQr` field’s value
+- `StrQr` (`<str-qr>`): A QR code of any text

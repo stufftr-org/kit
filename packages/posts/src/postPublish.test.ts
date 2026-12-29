@@ -1,9 +1,11 @@
+import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import {
+  buildPostEvents,
   outputRefusal,
   postValues,
   standardsWarnings,
@@ -13,6 +15,23 @@ import {
 
 const post = loadEnvelope(JSON.parse(JSON.stringify(reviewManifest))).post as NostrPostManifest;
 const venue = `30818:${'b'.repeat(64)}:the-garage`;
+
+describe('a post an AI filled in parts of (#509)', () => {
+  it('is published with the label, any other without', () => {
+    const labelled = (aiDraft?: boolean) => {
+      const values = { venue: [venue], rating: 4, text: 'Good sound.' };
+      const built = buildPostEvents(post, values, {
+        pubkey: 'a'.repeat(64),
+        selectedFormatId: '',
+        ...(aiDraft ? { aiDraft } : {}),
+      });
+      if (!('bundle' in built)) throw new Error('not built');
+      return built.bundle.events.map(isAiDraft);
+    };
+    expect(labelled(true)).toEqual([true]);
+    expect(labelled()).toEqual([false]);
+  });
+});
 
 describe('a post’s values', () => {
   it('leaves out unset fields', () => {
@@ -33,6 +52,27 @@ describe('a post’s values', () => {
     if (!result.success) throw new Error('not coordinated');
     const events = result.data.events.map((event, i) => ({ ...event, id: String(i), sig: '' }));
     expect(valuesFromEvents(post, events as never)).toEqual(values);
+  });
+
+  it('reads a checkbox and a number back as such, so conditions and the form find them (#909)', () => {
+    const read = (type: 'boolean' | 'number', value: string) => {
+      const field = {
+        id: 'it',
+        type,
+        uiPlugin: '',
+        mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'it' }],
+      };
+      const cafe: NostrPostManifest = { id: 'cafe', version: '1.0.0', fields: [field] };
+      return valuesFromEvents(cafe, [{ kind: 1, content: '', tags: [['it', value]] }] as never).it;
+    };
+    // A text that is neither stays as another app wrote it
+    expect(['true', 'false', 'yes', 'maybe'].map((v) => read('boolean', v))).toEqual([
+      true,
+      false,
+      true,
+      'maybe',
+    ]);
+    expect(['5', '4.5', 'cheap'].map((v) => read('number', v))).toEqual([5, 4.5, 'cheap']);
   });
 
   it('gives null for fields an event doesn’t have', () => {

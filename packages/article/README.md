@@ -3,6 +3,10 @@
 NIP-23 long-form articles (kind 30023): interviews, reports, essays in Markdown, readable in other long-form clients (Habla, Yakihonne, …) as normal articles.
 Comments (NIP-22), reactions and lists (bookmark sets take `a` tags to 30023) work as on any addressable post.
 
+```bash
+npm install @stufftr/article
+```
+
 ## Main entry (no DOM)
 
 ```ts
@@ -36,3 +40,7 @@ Defines `<str-article>` and makes it the kind view of 30023: a post linking an a
 - `<str-article address="30023:<pubkey>:<d-tag>">`: loads the newest version and shows it with the articles' post type (`ARTICLE_ENVELOPE`, registered for kind 30023; web's `<str-post-address>`): title, image, summary, the formatted text, topics, the publishing date.
   `post-type` and `.envelope` (passed to `<str-post-address>`: another post type, or one as written, drawn when the article names it), `.relays`, `.manifestRelays` (`false`: the relays its post type names aren't used, passed to `<str-post-address>`; the dashboard component `str-article` takes it too), `thread` (the article's page: with its comments, reactions and update comments), `editable` (Edit: its author republishes it, anyone else suggests changes).
   Parts are forwarded from `<str-post>`.
+
+## `/react`
+
+- `StrArticle` (`<str-article>`): An article, by its `address` or `event`

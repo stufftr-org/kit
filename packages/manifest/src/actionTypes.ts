@@ -8,6 +8,7 @@
 /** The places the kit's own elements render (`actionsAt` of `@stufftr/plugins/actions`) */
 export const PLACES = [
   'field-toolbar',
+  'field-below',
   'event-header',
   'event-menu',
   'composer-menu',
@@ -39,13 +40,7 @@ export const isActionPlace = (place: string): place is ActionPlace =>
 
 /** When an action runs by itself */
 export type ActionTrigger =
-  | 'beforePublish'
-  | 'afterPublish'
-  | 'input'
-  | 'paste'
-  | 'drop'
-  | 'completion'
-  | 'resolve';
+  'beforePublish' | 'afterPublish' | 'input' | 'paste' | 'drop' | 'completion' | 'resolve';
 
 /** One sort of event an action may produce */
 export interface EventContract {

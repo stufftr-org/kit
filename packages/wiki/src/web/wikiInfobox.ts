@@ -5,11 +5,10 @@
  */
 
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { drawingRender } from '@stufftr/web/posts-around';
+import { drawingRender, drawnMode } from '@stufftr/web/posts-around';
 import { html } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { wikiPageStyles } from './wikiPageStyles';
-import { drawnMode } from './wikiPostContext';
 
 @customElement('str-wiki-infobox')
 export class StrWikiInfobox extends StrElement {

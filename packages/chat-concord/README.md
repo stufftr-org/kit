@@ -136,8 +136,11 @@ names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })
 - The device keeps a copy, so the communities open without waiting for relays. Every value in it is
   encrypted with a random key, which is kept encrypted to the user (NIP-44): the signer opens it once per
   page load. Someone without a community isn't asked.
+  It never leaves the device: `communityKeys` of `@stufftr/chat`'s `CHAT_CONTRACT` (at most `device`,
+  a `secret`). `forgetChat` removes it.
 - What the library reads from relays stays in memory and is read again after a reload. The messages
-  themselves are kept by `@stufftr/chat`, as for every transport.
+  themselves are kept by `@stufftr/chat`, as for every transport. Whoever is in the community can read
+  them from the relays again, so signing out doesn't ask about them, and the user's sync doesn't take them.
 
 ## Limits
 

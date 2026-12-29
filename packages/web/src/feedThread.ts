@@ -11,6 +11,7 @@ import { strExportParts } from '@stufftr/ui';
 import { html, type TemplateResult } from 'lit';
 import { renderReactionSummary } from './feedActions';
 import { isReplyComposerOpen, renderReplies } from './feedComments';
+import { draftOf } from './feedDrafts';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 
@@ -24,8 +25,8 @@ const COMMENT_TYPE = kindPostType(1).id;
 export interface FeedThreadContext {
   /** The feed's post type (what it reads); a post isn't drawn with it, only by the type it names */
   manifest?: NostrPostManifest;
-  /** A post type as written (`<str-post-feed .envelope>`): drawn for the posts that name it */
-  envelope?: Envelope;
+  /** Post types as written (`<str-post-feed .envelope>`): drawn for the posts that name them */
+  envelope?: Envelope | readonly Envelope[];
   /** The post type every post is drawn with (the feed's `manifestRef`), else each one's own */
   postType?: string;
   /** Where the feed reads from: its posts' post types and linked events are loaded there too */
@@ -72,9 +73,11 @@ export const drawnEnvelope = (
   event: { tags: readonly string[][] },
   ctx: Pick<FeedThreadContext, 'envelope' | 'postType'>
 ): Envelope | undefined =>
-  !ctx.postType && isEnvelope(ctx.envelope) && eventUsesManifest(event.tags, ctx.envelope.id)
-    ? ctx.envelope
-    : undefined;
+  ctx.postType
+    ? undefined
+    : [ctx.envelope ?? []]
+        .flat()
+        .find((written) => isEnvelope(written) && eventUsesManifest(event.tags, written.id));
 
 /** The reply box's post type: an envelope as `.manifest`, a flat one by its id, else a note */
 export const commentPostType = (
@@ -85,6 +88,9 @@ export const commentPostType = (
 };
 
 export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): TemplateResult => {
+  const draft = draftOf(thread.root);
+  if (draft)
+    return html`<div class="event-item"><str-post-draft exportparts=${strExportParts} .draft=${draft}></str-post-draft></div>`;
   const comment = commentPostType(ctx.commentManifest);
   const reactionSummaryWithAuthors = summarizeReactionsWithAuthors(
     thread.reactions,
@@ -124,7 +130,6 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
                 .replyTo=${ctx.activeReplyTarget}
                 .relays=${ctx.relays}
                 .schedule=${false}
-                .drafts=${false}
                 .hideParts=${MENU}
                 .messages=${ctx.sendComment ? { publish: ctx.sendComment } : {}}
                 @str-post-published=${ctx.onCommentPublished}

@@ -162,6 +162,12 @@ vi.mock('./open', () => ({
     onOtherTab: () => {},
     onStep: () => {},
     onFailure: () => {},
+    onReopen: () => {},
+    watch: () => {},
+    openEpochs: async () => undefined,
+    onDetails: () => {},
+    details: async () => undefined,
+    close: () => {},
     lastVaultLookup: () => relays.lookup,
   }),
 }));

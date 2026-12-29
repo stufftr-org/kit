@@ -42,16 +42,17 @@ import { bindManifestEvent } from './manifestEditor';
 import type { PostCardMessages } from './postCard';
 import { withEditedVersion } from './postEdits';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
-import { renderReplyPart } from './postFormParts';
-import { renderPostJson } from './postJson';
+import { renderTypePart } from './postFormParts';
+import { jsonNotInForm, renderPostJson } from './postJson';
 import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
-import { pageInput, renderPagePart, tellLoaded, typeNote, viewedEvent } from './postPagePart';
+import { pageInput, renderPagePart, tellLoaded, viewedEvent } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
 import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
-import { linkRelaysPart, lostLink } from './renderRelays';
+import { drawnFor } from './postsAround';
+import { lostLink } from './renderRelays';
 
 /** What `<str-post>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -94,6 +95,8 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) jsonCodec?: JsonCodec;
   /** Its element id in the spec drawing it: posts from a published dashboard name it (#701) */
   @property({ attribute: false }) specId?: string;
+  /** The page's context its form reads at `/host` (user, space, …); the mode is the post's own */
+  @property({ attribute: false }) host?: HostState;
   /** In view mode, the post at this address (when nothing is placed inside) */
   @property() address?: string;
   /** In view mode, this event (instead of `address`); in edit mode, the event edited */
@@ -111,6 +114,8 @@ export class StrPost extends StrElement {
   @property({ type: Array, attribute: 'readonly-fields' }) readonlyFields?: string[];
   /** Tags added to every event published, `tagname:value` comma separated */
   @property({ attribute: 'extra-tags' }) extraTags?: string;
+  /** An AI filled in parts of it (set by AI fill): published with the label of ADR-0029 */
+  @property({ attribute: false }) aiDraft?: boolean;
   /** The d-tag of the addressable event published (default: the edited event's; else new) */
   @property({ attribute: 'd-tag' }) dTag?: string;
   /** The events' title instead of the title template's (set by `<str-wiki-slug>`) */
@@ -122,7 +127,7 @@ export class StrPost extends StrElement {
   /** When to publish (unix seconds; undefined: now), as "Publish at" sets it */
   @property({ attribute: false }) sendAt?: number;
   /** Offer "Save draft": the values saved in the browser outbox */
-  @property({ type: Boolean }) drafts = composerDefaults().drafts ?? false;
+  @property({ type: Boolean }) drafts = composerDefaults().drafts ?? true;
   /** The draft the post was opened from: saving replaces it, publishing removes it */
   @property({ attribute: 'draft-id' }) draftId?: string;
   /** Offer "Upload later" at file fields: the post waits in the outbox until they're uploaded */
@@ -185,6 +190,7 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) alt?: Template;
   @property({ attribute: false }) titleTemplate?: Template;
   @property({ attribute: false }) dTagTemplate?: Template;
+  @property({ attribute: false }) preview?: string[];
   @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
 
   /**
@@ -192,6 +198,11 @@ export class StrPost extends StrElement {
    * for whoever writes the post type (the manifest creator's preview), off everywhere else
    */
   @property({ type: Boolean }) standards = false;
+  /**
+   * Doesn't look for posts that may be the same one, in its form and before publishing (#956).
+   * The attribute works on anything around it too, e.g. `<body>`
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'no-similar' }) noSimilar = false;
   /** Those warnings (set by `<str-render>` while `standards` is on) */
   @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
   /** A line above Publish saying what it will do (`editManifest`); the posts drawn inside show it */
@@ -202,6 +213,8 @@ export class StrPost extends StrElement {
   /** The post type the edited event names, not found: drawn with its kind's (#691) */
   @state() _typeMissing?: string;
   _loadedType?: string;
+  /** Counts `_loadType` calls: one whose ref comes after a newer call's drops it (#872) */
+  _typeCalls = 0;
   /** The post shown by address: its type's body and its values */
   @state() _page?: PostPage | null;
   /** The author's consent choices (#598): steps that sign events, data settings */
@@ -216,6 +229,8 @@ export class StrPost extends StrElement {
    */
   @state() _fieldIssues: ReadonlyMap<string, FieldIssues> = new Map();
   @state() _askingWarnings = false;
+  /** Starts as JSON: to paste a post or a manifest, or load it from a file (#942) */
+  @property({ type: Boolean, attribute: 'starts-as-json' }) startsAsJson = false;
   /** The Form / JSON switch (#560): values as JSON instead of the form */
   @state() _asJson = false;
   _jsonText?: string;
@@ -224,7 +239,9 @@ export class StrPost extends StrElement {
   _pageLoads = 0;
 
   get _m(): PostMessages {
-    return { ...DEFAULT_POST_MESSAGES, ...this.messages };
+    // The text an app gave the post that draws this one as its post type ("Suggest the changes")
+    const given = drawnFor<StrPost>(this)?.messages;
+    return { ...DEFAULT_POST_MESSAGES, ...given, ...this.messages };
   }
 
   override connectedCallback(): void {
@@ -240,6 +257,7 @@ export class StrPost extends StrElement {
     const root = this.getRootNode();
     this._drawing = root instanceof ShadowRoot ? root.host : undefined;
     this._drawing?.addEventListener('str-state-change', this._onValues);
+    if (!this.hasUpdated && drawnFor<StrPost>(this)?.startsAsJson) this._asJson = true;
     // Back on the page: its manifest registered again
     if (this.manifest && this.hasUpdated) void bindManifest(this, this.manifest);
   }
@@ -331,7 +349,8 @@ export class StrPost extends StrElement {
       const values = this._typeValues;
       this._typeState = values ? { post: values } : undefined;
     }
-    if (['event', 'events', 'mode'].some((name) => changed.has(name))) this._hostTypeEvent();
+    if (['event', 'events', 'mode', 'host'].some((name) => changed.has(name)))
+      this._hostTypeEvent();
   }
 
   /**
@@ -347,7 +366,9 @@ export class StrPost extends StrElement {
   }
 
   async _loadType(): Promise<void> {
+    const call = ++this._typeCalls;
     const ref = await this._typeRef();
+    if (call !== this._typeCalls) return;
     const wanted = typeof ref === 'string' ? ref : ref && `event:${ref.id}`;
     if (!ref || !wanted || wanted === this._loadedType) return;
     this._loadedType = wanted;
@@ -392,7 +413,7 @@ export class StrPost extends StrElement {
   /** Its versions are the page (`/host/event`), also while editing one (review 6471350205) */
   _hostTypeEvent(): void {
     const event = this.event ? viewedEvent(this.events ?? [this.event], this.event) : undefined;
-    this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
+    this._typeHost = { ...this.host, mode: this.mode, ...(event ? { event } : {}) };
   }
 
   /** Loads the post (unless given) and its post type, then its view */
@@ -439,7 +460,7 @@ export class StrPost extends StrElement {
 
   /** Publishes; with fields' warnings, asks first (`force`: asked) */
   _submit(force = false): void {
-    const [error] = this._found('errors');
+    const error = jsonNotInForm(this) ?? this._found('errors')[0];
     if (error) {
       this._status = { state: 'refused', message: error };
       return;
@@ -455,7 +476,7 @@ export class StrPost extends StrElement {
   override render() {
     if (this._isPage) return renderPagePart(this);
     if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
-      return this._typePart();
+      return renderTypePart(this);
     // The ⋯ menu in the post's top right corner, as in view mode (#691)
     const menu = this.mode === 'view' ? undefined : outbox?.renderComposeMenu(this);
     return html`<div class="post ${menu ? 'has-menu' : ''}" part="container">
@@ -464,24 +485,6 @@ export class StrPost extends StrElement {
       ${this._asJson && this.mode !== 'view' ? renderPostJson(this) : nothing}
       ${this.mode === 'view' ? nothing : this._publishPart()}
     </div>`;
-  }
-
-  _typePart() {
-    if (this._typeError)
-      return html`<p class="str-message str-error" part="error">${this._typeError}</p>
-        ${linkRelaysPart(this, [this._typeMissing], () => {
-          this._loadedType = undefined;
-          void this._loadType();
-        })}`;
-    if (!this._type) return html`<p class="str-hint">${this._m.loading}</p>`;
-    return html`${typeNote(this, this._typeMissing)}${renderReplyPart(this, this._m)}<str-render
-      .spec=${this._type.spec}
-      .post=${this._type.post}
-      .output=${this._type.output}
-      .host=${this._typeHost}
-      .manifestRelays=${this.manifestRelays}
-      .state=${this._typeState}
-    ></str-render>`;
   }
 
   _publishPart() {

@@ -1,7 +1,7 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "venue-review-v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "metadata": {
     "name": "Venue Review",
     "description": "Review a venue as a public Kind 1 note, a structured NIP-78 review, or both using one form.",
@@ -16,6 +16,7 @@
           "post": {
             "type": "StrPost",
             "props": {
+              "preview": ["photos", "venue", "rating", "review", "tags"],
               "publishFormats": [
                 {
                   "id": "kind1-note",
@@ -126,6 +127,11 @@
               "mapTo": [
                 {
                   "kind": 1,
+                  "target": "tag",
+                  "tagName": "g"
+                },
+                {
+                  "kind": 30078,
                   "target": "tag",
                   "tagName": "g"
                 },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composeIssues, loadManifest, registerManifestPart } from './loader';
-import type { NostrPostManifest } from './types';
+import type { NostrPostManifest, PostField } from './types';
 
 const parent = {
   id: 'review',
@@ -25,28 +25,35 @@ const parent = {
   ],
 };
 
+/** A field of a copy of `parent`, by its position; throws when it has none there */
+const fieldAt = (m: { fields: PostField[] }, index: number): PostField => {
+  const field = m.fields[index];
+  if (!field) throw new Error(`No field ${index}`);
+  return field;
+};
+
 const loaded = (raw: unknown) => loadManifest(JSON.parse(JSON.stringify(raw)));
 
 describe('one validator: the structure checks in loadManifest (#651)', () => {
-  const issueOf = (change: (m: typeof parent) => unknown) => {
+  const issueOf = (change: (m: { fields: PostField[] }) => unknown) => {
     const copy = JSON.parse(JSON.stringify(parent));
     change(copy);
     return loaded(copy).issues.map((i) => i.detail ?? i.code);
   };
 
   it('reports attachTo naming a missing field or itself', () => {
-    expect(issueOf((m) => (m.fields[2].attachTo = 'nope'))).toContain('UNKNOWN_ATTACH_TARGET');
-    expect(issueOf((m) => (m.fields[2].attachTo = 'tags'))).toContain('INVALID_ATTACH_TARGET');
+    expect(issueOf((m) => (fieldAt(m, 2).attachTo = 'nope'))).toContain('UNKNOWN_ATTACH_TARGET');
+    expect(issueOf((m) => (fieldAt(m, 2).attachTo = 'tags'))).toContain('INVALID_ATTACH_TARGET');
   });
 
   it('reports a tag target without tagName, a table off 30818, a kind above 65535', () => {
-    expect(issueOf((m) => delete (m.fields[1].mapTo[0] as { tagName?: string }).tagName)).toContain(
-      'MISSING_TAG_NAME'
-    );
     expect(
-      issueOf((m) => (m.fields[1].mapTo[0] = { kind: 1, target: 'table' } as never))
+      issueOf((m) => delete (fieldAt(m, 1).mapTo[0] as { tagName?: string }).tagName)
+    ).toContain('MISSING_TAG_NAME');
+    expect(
+      issueOf((m) => (fieldAt(m, 1).mapTo[0] = { kind: 1, target: 'table' } as never))
     ).toContain('INVALID_TARGET');
-    expect(issueOf((m) => (m.fields[0].mapTo[0] = { kind: 70000, target: 'content' }))).toContain(
+    expect(issueOf((m) => (fieldAt(m, 0).mapTo[0] = { kind: 70000, target: 'content' }))).toContain(
       'INVALID_KIND'
     );
   });
@@ -70,7 +77,7 @@ describe('one validator: the structure checks in loadManifest (#651)', () => {
 
   it('forbids "constants" as a field id: rules read the constants by that name', () => {
     expect(
-      issueOf((m) => (m.fields[0].id = 'constants')).filter((c) => c === 'schema').length
+      issueOf((m) => (fieldAt(m, 0).id = 'constants')).filter((c) => c === 'schema').length
     ).toBeGreaterThan(0);
   });
 });

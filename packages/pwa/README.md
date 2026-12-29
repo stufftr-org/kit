@@ -1,10 +1,15 @@
 # @stufftr/pwa
 
+<!-- #region intro -->
 Making a stufftr app installable: its web app manifest (colors from the `@stufftr/ui`
 tokens), a service worker that keeps the app for offline and receives shares from other apps
 (links, text, photos), and the elements that offer installing, a new version and say when the
 device is offline. For an app where stufftr is the whole app (the default service worker), and
 for one where it's a part (use the service worker's parts in your own).
+
+```bash
+npm install @stufftr/pwa
+```
 
 | Entry | What |
 | --- | --- |
@@ -15,7 +20,8 @@ for one where it's a part (use the service worker's parts in your own).
 | `@stufftr/pwa/vite` | The Vite plugin: writes the manifest and the worker into the build. |
 
 The CDN has the page side in `split/pwa.js` (and `stufftr.js`), and the service worker's parts
-as a classic script, `pwa-sw.js`, for plain-HTML apps (see below).
+as a classic script, `pwa-sw.js`, for plain-HTML apps.
+<!-- #endregion intro -->
 
 ## Main entry
 
@@ -53,20 +59,24 @@ as a classic script, `pwa-sw.js`, for plain-HTML apps (see below).
   IndexedDB, files too, and the page opens with `?share=<id>`.
 - **Updates**: a new version waits until the page says to take over (`<str-post-update>`'s
   Reload), so nothing reloads under the user.
+- **Notifications**: a pressed one (`registration.showNotification`, the only kind Android shows)
+  brings the app's window to the front, and the page gets a message (`isNotificationClick` of
+  `@stufftr/core/helpers/notificationClick`); without a window, the app opens at the `url` in the
+  notification's `data`.
 
 Its parts, for an app's own worker (beside its other code, or Workbox): `appShellHandler(plan,
 sites?)`, `shareTargetHandler({ action?, page? })`, `handleFetch(event, handlers)` (the first
 handler that answers), `precache(plan)`, `deleteOldCaches(plan, app?)`, `onUpdateMessage(event)`,
-`putShare(payload)`, `builtPrecachePlan()` (the plan the Vite plugin wrote into the worker).
+`onNotificationClick(event)`, `putShare(payload)`, `builtPrecachePlan()` (the plan the Vite plugin wrote into the worker).
 
 ```js
 // sw.js of a plain-HTML app: the parts from the CDN
-importScripts('https://stufftr-org.github.io/kit/pwa-sw.js');
+importScripts('https://stufftr.org/kit/pwa-sw.js');
 StufftrPwa.startServiceWorker({
   app: 'my-app',
   // The files the app starts with; change 'v1' for a new version
   plan: StufftrPwa.precachePlan(['index.html', 'icon-192.png'], 'v1', 'my-app'),
-  sites: ['https://stufftr-org.github.io/kit/'],
+  sites: ['https://stufftr.org/kit/'],
 });
 ```
 
@@ -77,7 +87,7 @@ native wrapper's page).
 
 - `registerServiceWorker(url?, { type?, scope? })`: registers the worker (default `./sw.js`,
   classic) and watches for new versions; `pwaUpdates()`: `state()` (`none`, `available`,
-  `applying`), `subscribe`, `apply()` (takes the new version and reloads), `check()`. Without
+  `applying`), `subscribe`, `apply()` (takes the new version and reloads), `check()` (also done by itself: when the app comes back to the screen or online, and every half hour while it's open). Without
   service workers (http, some wrappers) the page works as it is.
 - `onShare(listener)`: each share: the one the page was opened with (`takeSharedPayload()`), then
   any dispatched later as `SHARE_EVENT` (`shareIntoPage(payload)`: a native wrapper, the page's
@@ -129,3 +139,10 @@ worker: `serviceWorker: { entry: 'src/sw.ts' }` (bundled; `builtPrecachePlan()` 
 - No push or background work while the app is closed: the outbox and relay checks run when it
   opens.
 - iOS may clear a site's storage after weeks unused unless the app is installed.
+
+## `/react`
+
+- `StrPostInstall` (`<str-post-install>`, `onInstalled`): Offers to install the app
+- `StrPostOffline` (`<str-post-offline>`): Says when the device is offline
+- `StrPostUpdate` (`<str-post-update>`): Offers a new version of the app
+- `StrShareChooser` (`<str-share-chooser>`): What to do with something shared to the app

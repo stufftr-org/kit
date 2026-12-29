@@ -4,6 +4,7 @@ import { registerManifestAt } from '@stufftr/manifest/lookup';
 import type { PublishRequest } from '@stufftr/posts';
 import type { StrSegmented } from '@stufftr/ui/web/segmented';
 import { describe, expect, it, vi } from 'vitest';
+import { setComposerDefaults } from '../composerDefaults';
 import type { StrFieldFrame } from './fieldFrame';
 import { toggleJson, unsignedEvents } from './postJson';
 import { drawingRender, postValuesOf } from './postsAround';
@@ -12,6 +13,9 @@ import '../builtInFields';
 import './renderLoaders';
 import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
+
+// The plain Publish button, without ▾'s options
+setComposerDefaults({ drafts: false });
 
 const requests: PublishRequest[] = [];
 vi.mock('@stufftr/posts', async (original) => ({
@@ -93,9 +97,52 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     [...(picker.shadowRoot?.querySelectorAll<HTMLButtonElement>('button') ?? [])][1]?.click();
     await inner?.updateComplete;
     inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
-    for (let i = 0; i < 10; i++) await settle();
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
     expect(requests[0]?.format).toBe('app');
     el.remove();
+    unregister();
+  });
+
+  it('gives its fields the kinds of the format picked, or set around the post (#744)', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    for (const format of [undefined, 'app']) {
+      const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats', format });
+      const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
+      await frame.updateComplete;
+      expect(frame._at?.activeKinds).toEqual([format ? 30078 : 1]);
+      const picker = inner?.shadowRoot?.querySelector('str-segmented') as StrSegmented;
+      expect(picker.value).toBe(format ?? 'note');
+      const other = format ? 'note' : 'app';
+      picker.dispatchEvent(new CustomEvent('str-segmented-change', { detail: { value: other } }));
+      await inner?.updateComplete;
+      await frame.updateComplete;
+      expect(frame._at?.activeKinds).toEqual([format ? 1 : 30078]);
+      el.remove();
+    }
+    unregister();
+  });
+
+  it('shows the picker at the field that asks for it, else by Publish (#746)', async () => {
+    const manifest = structuredClone(TWO_FORMATS);
+    Object.assign(manifest.body[0]?.spec.elements.text.props ?? {}, { formatPicker: true });
+    const unregister = registerManifestAt('two-formats', manifest);
+    for (const hideFields of [undefined, ['text']]) {
+      const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats', hideFields });
+      const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
+      await frame.updateComplete;
+      const at = (host?: Element | null) =>
+        host?.shadowRoot?.querySelector('str-segmented') as StrSegmented | null;
+      expect([!!at(frame), !!at(inner)]).toEqual(hideFields ? [false, true] : [true, false]);
+      const picker = at(frame);
+      if (picker) {
+        picker.dispatchEvent(new CustomEvent('str-segmented-change', { detail: { value: 'app' } }));
+        await inner?.updateComplete;
+        await frame.updateComplete;
+        expect(at(frame)?.value).toBe('app');
+        expect(frame._at?.activeKinds).toEqual([30078]);
+      }
+      el.remove();
+    }
     unregister();
   });
 
@@ -126,8 +173,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     for (let i = 0; i < 5; i++) await settle();
     expect(requests).toHaveLength(0);
     dialog.dispatchEvent(new CustomEvent('str-confirm'));
-    for (let i = 0; i < 10; i++) await settle();
-    expect(requests).toHaveLength(1);
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
     el.remove();
     unregister();
   });
@@ -234,7 +280,10 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     // Read once: the text shows the values it gave, not the event (review 6471350205)
     await post.updateComplete;
     expect(JSON.parse(area.value)).toEqual({ text: 'great little craft beer pub' });
-    expect(await paste({ ...event, kind: 7 })).toContain('kind 7');
+    // Another kind: its own post type is looked for first (#942)
+    await paste({ ...event, kind: 7 });
+    const said = () => post.shadowRoot?.querySelector('.post-json [part=error]')?.textContent;
+    await vi.waitFor(() => expect(said()).toContain('kind 7'));
     expect(postValuesOf(drawingRender(post))).toEqual({ text: 'great little craft beer pub' });
     expect(await paste({ text: 'Hi', tags: [['t', 'x']] })).toContain('left out: tags');
     expect(postValuesOf(drawingRender(post))).toEqual({ text: 'Hi' });
@@ -266,8 +315,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     expect(inner?.shadowRoot?.querySelector('str-segmented')).not.toBeNull();
     const first = el.postType;
     el.manifest = { ...TWO_FORMATS, version: '1.0.1' };
-    for (let i = 0; i < 20 && el.postType === first; i++) await settle();
-    expect(el.postType).not.toBe(first);
+    await vi.waitFor(() => expect(el.postType).not.toBe(first));
     el.remove();
   });
 

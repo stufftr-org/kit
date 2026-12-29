@@ -6,13 +6,15 @@
 
 import {
   type AgendaWindow,
-  agendaFilter,
+  agendaFilters,
   agendaSummary,
   agendaText,
   agendaWindowFor,
+  isInArea,
 } from '@stufftr/calendar';
-import { agendaImage } from '@stufftr/calendar/web';
+import { agendaImage } from '@stufftr/calendar/browser';
 import { fetchEvents } from '@stufftr/signer';
+import { shortName } from './filter';
 
 /** What the browse page shows */
 export interface ShareOptions {
@@ -29,20 +31,19 @@ type Status = (text: string) => void;
 /** What is shared, e.g. "Metal gigs in Bangkok" */
 const titleOf = ({ city, genre }: ShareOptions): string => {
   const what = genre ? `${genre[0]?.toUpperCase()}${genre.slice(1)} gigs` : 'Gigs';
-  return city ? `${what} in ${city.split(',')[0]}` : what;
+  return city ? `${what} in ${shortName(city)}` : what;
 };
 
 /** The shown window's gigs, as the agenda asks for them */
-const loadGigs = async ({ g, genre, from, days, view }: ShareOptions) => {
+const loadGigs = async ({ city, g, genre, from, days, view }: ShareOptions) => {
   const window: AgendaWindow = {
     ...agendaWindowFor(from, days, undefined, view),
     eventZones: true,
   };
-  const filter: Record<string, unknown> = { ...agendaFilter(window) };
-  if (g) filter['#g'] = [g];
-  if (genre) filter['#t'] = [genre];
-  const events = await fetchEvents(filter as never).catch(() => []);
-  return { window, events };
+  const area = { near: g || undefined, nearName: shortName(city) };
+  const filters = agendaFilters({ window, ...area, tagFilters: genre ? { '#t': [genre] } : {} });
+  const events = await fetchEvents(filters).catch(() => []);
+  return { window, events: events.filter((event) => isInArea(event, area)) };
 };
 
 const MORE = (n: number) => `+${n} more gigs`;

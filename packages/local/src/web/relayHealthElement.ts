@@ -14,7 +14,7 @@
  * page). It never picks or pays for a relay.
  */
 
-import { knownPublicKey, type SignedEvent } from '@stufftr/signer';
+import { knownPublicKey, onKnownPublicKeyChange, type SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -68,6 +68,9 @@ export class NostrPostRelayHealth extends StrElement {
 
   @state() _rows = new Map<string, RowState>();
   @state() _checking = false;
+  /** The user's write relays, named with `show-status` */
+  @state() _relays: readonly string[] = [];
+  _stopKnown?: () => void;
   /** Bumped when the remembered preferences change, so the view reads them again */
   @state() _prefsVersion = 0;
 
@@ -78,6 +81,22 @@ export class NostrPostRelayHealth extends StrElement {
   override connectedCallback(): void {
     super.connectedCallback();
     void this._checkIfDue();
+    this._stopKnown = onKnownPublicKeyChange(() => void this._loadRelays());
+  }
+
+  override disconnectedCallback(): void {
+    this._stopKnown?.();
+    super.disconnectedCallback();
+  }
+
+  override updated(changed: Map<string, unknown>): void {
+    if (changed.has('store') || changed.has('pubkey')) void this._loadRelays();
+  }
+
+  async _loadRelays(): Promise<void> {
+    const pubkey = this._pubkey;
+    if (!this.showStatus || !this.store) return;
+    this._relays = pubkey ? await ownWriteRelays(this.store, pubkey).catch(() => []) : [];
   }
 
   get _pubkey(): string | undefined {
@@ -253,6 +272,26 @@ export class NostrPostRelayHealth extends StrElement {
     </div>`;
   }
 
+  _found(relay: string): 'all' | 'some' | 'noAnswer' | undefined {
+    const report = this.report?.relays.find((r) => r.relay === relay);
+    if (!report) return undefined;
+    if (!report.answered) return 'noAnswer';
+    return report.missing.length > 0 ? 'some' : 'all';
+  }
+
+  _renderRelays() {
+    if (this._relays.length === 0) return nothing;
+    return html`<div part="content">
+      <span class="note" part="hint">${this._m.yourRelays}</span>
+      ${this._relays.map(
+        (relay) => html`<div>
+          ${relay.replace(/^wss?:\/\//, '').replace(/\/$/, '')}
+          <span class="note" part="hint">${this._m.relayFound(this._found(relay))}</span>
+        </div>`
+      )}
+    </div>`;
+  }
+
   _renderStatus(prefs: ReturnType<typeof readPrefs>) {
     const m = this._m;
     const last = prefs.lastCheck ? new Date(prefs.lastCheck * 1000) : undefined;
@@ -282,7 +321,7 @@ export class NostrPostRelayHealth extends StrElement {
     );
     if (dropped.length === 0 && !this.showStatus) return nothing;
     return html`<div part="container">
-      ${this.showStatus ? this._renderStatus(prefs) : nothing}
+      ${this.showStatus ? [this._renderRelays(), this._renderStatus(prefs)] : nothing}
       ${dropped.map((r) => this._renderRelay(r))}
     </div>`;
   }

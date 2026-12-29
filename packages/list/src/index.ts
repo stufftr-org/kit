@@ -2,6 +2,7 @@ export { LIST_KEYS_SCHEMA } from './listPart';
 export {
   currentLists,
   deletionEvent,
+  distinctItems,
   hasItem,
   entityItems,
   itemFor,
@@ -23,7 +24,15 @@ export {
   withPresets,
   withoutItem,
 } from './core';
-export { eventForItem, eventTitle, fetchItemTitles, itemFilters } from './itemTitles';
+export { fetchItemPages } from './itemPages';
+export {
+  eventForItem,
+  eventTitle,
+  fetchItemInfo,
+  fetchItemTitles,
+  type ItemInfo,
+  itemFilters,
+} from './itemTitles';
 export { type ListTitleNames, listTitle, listTitles } from './listTitles';
 export {
   loadMyLists,
@@ -56,6 +65,7 @@ export {
   onListPublished,
   removeFromList,
 } from './lists';
+export { loadViewedLists, type ViewedLists } from './viewLists';
 export {
   BOOKMARK_LISTS,
   BOOKMARK_SET_KIND,
@@ -71,9 +81,4 @@ export {
 } from './types';
 
 // Register the list field plugin and its saving (the /web entry adds its input)
-import { listFieldPlugin, listSaveAction } from './listField';
-import { registerAction } from '@stufftr/plugins/actions';
-import { registerField } from '@stufftr/plugins/fields';
-
-registerField(listFieldPlugin);
-registerAction(listSaveAction);
+import './registerList';

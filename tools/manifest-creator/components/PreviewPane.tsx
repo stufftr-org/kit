@@ -66,36 +66,6 @@ export const PreviewPane = ({
     typed.current = {};
   }
 
-  // Dynamically import web components and plugins (client-only, avoids SSR issues)
-  useEffect(() => {
-    void import('@stufftr/ui/web/segmented');
-    // Every composer, also the "Add" dialogs of page sections, offers the outbox
-    void import('@stufftr/web').then(({ setComposerDefaults }) =>
-      setComposerDefaults({ drafts: true, schedule: true, uploadLater: true })
-    );
-    import('@stufftr/plugin-identifier/web');
-    import('@stufftr/plugin-stars/web');
-    import('@stufftr/plugin-geo/web');
-    import('@stufftr/plugin-media/web');
-    import('@stufftr/plugin-reference/web');
-    import('@stufftr/plugin-markdown/web');
-    import('@stufftr/plugin-group/web');
-    import('@stufftr/plugin-hashtag/web');
-    import('@stufftr/plugin-venue/web');
-    // RSVP, Add to calendar and .ics on calendar events
-    import('@stufftr/calendar/web');
-    // The article view (kind view of 30023)
-    import('@stufftr/article/web');
-    import('@stufftr/plugin-wiki-entity/web');
-    // The other built-in fields as stubs: they load when a previewed manifest uses them
-    import('@stufftr/list/stub');
-    import('@stufftr/plugin-date/stub');
-    import('@stufftr/plugin-links/stub');
-    import('@stufftr/plugin-payment/stub');
-    import('@stufftr/plugin-profile/stub');
-    import('@stufftr/plugin-qr/stub');
-  }, []);
-
   // Let entity pickers ("+ Create") open a composer for the referenced entity manifest
   useEffect(() => {
     if (manifest) void registerEntityManifests(manifest);

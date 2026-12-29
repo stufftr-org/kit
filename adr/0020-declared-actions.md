@@ -1,7 +1,6 @@
 # ADR-0020: Declared actions and field actions
 
-- **Status:** Proposed (the answered points are Accepted on #598; the field-action split is new
-  here and waits for the PR's review)
+- **Status:** Accepted (Jan, 2026-12-25; the manifest key, consent and AI fill already on #598)
 - **Date:** 2026-12-13
 - **Builds on:** ADR-0009 (what an action is), ADR-0014 (no secrets in manifests), ADR-0019
 - **Issues:** #598, #557 (items 17, 26–31), #559, #347, #495, #472
@@ -33,7 +32,7 @@ moves it to actions (ADR-0009). The manifest key, consent and the AI package wer
   `attachTo`. `extends` merges them by field id; `attachTo: null` clears an inherited one. Venue
   pages are the `create-venue-page` action with input `{ field, default, required }`;
   `createPage`/`requirePage` leave the venue field's input.
-- **Field actions** (new): an action registered with `field: "<plugin id>"` works for every field
+- **Field actions**: an action registered with `field: "<plugin id>"` works for every field
   of that plugin, without a declaration: extraction (`input`), lookups (`resolve`), completion,
   paste and drop on the text field the plugin's field is attached to, its toolbar buttons
   (`field-toolbar`), and publish steps that follow from the field's value (a picked wiki entity's

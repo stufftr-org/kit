@@ -5,7 +5,7 @@
  * applies `registerStyles` overrides. The tokens, names and registry come from the main entry.
  */
 
-export { followColorScheme, setSignerColorScheme } from './web/colorScheme';
+export { avatar } from './web/avatar';
 export { icon, iconOrText } from './web/icon';
 export { isWithin } from './web/isWithin';
 export { StrElement } from './web/strElement';

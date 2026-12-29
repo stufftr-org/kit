@@ -8,6 +8,7 @@
  * `self` sections did.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { loadField } from '@stufftr/plugins/fields';
 import { targetFilters } from '@stufftr/posts';
 import { fetchEvents } from '@stufftr/signer';
@@ -16,10 +17,6 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { NostrPostFeed } from './feed';
 import type { FeedLayout } from './feedThread';
 import type { SignedEvent } from './signer';
-
-/** The newest of the events (an address's latest version) */
-const newest = (events: SignedEvent[]): SignedEvent | undefined =>
-  [...events].sort((a, b) => b.created_at - a.created_at)[0];
 
 @customElement('str-post-gallery')
 export class StrPostGallery extends NostrPostFeed {
@@ -53,7 +50,7 @@ export class StrPostGallery extends NostrPostFeed {
     const found = await fetchEvents(targetFilters([self]), this.relays, { waitForAll: true }).catch(
       () => []
     );
-    if (load === this._selfLoads) this._self = newest(found as SignedEvent[]);
+    if (load === this._selfLoads) this._self = newestOf(found as SignedEvent[]);
   }
 
   _gallery: FeedLayout = (threads) => {

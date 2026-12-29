@@ -29,6 +29,7 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
           post: {
             type: 'StrPost',
             props: {
+              preview: ['image', 'title', 'when', 'location', 'place', 'description', 'tags'],
               publishFormats: [
                 {
                   id: 'all-day',
@@ -46,6 +47,16 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
                   userSelectable: true,
                 },
               ],
+              // Only for a post type that says which pages its venues have (`wikiEntity`), as
+              // the gigs example and calendar-event-venue-v1 do (#749)
+              actions: [
+                {
+                  id: 'location-page',
+                  action: 'create-venue-page',
+                  trigger: 'beforePublish',
+                  input: { field: 'location', default: false },
+                },
+              ],
             },
             children: [
               'imageDisclosure',
@@ -59,8 +70,10 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
               'description',
               'summaryDisclosure',
               'tags',
+              'duplicates',
             ],
           },
+          duplicates: { type: 'StrEventDuplicates', props: {}, children: [] },
           title: {
             type: 'StrText',
             props: {
@@ -90,6 +103,8 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
               description: 'Start, and optionally end; all-day events take the last day as the end',
               type: 'date',
               required: true,
+              formatPicker: true,
+              zoneFrom: 'location',
               mapTo: [
                 {
                   kind: 31922,
@@ -127,6 +142,7 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
                 },
               ],
               providers: ['osm'],
+              searchFrom: 'place',
             },
             children: [],
           },
@@ -210,7 +226,7 @@ export const CALENDAR_EVENT_ENVELOPE: Envelope = {
           },
           sourceDisclosure: {
             type: 'StrDisclosure',
-            props: { label: 'Source' },
+            props: { label: 'Source', openWith: { $state: '/post/source' } },
             children: ['source'],
           },
           participants: {

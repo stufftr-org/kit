@@ -7,6 +7,8 @@
  * Taken from nostr-protocol/nips (master, 2026-12-19). A kind not listed here isn't checked.
  */
 
+import { isAddressableKind } from '@stufftr/core/nostr/address';
+
 /** A text's format: plain text (one line or several), Markdown (NIP-23), Djot (NIP-54), anything */
 export type TextFormat = 'line' | 'plain' | 'markdown' | 'djot' | 'any';
 
@@ -18,9 +20,6 @@ export interface KindStandard {
   /** The tags it defines besides the generic ones; `*`: any tag (NIP-78) */
   tags: readonly string[];
 }
-
-/** Addressable kinds (30000–39999) carry a `d` tag (NIP-01) */
-const isAddressable = (kind: number) => kind >= 30000 && kind < 40000;
 
 const CALENDAR_TAGS = ['title', 'summary', 'image', 'location', 'g', 't', 'r', 'start', 'end'];
 const VIDEO_TAGS = [
@@ -111,7 +110,8 @@ export const isStandardTag = (kind: number, tag: string): boolean => {
   const standard = KIND_STANDARDS[kind];
   if (!standard) return true;
   if (standard.tags.includes('*') || standard.tags.includes(tag)) return true;
-  if (tag === 'd' && isAddressable(kind)) return true;
+  // Addressable kinds carry a `d` tag (NIP-01)
+  if (tag === 'd' && isAddressableKind(kind)) return true;
   return tag in GENERIC_TAGS;
 };
 

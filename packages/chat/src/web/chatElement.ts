@@ -6,19 +6,21 @@
 
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
+import { fileDropStyles, takeDroppedFiles } from '@stufftr/ui/web/file-drop';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
+import { onHistorySync } from '../browser/history';
 import { onPageLeave } from '../browser/pageLeave';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
 import { createDraftSync, refreshOpenSettings } from '../draftSync';
 import type { NavCommand } from '../keyboardNav';
-import { type OpenedConversation, openConversation } from '../openConversation';
+import { type OpenedConversation, openConversation, switchTransport } from '../openConversation';
 import { createPendingDelete } from '../pendingDelete';
 import { startsWithPeople } from '../security';
-import type { ChatSettings } from '../settings';
+import type { ChatSettings, DraftFile } from '../settings';
 import { inThread } from '../threads';
 import type { TimelineEntry } from '../timeline';
 import type {
@@ -41,7 +43,7 @@ import {
   renderPinnedBar,
   selectionActions,
 } from './chatRowContext';
-import { chatInputView, closedNote, loadForm } from './chatSend';
+import { chatInputView, closedNote, loadForm, showFiles } from './chatSend';
 import { chatStyles } from './chatStyles';
 import { type DetailsTarget, detailsView } from './details';
 import type { RowContext } from './messageRow';
@@ -52,13 +54,13 @@ import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
 import { selectionBar } from './selectionBar';
 import { selectionBarStyles } from './selectionBarStyles';
-import { draftHere, jumpTo, threadBar, threadRoot } from './threadView';
+import { draftHere, followMenu, jumpTo, tellOpen, threadBar, threadRoot } from './threadView';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
 
 @customElement('str-chat')
 export class NostrChat extends ChatElement {
-  static override styles = [...strStyles, chatStyles, selectionBarStyles];
+  static override styles = [...strStyles, fileDropStyles, chatStyles, selectionBarStyles];
 
   @property() conversation?: string;
   @property() transport: TransportId | 'auto' = 'auto';
@@ -90,11 +92,15 @@ export class NostrChat extends ChatElement {
   @state() _settings: ChatSettings = {};
   @state() _form: ChatForm = chatFormOf(DEFAULT_CHAT_PLUGINS);
   @state() _text = '';
+  /** The open draft's files, loaded from this device where they are here */
+  @state() _files: readonly DraftFile[] = [];
+  @state() _fileProblem = '';
   @state() _replyTo?: TimelineEntry;
   @state() _editing?: TimelineEntry;
   @state() _uploading = false;
   @state() _notice = '';
   @state() _upgrade?: TransportId;
+  @state() _switching = false;
   /** Of what the details show */
   @state() _details?: DetailsTarget;
   @state() _pinIndex = 0;
@@ -148,10 +154,21 @@ export class NostrChat extends ChatElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._unleave = onPageLeave(() => {
-      this._draftSync.flush();
-      this._flushPendingDelete();
-    });
+    const stops = [
+      followMenu(this),
+      onHistorySync(() => this.requestUpdate()),
+      takeDroppedFiles(this, () => {
+        const input = this.renderRoot.querySelector('str-chat-input');
+        return input?.takesFiles ? (files) => input._keep(files) : undefined;
+      }),
+      onPageLeave(() => {
+        this._draftSync.flush();
+        this._flushPendingDelete();
+      }),
+    ];
+    this._unleave = () => {
+      for (const stop of stops) stop();
+    };
   }
 
   override disconnectedCallback(): void {
@@ -223,6 +240,7 @@ export class NostrChat extends ChatElement {
     this._settings = await chat.settings(id);
     this._draftSync.reset();
     this._text = draftHere(this);
+    void showFiles(this);
     void fetchProfiles([...members]).then(() => this.requestUpdate());
     this.dispatchEvent(new CustomEvent('chat-open', { detail: opened.conversation }));
     void this._read();
@@ -248,6 +266,7 @@ export class NostrChat extends ChatElement {
     this._draftSync.flush();
     this._reset();
     this._text = draftHere(this);
+    void showFiles(this);
     void this._read();
   }
 
@@ -263,7 +282,7 @@ export class NostrChat extends ChatElement {
       void fetchProfiles([message.pubkey]).then(() => this.requestUpdate());
       void this._read();
     }
-    refreshOpenSettings(this);
+    void refreshOpenSettings(this).then(() => showFiles(this));
     this.requestUpdate();
   };
 
@@ -321,12 +340,23 @@ export class NostrChat extends ChatElement {
   /** Continues with the same people over a more secure transport */
   async _switchTo(transport: TransportId, members: readonly string[]): Promise<void> {
     const chat = this._chat;
-    if (!chat) return;
-    const created = await chat.create(transport, {
-      members: members.filter((m) => m !== chat.pubkey),
+    if (!chat || this._switching) return;
+    this._switching = true;
+    const opened = await switchTransport(chat, members, transport);
+    this._switching = false;
+    if (opened.type === 'error') this._notice = this._m.failed(opened.error.message);
+    else await this._show(opened);
+  }
+
+  /** The offer of a more secure chat; closed, it isn't made again in this chat */
+  _offer({ members }: Conversation) {
+    return upgradeOffer(this._m, this._switching, {
+      use: () => void this._switchTo(this._upgrade ?? '', members),
+      close: () => {
+        this._upgrade = undefined;
+        void this._configure({ acceptedDowngrade: true });
+      },
     });
-    this._report(created);
-    if (created.success) await this._show({ type: 'open', conversation: created.data });
   }
 
   async _configure(change: ChatSettings): Promise<void> {
@@ -360,6 +390,19 @@ export class NostrChat extends ChatElement {
       void jumpTo(this, (e as CustomEvent<string>).detail);
     });
     this._panel = { label, view };
+  }
+
+  /** Goes to a message of `conversation`, once that is open; into its thread, or out of one */
+  showMessage(id: string): void {
+    const { conversation } = this;
+    if (this._open?.id === conversation) {
+      void jumpTo(this, id);
+      return;
+    }
+    const opened = (e: Event) => {
+      if ((e as CustomEvent<Conversation>).detail.id === conversation) void jumpTo(this, id);
+    };
+    this.addEventListener('chat-open', opened, { once: true });
   }
 
   async _showItem(item: Action, chat: Chat, open: Conversation): Promise<void> {
@@ -406,7 +449,7 @@ export class NostrChat extends ChatElement {
   }
 
   override render() {
-    const { _chat: chat, _open: conversation, _transport: transport, _m: m } = this;
+    const { _chat: chat, _open: conversation, _transport: transport } = this;
     if (!chat) return this._signIn();
     const notice = this._notice
       ? html`<div class="notice str-message" role="status">${this._notice}</div>`
@@ -418,7 +461,7 @@ export class NostrChat extends ChatElement {
       this.mode === 'write' ? undefined : buildRowContext(this, chat, conversation, level);
     const { _threadRoot: root } = this;
     return html`${root ? threadBar(this, chat, conversation, root) : headerOf(this, chat, conversation, transport)}
-      ${this._upgrade ? upgradeOffer(m, () => void this._switchTo(this._upgrade ?? '', conversation.members)) : nothing}
+      ${this._upgrade ? this._offer(conversation) : nothing}
       ${rowContext ? renderPinnedBar(this, rowContext.entries) : nothing}
       <div class="scroll">${rowContext ? messageList(rowContext) : nothing}</div>
       ${notice}${this._bottom(rowContext, chat, conversation, level)}
@@ -430,10 +473,15 @@ export class NostrChat extends ChatElement {
           : nothing
       }
       ${detailsView(this, chat, {
-        open: (next) => void this._show({ type: 'open', conversation: next }),
+        open: (next) => {
+          this.thread = undefined;
+          tellOpen(this, next.id);
+          void this._show({ type: 'open', conversation: next });
+        },
         left: (gone) => {
           this._opened = { type: 'none' };
           this.dispatchEvent(new CustomEvent('chat-left', { detail: gone }));
+          tellOpen(this, '');
         },
         jump: (_conversation, id) => void jumpTo(this, id),
       })}${deleteUndoSnackbar(this)}`;

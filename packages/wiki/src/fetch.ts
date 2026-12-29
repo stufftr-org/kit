@@ -1,3 +1,4 @@
+import { newestFirst } from '@stufftr/core/helpers/compare';
 import { queryRelays } from '@stufftr/local/quorum';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { fetchEvents } from '@stufftr/signer';
@@ -18,7 +19,7 @@ export async function fetchEntityVersions(
     relays,
     { waitForAll: true, complete: true, relayTimeoutMs: 5000 }
   )) as unknown as WikiEvent[];
-  return [...events].sort((a, b) => b.created_at - a.created_at);
+  return [...events].sort(newestFirst);
 }
 
 /** Whether a d-tag is used by an entity; `unknown` when too few relays answered to tell */

@@ -3,8 +3,10 @@
  * `groups.example.com'pizza`. Messages are kind 9 events on that relay.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { fail, ok } from '@stufftr/core/helpers/result';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { publicFiles } from '../files';
 import { REACTION_KIND } from '../messages';
@@ -12,7 +14,7 @@ import { now } from '../rumor';
 import type { ChatTransport, Conversation, TransportContext, TransportSession } from '../types';
 import { signAndSend, watchMessages } from './publicEvents';
 
-export const NIP29_TEXT_KIND = 9;
+const NIP29_TEXT_KIND = 9;
 const JOIN = 9021;
 const LEAVE = 9022;
 const PUT_USER = 9000;
@@ -20,14 +22,15 @@ const METADATA = 39000;
 const ADMINS = 39001;
 const MEMBERS = 39002;
 
-/** A group's address: `relay'group` */
+/** A group's address: `relay'group`; its relay a public `wss://` one, as a link may name it (#758) */
 export function parseGroup(target: string): { relay: string; group: string } | undefined {
   const at = target.lastIndexOf("'");
   if (at <= 0) return undefined;
   const host = target.slice(0, at);
   const group = target.slice(at + 1);
   if (!/^[a-z0-9_-]+$/i.test(group)) return undefined;
-  return { relay: /^wss?:\/\//.test(host) ? host : `wss://${host}`, group };
+  const [relay] = publicRelayUrls([host.includes('://') ? host : `wss://${host}`]);
+  return relay ? { relay, group } : undefined;
 }
 
 const people = (event: SignedEvent | undefined): string[] =>
@@ -56,8 +59,7 @@ export function nip29Transport(): ChatTransport {
           [at.relay],
           { waitForAll: true }
         );
-        const of = (kind: number) =>
-          found.filter((e) => e.kind === kind).sort((a, b) => b.created_at - a.created_at)[0];
+        const of = (kind: number) => newestOf(found.filter((e) => e.kind === kind));
         const metadata = of(METADATA);
         if (!metadata) return fail('Group not found on its relay');
         const title = value(metadata, 'name');

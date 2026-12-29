@@ -1,0 +1,50 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "punk-page-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Prague punk",
+    "description": "The punk scene in Prague: events of the next 60 days beside a feed of notes about punk"
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "page",
+        "elements": {
+          "page": {
+            "type": "StrGrid",
+            "props": {},
+            "children": ["events", "notes"]
+          },
+          "events": {
+            "type": "StrAgenda",
+            "props": {
+              "label": "Upcoming events in Prague",
+              "days": 60,
+              "timeZone": "Europe/Prague",
+              "tags": {
+                "t": ["punk", "punkrock"],
+                "g": ["u2fk", "u2fh", "u2fj", "u2fm"]
+              },
+              "lockFilters": ["area"]
+            },
+            "children": []
+          },
+          "notes": {
+            "type": "StrFeed",
+            "props": {
+              "label": "Notes about punk",
+              "kinds": [1],
+              "tags": {
+                "t": ["punk", "punkrock"]
+              },
+              "limit": 20
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

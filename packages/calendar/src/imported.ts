@@ -9,32 +9,46 @@
  */
 
 import { proxyOf } from '@stufftr/core/helpers/proxy';
+import { urlKey, webUrl } from '@stufftr/core/helpers/url';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 import { type CalendarEventLike, latestByAddress } from './agenda';
 
-/** A page's URL as compared: no `www.`, trailing slash or fragment, lowercase scheme and host */
-export const sameUrl = (url: string): string => {
-  const match = /^([a-z][a-z0-9+.-]*:\/\/)(?:www\.)?([^/?#]+)([^#]*)/i.exec(url.trim());
-  if (!match) return url.trim();
-  const [, scheme = '', host = '', rest = ''] = match;
-  return `${scheme.toLowerCase()}${host.toLowerCase()}${rest.replace(/\/+$/, '')}`;
+/** A page's URL as compared (`urlKey` of core), without its fragment */
+export const sameUrl = (url: string): string => urlKey(url.replace(/#.*$/s, ''));
+
+/** A text without the page's link at its end, where exports (e.g. Facebook's) put it */
+export const withoutEndingLink = (text: string, page: string): string => {
+  const [ending = '', url = ''] = /\s*(https?:\/\/\S+)\s*$/.exec(text) ?? [];
+  return webUrl(url) && sameUrl(url) === sameUrl(page) ? text.slice(0, -ending.length) : text;
 };
 
 /** The web pages among values (sources, links): http(s) URLs, once each */
 const pages = (urls: readonly unknown[]): string[] => [
-  ...new Set(
-    urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim()))
-  ),
+  ...new Set(urls.flatMap((url) => webUrl(url) ?? [])),
 ];
 
-/** Relay filter for calendar events linking any of the pages (`r` tags) */
+/** A page's URL as others may have written it: relays compare exactly, `sameUrl` doesn't */
+const spellings = (page: string): string[] => {
+  const url = new URL(page);
+  const host = url.hostname.replace(/^www\./, '');
+  const path = url.pathname.replace(/\/+$/, '');
+  // `www.` only before a plain domain: tickets.example.com has none
+  const hosts = host.split('.').length === 2 ? [host, `www.${host}`] : [url.hostname];
+  const port = url.port && `:${url.port}`;
+  return hosts.flatMap((name) =>
+    [path, `${path}/`].map((p) => `${url.protocol}//${name}${port}${p}${url.search}`)
+  );
+};
+
+/**
+ * Relay filter for calendar events linking any of the pages (`r` tags), also written with or
+ * without `www.` and a slash at the end
+ */
 export const importedFilter = (
   urls: readonly unknown[]
 ): { kinds: number[]; '#r': string[] } | undefined => {
-  const found = pages(urls);
-  return found.length
-    ? { kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND], '#r': found.map((u) => u.trim()) }
-    : undefined;
+  const found = [...new Set(pages(urls).flatMap((page) => [page, ...spellings(page)]))];
+  return found.length ? { kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND], '#r': found } : undefined;
 };
 
 /** The events (newest version of each) that come from a page: their proxy tag or a link names it */

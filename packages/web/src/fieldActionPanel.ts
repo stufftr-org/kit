@@ -3,13 +3,16 @@
  * media plugin's photo quality): its icon button opens a panel in the page's top layer with a
  * drop zone whose button runs the action and that takes files (`onDropFiles`), and the choice,
  * each option with what it means (`<str-drop-zone>`, `<str-choice-list>` of `@stufftr/ui`).
- * Above the choice, "On Wi-Fi only" where the post offers it (`uploadLater`, #691). The
+ * Above the choice, "On Wi-Fi only" where the post offers it (`uploadLater`, #691), and "Encrypt, for
+ * a private space" where it can go to one (`encryptFiles`, #790). The
  * text field's toolbar keeps only icons. Escape or a click outside closes it (`<str-popover-panel>`
  * of `@stufftr/ui`, `light-dismiss`).
  */
 
 import {
+  prefersEncryptedFiles,
   prefersUploadLater,
+  rememberEncryptedFiles,
   rememberUploadLater,
   UPLOAD_LATER_EVENT,
 } from '@stufftr/local/browser';
@@ -31,7 +34,13 @@ export interface PanelFieldAction {
   run: () => void | Promise<void>;
   dropLabel?: string;
   dropFiles?: (files: File[]) => void | Promise<void>;
-  uploadLater?: { label: string; hint?: string };
+  uploadLater?: SwitchText;
+  encryptFiles?: SwitchText;
+}
+
+interface SwitchText {
+  label: string;
+  hint?: string;
 }
 
 @customElement('str-field-action-panel')
@@ -45,6 +54,8 @@ export class StrFieldActionPanel extends StrElement {
   @state() _open = false;
   /** "On Wi-Fi only": one setting with the post's ▾ menu, followed here */
   @state() _uploadLater = prefersUploadLater();
+  /** "Encrypt, for a private space", with the media field's checkbox (#790) */
+  @state() _encryptFiles = prefersEncryptedFiles();
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -59,6 +70,7 @@ export class StrFieldActionPanel extends StrElement {
 
   _followUploadLater = (): void => {
     this._uploadLater = prefersUploadLater();
+    this._encryptFiles = prefersEncryptedFiles();
   };
 
   _close(): void {
@@ -87,20 +99,26 @@ export class StrFieldActionPanel extends StrElement {
     this.action?.setting.onChange(value);
   }
 
-  _renderUploadLater({ label, hint }: { label: string; hint?: string }) {
-    return html`<label class="str-checkbox" part="upload-later">
+  /** A switch for what new files wait for */
+  _renderSwitch(
+    part: string,
+    { label, hint }: SwitchText,
+    on: boolean,
+    remember: (on: boolean) => boolean
+  ) {
+    return html`<label class="str-checkbox" part=${part}>
         <input
           type="checkbox"
-          .checked=${this._uploadLater}
+          .checked=${on}
           @change=${(e: Event) => {
             const input = e.target as HTMLInputElement;
             // Storage refused it: the box shows what the setting is
-            if (!rememberUploadLater(input.checked)) input.checked = this._uploadLater;
+            if (!remember(input.checked)) input.checked = on;
           }}
         />
         ${label}
       </label>
-      ${this._uploadLater && hint ? html`<span class="str-hint" part="hint">${hint}</span>` : nothing}`;
+      ${on && hint ? html`<span class="str-hint" part="hint">${hint}</span>` : nothing}`;
   }
 
   override render() {
@@ -140,7 +158,8 @@ export class StrFieldActionPanel extends StrElement {
           @choose=${this._run}
           @files=${(e: CustomEvent<File[]>) => this._dropped(e.detail)}
         ></str-drop-zone>
-        ${action.uploadLater ? this._renderUploadLater(action.uploadLater) : nothing}
+        ${action.uploadLater ? this._renderSwitch('upload-later', action.uploadLater, this._uploadLater, rememberUploadLater) : nothing}
+        ${action.encryptFiles ? this._renderSwitch('encrypt-files', action.encryptFiles, this._encryptFiles, rememberEncryptedFiles) : nothing}
         <str-choice-list
           label=${setting.label}
           hint=${setting.hint ?? ''}

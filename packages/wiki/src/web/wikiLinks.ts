@@ -5,10 +5,11 @@
  * contributors"). Props: `address` (`/host/event/address`), `relays`. Parts: `links`, `sources`.
  */
 
+import { urlKey, webUrl } from '@stufftr/core/helpers/url';
 import { html, nothing } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { entityLinks } from '../externalIds';
-import { manifestLinks, shownUrls, urlKey } from '../links';
+import { manifestLinks, shownUrls } from '../links';
 import { wikiEventToManifestData } from '../nip54';
 import { WikiPagePart } from './wikiPagePart';
 
@@ -40,8 +41,8 @@ export class StrWikiLinks extends WikiPagePart {
       sources.length > 0
         ? html`<div class="wiki-sources" part="sources">
           ${sources.map((t) =>
-            t[2]?.startsWith('https://')
-              ? html`<a href=${t[2]} target="_blank" rel="noopener">${m.sourceAttribution(t[1] ?? '')}</a>`
+            webUrl(t[2])
+              ? html`<a href=${webUrl(t[2])} target="_blank" rel="noopener">${m.sourceAttribution(t[1] ?? '')}</a>`
               : html`<span>${m.sourceAttribution(t[1] ?? '')}</span>`
           )}
         </div>`

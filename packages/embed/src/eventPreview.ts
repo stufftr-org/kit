@@ -1,6 +1,8 @@
 /** A shared event's link preview: its title, text and picture, from its tags or its content */
 
-const IMAGE = /https?:\/\/\S+\.(?:jpe?g|png|webp|gif)(?:\?\S*)?/i;
+import { urlsInText, webUrl } from '@stufftr/core/helpers/url';
+
+const IMAGE = /\.(?:jpe?g|png|webp|gif)(?:\?|$)/i;
 const MAX_TITLE = 80;
 const MAX_TEXT = 200;
 
@@ -14,7 +16,9 @@ export function eventPreview(event: { content: string; tags: readonly (readonly 
 } {
   const tag = (...names: string[]) =>
     names.map((name) => event.tags.find((t) => t[0] === name)?.[1]).find(Boolean);
-  const image = tag('image', 'thumb', 'picture') ?? event.content.match(IMAGE)?.[0];
+  const image = webUrl(
+    tag('image', 'thumb', 'picture') ?? urlsInText(event.content).find((url) => IMAGE.test(url))
+  );
   const isJson = /^\s*[{[]/.test(event.content);
   const text = isJson
     ? ''
@@ -27,6 +31,6 @@ export function eventPreview(event: { content: string; tags: readonly (readonly 
   return {
     title: short(title, MAX_TITLE),
     ...(description && description !== title ? { description: short(description, MAX_TEXT) } : {}),
-    ...(image && /^https?:\/\//.test(image) ? { image } : {}),
+    ...(image ? { image } : {}),
   };
 }

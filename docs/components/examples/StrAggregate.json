@@ -1,0 +1,24 @@
+{
+  "root": "numbers",
+  "elements": {
+    "numbers": {
+      "type": "StrAggregate",
+      "props": {
+        "label": "Reviews",
+        "postType": "30078:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:stufftr:venue-review-v1",
+        "aggregate": [
+          {
+            "op": "count",
+            "as": "reviews"
+          },
+          {
+            "op": "mean",
+            "field": "rating",
+            "as": "rating"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

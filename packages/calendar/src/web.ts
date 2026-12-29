@@ -6,8 +6,10 @@
  * - <str-calendar-agenda>: events of a date window or a month, by day
  * - <str-calendar-event>: one event by address, also the kind view of 31922/31923: a post
  *   linking an event shows it
+ * - <str-event-duplicates>: in an event's form, events that may be the same one
+ * - <str-calendar-import>: publishes a calendar file's events
  * - event actions on events made with calendar manifests: RSVP (<str-rsvp>), Add to calendar
- *   (<str-calendar-save>), `.ics` (<str-ics-download>)
+ *   (<str-calendar-save>), `.ics` (<str-ics-download>), Enhance with AI (<str-event-enhance>)
  */
 
 // The calendar manifest's fields `@stufftr/web` doesn't register, loaded on demand
@@ -19,8 +21,11 @@ import { publishesCalendarEvents } from './calendars';
 import './web/agenda';
 import './web/calendarEvent';
 import './web/rsvpButtons';
+import './web/calendarImport';
 import './web/calendarSave';
+import './web/eventDuplicates';
 import './web/icsDownload';
+import './web/eventEnhance';
 // What a dashboard can place
 import './components';
 import { registerView } from '@stufftr/plugins/views';
@@ -50,13 +55,30 @@ registerAction({
   matches: publishesCalendarEvents,
 });
 
+registerAction({
+  id: 'str-event-enhance',
+  place: 'event-header',
+  tagName: 'str-event-enhance',
+  matches: publishesCalendarEvents,
+});
+
 export { NostrCalendarAgenda } from './web/agenda';
 export { NostrCalendarDays } from './web/agendaDays';
-export { type AgendaImageOptions, agendaImage, drawAgendaImage } from './web/agendaImage';
 export { type AgendaMessages, DEFAULT_AGENDA_MESSAGES } from './web/agendaMessages';
 export { NostrCalendarEvent } from './web/calendarEvent';
+export {
+  type CalendarImportMessages,
+  DEFAULT_CALENDAR_IMPORT_MESSAGES,
+} from './web/importMessages';
+export { StrCalendarImport } from './web/calendarImport';
 export { StrCalendarSave } from './web/calendarSave';
-export { DEFAULT_CALENDAR_SAVE_MESSAGES } from './web/calendarMessages';
+export {
+  DEFAULT_CALENDAR_SAVE_MESSAGES,
+  DEFAULT_EVENT_ENHANCE_MESSAGES,
+  type EventEnhanceMessages,
+} from './web/calendarMessages';
+export { StrEventEnhance } from './web/eventEnhance';
+export { StrEventDuplicates } from './web/eventDuplicates';
 export { StrIcsDownload } from './web/icsDownload';
 export { DEFAULT_ICS_MESSAGES, type IcsMessages } from './web/icsMessages';
 export { StrRsvp } from './web/rsvpButtons';

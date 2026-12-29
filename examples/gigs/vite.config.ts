@@ -2,10 +2,26 @@ import { sqliteWasmFallback } from '@stufftr/local/build';
 import { nostrPostPwa } from '@stufftr/pwa/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { inlineFacades } from '../../scripts/inlineFacades.mjs';
 
 // Relative paths: the build is a static site served from any folder (an nsite, PR previews)
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? './' : '/',
+  // nsites: fewer files, as relays refuse a site with too many (#845). Not a single one: it
+  // would be 6 MB, which takes nsyte longer to upload than it waits
+  build: process.env.NSITE_PACKED
+    ? {
+        // Its list of files to preload would name those inlineFacades leaves out
+        modulePreload: false,
+        rolldownOptions: {
+          plugins: [inlineFacades()],
+          output: {
+            strictExecutionOrder: true,
+            codeSplitting: { groups: [{ name: 'app', test: /./, maxSize: 1_500_000 }] },
+          },
+        },
+      }
+    : {},
   plugins: [
     react(),
     // Installable on phones: manifest, offline app shell, and shares from other apps (a gig's

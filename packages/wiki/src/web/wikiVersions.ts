@@ -10,11 +10,11 @@
 import { html, nothing } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import '@stufftr/ui/web/event-data';
-import { drawingRender } from '@stufftr/web/posts-around';
+import { drawingRender, drawnMode } from '@stufftr/web/posts-around';
 import { STANDARD_WIKI_MANIFEST, unmappedTableRows } from '../nip54';
 import type { WikiEvent } from '../resolver';
 import { WikiPagePart } from './wikiPagePart';
-import { drawnMode, postsAround } from './wikiPostContext';
+import { postsAround } from './wikiPostContext';
 
 @customElement('str-wiki-versions')
 export class StrWikiVersions extends WikiPagePart {

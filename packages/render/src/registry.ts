@@ -8,7 +8,13 @@ import { postField } from '@stufftr/manifest/envelopeFields';
 import { fieldWithRelays } from '@stufftr/manifest/fieldRelays';
 import type { FieldType, PostField } from '@stufftr/manifest/types';
 import { listActions, onActionsChange } from '@stufftr/plugins/actions';
-import { type Component, listComponents, onComponentsChange } from '@stufftr/plugins/components';
+import {
+  type Component,
+  listComponents,
+  onComponentsChange,
+  privateInputs,
+  storedInputs,
+} from '@stufftr/plugins/components';
 import { listFields, onFieldsChange } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 import { type BuiltCatalog, buildCatalog, type CatalogEntry, type CatalogSource } from './catalog';
@@ -118,9 +124,12 @@ const viewComponent = (component: Component, entry: CatalogEntry): RenderCompone
   ...(component.load ? { load: component.load } : {}),
   props: Object.keys(entry.props.properties),
   slots: entry.slots,
+  private: privateInputs(component),
+  stored: storedInputs(component),
   events: component.events ?? {},
   ...(component.scope ? { scope: component.scope } : {}),
   ...(component.viewOnly ? { viewOnly: true } : {}),
+  ...(component.wholePage ? { wholePage: component.wholePage } : {}),
   // A post or dashboard element also takes the mode it's drawn in (compose, edit, view), and one
   // that asks for it (`takesMode`: a disclosure shows its content without the header in view mode)
   properties: (props: Readonly<Record<string, unknown>>, ctx: PropertyContext) => ({

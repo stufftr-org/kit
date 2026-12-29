@@ -3,13 +3,17 @@
  * references in place, the way other Nostr clients show a kind 1 note.
  */
 
+import { shortUrl } from '@stufftr/core/helpers/url';
 import { blossomFallbacks, blossomHash } from '@stufftr/core/nostr/blossom';
+import { kindOfAddress } from '@stufftr/core/nostr/comments';
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';
 import type { NoteToken } from '@stufftr/core/nostr/noteContent';
 import { viewForKind, viewForLink } from '@stufftr/plugins/views';
+import { loadShownUrl, shownUrl } from '@stufftr/posts/browser';
 import { fetchBlossomServers, type NostrProfile } from '@stufftr/signer';
-import { html, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
+import { until } from 'lit/directives/until.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
 /** Where `nostr:` references link to by default (a NIP-19 entity is appended) */
@@ -33,10 +37,6 @@ const formatMarkdown = (escaped: string): string =>
     .replace(/^## (.*?)$/gm, '<h3 class="note-heading">$1</h3>')
     .replace(/^# (.*?)$/gm, '<h2 class="note-heading">$1</h2>')
     .replace(/\n/g, '<br>');
-
-/** `https://www.example.com/a/` → `example.com/a` */
-const linkLabel = (url: string): string =>
-  url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
 
 /** `npub1abcdef…` → `npub1abc…wxyz` */
 const shortNostrId = (id: string): string =>
@@ -78,16 +78,21 @@ const tryOtherServers = async (e: Event, author: string | undefined): Promise<vo
   img.src = next;
 };
 
+/** Where a photo or video is drawn from: its URL, or once loaded (kept on the device in test mode) */
+const shownSrc = (url: string, author: string | undefined) =>
+  shownUrl(url) ?? until(loadShownUrl(url, author), nothing);
+
 const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateResult => {
   switch (token.type) {
     case 'text':
       return html`${unsafeHTML(formatMarkdown(escapeHtml(token.text)))}`;
     case 'url':
       if (token.media === 'image') {
-        return html`<a class="note-media" href=${token.url} target="_blank" rel="noopener noreferrer"
+        const src = shownSrc(token.url, options.author);
+        return html`<a class="note-media" href=${src} target="_blank" rel="noopener noreferrer"
           ><img
             part="media"
-            src=${token.url}
+            src=${src}
             alt=""
             loading="lazy"
             referrerpolicy="no-referrer"
@@ -95,7 +100,7 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
         /></a>`;
       }
       if (token.media === 'video') {
-        return html`<video class="note-media" part="media" src=${token.url} controls preload="metadata"></video>`;
+        return html`<video class="note-media" part="media" src=${shownSrc(token.url, options.author)} controls preload="metadata"></video>`;
       }
       return renderLink(token.url);
     case 'hashtag':
@@ -103,7 +108,7 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
     case 'nostr': {
       // An event a domain package shows (calendar event, list, wiki page): its view, not a link
       const address = token.id.startsWith('naddr1') ? decodeNaddr(token.id) : undefined;
-      const view = address ? viewForKind(Number(address.split(':')[0])) : undefined;
+      const view = address ? viewForKind(kindOfAddress(address) ?? 0) : undefined;
       if (address && view?.tagName) {
         const tag = unsafeStatic(view.tagName);
         return staticHtml`<${tag} class="note-embed" .address=${address}></${tag}>`;
@@ -128,7 +133,7 @@ const renderLink = (url: string): TemplateResult => {
     return staticHtml`<${tag} class="note-embed" .url=${url}></${tag}>`;
   }
   return html`<a class="note-link" href=${url} target="_blank" rel="noopener noreferrer"
-    >${linkLabel(url)}</a
+    >${shortUrl(url)}</a
   >`;
 };
 

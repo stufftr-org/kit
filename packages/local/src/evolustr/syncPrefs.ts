@@ -1,11 +1,11 @@
-/** Device-local sync preferences (`localStorage`): on/off, enabled parts, and local-only settings */
+/** Device-local sync preferences (`localStorage`): on/off, and whose copy it holds */
 
+import { isString, listOf, readStoredJson } from '@stufftr/core/helpers/storedJson';
 import { moveLegacyKeys } from '@stufftr/signer';
-import type { PartChoices } from '../syncParts';
 
 const ON_KEY = 'stufftr:evolustr-sync';
-const PARTS_KEY = 'stufftr:evolustr-sync:parts';
 const LOCAL_ONLY_KEY = 'stufftr:evolustr-sync:local-only';
+const COPY_OWNER_KEY = 'stufftr:evolustr-sync:copy-of';
 
 /** The user's choice on this device: on, off, or not made */
 export const remembered = (): boolean | undefined => {
@@ -26,38 +26,25 @@ export const remember = (on: boolean): void => {
   }
 };
 
-export const readChoices = (): PartChoices => {
-  try {
-    moveLegacyKeys();
-    return JSON.parse(localStorage.getItem(PARTS_KEY) ?? '{}') as PartChoices;
-  } catch {
-    return {};
-  }
-};
-
-export const saveChoices = (choices: PartChoices): void => {
-  try {
-    localStorage.setItem(PARTS_KEY, JSON.stringify(choices));
-  } catch {
-    // private mode: the choice holds for this page
-  }
-};
-
-/** Settings the user keeps on this device */
+/** Settings the user kept on this device before choices were by path: they stay here (ADR-0033) */
 export const readLocalOnly = (): Set<string> => {
+  moveLegacyKeys();
+  return new Set(readStoredJson(LOCAL_ONLY_KEY, listOf(isString), []));
+};
+
+/** Whose synced settings this device's copy holds */
+export const copyOwner = (): string | undefined => {
   try {
-    moveLegacyKeys();
-    const names: unknown = JSON.parse(localStorage.getItem(LOCAL_ONLY_KEY) ?? '[]');
-    return new Set(Array.isArray(names) ? names.filter((n) => typeof n === 'string') : []);
+    return localStorage.getItem(COPY_OWNER_KEY) ?? undefined;
   } catch {
-    return new Set();
+    return undefined;
   }
 };
 
-export const saveLocalOnly = (names: ReadonlySet<string>): void => {
+export const saveCopyOwner = (pubkey: string): void => {
   try {
-    localStorage.setItem(LOCAL_ONLY_KEY, JSON.stringify([...names]));
+    localStorage.setItem(COPY_OWNER_KEY, pubkey);
   } catch {
-    // private mode: the choice holds for this page
+    // private mode: no copy either
   }
 };

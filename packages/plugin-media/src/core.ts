@@ -6,6 +6,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { isWebUrl, urlsInText } from '@stufftr/core/helpers/url';
 import { checked } from '@stufftr/plugins/checks';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import { schemaNumber, type ValueField } from '@stufftr/manifest/valueSchema';
@@ -18,7 +19,7 @@ import {
   readsImeta,
   writesImeta,
 } from './mediaFiles';
-import { toArray } from './values';
+import { isMediaUrl, toArray } from './values';
 import { mediaConsent } from './consent';
 
 /** How many files a field takes: its schema's `maxItems`, default 10 */
@@ -157,22 +158,48 @@ export const isImageUrl = (url: string): boolean =>
   /\.(png|jpe?g|gif|webp|svg|avif)(\?|$)/i.test(url) ||
   url.includes('nostr.build');
 
-export { toArray } from './values';
+/**
+ * How a value is shown: a video, an image, or a link to another file. Undefined for one that isn't a
+ * file's address (`isMediaUrl`): not shown
+ */
+export const mediaShownAs = (url: string): 'video' | 'image' | 'link' | undefined => {
+  if (!isMediaUrl(url)) return undefined;
+  if (isVideoUrl(url)) return 'video';
+  if (isImageUrl(url)) return 'image';
+  return isWebUrl(url) ? 'link' : undefined;
+};
+
+export { isMediaUrl, toArray } from './values';
 
 /** Extract image/video URLs from a text string. */
 export const extractMediaUrls = (text: string): string[] => {
   if (!text) return [];
-  const matches = text.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
   const urls: string[] = [];
   const seen = new Set<string>();
-  for (const raw of matches) {
+  for (const raw of urlsInText(text)) {
     if (seen.has(raw) || (!isImageUrl(raw) && !isVideoUrl(raw))) continue;
-    if (!isUrl(raw)) continue;
     seen.add(raw);
     urls.push(raw);
   }
   return urls;
 };
+
+/** The photos and videos linked in a text, those not uploaded yet (`pending:…`) too, in its order */
+export const mediaInText = (text: string): string[] =>
+  [...extractMediaUrls(text), ...new Set(text.match(/\bpending:[0-9a-f]+\.\w+/g))].sort(
+    (a, b) => text.indexOf(a) - text.indexOf(b)
+  );
+
+/** The text without a file's link, and without the line or space it leaves */
+export const withoutMedia = (text: string, url: string): string =>
+  text
+    .split('\n')
+    .flatMap((line) => {
+      if (!line.includes(url)) return [line];
+      const left = line.replaceAll(url, '').replaceAll(/ {2,}/g, ' ').trimEnd();
+      return left.trim() ? [left] : [];
+    })
+    .join('\n');
 
 /** The media URLs of the text the field is attached to, merged into its value */
 export function mediaFromText(
@@ -239,7 +266,7 @@ export const mediaPlugin: FieldPlugin = {
 
     for (const url of urls) {
       // `pending:` a file that uploads later: its URL replaces it before the post is signed
-      if (!url.startsWith('data:') && !url.startsWith('pending:') && !isUrl(url)) {
+      if (!url.startsWith('pending:') && !(isMediaUrl(url) && isUrl(url))) {
         return {
           success: false,
           error: {
@@ -288,17 +315,17 @@ export const mediaPlugin: FieldPlugin = {
     return urls.length > 0 ? urls : undefined;
   },
 
-  /** Deserialize back to array */
+  /** Deserialize back to array; values that aren't files' addresses are left out (#759) */
   deserializeValue: (raw: string): unknown => {
     if (!raw) return [];
     if (raw.startsWith('[')) {
       try {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) return toArray(parsed).filter(isMediaUrl);
       } catch {
         /* fall through */
       }
     }
-    return [raw];
+    return [raw].filter(isMediaUrl);
   },
 };

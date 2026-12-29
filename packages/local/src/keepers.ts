@@ -6,7 +6,7 @@
  * browser and no UI; `/browser` registers them with the page's signer and stores.
  */
 
-import { newestFirst } from '@stufftr/core/helpers/compare';
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { AccountSigner, FetchFilter, SignedEvent } from '@stufftr/signer';
@@ -61,6 +61,22 @@ export function settingsKeeper(store: SettingsStore, prefix = ''): Keeper {
         return failed(error);
       }
     },
+    watch: (key, onChange) => {
+      // The store tells of any setting's change: passed on only when this one's value differs
+      let last: string | undefined;
+      let latest = 0;
+      const look = async (first = false): Promise<void> => {
+        const turn = ++latest;
+        const value = await store.get(prefix + key).catch(() => undefined);
+        const now = JSON.stringify(value);
+        if (turn !== latest || now === last) return;
+        last = now;
+        if (!first) onChange();
+      };
+      const stop = store.subscribe(() => void look());
+      void look(true);
+      return stop;
+    },
     reach: 'devices',
   };
 }
@@ -80,17 +96,14 @@ export function newestSettingsEvent(
   events: readonly SignedEvent[],
   pubkey: string
 ): SignedEvent | undefined {
-  return events
-    .filter(
+  return newestOf(
+    events.filter(
       (event) =>
         event.kind === APP_DATA_KIND &&
         event.pubkey === pubkey &&
         event.tags.some((tag) => tag[0] === 'd' && tag[1] === SETTINGS_D_TAG)
     )
-    .reduce<SignedEvent | undefined>(
-      (newest, event) => (!newest || newestFirst(event, newest) < 0 ? event : newest),
-      undefined
-    );
+  );
 }
 
 /** The unsigned settings event: the document encrypted to the user (`content`) */

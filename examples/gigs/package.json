@@ -10,31 +10,27 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.10.0",
+    "@anthropic-ai/sdk": "1.24.0",
     "@evolu/common": "^8.30.0",
     "@evolu/web": "^3.9.1",
-    "@evolustr/client": "^0.1.1",
-    "@evolustr/core": "^0.1.1",
-    "@google/genai": "3.6.1",
+    "@evolustr/client": "^0.1.3",
+    "@evolustr/core": "^0.1.3",
+    "@google/genai": "3.12.0",
     "@stufftr/ai": "workspace:*",
     "@stufftr/calendar": "workspace:*",
     "@stufftr/core": "workspace:*",
     "@stufftr/embed": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
-    "@stufftr/plugin-date": "workspace:*",
-    "@stufftr/plugin-geo": "workspace:*",
-    "@stufftr/plugin-hashtag": "workspace:*",
+    "@stufftr/plugin-group": "workspace:*",
     "@stufftr/plugin-links": "workspace:*",
     "@stufftr/plugin-markdown": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",
-    "@stufftr/plugin-profile": "workspace:*",
     "@stufftr/plugin-venue": "workspace:*",
     "@stufftr/plugin-wiki-entity": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
     "@stufftr/pwa": "workspace:*",
-    "@stufftr/render": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",
@@ -43,10 +39,10 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }

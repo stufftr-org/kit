@@ -1,0 +1,33 @@
+{
+  "root": "split",
+  "elements": {
+    "split": {
+      "type": "StrSplit",
+      "props": {
+        "startSize": "30%",
+        "collapsible": true
+      },
+      "children": [],
+      "slots": {
+        "start": ["menu"],
+        "end": ["main"]
+      }
+    },
+    "menu": {
+      "type": "StrButton",
+      "props": {
+        "label": "Start pane",
+        "variant": "outlined"
+      },
+      "children": []
+    },
+    "main": {
+      "type": "StrButton",
+      "props": {
+        "label": "End pane",
+        "variant": "text"
+      },
+      "children": []
+    }
+  }
+}

@@ -91,6 +91,8 @@ export interface Envelope {
   rules?: EnvelopeRule[];
   /** Where the reader's state is kept, by JSON Pointer into the body's state (`envelopePersist`) */
   persist?: Record<string, string>;
+  /** Kept free for a manifest deployed as an app of its own (#1011): accepted, nothing reads it yet */
+  app?: Record<string, unknown>;
   /** The contract version each component type was written for; absent: `"0.1"` (ADR-0024) */
   components?: Record<string, ComponentVersion>;
   body: BodyEntry[];
@@ -197,6 +199,10 @@ export const ENVELOPE_JSON_SCHEMA: JsonSchema = {
       maxProperties: 50,
       additionalProperties: { type: 'string', minLength: 1 },
     },
+    app: {
+      type: 'object',
+      description: 'Kept free for a manifest deployed as an app of its own; nothing reads it yet',
+    },
     components: {
       type: 'object',
       maxProperties: MAX_SPEC_ELEMENTS,
@@ -266,6 +272,11 @@ export const PARTIAL_ENVELOPE_JSON_SCHEMA: JsonSchema = (() => {
 /** Whether a value looks like an envelope (a `body` array), not format 2 (`format: 2`, `fields` of fields) */
 export const isEnvelope = (raw: unknown): raw is Envelope =>
   typeof raw === 'object' && raw !== null && Array.isArray((raw as { body?: unknown }).body);
+
+/** Whether JSON from anywhere is a manifest: a body with a spec to draw, not just a value named `body` */
+export const isManifestJson = (json: unknown): json is Envelope =>
+  isEnvelope(json) &&
+  (json.body as readonly unknown[]).some((it) => !!(it as { spec?: unknown } | null)?.spec);
 
 /** A body's format split into its name and version (`json-render@0.24`) */
 export function bodyFormat(format: string): { name: string; version: string } {

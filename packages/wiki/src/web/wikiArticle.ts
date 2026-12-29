@@ -12,7 +12,7 @@ import { registerField } from '@stufftr/plugins/fields';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { WIKI_ARTICLE_FIELD } from '../wikiArticleField';
+import { WIKI_ARTICLE_FIELD, wikiArticleInput } from '../wikiArticleField';
 import { wikiPageStyles } from './wikiPageStyles';
 
 @customElement('str-wiki-article')
@@ -32,6 +32,7 @@ export class StrWikiArticle extends StrElement {
 registerField({
   ...markdownPlugin,
   ...WIKI_ARTICLE_FIELD,
+  input: wikiArticleInput(markdownPlugin.input),
   inputTagName: 'str-markdown-input',
   viewTagName: 'str-wiki-article',
 });

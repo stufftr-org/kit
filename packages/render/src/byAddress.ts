@@ -7,6 +7,7 @@
 
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { resolveEnvelope } from '@stufftr/manifest/envelopeLoader';
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import {
   authorOf,
@@ -16,13 +17,14 @@ import {
   onRegisteredAtChange,
   parentResolver,
 } from '@stufftr/manifest/lookup';
+import { MANIFEST_POST } from '@stufftr/manifest/manifestPost';
 import { withHints } from '@stufftr/manifest/naddrHints';
-import { splitPostTypeRef, withPartOf } from '@stufftr/manifest/postTypeRef';
+import { postTypePart } from '@stufftr/manifest/postTypePart';
+import { splitPostTypeRef } from '@stufftr/manifest/postTypeRef';
 import { getManifest } from '@stufftr/manifest/registered';
 import type { SignedEvent } from '@stufftr/signer';
 import { type LoadedRender, loadForRender, RENDER_FORMATS } from './load';
 import { postTypeRefOf } from './postAt';
-import { postTypePart } from './postTypePart';
 
 const loading = new Map<string, Promise<LoadedRender>>();
 
@@ -115,9 +117,13 @@ export interface EventPostType {
  * wasn't found (#691): a post is always drawn, never just an error
  */
 export async function loadEventPostType(
-  event: Pick<SignedEvent, 'kind' | 'pubkey' | 'tags'>,
+  event: Pick<SignedEvent, 'kind' | 'pubkey' | 'tags'> & { content?: string },
   relays?: string[]
 ): Promise<EventPostType> {
+  // A manifest's own event, which may name itself as its post type
+  if (manifestOfEvent({ content: '', ...event })) {
+    return { loaded: await loadManifestAt(MANIFEST_POST.id), ref: MANIFEST_POST.id };
+  }
   const named = postTypeRefOf(event);
   const byKind = async (missing?: string): Promise<EventPostType> => {
     const ref = kindPostType(event.kind).id;
@@ -130,13 +136,10 @@ export async function loadEventPostType(
     registered: (id) => getManifest(id),
   }).catch(() => undefined);
   if (!found) return byKind(named);
-  // The part of a dashboard the event's label names, at the address it was found
-  const ref = found.source === 'address' ? withPartOf(found.ref, event.tags) : found.ref;
-  const { envelope } = found;
-  const loaded =
-    envelope && ref === found.ref
-      ? await once(keyOf(ref, relays), () => loadRaw(envelope, found.pubkey, relays))
-      : await loadManifestAt(ref, relays);
+  const { envelope, ref } = found;
+  const loaded = envelope
+    ? await once(keyOf(ref, relays), () => loadRaw(envelope, found.pubkey, relays))
+    : await loadManifestAt(ref, relays);
   if (isFailure(loaded)) return byKind(named);
   return { loaded, ref };
 }

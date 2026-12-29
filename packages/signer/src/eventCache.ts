@@ -4,6 +4,7 @@
  * Filters with NIP-50 `search` aren't answered from it (only relays can search).
  */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
 import { matchesFilter } from './fetch';
 import type { FetchFilter, SignedEvent } from './index';
 
@@ -33,12 +34,12 @@ export function cachedEvents(filters: FetchFilter[]): SignedEvent[] {
     if (filter.search) continue;
     const matching = [...byId.values()]
       .filter((event) => matchesFilter(event, filter))
-      .sort((a, b) => b.created_at - a.created_at);
+      .sort(newestFirst);
     for (const event of filter.limit ? matching.slice(0, filter.limit) : matching) {
       found.set(event.id, event);
     }
   }
-  return [...found.values()].sort((a, b) => b.created_at - a.created_at);
+  return [...found.values()].sort(newestFirst);
 }
 
 /** Forgets every cached event (sign-out, tests) */

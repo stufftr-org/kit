@@ -1,0 +1,29 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrEntity",
+      "props": {
+        "label": "Brewery",
+        "type": "ref[]",
+        "schema": {
+          "type": "array",
+          "maxItems": 1
+        },
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "a"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

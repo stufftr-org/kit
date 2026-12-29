@@ -7,9 +7,13 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { isObject } from '@stufftr/core/helpers/json';
 import { checked } from '@stufftr/plugins/checks';
+import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
+import { refAddress } from '@stufftr/manifest/refValues';
+import { linksPages } from '@stufftr/manifest/things';
 import { templateFieldIds } from '@stufftr/manifest/template';
 import { wikiEntityInput } from './input';
 import { getManifest } from '@stufftr/manifest/registered';
@@ -35,11 +39,13 @@ export interface WikiEntityData {
   resolvedPubkey: string;
   /** All `i` tag values copied from the entity at selection time */
   externalIds: string[];
+  /** For an entity without a page: its links (`r` tags) */
+  links?: string[];
   /** Human-readable display name */
   displayName?: string;
   /**
    * An entity without a page (yet): `dTag` and `resolvedPubkey` are empty, no `a` tag is written,
-   * its links still are (`externalIds` as `i` tags). E.g. a performer read from a post.
+   * its ids and links are, by the tags its page would have them in (`externalIds` as `i`, `links` as `r`). E.g. a performer read from a post.
    */
   unlinked?: true;
   /** For an unlinked entity: form data to create its page with (its name and links) */
@@ -51,7 +57,7 @@ export interface WikiEntityData {
   createPage?: boolean;
   /**
    * For an unlinked entity: its page was filled in in the picker's create dialog (`prefill`) and is
-   * published with the post; other pickers of the type offer it (`plannedEntities`, #668)
+   * published with the post unless unticked (`createPage`); other pickers of the type offer it (`plannedEntities`, #668)
    */
   filled?: true;
   /**
@@ -122,7 +128,7 @@ export const entityDataOf = (event: WikiEvent): WikiEntityData => {
  * The end of the d-tags the field's entity type gets from its `dTagTemplate` (`{title}-(musician)`
  * → `-musician`); undefined when the template ends in a placeholder or the type isn't known
  */
-export const entityTypeSuffix = (field: PostField): string | undefined => {
+const entityTypeSuffix = (field: PostField): string | undefined => {
   const manifest = getManifest((field.input as WikiEntityConfig | undefined)?.entityManifest);
   const template = (manifest as NostrPostManifest | undefined)?.dTagTemplate?.pattern;
   const tail = template?.slice(template.lastIndexOf('}') + 1) ?? '';
@@ -206,16 +212,9 @@ export function entitySnippet(tags: string[][], content: string, maxLength = 120
 
 /** Parses a `30818:<pubkey>:<d-tag>` address into a minimal entity value. */
 function parseWikiAddress(raw: string): WikiEntityData | undefined {
-  const parts = raw.split(':');
-  if (parts.length < 3 || parts[0] !== '30818') {
-    return undefined;
-  }
-  const resolvedPubkey = parts[1];
-  const dTag = parts.slice(2).join(':');
-  if (!resolvedPubkey || !dTag) {
-    return undefined;
-  }
-  return { dTag, resolvedPubkey, externalIds: [] };
+  const parts = parseAddress(raw);
+  if (parts?.kind !== 30818 || !parts.d) return undefined;
+  return { dTag: parts.d, resolvedPubkey: parts.pubkey, externalIds: [] };
 }
 
 /** Why a picked entity is incomplete, as a validation failure */
@@ -239,6 +238,12 @@ function entityProblem(
   }
   return undefined;
 }
+
+/** Whether a post names the field's entities that have no page (ADR-0032); a wiki page can't */
+export const namesWithoutPage = (field?: { mapTo?: PostField['mapTo'] }): boolean =>
+  !!field?.mapTo &&
+  linksPages({ mapTo: field.mapTo }) &&
+  field.mapTo.every((t) => t.kind !== WIKI_KIND);
 
 export const wikiEntityPickerPlugin: FieldPlugin = {
   input: wikiEntityInput,
@@ -340,7 +345,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     const [entity] = entities as [WikiEntityData];
     const config = field.input as WikiEntityConfig | undefined;
     if (config?.emitExtraTags !== false) {
-      entity.externalIds = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1]);
+      entity.externalIds = ids;
     }
     return pickerValue(field, entity);
   },
@@ -360,17 +365,27 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
   /**
    * extraTags implementation.
    *
-   * Emits only the `i` tags copied from the entity at selection time for
-   * cross-platform discovery. The `a` tag is handled by `serializeValue`
+   * Emits the `i` tags copied from the entity at selection time for
+   * cross-platform discovery, and the links (`r`) of one without a page. The `a` tag is handled by `serializeValue`
    * together with the field's `mapTo.tagName: 'a'` — no duplication.
    */
   extraTags: (value: unknown, field: PostField): [string, ...string[]][] => {
     const config = field.input as WikiEntityConfig | undefined;
     if (config?.emitExtraTags === false) return [];
-    const ids = pickedEntities(value).flatMap((e) =>
-      Array.isArray(e.externalIds) ? e.externalIds : []
-    );
-    return [...new Set(ids)].map((id): [string, string] => ['i', id]);
+    const entities = pickedEntities(value);
+    const unique = (tag: string, ids: string[]) =>
+      [...new Set(ids)].map((id): [string, string] => [tag, id]);
+    return [
+      ...unique(
+        'i',
+        entities.flatMap((e) => e.externalIds ?? [])
+      ),
+      // A page has its links itself
+      ...unique(
+        'r',
+        entities.flatMap((e) => (refAddress(e) ? [] : (e.links ?? [])))
+      ),
+    ];
   },
 };
 

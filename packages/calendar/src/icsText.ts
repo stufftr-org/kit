@@ -5,6 +5,7 @@
  * No DOM dependencies.
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { roleLineOf } from '@stufftr/manifest/postRoles';
 
 /** A linked page as calendar apps show it: its name, and web links (the first is shown) */
@@ -35,7 +36,7 @@ export function icsDescription(content: string, refs: ReadonlyMap<string, IcsRef
     roleLabels.add(role.label);
     const ref = refs.get(role.address);
     if (!ref) return [];
-    const link = ref.links?.find((l) => /^https?:\/\//.test(l));
+    const link = ref.links?.find((l) => isWebUrl(l));
     return [`${role.label}: ${ref.name}${link ? ` (${link})` : ''}`];
   });
   const joined: string[] = [];

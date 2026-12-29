@@ -13,6 +13,7 @@ export {
   type ChatOptions,
   createChat,
 } from './chat';
+export { CHAT_CONTRACT, CHAT_STORES, type ChatData, chatRef } from './chatStores';
 export {
   type ChatField,
   type ChatForm,
@@ -27,6 +28,9 @@ export {
   viewPluginsOf,
   writesMarkdown,
 } from './chatForm';
+export { type ChatEntriesContext, chatActions, chatEntries } from './chatEntries';
+export { type ChatEntryTarget, chatEntryId, chatEntryTarget } from './chatEntryTarget';
+export { type ThreadAction, threadActions, threadChange } from './threadActions';
 export { withFiles } from './fileDrafts';
 export {
   FIELD_MESSAGE,
@@ -57,6 +61,7 @@ export { type GroupKeys, groupKeys } from './groupKeys';
 export { type GroupSpace, groupSpace } from './groupSpace';
 export { type ChatHistory, chatHistory, type HistoryOptions } from './history';
 export type { OpenRows } from './historyLog';
+export { type SharedReads, type SharedReadsOptions, sharedReads } from './sharedReads';
 export type { InboxOptions } from './inbox';
 export { actionForMessage, type NavCommand, navigableEntries, stepMessage } from './keyboardNav';
 export {
@@ -94,9 +99,9 @@ export {
   type OpenedConversation,
   openConversation,
   pubkeysFromText,
+  switchTransport,
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
-export { chatHistoryPart } from './ownHistory';
 export {
   createPendingDelete,
   type PendingDelete,
@@ -129,7 +134,6 @@ export {
   CHAT_PREFIX,
   type ChatSettings,
   chatSettings,
-  chatSyncPart,
   defaultTransport,
   hideMessages,
   isMuted,

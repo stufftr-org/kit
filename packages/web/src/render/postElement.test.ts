@@ -193,6 +193,34 @@ describe('<str-post> in <str-render>', () => {
     expect(el.shadowRoot?.querySelector('str-confirm-dialog')).toBeNull();
   });
 
+  it('asks about posts that may be the same one, unless the page turned it off (#956)', async () => {
+    const asks: boolean[] = [];
+    const publisher = async (request: PublishRequest): Promise<PublishOutcome> => {
+      asks.push(!!request.confirmSimilar);
+      return { events: [], afterPublishErrors: [] };
+    };
+    for (const off of [false, true]) {
+      document.body.toggleAttribute('no-similar', off);
+      const el = await draw(reviewManifest, publisher);
+      fieldOf(el, 'venue')?.type(['30818:x:garage']);
+      fieldOf(el, 'rating')?.type(4);
+      await el.updateComplete;
+      await press(el);
+      await settle();
+    }
+    document.body.removeAttribute('no-similar');
+    // The post's own property
+    const el = await draw(reviewManifest, publisher);
+    const post = el.shadowRoot?.querySelector('str-post');
+    Object.assign(post as object, { noSimilar: true });
+    fieldOf(el, 'venue')?.type(['30818:x:garage']);
+    fieldOf(el, 'rating')?.type(4);
+    await el.updateComplete;
+    await press(el);
+    await settle();
+    expect(asks).toEqual([true, false, false]);
+  });
+
   it('signs what the publish question showed: changed meanwhile, it asks again (review on #705)', async () => {
     const requests: PublishRequest[] = [];
     const el = await draw(reviewManifest, async (request) => {
@@ -280,6 +308,22 @@ describe('<str-post> in <str-render>', () => {
     expect(postOf(el).shadowRoot?.textContent).toContain('Not yet');
   });
 
+  it('says at the post what publishing refused, when no field can show it (#830)', async () => {
+    const refusals: { errors: Record<string, string>; says: string }[] = [
+      { errors: { __other: 'Unknown field' }, says: 'Unknown field' },
+      { errors: { rating: 'Pick 1 to 5' }, says: 'Check the marked fields.' },
+      { errors: {}, says: 'Not published.' },
+    ];
+    for (const { errors, says } of refusals) {
+      const el = await draw(reviewManifest, async () => ({ refused: { errors } }));
+      fieldOf(el, 'rating')?.type(4);
+      await el.updateComplete;
+      await press(el);
+      await el.updateComplete;
+      expect(postOf(el).shadowRoot?.textContent).toContain(says);
+    }
+  });
+
   it('gives a group its rows from the field list', async () => {
     const el = await draw(gigManifest, async () => ({ events: [], afterPublishErrors: [] }));
     expect(fieldOf(el, 'lineup')?.field?.input?.fields).toHaveLength(2);
@@ -319,12 +363,11 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     Object.assign(el, { mode: 'view', ...props });
     document.body.append(el);
     // Until the page has loaded (the renderer and the page load on first use) and is drawn
-    const loaded = () => (el as unknown as { _page?: unknown })._page !== undefined;
-    for (let i = 0; i < 50 && !loaded(); i++) await settle();
-    for (let i = 0; i < 3; i++) {
-      await settle();
-      await el.updateComplete;
-    }
+    await vi.waitFor(
+      () => expect((el as unknown as { _page?: unknown })._page).not.toBeUndefined(),
+      { timeout: 5000 }
+    );
+    await el.updateComplete;
     return el;
   };
 
@@ -364,7 +407,7 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     Object.assign(el, { mode: 'edit', postType: 'venue-review-page', event: version(2, 5) });
     document.body.append(el);
     const drawn = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;
-    for (let i = 0; i < 50 && !drawn(); i++) await settle();
+    await vi.waitFor(() => expect(drawn()).toBeTruthy(), { timeout: 5000 });
     await el.updateComplete;
     expect(drawn()?.host).toMatchObject({
       mode: 'edit',
@@ -391,8 +434,10 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     const el = await page({ events: [] });
     document.removeEventListener('str-post-loaded', heard, true);
     expect(found).toEqual([false]);
-    expect(el.shadowRoot?.querySelector('[part="error"]')?.textContent).toContain(
-      'This post couldn’t be loaded.'
+    await vi.waitFor(() =>
+      expect(el.shadowRoot?.querySelector('[part="error"]')?.textContent).toContain(
+        'This post couldn’t be loaded.'
+      )
     );
   });
 });

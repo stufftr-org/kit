@@ -40,7 +40,8 @@ export const postType: SchemaObject = {
 };
 export const people: SchemaObject = {
   anyOf: [text, texts],
-  description: 'Pubkeys, or addresses of lists of people (30000:…)',
+  description:
+    'Pubkeys, or addresses of lists of people: `30000:<pubkey>:<name>`, or `3:<pubkey>:` for whom somebody follows; for whom the reader follows { "$template": "3:${/host/user/pubkey}:" }',
 };
 export const tags: SchemaObject = {
   type: 'object',
@@ -59,11 +60,15 @@ export const lockFilters: SchemaObject = {
 };
 
 /** The inputs of a list's source and heading, as a feed, a gallery and an agenda take them */
-export const listSourceInput: Record<string, JsonSchema> = {
+export const listSourceInput = {
   label: { type: 'string', description: "The list's heading" },
   postType,
   authors: people,
-  kinds: { type: 'array', items: { type: 'integer' } },
+  kinds: {
+    type: 'array',
+    items: { type: 'integer' },
+    description: 'Event kinds: posts of any of them',
+  },
   tags,
   manifests: { ...texts, description: 'Manifest ids: posts made with any of them' },
   links: {
@@ -71,6 +76,27 @@ export const listSourceInput: Record<string, JsonSchema> = {
     description:
       'Addresses, event ids or i values (NIP-73) the posts link to, any of them (an entity page: `{"$state": "/host/event/links"}`)',
   },
-  relays: texts,
+  relays: {
+    ...texts,
+    description: "Relay URLs it reads from; default: the authors' relays (NIP-65) and the app's",
+  },
   lockFilters,
+} satisfies Record<string, JsonSchema>;
+
+/** A list's posts as previews (#801), in boxes of this size */
+export const previewSizeInput = {
+  itemHeight: {
+    type: 'integer',
+    minimum: 32,
+    maximum: 1000,
+    description:
+      "Shows each post in a box this high (px): its fields in the order of the post type's `preview`, those that fit; a press opens it in full. Without it, posts are shown as usual",
+  },
+  itemWidth: {
+    type: 'integer',
+    minimum: 96,
+    maximum: 2000,
+    description:
+      'With `itemHeight`: boxes at least this wide (px) beside each other, never wider than the screen; without it one under another',
+  },
 };

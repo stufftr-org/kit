@@ -1,15 +1,16 @@
 /** Rows and lists of `<str-chat-details>` */
 
+import { avatar } from '@stufftr/ui/web';
 import '@stufftr/ui/web/section';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { Chat } from '../chat';
 import { type MuteChoice, muteChange, muteChoiceOf, muteChoices } from '../chatDetails';
 import type { ChatMessages } from '../chatMessages';
 import { nameOf, pictureOf } from '../people';
+import { transportName } from '../security';
 import type { ChatSettings } from '../settings';
 import type { ChatTransport } from '../types';
-import { LEVEL_TONE, transportName } from './chatHeader';
-import { avatar } from './parts';
+import { LEVEL_TONE } from './chatHeader';
 
 export interface DetailsRow {
   label: string;

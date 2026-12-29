@@ -210,20 +210,23 @@ export function createLeafletMap(
   // ── Moving ─────────────────────────────────────────────────────────
 
   let target: MapTarget = store.get().target;
-  let wasHidden = false;
   const hasSize = (): boolean => container.clientWidth > 0 && container.clientHeight > 0;
+  let wasHidden = !hasSize();
 
-  const go = (): void => {
+  const go = (animate?: boolean): void => {
     const { view: to, bounds } = target;
     if (!hasSize()) {
       wasHidden = true;
       map.setView([to.lat, to.lon], to.zoom, { animate: false });
     } else if (bounds) {
-      map.fitBounds([
-        [bounds.south, bounds.west],
-        [bounds.north, bounds.east < bounds.west ? bounds.east + 360 : bounds.east],
-      ]);
-    } else map.setView([to.lat, to.lon], to.zoom);
+      map.fitBounds(
+        [
+          [bounds.south, bounds.west],
+          [bounds.north, bounds.east < bounds.west ? bounds.east + 360 : bounds.east],
+        ],
+        { animate }
+      );
+    } else map.setView([to.lat, to.lon], to.zoom, { animate });
   };
 
   const report = (): void => {
@@ -276,7 +279,7 @@ export function createLeafletMap(
     map.invalidateSize({ pan: false });
     if (wasHidden && hasSize()) {
       wasHidden = false;
-      go();
+      go(false);
     }
     report();
   });

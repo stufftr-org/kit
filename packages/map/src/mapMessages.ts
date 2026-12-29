@@ -51,6 +51,11 @@ export interface MapMessages {
   nominatimUrl: string;
   overpassUrl: string;
   googleApiKey: string;
+  tilesKey: string;
+  nominatimKey: string;
+  overpassKey: string;
+  /** A key is missing whose address says `{key}` */
+  missingKey: string;
   googleKeyHint: string;
   googleSearch: string;
   googleSearchOptions: Readonly<Record<'off' | 'session' | 'always', string>>;
@@ -101,6 +106,10 @@ export const DEFAULT_MAP_MESSAGES: MapMessages = {
   nominatimUrl: 'Place search (Nominatim server)',
   overpassUrl: 'Places by category (Overpass server)',
   googleApiKey: 'Google Maps API key',
+  tilesKey: 'Key for the map tiles',
+  nominatimKey: 'Key for Nominatim',
+  overpassKey: 'Key for Overpass',
+  missingKey: 'The address says {key}: enter the key',
   googleKeyHint: 'Used only from your browser to Google; never published',
   googleSearch: 'Search Google Maps too',
   googleSearchOptions: { off: 'Off', session: 'This time', always: 'Always' },

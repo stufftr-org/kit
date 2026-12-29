@@ -1,11 +1,13 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import type { SyncState } from './evolustrSync';
+import { memorySettings } from '../settings';
+import type { SyncState } from './syncTypes';
 
 /** The client's answer to unlock, set per test */
 const client = vi.hoisted(() => ({
   opens: 0,
   fail: (_message: string) => {},
+  action: 'passkey',
   unlock: (() => Promise.resolve({ ok: true })) as () => Promise<unknown>,
 }));
 
@@ -17,14 +19,20 @@ vi.mock('./open', () => ({
       client: {
         connect: async () => ({
           ok: true,
-          value: { state: 'needsUserAction', action: 'signerUnlock' },
+          value: { state: 'needsUserAction', action: client.action },
         }),
         unlock: () => client.unlock(),
         logout: async () => {},
         status: () => null,
       },
-      evolu: () => null,
+      evolu: () => ({}),
       onOtherTab: () => () => {},
+      onReopen: () => {},
+      watch: () => {},
+      openEpochs: async () => undefined,
+      onDetails: () => {},
+      details: async () => undefined,
+      close: () => {},
       onStep: () => () => {},
       onFailure: (listener: (message: string) => void) => {
         client.fail = listener;
@@ -33,6 +41,13 @@ vi.mock('./open', () => ({
       lastVaultLookup: () => undefined,
     };
   },
+  evoluItemStore: () => ({
+    items: async () => [],
+    putItem: async () => {},
+    removeItem: async () => {},
+    onChange: () => () => {},
+  }),
+  evoluSettingsStore: () => memorySettings(),
 }));
 
 const { startEvolustrSync } = await import('./evolustrSync');
@@ -81,5 +96,28 @@ describe('unlocking sync (#600)', () => {
 
     await sync.turnOn();
     expect(client.opens).toBe(opensBefore + 1);
+  });
+
+  it('opens by itself where the signer can, as on the first device (#1032)', async () => {
+    client.action = 'signerUnlock';
+    const asked = vi.fn(async () => ({ ok: false, error: { message: 'Rejected' } }));
+    client.unlock = asked;
+    const sync = startEvolustrSync({ outbox: false });
+    // Refused: it waits for the user, who can press Unlock
+    expect(await sync.turnOn()).toEqual({ state: 'needsUserAction', action: 'signerUnlock' });
+    expect(asked).toHaveBeenCalledOnce();
+    client.unlock = async () => ({ ok: true, value: {} });
+    await sync.turnOn();
+    expect(sync.state()).toMatchObject({ state: 'ready' });
+  });
+
+  it('never asks for a passkey or a phrase by itself', async () => {
+    client.unlock = vi.fn(async () => ({ ok: true, value: {} }));
+    for (const action of ['passkey', 'recoveryPhrase']) {
+      client.action = action;
+      const sync = startEvolustrSync({ outbox: false });
+      expect(await sync.turnOn()).toEqual({ state: 'needsUserAction', action });
+    }
+    expect(client.unlock).not.toHaveBeenCalled();
   });
 });

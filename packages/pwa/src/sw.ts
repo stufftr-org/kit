@@ -10,9 +10,11 @@
  *   with `?share=<id>` (`takeSharedPayload` in `/web`).
  * - Updates: a new version waits until the page says to take over (the "Reload" of
  *   `<str-post-update>`), so nothing reloads under the user.
+ * - Notifications: a pressed one brings the app to the front, or opens it.
  * Relays (WebSockets) and other sites' requests never go through it.
  */
 
+import { type NotificationData, notificationClick } from '@stufftr/core/helpers/notificationClick';
 import { DEFAULT_SHARE_ACTION } from './manifest';
 import { cachePrefix, type PrecachePlan, PWA_MESSAGE } from './precache';
 import { parseSharedForm } from './share';
@@ -26,10 +28,25 @@ export interface FetchEventLike extends ExtendableEventLike {
   readonly request: Request;
   respondWith(response: Response | Promise<Response>): void;
 }
+interface WindowClientLike {
+  readonly url: string;
+  focus(): Promise<unknown>;
+  postMessage(message: unknown): void;
+}
+export interface NotificationEventLike extends ExtendableEventLike {
+  readonly notification: { readonly data?: unknown; close(): void };
+}
 interface ServiceWorkerScope {
   registration: { scope: string };
   skipWaiting(): Promise<void>;
-  clients: { claim(): Promise<void> };
+  clients: {
+    claim(): Promise<void>;
+    matchAll(options: {
+      type: 'window';
+      includeUncontrolled: boolean;
+    }): Promise<readonly WindowClientLike[]>;
+    openWindow(url: string): Promise<unknown>;
+  };
   addEventListener(type: string, listener: (event: never) => void): void;
 }
 
@@ -156,6 +173,30 @@ export function onUpdateMessage(event: MessageEvent): void {
   if (event.data === PWA_MESSAGE.skipWaiting) void scope().skipWaiting();
 }
 
+/** The address a notification names, if it is one of the app's */
+const urlOf = ({ url = './' }: NotificationData): string => {
+  const at = URL.canParse(url, scopeUrl()) ? absolute(url) : '';
+  return at.startsWith(scopeUrl()) ? at : scopeUrl();
+};
+
+/**
+ * A pressed notification: brings the app's window to the front, the one used last, and tells it
+ * (`notificationClick`); without one, opens the app at the notification's `url`
+ */
+export function onNotificationClick(event: NotificationEventLike): void {
+  const data = (event.notification.data ?? {}) as NotificationData;
+  event.notification.close();
+  const { clients } = scope();
+  const show = async () => {
+    const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = windows.find(({ url }) => url.startsWith(scopeUrl()));
+    if (!open) return clients.openWindow(urlOf(data));
+    open.postMessage(notificationClick(data));
+    return open.focus();
+  };
+  event.waitUntil(show());
+}
+
 export interface ServiceWorkerOptions {
   /** The shell to keep (`precachePlan`); the `/vite` plugin passes it */
   plan: PrecachePlan;
@@ -172,7 +213,7 @@ export interface ServiceWorkerOptions {
   sites?: string[];
 }
 
-/** A whole service worker: shell offline, shares, updates when the user says */
+/** A whole service worker: shell offline, shares, updates when the user says, pressed notifications */
 export function startServiceWorker(options: ServiceWorkerOptions): void {
   const sw = scope();
   const handlers = [
@@ -190,6 +231,7 @@ export function startServiceWorker(options: ServiceWorkerOptions): void {
     handleFetch(event, handlers);
   });
   sw.addEventListener('message', onUpdateMessage);
+  sw.addEventListener('notificationclick', onNotificationClick);
 }
 
 /** The plan the `/vite` plugin wrote into the built worker (for an app's own worker) */

@@ -1,0 +1,44 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["lineup"]
+    },
+    "lineup": {
+      "type": "StrGroup",
+      "props": {
+        "label": "Line-up",
+        "schema": {
+          "type": "array",
+          "maxItems": 5
+        },
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "table"
+          }
+        ]
+      },
+      "children": ["band", "start"]
+    },
+    "band": {
+      "type": "StrText",
+      "props": {
+        "label": "Band",
+        "type": "string"
+      },
+      "children": []
+    },
+    "start": {
+      "type": "StrText",
+      "props": {
+        "label": "Starts at",
+        "type": "string",
+        "placeholder": "21:00"
+      },
+      "children": []
+    }
+  }
+}

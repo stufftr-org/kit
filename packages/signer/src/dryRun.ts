@@ -1,3 +1,5 @@
+import { listOf, parseStored } from '@stufftr/core/helpers/storedJson';
+import { clearDryRunFiles, removeFilesOf } from './dryRunFiles';
 import type { SignedEvent } from './index';
 import { moveLegacyKeys } from './legacyStorage';
 
@@ -9,7 +11,7 @@ import { moveLegacyKeys } from './legacyStorage';
  *
  * The log is kept in the browser (localStorage, the newest MAX_LOGGED entries), so a
  * reload doesn't lose test posts: they can still be published for real
- * (`publishDryRunEntries`).
+ * (`publishDryRunEntries`). Files uploaded meanwhile are kept on the device too (`dryRunFiles`).
  */
 
 /** An event that would have been published, and the relays it was meant for */
@@ -33,7 +35,7 @@ declare global {
 }
 
 /** Where the log is kept in the browser */
-export const DRY_RUN_STORAGE_KEY = 'stufftr:dry-run-log';
+const DRY_RUN_STORAGE_KEY = 'stufftr:dry-run-log';
 /** Entries kept in the browser, the newest */
 const MAX_LOGGED = 300;
 
@@ -58,8 +60,7 @@ const isEntry = (e: unknown): e is DryRunEntry => {
 /** The log kept in the browser; [] without one */
 const loadEntries = (): DryRunEntry[] => {
   try {
-    const stored = JSON.parse(storage()?.getItem(DRY_RUN_STORAGE_KEY) ?? '[]') as unknown;
-    return Array.isArray(stored) ? stored.filter(isEntry) : [];
+    return parseStored(storage()?.getItem(DRY_RUN_STORAGE_KEY), listOf(isEntry), []);
   } catch {
     return [];
   }
@@ -116,14 +117,20 @@ export function getDryRunEntries(): DryRunEntry[] {
   return [...logged()];
 }
 
+/** Empties the log, and removes the files kept in test mode from the device */
 export function clearDryRunEntries(): void {
+  clearDryRunFiles();
   setEntries([]);
 }
 
-/** Remove events from the log, e.g. once published for real */
+/** Remove events from the log, e.g. once published for real, with the files only they link */
 export function removeDryRunEntries(ids: string[]): void {
   const removed = new Set(ids);
-  setEntries(logged().filter((e) => !removed.has(e.event.id)));
+  const all = logged();
+  const left = all.filter((e) => !removed.has(e.event.id));
+  const events = (entries: DryRunEntry[]) => entries.map((e) => e.event);
+  removeFilesOf(events(all.filter((e) => removed.has(e.event.id))), events(left));
+  setEntries(left);
 }
 
 /** Log an event instead of publishing it (called by publishToRelay(s) in dry-run mode) */

@@ -28,6 +28,7 @@ const ICONS = {
   format: 'text_format',
   location: 'location_on',
   locate: 'my_location',
+  layers: 'layers',
   date: 'calendar_today',
   star: 'star',
   place: 'storefront',
@@ -37,6 +38,11 @@ const ICONS = {
   openInNew: 'open_in_new',
   up: 'arrow_upward',
   down: 'arrow_downward',
+  back: 'arrow_back',
+  folded: 'chevron_right',
+  unfolded: 'keyboard_arrow_down',
+  lock: 'lock',
+  shield: 'shield_lock',
 };
 
 const STYLE = 'outlined';

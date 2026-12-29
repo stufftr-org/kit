@@ -41,6 +41,8 @@ export interface OutboxUpload {
   auth?: SignedEvent;
   /** The field's upload settings, for an upload signed at upload time */
   config?: unknown;
+  /** Uploads when its post is published, not on wifi: encrypted if it goes to a private space */
+  atPublish?: boolean;
   /** On the server already */
   uploaded?: boolean;
   /** Where it was stored, when that differs from `url` (a placeholder) */
@@ -56,10 +58,23 @@ export interface OutboxDraft {
   kinds?: number[];
   /** Editing an existing addressable event */
   dTag?: string;
+  /**
+   * The private space it goes to, by id ('' for everyone, chosen on a page whose group it would
+   * otherwise go to); none: where the composer it's opened in sends it. A sign-later item with one
+   * is sent there and never to relays (`itemSpace`), its files encrypted (#790)
+   */
+  space?: string;
+  /** An AI filled in parts of it: published with the label (ADR-0029) */
+  aiDraft?: boolean;
   /** How to publish it (a sign-later item): the composer's options, e.g. format and reply target */
   publish?: Record<string, unknown>;
   /** Where to publish it */
   relays?: string[];
+  /**
+   * What of the app it belongs to when it is no post, e.g. a chat's draft: opened there, and not
+   * among the posts
+   */
+  owner?: string;
 }
 
 export interface OutboxItem {
@@ -205,7 +220,27 @@ export interface RunConditions {
   wifi?: boolean;
   /** The user asked: upload now, retry, send a timed post now */
   force?: boolean;
+  /**
+   * This device (`deviceId()` of `/browser`): an item whose files are on another one isn't
+   * uploaded here (`filesElsewhere`)
+   */
+  device?: string;
+  /** The private spaces open here, by id: an item for another one waits, also with `force` */
+  spaces?: readonly string[];
 }
+
+/** The private space an item is sent to, by id; undefined: the relays */
+export const itemSpace = (item: OutboxItem): string | undefined => item.draft?.space || undefined;
+
+/** Whether an item can be sent as far as its private space goes: it has none, or it is open here */
+export const isSpaceOpen = (item: OutboxItem, spaces: readonly string[] = []): boolean => {
+  const space = itemSpace(item);
+  return space === undefined || spaces.includes(space);
+};
+
+/** Its files are on another device: this one lists it but can't upload them */
+export const filesElsewhere = (item: OutboxItem, device: string): boolean =>
+  item.uploads.length > 0 && item.device !== undefined && item.device !== device;
 
 /** What to do with an item next: upload its files, publish it, wait, or nothing */
 export type OutboxStep = 'upload' | 'publish' | 'wait' | 'none';
@@ -222,13 +257,18 @@ export const isInterrupted = (item: OutboxItem, now = nowSeconds()): boolean =>
   (item.state === 'uploading' || item.state === 'publishing') &&
   now - item.updatedAt > INTERRUPTED_AFTER_SECONDS;
 
+/** Its private space isn't open here, or its time hasn't come (unless the user asked) */
+const isHeld = (item: OutboxItem, now: number, { force, spaces }: RunConditions): boolean =>
+  !isSpaceOpen(item, spaces) || (!force && item.sendAt !== undefined && item.sendAt > now);
+
 export const nextStep = (item: OutboxItem, conditions: RunConditions = {}): OutboxStep => {
-  const { now = nowSeconds(), wifi, force = false } = conditions;
+  const { now = nowSeconds(), wifi, force = false, device } = conditions;
   const ready = item.state === 'waiting' || isInterrupted(item, now);
   if (item.state === 'failed' ? !force : !ready) return 'none';
   if (item.events.length === 0 && !item.signLater) return 'none';
-  if (item.sendAt !== undefined && item.sendAt > now && !force) return 'wait';
+  if (isHeld(item, now, conditions)) return 'wait';
   if (item.uploads.some((u) => !u.uploaded)) {
+    if (device !== undefined && filesElsewhere(item, device)) return 'none';
     return item.wifiOnly && wifi !== true && !force ? 'wait' : 'upload';
   }
   return 'publish';

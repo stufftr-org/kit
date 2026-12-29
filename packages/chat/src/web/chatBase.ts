@@ -1,18 +1,17 @@
 /** What the chat elements share: whose chat they show, and keeping up with it */
 
-import { hasNostrSigner, onKnownPublicKeyChange } from '@stufftr/signer';
+import { onKnownPublicKeyChange } from '@stufftr/signer';
 import { StrElement } from '@stufftr/ui/web';
 import { html, type PropertyValues, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import { pageChat } from '../browser/chats';
+import { onPageChatChange } from '../browser/chats';
+import { setLeavePrompt } from '../browser/leaving';
+import { signedInChat } from '../browser/signedInChat';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 
-interface Bridge {
-  getAuthState: () => { loggedIn: boolean };
-}
-
-const bridge = () => (globalThis as { NostrBridge?: Bridge }).NostrBridge;
+// Asked on any page that shows a chat; an app's own prompt replaces it
+setLeavePrompt(async (question) => (await import('./leaveDialog')).askLeave(question));
 
 export abstract class ChatElement extends StrElement {
   /** The chat shown; default: the one of whoever is signed in on the page */
@@ -35,10 +34,16 @@ export abstract class ChatElement extends StrElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._unfollow = onKnownPublicKeyChange((pubkey) => {
-      this._signedOut = !pubkey;
-      void this._connect();
-    });
+    const stops = [
+      onKnownPublicKeyChange((pubkey) => {
+        this._signedOut = !pubkey;
+        void this._connect();
+      }),
+      onPageChatChange(() => void this._connect()),
+    ];
+    this._unfollow = () => {
+      for (const stop of stops) stop();
+    };
     void this._connect();
   }
 
@@ -60,10 +65,7 @@ export abstract class ChatElement extends StrElement {
   }
 
   async _connect(): Promise<void> {
-    const isOut = () => this._signedOut || bridge()?.getAuthState().loggedIn === false;
-    const asked = this.chat || isOut() || !hasNostrSigner() ? undefined : pageChat();
-    const found = await asked?.catch(() => undefined);
-    const own = this.chat ?? (isOut() ? undefined : found);
+    const own = this.chat ?? (await signedInChat(() => this._signedOut));
     const chat = own ?? (await this._guest()?.catch(() => undefined));
     this._ready = true;
     if (!this.isConnected || chat === this._chat) return;

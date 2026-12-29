@@ -86,21 +86,6 @@ export const viewStyle = css`
   .view-source a {
     color: inherit;
   }
-  .view-tags {
-    margin-top: 0.5rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--str-color-outline-variant);
-  }
-
-  .tag {
-    margin: var(--str-space-1) var(--str-space-1) var(--str-space-1) 0;
-  }
-
-  .tag-name {
-    font-weight: 600;
-    margin-right: 0.25rem;
-  }
-
   .linked-data {
     margin-top: 0.5rem;
     padding-top: 0.5rem;
@@ -195,14 +180,7 @@ export const viewStyle = css`
     color: var(--str-color-on-surface-variant);
     font-weight: 500;
   }
-  details.view-raw dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.15rem 0.75rem;
-    margin: 0.5rem 0;
-    word-break: break-all;
-  }
-  details.view-raw dd { margin: 0; }
+  details.view-raw str-event-data { margin: 0.5rem 0; }
   details.view-raw h4 { margin: 0.6rem 0 0.25rem; font-size: var(--str-text-sm); }
   details.view-raw pre {
     margin: 0;

@@ -3,6 +3,10 @@
 The visual language of stufftr: Material 3 style design tokens and shared UI primitives, used by every component (`@stufftr/web`, the domain packages, the field plugins' `/web` entries) and by apps.
 Pages customize it on three levels: tokens, `::part()`, and full style overrides.
 
+```bash
+npm install @stufftr/ui
+```
+
 The main entry has no dependencies at all, `/web` needs only Lit.
 The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `combo`) wrap Ignite UI for Web Components (MIT; [ADR-0021](../../adr/0021-ignite-ui-wrapped.md)), which loads when one of them is on the page.
 Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers, test DOMs like happy-dom), it doesn't load, and each element keeps its plain fallback.
@@ -10,7 +14,8 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | Entry | Contents |
 |---|---|
 | `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice, where a panel opens beside its button (`placePanel`). No Lit, React or DOM. Keeping values and the user's say over where are `@stufftr/local`'s ([keepers](../local/README.md#keepers)). |
-| `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`, `followColorScheme`, `setSignerColorScheme`. |
+| `@stufftr/ui/browser` | `followColorScheme`, `setSignerColorScheme`: a color scheme put on the page, without Lit. |
+| `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`. |
 | `@stufftr/ui/web/dialog` | `<str-dialog>`: a modal dialog with a title, Close and its content. |
 | `@stufftr/ui/web/confirm-dialog` | `<str-confirm-dialog>`: asks before an action: a message, Cancel and the primary action (`variant="danger"`); fires `str-confirm` and `str-cancel`. |
 | `@stufftr/ui/web/prompt-dialog` | `<str-prompt-dialog>`: asks for one value: a heading, one text input, Cancel and the primary action; fires `str-submit` (`{ value }`) and `str-cancel`. |
@@ -25,8 +30,10 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/reorder` | `<str-reorder>`: ↑ ↓ ✕ for one item of a list; fires `str-move` (`{ by }`) and `str-remove`. |
 | `@stufftr/ui/web/popover-panel` | `<str-popover-panel>`: a panel beside its button in the page's top layer (`anchor`, `open`, `align`, `light-dismiss`); fires `str-popover-panel-close`. |
 | `@stufftr/ui/web/search-list` | `<str-search-list>`: the results of a search as you type under a text field (`for`), with one keyboard behaviour (↑/↓, Enter, Escape); fires `str-search-list-pick` and `str-search-list-close`. |
+| `@stufftr/ui/web/search-box` | `<str-search-box>`: a field that finds things as you type with the searches it is given (`searches`: people, manifests, your own); fires `str-search-pick`. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
+| `@stufftr/ui/web/notice` | `<str-notice>`: something the reader should know, which they can hide. |
 | `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
 | `@stufftr/ui/web/drawer` | `<str-drawer>`: a navigation drawer, over the page or in it. |
 | `@stufftr/ui/web/segmented` | `<str-segmented>`: one of a few options as a row of buttons (`aria-pressed`), a select above `SEGMENTED_MAX` (4) options or while the labels don't fit: `.options` (`{ value, label }`), `value`, `label` (the group's name); fires `str-segmented-change` (`{ value }`). |
@@ -34,8 +41,8 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, its `<str-section>` children as tabs. |
 | `@stufftr/ui/web/section` | `<str-section>`: a part of a page with its own anchor (`label`, `icon`, its `id`); sections nest. |
 | `@stufftr/ui/web/section-menu` | `<str-section-menu>`: its `<str-section>` children as a menu beside them, one shown at a time. |
-| `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, badges?, picture?, count?, folded?, group?, addable?, actions?, children? }`), `selected`, `label`, `required`; fires `str-select` (`{ selected }`, `''` when deselected), `str-fold` (`{ id, folded }`) `str-tree-add` (`{ id }`, its "+") and `str-tree-action` (`{ id, action }`, its "⋯" menu). |
-| `@stufftr/ui/web/disclosure` | `<str-disclosure>`: content behind a header that opens and closes it (Ignite UI's expansion panel): `label`, `open`; its children are the content; fires `str-toggle` (`{ open }`). |
+| `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, icon?, badges?, picture?, count?, folded?, group?, addable?, actions?, children? }`), `selected`, `label`, `required`; fires `str-select` (`{ selected }`, `''` when deselected), `str-fold` (`{ id, folded }`) `str-tree-add` (`{ id }`, its "+") and `str-tree-action` (`{ id, action }`, its "⋯" menu). |
+| `@stufftr/ui/web/disclosure` | `<str-disclosure>`: content behind a header that opens and closes it (Ignite UI's expansion panel): `label`, `open`, `openWith` (a value: it opens once that is filled); its children are the content; fires `str-toggle` (`{ open }`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
@@ -44,37 +51,39 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/theme-keeping` | `setThemeKeeping(keeping)`: connects how `<str-theme-editor keep>` reads, writes and shares its theme (`@stufftr/local/web/keep` does when it loads); `themeKeeping()`, `onThemeKeepingChange(listener)`. |
 | `@stufftr/ui/web/keep-prompt` | `<str-keep-prompt>`: asks the user before a page's values first leave this device (where each goes, who can read it; several with a switch each): shows `.question`, fires `str-keep-answer`. |
 | `@stufftr/ui/web/kept-data` | `<str-kept-data>`: where the user keeps their data, a switch each: shows `.items`, fires `str-kept-change`. |
+| `@stufftr/ui/react` | `strComponent(tagName, load, events)`: a React component of a custom element, and `fieldInput(tagName, load)` for a field's input (`onChange`). Every package's `/react` entry is made with them; the components of this package's elements are in [`@stufftr/react`](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md#wrappers). |
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
 
-Other UI targets (a React entry, React Native, another UI library) can build on the main entry: the tokens are data (`resolveTokens`), not only CSS.
+Other UI targets (React Native, another UI library) can build on the main entry: the tokens are data (`resolveTokens`), not only CSS.
 
 ### Pinned stylesheets
 
-The Pages site serves the latest `ui.css` and `tokens.css` at its root (`https://stufftr-org.github.io/kit/ui.css`), and each release at `/ui/<version>/` with `SHA256SUMS` (for `sha256sum -c`) and `integrity.json` (the SRI hashes for `<link integrity>`).
+The Pages site serves the latest `ui.css` and `tokens.css` at its root (`https://stufftr.org/kit/ui.css`), and each release at `/ui/<version>/` with `SHA256SUMS` (for `sha256sum -c`) and `integrity.json` (the SRI hashes for `<link integrity>`).
 A release never changes, so a page or another repo can pin it:
 
 ```html
 <link
   rel="stylesheet"
-  href="https://stufftr-org.github.io/kit/ui/0.2.0/ui.css"
+  href="https://stufftr.org/kit/ui/0.2.0/ui.css"
   integrity="sha384-48FPSD76Qc5my6BaoDAoOOWdJQDnwyNehqfMUeO4CdiYCrxU5v7EmaB3ZG75T/X8"
   crossorigin="anonymous"
 />
 ```
 
 ```bash
-curl -fsSLO https://stufftr-org.github.io/kit/ui/0.2.0/ui.css
-curl -fsSLO https://stufftr-org.github.io/kit/ui/0.2.0/tokens.css
-curl -fsSL https://stufftr-org.github.io/kit/ui/0.2.0/SHA256SUMS | sha256sum -c
+curl -fsSLO https://stufftr.org/kit/ui/0.2.0/ui.css
+curl -fsSLO https://stufftr.org/kit/ui/0.2.0/tokens.css
+curl -fsSL https://stufftr.org/kit/ui/0.2.0/SHA256SUMS | sha256sum -c
 ```
 
 Releases: 0.2.0 and later use the `str-` classes, `--str-*` tokens and the `str` cascade layer (ADR-0017); 0.1.0 is the last with the old `np-` names.
 The releases are committed in `packages/ui/releases/<version>/`.
-To release changed styles, bump the version in `packages/ui/package.json` and run `pnpm ui:release` (it refuses to change a released version); `pnpm test` checks every release against its sums.
+To release changed styles, run `pnpm ui:release` once the release has its version ([Releasing to npm](../../DEVELOPMENT_GUIDE.md#5-releasing-to-npm)) (it refuses to change a released version); `pnpm test` checks every release against its sums.
 
 ## Tokens
 
+<!-- #region tokens -->
 All tokens are CSS custom properties named `--str-*`.
 They sit in the cascade layer `str.tokens`, so a page's own (unlayered) CSS always wins, wherever it is loaded.
 The components install them into the document when they connect; apps may load `tokens.css` or `ui.css` themselves.
@@ -92,6 +101,7 @@ The components install them into the document when they connect; apps may load `
   --str-color-primary: #a8c7fa;
 }
 ```
+<!-- #endregion tokens -->
 
 ### Color roles
 
@@ -114,13 +124,14 @@ Setting a seed changes everything made of it; setting one role (`--str-color-pri
 | `--str-font-family`, `--str-font-family-mono`, `--str-line-height` | system fonts, `1.5` | |
 | `--str-radius` | `8px` | `--str-radius-xs`, `-sm`, `-md`, `-lg` (4, 8, 12, 16px), `--str-radius-full` |
 | `--str-space` | `4px` | `--str-space-1` … `-6`, `-8` (multiples) |
-| | | `--str-elevation-1`, `-2`, `-3`, `--str-focus-ring`, `--str-motion-duration`, `--str-motion-easing` |
+| | | `--str-elevation-1`, `-2`, `-3`, `--str-focus-ring`, `--str-focus-ring-inset`, `--str-motion-duration`, `--str-motion-easing` |
 
 Derived tokens are computed where they are declared: on `:root`, on `.dark`, and on any element with the class `str-theme`.
 To theme only a part of the page, set the inputs on a container with `class="str-theme"`.
 
 ### Themes
 
+<!-- #region themes -->
 A theme is data: what a site or a community may set.
 It styles the primitives and the wrapped components alike.
 
@@ -147,6 +158,7 @@ Taken off, a theme that set light or dark leaves the `dark` class as it found it
 `applyPageTheme(theme)` puts on the page's theme: the one that stays (`<str-theme-editor apply="page">`); it replaces the page theme put on before.
 Error, warning, success and info colors stay fixed.
 A theme may come from anyone: `parseTheme(value)` keeps only valid values (hex colors, font names, numbers in range, part styles that can't load files, move over the page, or make a part see-through or lay it over another: no `opacity`, `transform`, `rotate`, `mix-blend-mode`, `opacity()` or `transparent` values, or negative margins; and none for the elements that ask the user to agree or confirm, `str-confirm-dialog`, `str-keep-prompt`, `str-relays-ask`, `str-tick-list`, #705; the first three have no parts at all, so no rule reaches them through the elements around them either), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server) check it themselves.
+<!-- #endregion themes -->
 
 Editing a theme, for an editor in any UI library (`<str-theme-editor>` is one), with pure functions that return checked themes:
 
@@ -188,7 +200,7 @@ Modifiers are extra classes.
 | Primitive | Classes |
 |---|---|
 | Button | `str-button` (outlined) + `str-filled`, `str-tonal`, `str-outlined`, `str-text`, `str-danger`, `str-small`; `str-icon-button` (+ `str-filled`) with an `str-icon` |
-| Text field | `str-field` (wrapper), `str-label` (+ `str-required`), `str-input` (input, textarea, select with its own arrow; `aria-invalid` or `str-invalid`), `str-hint`, `str-field-error`, `str-checkbox` (a `<label>` with the box and its text on one line; on a bare `<input type="checkbox">` with only an `aria-label`, the same box) |
+| Text field | `str-field` (wrapper), `str-label` (+ `str-required`), `str-input` (input, textarea, select with its own arrow; `aria-invalid` or `str-invalid`; `str-secret` on a `type="text"` one hides a key without the browser offering to save a password), `str-hint`, `str-field-error`, `str-checkbox` (a `<label>` with the box and its text on one line; on a bare `<input type="checkbox">` with only an `aria-label`, the same box) |
 | Chip, badge | `str-chip` (+ `str-selected` or `aria-pressed`), `str-badge` + `str-primary`, `str-success`, `str-warning`, `str-error`, `str-info`, `str-tertiary` |
 | Containers | `str-card` (+ `str-outlined`, `str-elevated`; a header row: `str-card-header` with `str-card-icon`, `str-card-title`, `str-card-subtitle`), `str-list`, `str-list-item`, `str-divider`, `str-code` (a code or JSON block: `surface-container` with `on-surface` text, mono, scrolls past 24rem) |
 | Dialog, menu | `str-dialog` (on `<dialog>`), `str-dialog-header`, `str-dialog-title`, `str-dialog-body`, `str-dialog-actions`; `str-menu`, `str-menu-item` |
@@ -211,6 +223,7 @@ A filled round button: `str-icon-button str-filled`.
 
 ## Parts
 
+<!-- #region parts -->
 Components expose their key elements as parts with the same names everywhere, so one `::part()` rule styles them all (`strPart`):
 
 `container`, `card`, `header`, `title`, `content`, `footer`, `actions`, `button`, `primary` (the main action, next to `button`), `input`, `label`, `hint`, `error`, `chip`, `badge`, `dialog`, `menu`, `avatar`, `media`.
@@ -225,13 +238,16 @@ str-post::part(primary) {
 ```
 
 A component inside another forwards the parts (`exportparts=${strExportParts}`), so a rule on `str-calendar-event` reaches the post inside it.
+<!-- #endregion parts -->
 
 ## Style overrides
 
+<!-- #region overrides -->
 The "go crazy" level: add CSS to a component, or replace all its styles, by tag name or `'*'` for every component.
 It also applies to components already on the page.
 
 ```ts
+// Also exported by the CDN bundle
 import { clearStyles, registerStyles, unstyled } from '@stufftr/ui';
 
 // Added after the component's own styles
@@ -244,12 +260,14 @@ unstyled('str-post-feed'); // no styles at all
 remove(); // undo one entry
 clearStyles(); // undo all
 ```
+<!-- #endregion overrides -->
 
 ## Color scheme
 
+<!-- #region color-scheme -->
 ```ts
 import { type ColorScheme, parseColorScheme } from '@stufftr/ui';
-import { followColorScheme } from '@stufftr/ui/web';
+import { followColorScheme } from '@stufftr/ui/browser';
 
 const stop = followColorScheme(parseColorScheme(localStorage.getItem('theme'))); // 'system' follows the OS
 ```
@@ -259,6 +277,7 @@ const stop = followColorScheme(parseColorScheme(localStorage.getItem('theme')));
 
 With nostr-shard-signer on the page, its sign-in widget follows the scheme too.
 If its script loads after `followColorScheme` ran, call `setSignerColorScheme(scheme)` once it has loaded.
+<!-- #endregion color-scheme -->
 
 ## Clipboard
 
@@ -355,6 +374,7 @@ import type { LightboxSlide, StrLightbox } from '@stufftr/ui/web/lightbox';
 
 const slides: LightboxSlide[] = [{ url, media: 'image', alt }, { url: video, media: 'video', poster }];
 html`<str-lightbox .slides=${slides}></str-lightbox>`;
+// `url` may be a function that loads the address once its slide is shown: () => Promise<string>
 lightbox.open(1);
 ```
 
@@ -391,7 +411,7 @@ import '@stufftr/ui/web/disclosure';
 html`<str-disclosure label="Links"><str-field-frame …></str-field-frame></str-disclosure>`;
 ```
 
-- `label`: the header; `open`: whether the content shows (reflected as an attribute); `mode="view"` shows the content as it is, without the header (a post shown, not composed).
+- `label`: the header; `open`: whether the content shows (reflected as an attribute); `mode="view"` shows the content as it is, without the header (a post shown, not composed). `fold-in="view"` is the other way round: it folds with `mode="view"`, e.g. a page's lists, and not in a form.
 - Its children are the content (the default slot), e.g. optional fields of a post (`StrDisclosure`).
 - Fires `str-toggle` with `{ open }` when the user opens or closes it.
 - Drawn by Ignite UI's expansion panel, with its keyboard handling and a compact header; until that has loaded, as `<details>`.
@@ -433,7 +453,7 @@ html`<str-copy .text=${address}></str-copy>`;
 The `str-button` primitive as an element, for places that draw elements from data (a manifest's `StrButton`, whose `press` is the element's `click`).
 In templates of your own, use `<button class="str-button str-filled">`.
 
-- `label`; `icon`: a name of the icons, or a short text (an emoji); `variant`: `filled` (default), `outlined` or `text`; `disabled`.
+- `label`; `icon`: a name of the icons, or a short text (an emoji); `variant`: `filled` (default), `outlined`, `text`, or `icon` (only the icon; the label is read out); `disabled`.
 - A press is a `click` on the element; a disabled one doesn't fire it.
 - Part: `button`.
 
@@ -445,11 +465,11 @@ In templates of your own, use `<button class="str-button str-filled">`.
 </str-dialog-button>
 ```
 
-- `label`: the button's text; `heading`: the dialog's title (default: the label); `variant`: the button's look (`tonal` default, `filled`, `outlined`, `text`).
+- `label`: the button's text; `heading`: the dialog's title (default: the label); `variant`: the button's look (`tonal` default, `filled`, `outlined`, `text`); `note`: a line beside the button until it opens again.
 - The children are its content.
   They are in the page from the start, hidden while it's closed.
 - `open()`, `close()`; fires `str-open` and `close`.
-- Parts: `button`, `dialog`, `header`.
+- Parts: `button`, `dialog`, `header`, `hint` (the note).
 
 ### `<str-split-button>` (`@stufftr/ui/web/split-button`)
 
@@ -520,6 +540,24 @@ html`<button id="save" aria-expanded=${open} @click=${toggle}>Save</button>
 - No text of its own.
 
 The place comes from `placePanel(button, viewport, { align?, panel? })` of the main entry (`<str-menu-button>` uses it too): the offsets from the window's edges and the `maxHeight`; `panelPlaceCss(place)` writes them as inline CSS.
+
+### `<str-search-box>` (`@stufftr/ui/web/search-box`)
+
+```ts
+import '@stufftr/ui/web/search-box';
+
+box.searches = [
+  { id: 'shops', label: 'Shops', search: async (query) => [{ id: 'a', label: 'Kiosk', note: 'Prague' }] },
+];
+box.addEventListener('str-search-pick', ({ detail }) => open(detail.search, detail.result));
+```
+
+- One field for whatever its searches find, listed in their order; with several, each row says which one found it (or the result's own `mark`).
+- A search (`BoxSearch`): `id`, `label` (what it finds), `search(query, show?)`, asked once typing pauses, from 2 characters on (`show` gives what was found so far); optionally `near(query)`, what the reader has already, also on focus, and `exact(query)`, the one thing a pasted text names, picked at once.
+  A result: `id`, `label`, `note?`, `picture?`, `mark?`. One that fails doesn't hold the others.
+- `placeholder` (default: what the searches find), `messages` (`SearchBoxMessages`).
+- Fires `str-search-pick` (`{ search, result }`, the search's id), then clears itself. Parts: `input`, `menu`, `avatar`.
+- With your own field and list: `searchLookup(onChange)`, `searchRows(searches, state)` and `exactPick(searches, query)` of the main entry do the looking up without a UI, `<str-search-list>` below draws a list.
 
 ### `<str-search-list>` (`@stufftr/ui/web/search-list`)
 
@@ -654,6 +692,8 @@ html`<str-drop-zone label="Choose photos or videos" hint="or drop them here" acc
   Its text comes from the caller (`label`, `hint`): it knows what the files are for.
 - Parts: `button`.
 
+To take files dropped anywhere on an element of yours, without a box: `takeDroppedFiles(element, taker)` of `@stufftr/ui/web/file-drop`, with `fileDropStyles` for the outline meanwhile.
+
 ### `<str-choice-list>` (`@stufftr/ui/web/choice-list`)
 
 ```ts
@@ -676,6 +716,19 @@ html`<str-tick-list .items=${[{ id: 'servers', label: 'Upload to their servers',
   Fires `change` (detail: `{ id, checked }`).
   Composers use it for consent next to Publish and at a field (`@stufftr/plugins/consent`).
 - Parts: `card`, `input`.
+
+### `<str-notice>` (`@stufftr/ui/web/notice`)
+
+```html
+<str-notice kind="beta" hideable remember>
+  <a href="https://example.com/issues">Report a problem</a>
+</str-notice>
+```
+
+- `text`, or children (both show), `label` (a heading) and `kind`: `info` (default), `success`, `warning`, `error`, or `beta`: a warning that the app isn't finished, with a text of its own (`messages.beta`).
+- `hideable`: a Hide button; it sets `hidden` and fires `str-hide` (`{ hidden: true }`).
+  With `remember` it stays hidden on this device (`stufftr-hidden-notices`) until its text changes; in a manifest bind `hidden` and [`persist`](https://stufftr.org/kit/docs/reference/manifest) it.
+- `messages` (`NoticeMessages`). Parts: `message`, `button`.
 
 ### `<str-snackbar>` (`@stufftr/ui/web/snackbar`)
 

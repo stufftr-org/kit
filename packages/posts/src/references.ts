@@ -5,6 +5,7 @@
  * e.g. for a gallery of an event and its comments (`<str-media-gallery>`).
  */
 
+import { newestBy } from '@stufftr/core/helpers/compare';
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { addressOf } from './threads';
@@ -61,17 +62,6 @@ export function targetFilters(targets: readonly string[]): FetchFilter[] {
   return [...byAddress, ...(ids.length > 0 ? [{ ids }] : [])];
 }
 
-/** The newest version of each address, and every other event once */
-const newestVersions = (events: SignedEvent[]): SignedEvent[] => {
-  const byKey = new Map<string, SignedEvent>();
-  for (const event of events) {
-    const key = addressOf(event) ?? event.id;
-    const known = byKey.get(key);
-    if (!known || event.created_at > known.created_at) byKey.set(key, event);
-  }
-  return [...byKey.values()];
-};
-
 /**
  * The targets (newest version of each address) and the posts referencing them (any version),
  * newest first. `targets: false` skips loading the targets themselves.
@@ -99,5 +89,5 @@ export async function fetchReferences(
     .filter((e) => !ownIds.has(e.id))
     .sort((a, b) => b.created_at - a.created_at)
     .slice(0, limit);
-  return { targets: newestVersions(own), posts };
+  return { targets: newestBy(own, addressOf), posts };
 }

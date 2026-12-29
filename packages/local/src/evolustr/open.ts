@@ -1,3 +1,4 @@
+/// <reference lib="esnext.disposable" />
 /**
  * Opening evolustr and the app's Evolu database: loaded only when the user turns sync on
  * (`startEvolustrSync`), so apps that start sync off don't load Evolu or evolustr before.
@@ -23,10 +24,14 @@ import {
   webauthnPasskeys,
 } from '@evolustr/core';
 import { knownPublicKey } from '@stufftr/signer';
+import { type EpochOptions, type Epochs, openEpochs } from '../evolu/epochs';
 import { type ConnectStep, stepTracker, trackedCapable, trackedSigner } from './connectSteps';
-import { evoluItemStore, evoluSettingsStore, type SyncEvolu } from './evoluStores';
+import { evoluItemStore, evoluSettingsStore, ownEpochs, type SyncEvolu } from './evoluStores';
 import { type LocalSyncSchema, localSyncSchema } from './schema';
+import { syncDetails } from './syncDetails';
+import type { SyncDetails } from './syncTypes';
 import { type VaultLookup, watchVaultLookups } from './vaultLookup';
+import { onOtherTabClosed, onWorkerEnd } from './workerWatch';
 
 export { evoluItemStore, evoluSettingsStore };
 
@@ -58,6 +63,24 @@ export type Opened =
        * SQLite file didn't load), as the most specific message it has
        */
       onFailure: (listener: (message: string) => void) => () => void;
+      /**
+       * Calls `listener` when this has to be closed and opened again: the browser ended its worker,
+       * or the other tab this one waited for is closed
+       */
+      onReopen: (listener: () => void) => () => void;
+      /** The storage and relays, once the database is open */
+      details: () => Promise<SyncDetails | undefined>;
+      /** Calls `listener` when a relay's status changes */
+      onDetails: (listener: () => void) => () => void;
+      /** Opens the epochs of the user's storage (`openEpochs`), again after the next began */
+      openEpochs: (
+        evolu: SyncEvolu,
+        options: Pick<EpochOptions, 'key' | 'onNext'>
+      ) => Promise<Epochs>;
+      /** Tells that the database is open: from now on its worker is watched (`onReopen`) */
+      watch: () => void;
+      /** Ends what this holds: its database's locks and connections */
+      close: () => void;
       /** Calls `listener` with the step connect waits on (a signer request, the relays, …) */
       onStep: (listener: (step: ConnectStep | undefined) => void) => () => void;
       /** What the relays answered when connect last looked for the vault (#677) */
@@ -66,7 +89,7 @@ export type Opened =
   | { ok: false; message: string };
 
 /** The innermost message of an error and its causes (Evolu nests them), with its type */
-export function errorMessage(error: unknown): string {
+function errorMessage(error: unknown): string {
   let message = '';
   let type = '';
   for (let at = error, depth = 0; at && typeof at === 'object' && depth < 8; depth++) {
@@ -82,7 +105,7 @@ export function errorMessage(error: unknown): string {
  * The signer, answering `getPublicKey` from who the app knows is signed in (`knownPublicKey`)
  * instead of asking it: each ask can be a prompt in the user's signer
  */
-export const withKnownPublicKey = (signer: Signer): Signer =>
+const withKnownPublicKey = (signer: Signer): Signer =>
   new Proxy(signer, {
     get(target, key) {
       if (key === 'getPublicKey') {
@@ -97,14 +120,14 @@ export const withKnownPublicKey = (signer: Signer): Signer =>
   });
 
 /** How long a capable signer may take to say what it can (it needs no user action) */
-export const CAPABILITIES_TIMEOUT_MS = 10_000;
+const CAPABILITIES_TIMEOUT_MS = 10_000;
 
 /**
  * A capable signer whose `capabilities()` gives up after `ms` (evolustr then treats it as a
  * standard signer): one that never answers would leave connect waiting forever (#514).
  * `getWrapKey()` keeps waiting: it may wait for the user's click.
  */
-export function withCapabilitiesTimeout<T extends { capabilities: () => Promise<unknown> }>(
+function withCapabilitiesTimeout<T extends { capabilities: () => Promise<unknown> }>(
   capable: T | undefined,
   ms = CAPABILITIES_TIMEOUT_MS
 ): T | undefined {
@@ -143,7 +166,20 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
     ? { ok: true as const, value: options.appId }
     : appIdFromOrigin(location.origin, options.gateways ?? []);
   if (!found.ok) return { ok: false, message: found.error.message };
-  const deps = createEvoluDeps();
+  const reopen = new Set<() => void>();
+  const otherTab = new Set<(waiting: boolean) => void>();
+  const stops: (() => void)[] = [];
+  let epochs: Epochs | undefined;
+  const askToReopen = () => {
+    for (const listener of reopen) listener();
+  };
+  const deps = createEvoluDeps({
+    // Without `SharedWorker` one tab syncs at a time
+    onSharedWorkerUnsupported: () => {
+      for (const listener of otherTab) listener(true);
+      stops.push(onOtherTabClosed(askToReopen));
+    },
+  });
   const run = createRun(deps);
   const databases = evoluDatabases({
     appId: found.value,
@@ -175,17 +211,63 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
           }
         : {}),
     },
-    { appId: found.value, relayUrls: options.relayUrls, onProgress: steps.onProgress }
+    {
+      appId: found.value,
+      relayUrls: options.relayUrls,
+      onProgress: steps.onProgress,
+      // A second device starts by itself, as the first did (#1032)
+      confirmWeakOnNewDevice: false,
+    }
   );
   return {
     ok: true,
     client,
     // The open database, seen through its sync tables (the app's own are the app's)
     evolu: () => (databases.current() as unknown as SyncEvolu | null) ?? null,
-    onOtherTab: (listener) =>
-      deps.evoluError.subscribe(() =>
+    onOtherTab: (listener) => {
+      otherTab.add(listener);
+      const stop = deps.evoluError.subscribe(() =>
         listener(deps.evoluError.get()?.type === 'OtherBuildRunningError')
-      ),
+      );
+      return () => {
+        otherTab.delete(listener);
+        stop();
+      };
+    },
+    onReopen: (listener) => {
+      reopen.add(listener);
+      return () => {
+        reopen.delete(listener);
+      };
+    },
+    details: async () => {
+      const evolu = databases.current();
+      if (!evolu) return undefined;
+      return syncDetails(
+        deps.syncState.get(),
+        { name: evolu.name, owner: epochs?.owner ?? evolu.appOwner, id: evolu.appOwner.id },
+        options.relayUrls,
+        await epochs?.bytes()
+      );
+    },
+    onDetails: (listener) => deps.syncState.subscribe(listener),
+    openEpochs: async (evolu, given) => {
+      epochs?.close();
+      epochs = await openEpochs(evolu, {
+        ...given,
+        ...ownEpochs(evolu),
+        states: deps.syncState,
+      });
+      return epochs;
+    },
+    watch: () => {
+      stops.push(onWorkerEnd(askToReopen));
+    },
+    close: () => {
+      for (const stop of stops.splice(0)) stop();
+      epochs?.close();
+      deps[Symbol.dispose]();
+    },
     onFailure: (listener) =>
       deps.evoluError.subscribe(() => {
         const error = deps.evoluError.get();

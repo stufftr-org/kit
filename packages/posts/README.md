@@ -3,6 +3,10 @@
 Publishing and reading stufftr posts without a UI: what `StrPost` (`<str-post>`), `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI.
 No Lit, no React, no DOM: a test checks every module.
 
+```bash
+npm install @stufftr/posts
+```
+
 It builds on `@stufftr/manifest` (manifests, update-comment rules), `@stufftr/core` (events, comment rules), `@stufftr/signer` (signing, relays) and `@stufftr/plugins` (the fields' plugins and their publish hooks).
 
 ```typescript
@@ -22,6 +26,19 @@ const { events } = await publishWithHooks({
 
 ## Publishing
 
+<!-- #region publish-post -->
+```ts
+import { publishPost } from "@stufftr/posts";
+
+const outcome = await publishPost({ post, values: { text: "Great place!", rating: 4 } });
+if ("refused" in outcome) {
+  console.warn(outcome.refused.errors); // by field id
+} else {
+  console.log(outcome.events);
+}
+```
+<!-- #endregion publish-post -->
+
 | Export | Does |
 | --- | --- |
 | `validateAndCoordinate(manifest, formData, opts)` | Checks the manifest and the fields (also with their plugins: `validateWithPlugins`), builds the post's events (`{ bundle }`) or says what's wrong (`{ validationError }`); `opts` takes the reply target and extra tags |
@@ -39,7 +56,7 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 
 | Export | Does |
 | --- | --- |
-| `publishPost(request)` | Publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate`), refuses events the post's `output` doesn't allow (`outputRefusal`; checked again on the events as signed, after the publish hooks and kind publishers changed them: `publishWithHooks`' and `signAndPublishBundle`'s `output`) or that their kind publisher's `check` refuses (`checkByKind`, Q23 on #698), then publishes them with the post's actions (`publishWithHooks`); the events (with `warnings`: what a check couldn't tell, when nobody was asked), or `{ refused: { errors, message? } }` with errors by field id. `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post; else the post's `dTagTemplate`, or its `titleTemplate`, filled with the values), `editing` (a new version of a post that exists, for the checks), `confirmUnchecked(messages)` (asked when a check couldn't tell; resolves to whether to publish anyway), `extraTags`, `manifestRef`, `replyTo` (the event replied to and its root, `buildReplyTarget`), `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning` |
+| `publishPost(request)` | Publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate`), refuses events the post's `output` doesn't allow (`outputRefusal`; checked again on the events as signed, after the publish hooks and kind publishers changed them: `publishWithHooks`' and `signAndPublishBundle`'s `output`) or that their kind publisher's `check` refuses (`checkByKind`, Q23 on #698), then publishes them with the post's actions (`publishWithHooks`); the events (with `warnings`: what a check couldn't tell, when nobody was asked), or `{ refused: { errors, message? } }` with errors by field id. `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post; else the post's `dTagTemplate`, or its `titleTemplate`, filled with the values), `editing` (a new version of a post that exists, for the checks), `confirmUnchecked(messages)` (asked when a check couldn't tell; resolves to whether to publish anyway), `confirmSimilar(messages)` (the same for a new post, when its kind's publisher finds posts that may be the same one, `similarByKind`; without it, relays aren't searched), `extraTags`, `manifestRef`, `replyTo` (the event replied to and its root, `buildReplyTarget`), `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning` |
 | `buildPostEvents(post, formData, options)`, `checkPostEvents(request, built, pubkey)` | The two steps of `publishPost` that a post signed later (`signQueuedPost`) goes through too: the events its values make (validated and mapped, its template's d-tag unless `options.dTag` is set, its template's title), and whether they may be published (valid, within `request.output`, passing the kind publishers' checks; `{ refused }` or `{ unknown }`) |
 | `templateTitle(post, values)`, `templateDTag(post, values)`, `withTemplateTitle(bundle, values, given?)` (`given`: a title instead of the template's, `PublishRequest.eventTitle`) | The post's `titleTemplate` and `dTagTemplate` filled (Q20 on #698): its events' `title` tag, and the `d` tag as a NIP-54 d-tag; `publishPost` uses them |
 | `postValues(state)` | A post scope's values (`/post`), unset fields (`null`) left out |
@@ -75,7 +92,7 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | --- | --- |
 | `asksForSomething(query)` | Whether a feed has any filter set |
 | `buildFeedFilters(query)`, `buildFetchFilter`, `buildFetchFilters`, `parseFilterTags`, `FeedQuery` | Relay filters for a feed (authors, kinds, tags, …; `linkFilters`: one filter per kind of link, from `listLinkFilters`) |
-| `hostLinks(events)` | What posts linking events link: `{ addresses, ids, links }` (every version's address, the ids of those without one, `i` values; a country's `iso3166:` only on an event without a `g` geohash, so posts at a place or in a city aren't linked by their country) |
+| `hostLinks(events)` | What posts linking events link: `{ addresses, ids, links }` (every version's address, the ids of those without one, `i` values; a country's ids only on an event about it, not on one at a place or in a city, or on a musician's page that names their country: `subjectIds` of `@stufftr/core/nostr/nip73`) |
 | `newestItems(events)` | The newest version of each post: per address, and per d-tag for wiki pages; newest first |
 | `hostEventOf(events)` | An entity page's `/host/event` for lists drawn on it: `{ address, id, links }` of the viewed event's versions (its addresses, ids and `i` values) |
 | `loadPageNames(links, { relays?, onNames? })` | Pages' names by address (or event id), from their titles without the type in brackets; names from the d-tags at once (`onNames`) until the pages arrive (the pages "Add" offers, #698) |
@@ -101,15 +118,17 @@ With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` o
 
 | Function | What it does |
 | --- | --- |
-| `queuePost(outbox, formData, pubkey, publish, { sendAt?, signLater? })` | Publishes, or queues the post: when the form uses files that upload later (`deferredUploadsIn`) or `sendAt` is later. Files with a final URL (Blossom): the publish is captured, hooks included, and queued signed. Files without one: the form is queued unsigned with `signLater` (`{ manifest, options, output?, relays }`). Returns `{ published, queued? }`; the caller runs the item |
+| `queuePost(outbox, formData, pubkey, publish, { sendAt?, signLater?, space? })` | Publishes, or queues the post: when the form uses files that upload later (`deferredUploadsIn`) or `sendAt` is later. Files with a final URL (Blossom): the publish is captured, hooks included, and queued signed. Files without one: the form is queued unsigned with `signLater` (`{ manifest, options, output?, relays }`). With `space` (a private space's id) always unsigned: it goes there, its files encrypted. Returns `{ published, queued? }`; the caller runs the item |
 | `signQueuedPost(item, { ensurePlugins?, messages? })` | The outbox's `sign` job: builds a sign-later post with its uploaded URLs as `publishPost` would (`buildPostEvents`, `checkPostEvents`: its templates and its `output` included), publish hooks included, and signs it; throws when a check refuses it (the signer must be the item's author) |
-| `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, draftId? })` | Saves a form as a draft, unsigned, with its photos to upload later |
-| `draftForComposer(outbox, item)` | A draft's `manifest` or `manifestRef`, `prefill`, `dTag` and `draftId` for a composer; its photos deferred again. `missingFiles`: photos that are on another device (a draft synced from there); they're noted (`missingUploadsIn`), so the composer refuses to publish while the form still uses them |
+| `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, aiDraft?, draftId? })` | Saves a form as a draft, unsigned, with its photos to upload later, and where it goes (`space`: a private space's id, `''` for everyone) |
+| `draftForComposer(outbox, item)` | A draft's `manifest` or `manifestRef`, `prefill`, `dTag`, `space` (when saved with one), `aiDraft` and `draftId` for a composer; its photos deferred again. `missingFiles`: photos that are on another device (a draft synced from there); they're noted (`missingUploadsIn`), so the composer refuses to publish while the form still uses them |
+| `unencryptedFilesIn(values)` | The photos and files a post links that anyone with their address can open, for a warning before it goes to a private space |
+| `withoutFile(values, url)` | The values without a file: out of texts and lists |
 | `draftTitle(formData)` | A draft's name: the form's first text |
 
 ## Advanced mode (`/browser`)
 
-In normal mode a manifest may only publish the allowed kinds, and no `d` tag of its own on kind 30078 (`kindPolicy` of `@stufftr/manifest`, MANIFEST.md).
+In normal mode a manifest may only publish the allowed kinds, and no `d` tag of its own on kind 30078 (`kindPolicy` of `@stufftr/manifest`, [the manifest reference](https://stufftr.org/kit/docs/reference/manifest)).
 Advanced mode lifts both.
 It is a setting of the device, so every post on the site follows it (`StrPost` reads it when it publishes):
 
@@ -126,6 +145,19 @@ Without `localStorage` it is off.
 A switch for it warns before turning it on: a manifest could then replace the profile, follow or relay list, or delete posts.
 `DEFAULT_ADVANCED_MODE_MESSAGES` (main entry, `AdvancedModeMessages`) has the switch's label, that warning, its buttons and the line shown while it is on.
 
+`shownUrl(url)`, also in `/browser`, gives the address to draw a photo or video from: its own, or undefined for a file that has to be loaded first (kept on the device in test mode, or encrypted with the key its URL carries), which `loadShownUrl(url, author?)` does.
+
+`openDraft(item)`, also in `/browser`, gives what a composer needs to edit a draft of the browser's outbox.
+
+**Drafts of manifests** (#942), also in `/browser`: a draft whose post type is `MANIFEST_DRAFT` holds a manifest itself.
+After `followManifestDrafts()` the signed-in user's are known on this device at the address they will have once published, so whatever reads a manifest by its address finds them; `manifestDrafts()` lists them, `isManifestDraft(address)` tells one.
+`saveManifestDraft(manifest)` keeps one, e.g. from a link, and gives its address (undefined while nobody is signed in or it has no `id`).
+
+**A link that opens a manifest** (#920), also in `/browser`: `manifestLink(app, manifest)` puts the manifest, compressed, or a published one's address after `#manifest=`. It also reads the JSON itself, percent-encoded, which an AI can write without running code.
+`readManifestLink(location.href)` gives `{ manifest }` or `{ address }`, an error when the link is damaged, and undefined when it names none.
+`registerManifestOpener((what) => …)` says how your app opens a manifest somebody sent, in the same form: a chat then shows "Open" on its card.
+Only for an app made to open other people's manifests: on a site of your own, a link could show somebody else's form at your address.
+
 ## Post presets
 
 A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published: a post type as written, an envelope with its body; a flat manifest has nothing to draw and isn't a valid preset) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
@@ -139,9 +171,9 @@ Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_P
 | `validatePreset(value)` | A preset as kept or from another device, or why not (`Result`) |
 | `presetHiddenRequired(postType, composer)` | The required fields a preset hides with no value, by label: the setup's mistake, said where it is made (the rule is `hiddenRequiredFields` of `@stufftr/manifest/hiddenRequired`, which `StrPost` refuses to publish with; Q22 on #698) |
 | `presetFromForm(name, formData, { manifest?, composer?, skip? })` | "Save as preset": the form's values as `prefill`, without the empty ones and those in `skip` (what was shared), with the other attributes in `composer` |
-| `sharedFormData(manifest, { text?, url? })` | Shared content as form values: in the fields whose `sources` say `share: 'text'` / `'url'` ([MANIFEST.md](../../MANIFEST.md#fields)); without one, the text (and the link) in `content` |
+| `sharedFormData(manifest, { text?, url? })` | Shared content as form values: in the fields whose `sources` say `share: 'text'` / `'url'` ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#fields)); without one, the text (and the link) in `content` |
 | `presetFormData(preset, shared?, edits?)` | A form's start: the preset's `prefill`, then the shared content, then the user's edits (empty ones don't override) |
-| `settingsPresetStore(settings)` | A `PresetStore`: `list`, `get`, `put`, `remove`, `last`/`setLast` (the one used last), `subscribe`. On `localStorageSettings()` they stay on the device; on `startEvolustrSync().settings` with `presetSyncPart(label?)` in its `parts` they sync |
+| `settingsPresetStore(settings)` | A `PresetStore`: `list`, `get`, `put`, `remove`, `last`/`setLast` (the one used last), `subscribe`. On `localStorageSettings()` they stay on the device; on `startEvolustrSync().settings` with `PRESET_STORES(label?)` in its `parts` they sync |
 
 ## Editing with update comments
 
@@ -149,9 +181,14 @@ Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_P
 | --- | --- |
 | `manifestForEvents(manifest, events)` | The manifest with its visibility rules answered for a post's values, to show it |
 | `extractPrefillFromEvent(event, manifest)` | An event's values as form data, to edit it in a composer; fields sharing a tag name (a note's `r`: photos and links) split its values: one taking only some media (`accept`, e.g. `image/*`) reads those (by `imeta`, else by extension), the others the rest (#691) |
-| `formatPrefillAsUpdateComment(manifest, kind, values, original)` | The update comment for the changed values |
-| `publishUpdateComment({ event, manifest, values, original })` | Publishes it; a `Result` with the comment, or nothing when no value changed |
+| `readFieldTags(field, tags)` | One field's value from tags, as its plugin reads them, with the ids of its kind (`FieldPlugin.ids`) when it links wiki pages; `undefined`: read the tag's own value |
+| `formatPrefillAsUpdateComment(manifest, kind, values, original)` | The update comment for the changed values, a line per field: places, people, pages and dates as names with links (ADR-0030) |
+| `fieldsNotInUpdates(manifest, kind)` | The fields such a comment can't change (rows of a group, places and pages kept as JSON, fields of other kinds), for a form to show them only |
+| `publishUpdateComment({ event, manifest, values, original, aiDraft?, choices? })` | Publishes it (`aiDraft`: with the label of a post drafted with AI; `choices`: the user's ticks for the post type's [actions](https://stufftr.org/kit/docs/reference/manifest#actions), by step id: a ticked `create-venue-page` publishes the venue's page first, under the user's name, and the comment links it, also when nothing else changed; not for a private post); a `Result` with the comment, or nothing when no value changed |
 | `fetchLinkedEvents(event, manifest)` | The author's events of the manifest's other kinds that refer to the post |
-| `appliedUpdates(interactions, editors)` | The editors' updates, line by line, e.g. to list them under the post |
+| `withUpdates(event, manifest, comments, editors?, accepted?)` | The event with its editors' update comments applied, and the suggestions the viewer accepted (`accepted`: their ids) |
+| `appliedUpdates(interactions, editors, event?, manifest?, names?)` | The editors' updates by field, e.g. to list them under the post |
+| `fieldUpdates(comment, event?, manifest?, names?)` | What one update comment changes, by field: `{ fieldId, rawValue }`; with the post and its manifest in words, and only what the post doesn't say already |
+| `loadUpdateNames(comments)` | The names of the pages and people the comments link, for the two above |
 
-Parsing and applying update comments is `@stufftr/manifest/eventUpdates`.
+Parsing update comments is `@stufftr/manifest/eventUpdates`.

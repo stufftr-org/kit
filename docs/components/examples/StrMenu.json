@@ -1,0 +1,40 @@
+{
+  "root": "menu",
+  "elements": {
+    "menu": {
+      "type": "StrMenu",
+      "props": {},
+      "children": ["intro", "details"]
+    },
+    "intro": {
+      "type": "StrSection",
+      "props": {
+        "label": "Introduction"
+      },
+      "children": ["a"]
+    },
+    "details": {
+      "type": "StrSection",
+      "props": {
+        "label": "Details"
+      },
+      "children": ["b"]
+    },
+    "a": {
+      "type": "StrButton",
+      "props": {
+        "label": "Introduction's content",
+        "variant": "text"
+      },
+      "children": []
+    },
+    "b": {
+      "type": "StrButton",
+      "props": {
+        "label": "Details' content",
+        "variant": "text"
+      },
+      "children": []
+    }
+  }
+}

@@ -22,6 +22,10 @@ export const postStyles = css`
   .has-menu ::slotted(:first-child) {
     --str-corner-space: calc(var(--str-space-8) + var(--str-space-2));
   }
+  .post-json {
+    display: grid;
+    gap: var(--str-space-2);
+  }
   .has-menu > .post-json {
     padding-inline-end: calc(var(--str-space-8) + var(--str-space-2));
   }

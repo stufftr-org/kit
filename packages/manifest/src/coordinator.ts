@@ -10,10 +10,12 @@
 
 import { extractGeohash, geohashPrefixTags } from '@stufftr/core/helpers/geohash';
 import type { Result } from '@stufftr/core/helpers/result';
+import { isAddressableKind } from '@stufftr/core/nostr/address';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { dedupeTags } from '@stufftr/core/nostr/tags';
 import { withAlt } from './alt';
+import type { FieldParts } from './fieldChange';
 import type { CellCodec } from './groupCell';
 import { groupRows, isGroupField } from './groupFields';
 import { groupTagFields, withTagExtra } from './groupTags';
@@ -28,7 +30,7 @@ import {
 import { ruleErrors } from './manifestRules';
 import { manifestLabelTags, NAMESPACE } from './nip78';
 import { setValueAtPath } from './objectPath';
-import { plainTextContent, structuredContentValue } from './postRoles';
+import { plainTextContent, structuredContentValue, unlinkedValues } from './postRoles';
 import { postTypeRefTags } from './postTypeRef';
 import { refAddresses } from './refValues';
 import { DEFAULT_SCHEMA_MESSAGES, requiredFieldText } from './schemaMessages';
@@ -66,6 +68,8 @@ export interface CoordinatorConfig {
    * (e.g. venue plugin emits NIP-73 "i" tags and "location" alongside the "g" geohash).
    */
   extraTagsFn?: (value: unknown, field: PostField) => [string, ...string[]][] | undefined;
+  /** The ids of a value outside Nostr (`ThingCodec`), by its plugin */
+  idsOf?: CellCodec['idsOf'];
 }
 
 /**
@@ -153,7 +157,7 @@ const addAddressableDTagIfNeeded = (
   tags: NostrTag[],
   dTag?: string
 ) => {
-  if (kind < 30000 || kind >= 40000) return;
+  if (!isAddressableKind(kind)) return;
 
   const hasDTag = tagFields.some((field) => field.target.tagName === 'd');
   if (hasDTag) return;
@@ -324,20 +328,34 @@ const createEventForKind = (
 ): UnsignedNostrEvent => {
   const tags: NostrTag[] = [];
 
-  // A group in plain text is a table in the content (#558)
-  const contentFields = fields.filter(
-    (f) => f.target.target === 'content' || (f.target.target === 'table' && isGroupField(f))
-  );
+  // A group in plain text is a table in the content (#558), and a field that only links pages names
+  // there what has none (ADR-0032)
+  const unlinked = unlinkedValues(fields, kind, formData);
+  const contentFields = fields.flatMap((f): ResolvedPostField[] => {
+    if (f.id in unlinked) return [{ ...f, target: { kind, target: 'content' } }];
+    const { target } = f.target;
+    return target === 'content' || (target === 'table' && isGroupField(f)) ? [f] : [];
+  });
   const tagFields = fields.filter((f) => f.target.target === 'tag');
 
   addAddressableDTagIfNeeded(kind, tagFields, tags, config.dTag);
 
-  const content = buildContentForKind(kind, contentFields, formData, {
-    serialize: config.tagSerializer,
-  });
+  const content = buildContentForKind(
+    kind,
+    contentFields,
+    { ...formData, ...unlinked },
+    {
+      serialize: config.tagSerializer,
+      idsOf: config.idsOf,
+    }
+  );
 
   // Role fields (isPostRoleField): mapped to an `a` tag and to plain-text content
-  const roleIds = new Set(isStructuredContentKind(kind) ? [] : contentFields.map((f) => f.id));
+  const roleIds = new Set(
+    isStructuredContentKind(kind)
+      ? []
+      : contentFields.flatMap(({ id }) => (id in unlinked ? [] : [id]))
+  );
   appendTagMappings(tagFields, formData, config, tags, roleIds);
   appendExtraTags(tagFields, formData, config.extraTagsFn, tags);
   appendGroupTags(kind, fields, formData, config, tags);
@@ -354,6 +372,23 @@ const createEventForKind = (
     pubkey: config.pubkey || '',
   };
 };
+
+/** What one field writes in an event of `kind`: its tags and, in plain text, its lines */
+export function fieldParts(
+  manifest: NostrPostManifest,
+  kind: number,
+  fieldId: string,
+  value: unknown,
+  config: Pick<CoordinatorConfig, 'tagSerializer' | 'extraTagsFn' | 'idsOf'> = {}
+): FieldParts {
+  const fields = getFieldsByKind(manifest, kind, [kind]).filter((f) => f.id === fieldId);
+  const { tags, content } = createEventForKind(kind, fields, { [fieldId]: value }, config);
+  return {
+    // Not the event's own (its address) or those of all its identifiers (NIP-73 `k`)
+    tags: tags.filter(([name]) => name !== 'd' && name !== 'k'),
+    lines: isStructuredContentKind(kind) ? [] : content.split('\n').filter(Boolean),
+  };
+}
 
 /**
  * Serializes a form value into a string suitable for a Nostr tag.

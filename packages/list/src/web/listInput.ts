@@ -17,7 +17,7 @@ import { choiceValue, fieldPresets, type ListChoice, listChoices, unsavable } fr
 import { onListPublished } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
 import { loadMyLists, type MyListsState, NOT_LOADED, shownLists } from '../myLists';
-import type { BookmarkList } from '../types';
+import { BOOKMARK_LISTS, type BookmarkList, type ListKind } from '../types';
 import { DEFAULT_LIST_MESSAGES, type ListMessages } from './listMessages';
 import { renderLoadState } from './loadState';
 import { listStyles } from './styles';
@@ -30,6 +30,8 @@ export class StrListInput extends StrElement {
   @property({ attribute: false }) field: PostField | null = null;
   /** The post's manifest (set by the composers), to find `input?.saveField` */
   @property({ attribute: false }) manifest?: NostrPostManifest;
+  /** Which lists: bookmarks (default) or e.g. calendars (`CALENDAR_LISTS`) */
+  @property({ attribute: false }) listKind: ListKind = BOOKMARK_LISTS;
   /** The author, when the composer knows it: then the signer isn't asked */
   @property({ attribute: false }) pubkey?: string;
   /** The post's values (set by the field frame): whether what it saves has a page yet */
@@ -58,7 +60,9 @@ export class StrListInput extends StrElement {
     // A list saved to (the field's `list-save` after publishing): its count follows (#691)
     this._stopListening = onListPublished((list) => {
       const lists = this._my.lists;
+      const { set, standard } = this.listKind;
       if (!lists || list.pubkey !== this._my.pubkey) return;
+      if (list.kind !== set && list.kind !== standard) return;
       const others = lists.filter((l) => l.address !== list.address);
       this._my = { ...this._my, lists: [...others, list] };
     });
@@ -68,6 +72,10 @@ export class StrListInput extends StrElement {
     super.disconnectedCallback();
     this._stopListening?.();
     this._stopKnown?.();
+  }
+
+  get _shown(): BookmarkList[] {
+    return shownLists(this._my, this._presets, this.listKind);
   }
 
   get _choices(): ListChoice[] {
@@ -119,7 +127,8 @@ export class StrListInput extends StrElement {
       (patch) => {
         if (load === this._loads) this._my = { ...this._my, ...patch };
       },
-      pubkey
+      pubkey,
+      this.listKind
     );
   }
 
@@ -146,9 +155,7 @@ export class StrListInput extends StrElement {
     if (!title || this._choices.some((c) => !c.address && c.title === title)) return;
     this._newTitle = '';
     // A list with that title already: tick it instead of making a second one
-    const existing = listWithTitle(shownLists(this._my, this._presets), title, (l) =>
-      listTitle(l, this._m)
-    );
+    const existing = listWithTitle(this._shown, title, (l) => listTitle(l, this._m));
     if (existing) {
       if (!this._choices.some((c) => c.address === existing.address)) this._toggle(existing, true);
       return;
@@ -158,7 +165,8 @@ export class StrListInput extends StrElement {
 
   /** Ticked lists, and what they save has no page yet: saved only if it gets one (#691) */
   _renderNeedsPage() {
-    if (!this.field || !unsavable(this.field, this.value, this.formData)) return nothing;
+    if (!this.field || !unsavable(this.field, this.value, this.formData, this.manifest))
+      return nothing;
     const saveField = this.field.input?.saveField;
     const label = this.manifest?.fields.find((f) => f.id === saveField)?.metadata?.label ?? '';
     return html`<div class="str-message str-warning" part="message">${this._m.needsPage(label)}</div>`;
@@ -168,7 +176,7 @@ export class StrListInput extends StrElement {
     const m = this._m;
     const chosen = new Set(this._choices.map((c) => c.address));
     const newOnes = this._choices.filter((c) => !c.address && c.title);
-    const lists = shownLists(this._my, this._presets);
+    const lists = this._shown;
     const titles = listTitles(lists, m);
     return html`
       ${lists.map(
@@ -211,7 +219,7 @@ export class StrListInput extends StrElement {
         <button type="submit" class="str-button str-small" part="button" ?disabled=${!this._newTitle.trim()}>${m.addNewList}</button>
       </form>
       ${this._renderNeedsPage()}
-      <div class="str-hint">${m.fieldHint}</div>
+      ${m.fieldHint ? html`<div class="str-hint">${m.fieldHint}</div>` : nothing}
     `;
   }
 }

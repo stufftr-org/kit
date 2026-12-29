@@ -1,3 +1,4 @@
+import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
@@ -10,7 +11,6 @@ import {
   type KeyRing,
   mergeRings,
   type SpaceKeyProvider,
-  toHex,
 } from './keys';
 import { unwrapEvent, wrapEvent } from './wrap';
 
@@ -64,9 +64,9 @@ describe('keys', () => {
   it('are derived the same on every device (test vectors)', async () => {
     const keys = await generationKeys(secret(1, 'a'));
     expect({
-      content: toHex(keys.contentKey),
-      wrapper: toHex(keys.wrapperKey),
-      owner: toHex(keys.ownerSecret),
+      content: bytesToHex(keys.contentKey),
+      wrapper: bytesToHex(keys.wrapperKey),
+      owner: bytesToHex(keys.ownerSecret),
     }).toMatchInlineSnapshot(`
       {
         "content": "b674bf913c636bde6d1e22213dade1b9d6471718827932550be28c1c94a7b15a",
@@ -109,7 +109,7 @@ describe('wrapped events', () => {
         ],
       }
     `);
-    expect(data(unwrapEvent(wrapper, [keys])).content).toBe('secret');
+    expect(data(await unwrapEvent(wrapper, [keys])).content).toBe('secret');
   });
 
   it('show nothing of the event; only its keys open it', async () => {
@@ -118,15 +118,27 @@ describe('wrapped events', () => {
     const wrapper = data(await wrapEvent(inner, keys));
     expect(JSON.stringify(wrapper)).not.toMatch(/hello|topic/);
     expect(JSON.stringify(wrapper)).not.toContain(inner.pubkey);
-    expect(data(unwrapEvent(wrapper, [keys]))).toEqual(inner);
-    expect(unwrapEvent(wrapper, [await generationKeys(secret(1, 'b'))]).success).toBe(false);
+    expect(data(await unwrapEvent(wrapper, [keys]))).toEqual(inner);
+    expect((await unwrapEvent(wrapper, [await generationKeys(secret(1, 'b'))])).success).toBe(
+      false
+    );
   });
 
   it('need the "-" tag, and an event its author signed', async () => {
     const keys = await generationKeys(secret(1, 'a'));
     expect((await wrapEvent(sign({}), keys)).success).toBe(false);
     const forged = { ...sign({ tags: [['-']] }), content: 'changed' };
-    expect(unwrapEvent(data(await wrapEvent(forged, keys)), [keys]).success).toBe(false);
+    expect((await unwrapEvent(data(await wrapEvent(forged, keys)), [keys])).success).toBe(false);
+  });
+
+  it("hold only their own event: a member can't put another event in someone's row (#778)", async () => {
+    const keys = await generationKeys(secret(1, 'a'));
+    const mine = data(await wrapEvent(sign({ content: 'mine', tags: [['-']] }), keys));
+    const other = data(await wrapEvent(sign({ content: 'junk', tags: [['-'], ['t', 'x']] }), keys));
+    // The other event, under my row's d tag (a member re-signs the wrapper with the space's key)
+    const swapped = { ...other, tags: mine.tags };
+    expect((await unwrapEvent(swapped, [keys])).success).toBe(false);
+    expect((await unwrapEvent({ ...mine, tags: [] }, [keys])).success).toBe(false);
   });
 });
 

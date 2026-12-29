@@ -1,0 +1,30 @@
+{
+  "root": "drawer",
+  "elements": {
+    "drawer": {
+      "type": "StrDrawer",
+      "props": {
+        "position": "inline",
+        "open": true,
+        "label": "Navigation",
+        "items": [
+          {
+            "id": "home",
+            "label": "Home",
+            "icon": "🏠"
+          },
+          {
+            "id": "posts",
+            "label": "Posts"
+          },
+          {
+            "id": "about",
+            "label": "About"
+          }
+        ],
+        "selected": "home"
+      },
+      "children": []
+    }
+  }
+}

@@ -59,6 +59,25 @@ describe('opening a conversation', () => {
     ]);
   });
 
+  it('chooses again when the chat with them is empty, and goes on with one that isn’t', async () => {
+    const c = await chat();
+    const basic = await openConversation(c, { members: [bob], transport: 'nip17' });
+    if (basic.type !== 'open') throw new Error('not open');
+    await c.send(basic.conversation.id, { content: 'Hi' });
+    expect(await openConversation(c, { members: [bob] })).toEqual(basic);
+
+    const empty = await chat();
+    await openConversation(empty, { members: [bob], transport: 'nip17' });
+    const chosen = await openConversation(empty, { members: [bob] });
+    expect(chosen).toMatchObject({ type: 'open', conversation: { transport: 'marmot' } });
+  });
+
+  it('goes on with an empty chat when nothing more secure reaches them', async () => {
+    const c = await chat();
+    const basic = await openConversation(c, { members: [carol], transport: 'nip17' });
+    expect(await openConversation(c, { members: [carol] })).toEqual(basic);
+  });
+
   it('asks before using a less secure one', async () => {
     const c = await chat();
     expect(await openConversation(c, { members: [bob, carol] })).toMatchObject({

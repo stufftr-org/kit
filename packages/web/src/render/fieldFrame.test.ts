@@ -3,7 +3,8 @@
 import type { PostField } from '@stufftr/manifest/types';
 import { registerAction, type ToolbarAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
-import { afterEach, describe, expect, it } from 'vitest';
+import { nothing } from 'lit';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../fieldsElement';
 import './fieldFrame';
 import type { StrFieldFrame } from './fieldFrame';
@@ -306,4 +307,111 @@ describe('<str-field-frame> a plugin tag that is no custom element (#705)', () =
     expect(frame.shadowRoot?.querySelector('img')).toBeNull();
     expect(frame.shadowRoot?.querySelector('input')).not.toBeNull();
   });
+});
+
+describe('<str-field-frame> a text being typed', () => {
+  const text = (id: string, uiPlugin: string): PostField => ({
+    id,
+    type: 'string',
+    uiPlugin,
+    mapTo: [],
+  });
+
+  it.each([
+    ['textarea', 'textarea'],
+    ['input', ''],
+  ])(
+    'keeps a %s’s text when the frame draws again before the field is left',
+    async (tag, uiPlugin) => {
+      const frame = document.createElement('str-field-frame') as StrFieldFrame;
+      frame.field = text('text', uiPlugin);
+      document.body.append(frame);
+      await frame.updateComplete;
+      const input = frame.shadowRoot?.querySelector(tag) as HTMLInputElement;
+      input.value = 'Typed';
+      input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      // As another field's change does, e.g. an upload that ends
+      frame.requestUpdate();
+      await frame.updateComplete;
+      expect([input.value, frame.value]).toEqual(['Typed', 'Typed']);
+    }
+  );
+});
+
+it('<str-field-frame> shows the placeholder in its text and number inputs (#910)', async () => {
+  const shown = async (type: 'string' | 'number', uiPlugin: string) => {
+    const metadata = { placeholder: 'E.g. this' };
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = { id: 'it', type, uiPlugin, mapTo: [], metadata };
+    document.body.append(frame);
+    await frame.updateComplete;
+    return frame.shadowRoot?.querySelector('input, textarea')?.getAttribute('placeholder');
+  };
+  expect([
+    await shown('string', ''),
+    await shown('string', 'textarea'),
+    await shown('number', ''),
+  ]).toEqual(['E.g. this', 'E.g. this', 'E.g. this']);
+});
+
+it('<str-field-frame> in view: a choice by its label, a part of JSON content with its label (#473)', async () => {
+  const shown = async (mapTo: PostField['mapTo']) => {
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    const options = [{ value: 'low', label: 'First visit' }];
+    const metadata = { label: 'Knows it' };
+    frame.field = {
+      id: 'known',
+      type: 'enum',
+      uiPlugin: 'select',
+      mapTo,
+      metadata,
+      input: { options },
+    };
+    frame.value = 'low';
+    frame.mode = 'view';
+    document.body.append(frame);
+    await frame.updateComplete;
+    const text = (part: string) => frame.shadowRoot?.querySelector(part)?.textContent;
+    return [text('[part=label]'), text('.value')];
+  };
+  const part = { kind: 30078, target: 'content', path: 'known' } as const;
+  expect(await shown([part])).toEqual(['Knows it', 'First visit']);
+  expect(await shown([{ kind: 1, target: 'content' }, part])).toEqual([undefined, 'First visit']);
+});
+
+describe('<str-field-frame> labels in view mode', () => {
+  it('leaves out the text’s label, not that of a venue in a role, which also writes a line there', () => {
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    const mapTo = [{ kind: 1, target: 'content' as const }];
+    const text: PostField = { id: 'review', type: 'string', uiPlugin: '', mapTo };
+    const venue: PostField = {
+      id: 'tasting_at',
+      type: 'geo[]',
+      uiPlugin: '',
+      mapTo,
+      input: { linkOnly: true },
+    };
+    expect(frame._label(text, true)).toBe(nothing);
+    expect(frame._label(venue, true)).not.toBe(nothing);
+  });
+});
+
+describe('files dropped on a field', () => {
+  it('go to that field, not to another one of the form', async () => {
+    const frames = [frameWithTaker(), frameWithTaker()] as const;
+    const drop = Object.assign(new Event('drop', { bubbles: true, cancelable: true }), {
+      dataTransfer: { types: ['Files'], files: [new File(['x'], 'a.png')] },
+    });
+    frames[1].frame.dispatchEvent(drop);
+    expect(frames[0].addFiles).not.toHaveBeenCalled();
+    expect(frames[1].addFiles).toHaveBeenCalledOnce();
+  });
+
+  function frameWithTaker() {
+    const frame = document.createElement('str-field-frame');
+    const addFiles = vi.fn();
+    const root = frame.shadowRoot ?? frame.attachShadow({ mode: 'open' });
+    root.append(Object.assign(document.createElement('div'), { addFiles }));
+    return { frame, addFiles };
+  }
 });

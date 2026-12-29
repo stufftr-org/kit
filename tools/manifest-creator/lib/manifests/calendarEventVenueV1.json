@@ -12,21 +12,6 @@
       "format": "json-render@0.24",
       "spec": {
         "elements": {
-          "post": {
-            "props": {
-              "actions": [
-                {
-                  "id": "location-page",
-                  "action": "create-venue-page",
-                  "trigger": "beforePublish",
-                  "input": {
-                    "field": "location",
-                    "default": false
-                  }
-                }
-              ]
-            }
-          },
           "location": {
             "props": {
               "description": "Where it takes place: search OpenStreetMap; its venue page is linked if it has one, and created when you choose to",

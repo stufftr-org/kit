@@ -1,0 +1,27 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrGeo",
+      "props": {
+        "label": "Where",
+        "type": "geo",
+        "precision": 6,
+        "allowSearch": true,
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "g"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

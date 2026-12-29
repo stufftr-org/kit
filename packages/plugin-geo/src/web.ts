@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-geo-input> and <str-geo-view> custom elements
- * 2. Registers the geo plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the geo plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  *
  * Usage:
  *   import '@stufftr/plugin-geo/web';

@@ -11,7 +11,7 @@ export { ensureMapStyles, mapCss } from './browser/mapCss';
 export { type MountedMap, mountMap } from './browser/mountMap';
 export { mountPlaceMore, type PlaceMore, type PlaceMoreOptions } from './browser/placeMore';
 export {
-  currentMapSettings,
+  followMapSettings,
   keepMapSettingsIn,
   loadMapSettings,
   saveMapSettings,

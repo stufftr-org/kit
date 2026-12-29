@@ -8,9 +8,12 @@
  * issues #146, #157), without the signer's own kinds (vaults, counter, link pointers).
  */
 
+import { newestPerAddress } from '@stufftr/core/helpers/compare';
+import { isAddressableKind, isReplaceableKind } from '@stufftr/core/nostr/address';
+import { relayListsOf } from '@stufftr/core/nostr/relayList';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
-import { isNewerVersion, versionKey } from '../memoryStore';
+import { isNewerVersion } from '../memoryStore';
 
 /** What an event is, for the republish rule */
 export type RepublishKind = 'profile' | 'follows' | 'relays' | 'other';
@@ -32,38 +35,22 @@ export function republishKind(event: SignedEvent): RepublishKind {
   return 'other';
 }
 
-/** The newest event per address (NIP-01: newest wins; the lower id on a tie) */
-export function newestPerAddress(events: readonly SignedEvent[]): SignedEvent[] {
-  const best = new Map<string, SignedEvent>();
-  for (const event of events) {
-    const key = versionKey(event);
-    const had = best.get(key);
-    if (!had || isNewerVersion(event, had)) best.set(key, event);
-  }
-  return [...best.values()];
-}
+/** Relays per author at most, so a long list doesn't mean a connection to each */
+const MAX_WRITE_RELAYS = 10;
 
-/** The relays each author writes to, from their NIP-65 lists (kind 10002): wss only, at most 10 */
-export function writeRelaysOf(events: readonly SignedEvent[]): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  for (const event of newestPerAddress(events.filter((e) => e.kind === 10002))) {
-    const urls = event.tags
-      .filter(
-        (t) => t[0] === 'r' && typeof t[1] === 'string' && (t[2] === undefined || t[2] === 'write')
-      )
-      .map((t) => (t[1] as string).trim())
-      .filter((u) => /^wss:\/\/[^\s]+$/.test(u) && u.length <= 200);
-    out.set(event.pubkey, [...new Set(urls)].slice(0, 10));
-  }
-  return out;
-}
+/**
+ * The relays each author writes to, from their NIP-65 lists (kind 10002; `relayListsOf` of core):
+ * public `wss://` ones, with `own` (the user's list) also ones on their network; at most 10
+ */
+export const writeRelaysOf = (
+  events: readonly SignedEvent[],
+  { own }: { own?: boolean } = {}
+): Map<string, string[]> => relayListsOf(events, { mode: 'write', own, limit: MAX_WRITE_RELAYS });
 
 /** The address an event replaces: kind and author, plus `d` for addressable kinds; else its id */
 export function addressFilter(event: SignedEvent): FetchFilter {
-  const replaceable =
-    event.kind === 0 || event.kind === 3 || (event.kind >= 10000 && event.kind < 20000);
-  const addressable = event.kind >= 30000 && event.kind < 40000;
-  if (!replaceable && !addressable) return { ids: [event.id] };
+  const addressable = isAddressableKind(event.kind);
+  if (!addressable && !isReplaceableKind(event.kind)) return { ids: [event.id] };
   const filter: FetchFilter = { kinds: [event.kind], authors: [event.pubkey] };
   if (!addressable) return filter;
   return { ...filter, '#d': [dTagOf(event) ?? ''] };

@@ -6,6 +6,10 @@
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
 import { DEFAULT_LINK_RELAYS_MESSAGES, type LinkRelaysMessages } from './linkRelaysMessages';
+import {
+  DEFAULT_UNENCRYPTED_FILES_MESSAGES,
+  type UnencryptedFilesMessages,
+} from './unencryptedFilesMessages';
 
 export interface PostMessages extends LinkRelaysMessages {
   publish: string;
@@ -25,6 +29,9 @@ export interface PostMessages extends LinkRelaysMessages {
   notStandard: (issue: EventStandardsIssue) => string;
   /** The Form / JSON switch (#560): above the text, and when it isn't JSON of an object */
   jsonHint: string;
+  /** Loads the JSON from a file, by its button or dropped on it */
+  jsonLoad: string;
+  jsonDrop: string;
   notJson: (problem: string) => string;
   /** JSON the post type can't take (the manifest form's without a body list); the form keeps its values */
   jsonRefused: (problem: string) => string;
@@ -32,6 +39,12 @@ export interface PostMessages extends LinkRelaysMessages {
   jsonUnknownKeys: (keys: readonly string[]) => string;
   /** A pasted event of a kind the post type doesn't publish */
   jsonOtherKind: (kind: number) => string;
+  /** The JSON has none of the post type's fields */
+  jsonNoFields: (keys: readonly string[]) => string;
+  /** Saving or publishing while the JSON opens as another post type */
+  jsonOpening: string;
+  /** The JSON's own form couldn't be loaded */
+  jsonNotOpened: (problem: string) => string;
   /** Publishing while fields say what doesn't block (#560): asked first */
   warningsHeading: string;
   warningsMessage: (warnings: readonly string[]) => string;
@@ -56,11 +69,17 @@ export interface PostMessages extends LinkRelaysMessages {
   everyone: string;
   publishTo: (space: string) => string;
   draftSaved: string;
+  /** The button beside it: an empty form for the next post */
+  writeAnother: string;
   signInToSave: string;
   /** The publish format picker's label */
   publishAs: string;
-  /** A post in a private space with a time or files to upload later: it publishes now instead */
+  /** A post in a private space with a time: the outbox only sends to relays */
   notLaterInSpace: string;
+  /** While the files that waited for publishing upload */
+  uploading: string;
+  /** The warning about a private post's files anyone can open, and asking to delete one (#790) */
+  unencryptedFiles: UnencryptedFilesMessages;
   /** The reply context (the `reply` part) */
   replyTarget: ReplyTargetMessages;
 }
@@ -83,13 +102,21 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   postNotLoaded: 'This post couldn’t be loaded.',
   typeNotFound: (ref) =>
     `This post was made with a post type that couldn’t be found (${ref}), so it’s shown as a plain post.`,
-  jsonHint: "The post's values as JSON, by field. Changes here fill the form.",
+  jsonHint:
+    "The post's values as JSON, by field. Changes here fill the form. A manifest, or a post made with another one, opens in its own form.",
+  jsonLoad: 'Load a file',
+  jsonDrop: 'or drop a .json file here',
   notJson: (problem) => `Not a JSON object: ${problem}`,
   jsonRefused: (problem) => `Not applied, the form is unchanged: ${problem}`,
   jsonUnknownKeys: (keys) =>
     `Not fields of this post type, left out: ${keys.join(', ')}. The other values fill the form.`,
   jsonOtherKind: (kind) =>
     `An event of kind ${kind}, which this post type doesn't publish: the form is unchanged.`,
+  jsonNoFields: (keys) =>
+    `none of its keys is a field of this post type (${keys.join(', ')}). A manifest has a "body" list with a "spec" in it.`,
+  jsonOpening: 'Still opening the JSON, try again in a moment.',
+  jsonNotOpened: (problem) =>
+    `This couldn't be opened, so it isn't saved. Copy it, reload the page and try again. (${problem})`,
   warningsHeading: 'Publish with warnings?',
   warningsMessage: (warnings) => warnings.join(' '),
   publishAnyway: 'Publish anyway',
@@ -107,9 +134,13 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   onWifiOnly: 'On Wi-Fi only',
   everyone: 'Everyone',
   publishTo: (space) => `Publish to ${space}`,
-  draftSaved: 'Draft saved in the outbox',
+  draftSaved: 'Draft saved. Only you see it.',
+  writeAnother: 'Write another',
   signInToSave: 'Sign in to publish: posts are signed with your Nostr key.',
   publishAs: 'Publish as',
-  notLaterInSpace: 'Posts in a private space are published now, with their files uploaded first.',
+  notLaterInSpace:
+    "Posts in a private space can't be published at a set time yet. Remove the time to publish now.",
+  uploading: 'Uploading files…',
   replyTarget: DEFAULT_REPLY_TARGET_MESSAGES,
+  unencryptedFiles: DEFAULT_UNENCRYPTED_FILES_MESSAGES,
 };

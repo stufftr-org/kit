@@ -10,6 +10,7 @@
  * own document the same way (`registerSchemaDocument`).
  */
 
+import { GEOHASH_PATTERN } from '@stufftr/core/helpers/geohash';
 import { registerSchemaDocument } from './schemaValidation';
 
 /** The `$id` of the format's shared definitions */
@@ -22,7 +23,12 @@ export const formatDef = (name: string): { $ref: string } => ({
 
 const nonBlank = { type: 'string', pattern: '\\S' };
 const hexKey = { type: 'string', pattern: '^[0-9a-f]{64}$' };
-const geohash = { type: 'string', pattern: '^[0-9b-hjkmnp-z]+$' };
+const geohash = { type: 'string', pattern: GEOHASH_PATTERN };
+const page = {
+  type: 'object',
+  required: ['pubkey', 'dTag'],
+  properties: { pubkey: hexKey, dTag: nonBlank },
+};
 const person = { type: 'object', required: ['pubkey'], properties: { pubkey: hexKey } };
 
 export const FORMAT_DEFS = {
@@ -31,9 +37,16 @@ export const FORMAT_DEFS = {
   $defs: {
     /** A geohash (NIP-52 `g`) */
     geohash,
-    /** A place: a geohash, or an object with one (a venue) */
+    /** A place: a geohash, or an object with one (a venue), or with its page or an id (a linked venue) */
     geo: {
-      anyOf: [geohash, { type: 'object', required: ['geohash'], properties: { geohash } }],
+      anyOf: [
+        geohash,
+        { type: 'object', required: ['geohash'], properties: { geohash } },
+        { type: 'object', required: ['wikiEntity'], properties: { wikiEntity: page } },
+        { type: 'object', required: ['osmType', 'osmId'] },
+        { type: 'object', required: ['googlePlaceId'] },
+        { type: 'object', required: ['googleCid'] },
+      ],
     },
     /** An addressable event's address (`kind:pubkey:d-tag`) */
     address: { type: 'string', pattern: '^[0-9]+:[0-9a-f]{64}:' },

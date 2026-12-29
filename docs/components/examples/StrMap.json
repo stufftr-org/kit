@@ -1,0 +1,18 @@
+{
+  "root": "map",
+  "elements": {
+    "map": {
+      "type": "StrMap",
+      "props": {
+        "posts": true,
+        "osm": ["[\"amenity\"=\"cafe\"]"],
+        "center": {
+          "lat": 50.087,
+          "lon": 14.421
+        },
+        "zoom": 13
+      },
+      "children": []
+    }
+  }
+}

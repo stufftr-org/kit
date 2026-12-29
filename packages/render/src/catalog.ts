@@ -139,9 +139,19 @@ export function fieldEntry(field: FieldPlugin): CatalogEntry | undefined {
     ),
     slots: [],
     events: FIELD_EVENTS,
-    description: `A field (${field.id}), values of type ${[field.type].flat().join(' or ')}`,
+    description: fieldDescription(field),
   };
 }
+
+/** What a field is (its input's `description`), with the types of its values */
+const fieldDescription = (field: FieldPlugin): string => {
+  const values = `values of type ${[field.type].flat().join(' or ')}`;
+  const own =
+    typeof field.input === 'object' && typeof field.input.description === 'string'
+      ? field.input.description
+      : undefined;
+  return own ? `${own} (a field, ${values})` : `A field (${field.id}), ${values}`;
+};
 
 /** A component's props: its `input`, strict */
 export function componentEntry(component: Component): CatalogEntry | undefined {

@@ -5,8 +5,9 @@
  * button of their own with `files-button`) and the files waiting to be sent.
  */
 
+import { deferredUpload } from '@stufftr/local';
 import type { MediaPluginConfig } from '@stufftr/plugin-media';
-import { deferredFile } from '@stufftr/plugin-media/browser';
+import { loadShownUrl, shownUrl } from '@stufftr/posts/browser';
 import '@stufftr/web/field-action-panel';
 import type { StrIconName } from '@stufftr/ui';
 import { icon, iconOrText } from '@stufftr/ui/web';
@@ -17,12 +18,13 @@ import { fieldActions, type ToolbarAction } from '@stufftr/plugins/actions';
 import type { PanelFieldAction } from '@stufftr/web/field-action-panel';
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
+import { until } from 'lit/directives/until.js';
 import { type ChatField, formParts, writesMarkdown } from '../chatForm';
 import { fieldForm } from '../fieldMessages';
 import type { StrChatInput } from './inputElement';
 
 /** The field's name in the + menu: its label, the plugin's name, its id */
-export const fieldLabel = (input: StrChatInput, field: ChatField): string =>
+const fieldLabel = (input: StrChatInput, field: ChatField): string =>
   field.metadata?.label ?? input.messages.plugins[field.uiPlugin] ?? field.id;
 
 /** The + menu's icon of each field plugin; others show their name only */
@@ -147,7 +149,7 @@ function pickFiles(input: StrChatInput, accept?: readonly string[]): void {
   picker.type = 'file';
   picker.multiple = true;
   if (accept?.length) picker.accept = accept.join(',');
-  picker.onchange = () => void input._keep([...(picker.files ?? [])]);
+  picker.onchange = () => input._keep([...(picker.files ?? [])]);
   picker.click();
 }
 
@@ -203,7 +205,7 @@ export function filesDialog(input: StrChatInput) {
       }}
       @files=${(e: CustomEvent<File[]>) => {
         close();
-        void input._keep(e.detail);
+        input._keep(e.detail);
       }}
     ></str-drop-zone>
     <str-choice-list
@@ -218,21 +220,19 @@ export function filesDialog(input: StrChatInput) {
 
 /** The files waiting to go with the message: a preview each, and remove */
 export function stagedFiles(input: StrChatInput) {
-  if (input._staged.length === 0) return nothing;
+  if (input.files.length === 0) return nothing;
   const m = input.messages;
   return html`<div class="staged">
-    ${input._staged.map((url) => {
-      const file = deferredFile(url);
-      const name = file?.name ?? '';
-      return html`<str-removable-chip
+    ${input.files.map(
+      ({ name, type, url }) => html`<str-removable-chip
         class="staged-file"
         part="chip"
         label=${name}
         remove-label=${m.removeFile(name)}
-        @str-remove=${() => input._stage(input._staged.filter((u) => u !== url))}
+        @str-remove=${() => input._fire('chat-file-remove', url)}
       >
-        ${file?.type.startsWith('image/') ? html`<img slot="start" src=${url} alt="" />` : nothing}
-      </str-removable-chip>`;
-    })}
+        ${type.startsWith('image/') && deferredUpload(url) ? html`<img slot="start" src=${shownUrl(url) ?? until(loadShownUrl(url), nothing)} alt="" />` : nothing}
+      </str-removable-chip>`
+    )}
   </div>`;
 }

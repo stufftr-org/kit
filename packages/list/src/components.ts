@@ -12,8 +12,12 @@ registerComponent({
   input: strictInput(
     {
       address: { type: 'string', description: '30003:<pubkey>:<d-tag>' },
-      relays: { type: 'array', items: { type: 'string' } },
+      relays: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Relay URLs it reads the list from',
+      },
     },
-    { required: ['address'] }
+    { required: ['address'], description: 'One list (NIP-51) by its address, with its items' }
   ),
 });

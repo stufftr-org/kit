@@ -4,7 +4,7 @@
 
 import '@stufftr/test-fixtures/igniteDom';
 import { registerManifest } from '@stufftr/manifest/registered';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import '@stufftr/list/web';
 import '@stufftr/plugin-venue/web';
 import '@stufftr/render/renderComponents';
@@ -13,8 +13,8 @@ import '@stufftr/web/render';
 import type { StrRender } from '@stufftr/web/render';
 
 afterEach(() => document.body.replaceChildren());
-// A composing post loads its outbox part lazily: let it finish before the environment goes
-afterAll(() => import('@stufftr/ui/web/split-button'));
+// A composing post loads its outbox part lazily: let all its files finish before the environment goes
+afterAll(() => vi.dynamicImportSettled());
 
 // The venue's type, with the lists a venue is saved to
 registerManifest({

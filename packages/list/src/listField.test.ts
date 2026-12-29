@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m.signerMock));
 
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { type PublishEvent, registerAction } from '@stufftr/plugins/actions';
+import { registerField } from '@stufftr/plugins/fields';
 import { runAfterPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
 import { itemsToSave, listFieldPlugin, listSaveAction, unsavable } from './listField';
@@ -73,6 +75,19 @@ describe('list field', () => {
         relay: undefined,
       },
     ]);
+    // One without a page, by its ids
+    const unlinked = { dTag: '', resolvedPubkey: '', displayName: 'Kout', unlinked: true };
+    const manifest = { id: 'm', version: '1', fields: [{ id: 'beer', type: 'ref[]', mapTo: [] }] };
+    const saved = (externalIds: string[]) =>
+      itemsToSave(field({ saveField: 'beer' }), {
+        formData: { beer: [{ ...unlinked, externalIds }] },
+        events: [],
+        manifest: manifest as never,
+      });
+    expect(saved(['untappd:beer:5', 'https://kout.example'])).toEqual([
+      { tag: 'i', value: 'untappd:beer:5', others: [{ id: 'https://kout.example' }] },
+    ]);
+    expect(saved([])).toEqual([]);
     expect(itemsToSave(field(), ctx)).toEqual([{ tag: 'e', value: 'post1', relay: undefined }]);
   });
 
@@ -172,7 +187,7 @@ describe('list field', () => {
       { pubkey, events: [post], publish }
     );
     expect(errors.map((e) => e.message)).toEqual([
-      'Not saved to Want to go: the place has no page yet',
+      'Not saved to Want to go: the place has no page and no id',
     ]);
     // With its page: saved, and a list field hears of the list (its count)
     const heard: number[] = [];
@@ -203,6 +218,19 @@ describe('list field', () => {
     const f = field({ saveField: 'venue' });
     expect(unsavable(f, ['new:A'], { venue: { name: 'Tap House' } })).toBe(true);
     expect(unsavable(f, ['new:A'], { venue: venueValue })).toBe(false);
+    // Its field plugin gives an id to save it by, without a page (#472)
+    const manifest = {
+      id: 'review',
+      version: '1',
+      fields: [{ id: 'venue', type: 'geo[]', uiPlugin: 'known-place', mapTo: [] }],
+    } as unknown as NostrPostManifest;
+    const of = (value: unknown) => {
+      const { osmId } = value as { osmId?: string };
+      return osmId ? [{ id: `osm:node:${osmId}` }] : [];
+    };
+    registerField({ id: 'known-place', type: 'geo[]', ids: { schemes: ['osm'], of } });
+    expect(unsavable(f, ['new:A'], { venue: { osmId: '1' } }, manifest)).toBe(false);
+    expect(unsavable(f, ['new:A'], { venue: { geohash: 'u2s1' } }, manifest)).toBe(true);
     expect(unsavable(f, null, { venue: { name: 'Tap House' } })).toBe(false);
   });
 });

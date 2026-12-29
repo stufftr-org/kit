@@ -95,6 +95,17 @@ export const identifierPlugin: FieldPlugin = {
 
   deserializeValue: (raw: string): unknown => raw,
 
+  /** With a prefix, the tag that has it: a product's `gtin:…` and `ean:…` are all `i` tags (#752) */
+  resolveFromTags: (tags: string[][], field: PostField): unknown => {
+    const prefix = getPrefix(field);
+    if (!prefix) return undefined;
+    const names = field.mapTo.flatMap((t) => (t.target === 'tag' && t.tagName ? [t.tagName] : []));
+    const own = tags.find(
+      ([name = '', value = '']) => names.includes(name) && splitIdentifier(value).prefix === prefix
+    );
+    return own?.[1] ?? null;
+  },
+
   jsonSchema: (field: PostField) => {
     const prefix = getPrefix(field);
     return prefix ? { type: 'string', description: `As ${prefix}:<id>` } : { type: 'string' };

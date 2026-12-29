@@ -7,9 +7,9 @@
  */
 
 import { asError, type Result } from '@stufftr/core/helpers/result';
+import { linkAddressOf } from '@stufftr/core/nostr/address';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
-import { eventAddress } from '@stufftr/local';
 import { destinationOf, publishBeside } from '@stufftr/local/private';
 import { getPublicKey, knownPublicKey, type SignedEvent, signAndPublish } from '@stufftr/signer';
 
@@ -22,7 +22,7 @@ export function deletionRequest(
   event: SignedEvent,
   now = Math.floor(Date.now() / 1000)
 ): UnsignedNostrEvent {
-  const address = eventAddress(event);
+  const address = linkAddressOf(event);
   const addressTags: NostrTag[] = address ? [['a', address]] : [];
   return {
     kind: DELETION_KIND,

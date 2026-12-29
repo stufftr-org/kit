@@ -51,6 +51,18 @@ export const feedStyle = css`
     margin-top: 0.75rem;
   }
 
+  .drafts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--str-space-3);
+    margin-bottom: var(--str-space-3);
+  }
+
+  .drafts > str-post-draft {
+    align-self: stretch;
+  }
+
   .status {
     margin-bottom: var(--str-space-4);
   }

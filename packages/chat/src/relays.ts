@@ -1,17 +1,21 @@
 /** Relays of chats: live subscriptions that reconnect, and people's inbox relays (kind 10050) */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
+import { ownRelayUrls, publicRelayUrls } from '@stufftr/core/nostr/relays';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,
   fetchEvents,
   fetchUserRelays,
   getPublishRelays,
+  isDryRun,
   publishToRelay,
   type RelayLogin,
+  readSources,
   type SignedEvent,
   subscribeToRelay,
 } from '@stufftr/signer';
-import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
+import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { now } from './rumor';
 import type { ChatSigner } from './types';
 
@@ -40,7 +44,9 @@ const RETRY_MS = [1_000, 5_000, 15_000, 60_000];
 /**
  * Calls `onEvent` with every valid event of the relays, each once, until the returned function
  * is called. A relay that drops the connection is asked again, less and less often. `login` logs
- * in to relays that ask for it.
+ * in to relays that ask for it. The read sources (`addReadSource`: an offline cache, a page's
+ * sample events) are asked once at the start, as `fetchEvents` asks them; `relay` is then the
+ * source's name.
  */
 export function followRelays(
   relays: readonly string[],
@@ -51,6 +57,19 @@ export function followRelays(
   const seen = new Set<string>();
   const stops = new Map<string, () => void>();
   let stopped = false;
+  const deliver = (event: SignedEvent, from: string): void => {
+    if (stopped || seen.has(event.id)) return;
+    seen.add(event.id);
+    onEvent(event, from);
+  };
+  for (const source of readSources()) {
+    source.query(filters()).then(
+      (events) => {
+        for (const event of events) deliver(event, source.name);
+      },
+      () => {} // a failing source doesn't stop the relays
+    );
+  }
   const follow = (relay: string, attempt: number): void => {
     if (stopped) return;
     const again = () => {
@@ -60,13 +79,7 @@ export function followRelays(
     };
     try {
       const handlers = {
-        onEvent: (raw: unknown) => {
-          const event = raw as SignedEvent;
-          if (typeof event?.id !== 'string' || seen.has(event.id)) return;
-          if (!verifyEvent(event)) return;
-          seen.add(event.id);
-          onEvent(event, relay);
-        },
+        onEvent: (event: SignedEvent) => deliver(event, relay),
         onEose: () => {},
         onClosed: again,
         onError: again,
@@ -87,16 +100,21 @@ export function followRelays(
 const relayTags = (event: SignedEvent | undefined): string[] =>
   (event?.tags ?? []).flatMap((t) => (t[0] === 'relay' && t[1] ? [t[1]] : []));
 
-/** Where the person reads private messages; empty when they didn't say */
+/**
+ * Where the person reads private messages; empty when they didn't say. Of others' lists only public
+ * `wss://` relays (#758); `own`: the account's, whose relays may be on its device or network
+ */
 export async function inboxRelays(
   pubkey: string,
-  relays: readonly string[] = DEFAULT_RELAYS
+  relays: readonly string[] = DEFAULT_RELAYS,
+  { own = false }: { own?: boolean } = {}
 ): Promise<string[]> {
   const from = await fetchUserRelays(pubkey, [...relays]);
   const events = await fetchEvents({ kinds: [INBOX_RELAYS_KIND], authors: [pubkey] }, from, {
     waitForAll: true,
   });
-  return relayTags(events.sort((a, b) => b.created_at - a.created_at)[0]);
+  const urls = relayTags(newestOf(events));
+  return own ? ownRelayUrls(urls) : publicRelayUrls(urls);
 }
 
 /** Whether the relay answers, and has no inbox list of the person */
@@ -132,7 +150,7 @@ export async function announceInbox(
   const from = await fetchUserRelays(pubkey, [...relays]);
   const empty = await Promise.all(from.map((relay) => hasNoList(relay, pubkey)));
   if (empty.filter(Boolean).length * 2 <= from.length) return;
-  if ((await inboxRelays(pubkey, relays)).length > 0) return;
+  if ((await inboxRelays(pubkey, relays, { own: true })).length > 0) return;
   const event = await sign({
     kind: INBOX_RELAYS_KIND,
     created_at: now(),
@@ -147,15 +165,18 @@ export async function announceInbox(
  * Sends to every relay; whether at least one took it (known as soon as the first did). Unlike
  * posts, messages don't show up in the page's publishing progress, and a post being queued
  * meanwhile doesn't take them along. Relays that ask for a login get a one-time key's, unless
- * `login` says who writes.
+ * `login` says who writes. In test mode (`setDryRun`) nothing is sent and no relay took it,
+ * so a message shows as not sent.
  */
 export const sendTo = (
   event: SignedEvent,
   relays: readonly string[],
   login: RelayLogin = anonymousLogin()
 ): Promise<boolean> =>
-  Promise.any(
-    [...new Set(relays)].map((relay) =>
-      publishToRelay(event, relay, { ignoreCapture: true, login })
-    )
-  ).catch(() => false);
+  isDryRun()
+    ? Promise.resolve(false)
+    : Promise.any(
+        [...new Set(relays)].map((relay) =>
+          publishToRelay(event, relay, { ignoreCapture: true, login })
+        )
+      ).catch(() => false);

@@ -10,10 +10,13 @@
 
 // Hooks
 export {
+  publishRequestOf,
+  refusalMessage,
   useNostrAuth,
   useNostrEvents,
   useNostrPublish,
   type NostrAuthState,
+  type NostrPublishRequest,
   type UseNostrAuthReturn,
   type UseNostrEventsOptions,
   type UseNostrEventsReturn,
@@ -29,6 +32,37 @@ export {
   type NostrPostFeedProps,
   type NostrPostFeedRef,
   StrAggregate,
+  StrAccountSwitcher,
+  StrChoiceList,
+  StrConfirmDialog,
+  StrCopy,
+  StrDialog,
+  StrDialogButton,
+  StrDisclosure,
+  StrDropZone,
+  StrEventData,
+  StrKeepPrompt,
+  StrLightbox,
+  StrMenuButton,
+  StrPopoverPanel,
+  StrPromptDialog,
+  StrRemovableChip,
+  StrReorder,
+  StrSearchBox,
+  StrSearchList,
+  StrSegmented,
+  StrSnackbar,
+  StrSplitButton,
+  StrTickList,
+  StrTree,
+  StrActivity,
+  StrAppNav,
+  StrPostAddress,
+  StrDryRunPublish,
+  StrPostFields,
+  StrGallery,
+  StrListFilters,
+  StrPostMenu,
   StrButton,
   StrCombo,
   StrComposeLinked,
@@ -36,6 +70,7 @@ export {
   StrDatePicker,
   StrDrawer,
   StrGrid,
+  StrNotice,
   StrKeptData,
   StrKeptPlace,
   StrKeptSettings,
@@ -52,14 +87,10 @@ export {
   strComponent,
 } from './components';
 
-// Re-export web component utilities for convenience
-export {
-  type SignedEvent,
-  type Nip07Provider,
-  STANDARD_KIND1_POST_MANIFEST,
-  runAfterPublish,
-  runBeforePublish,
-} from '@stufftr/web';
+// For convenience. Not from `@stufftr/web`'s main entry: a bundler would keep all its elements (#814)
+export { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
+export { runAfterPublish, runBeforePublish } from '@stufftr/plugins/publish';
+export type { Nip07Provider, SignedEvent } from '@stufftr/signer';
 
 // Publishing a submitted post yourself (the logic, from @stufftr/posts)
 export { type NostrPostSubmitDetail, withTags } from '@stufftr/posts';
@@ -101,6 +132,7 @@ export {
 } from './signer';
 
 // Drafts in the outbox: what a composer needs to edit one (`onEdit` of NostrPostOutbox)
-export { openDraft, setComposerDefaults } from '@stufftr/web';
+export { openDraft } from '@stufftr/posts/browser';
+export { setComposerDefaults } from '@stufftr/web/composer-defaults';
 export type { OpenedDraft } from '@stufftr/posts';
 export type { OutboxItem } from '@stufftr/local';

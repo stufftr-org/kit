@@ -70,7 +70,7 @@ Start with simple post creation and viewing, then scale up to manifest-driven st
 
 - Manifest resolution and relay fetch logic lives in `@stufftr/signer`.
 - There is a single centralized, cached helper `fetchManifestByATag` that consumer components (`feed`, post lookups) use to resolve an `a` tag (NIP-01 format for NIP-78 manifests).
-  The helper deduplicates in-flight requests and optionally falls back to querying by `d` tag across authors (configurable via `fallbackToD`).
+  The helper deduplicates in-flight requests; for a bare id, or when asked (`fallbackToD: true`), it falls back to querying by `d` tag across authors. A full address gives that author's manifest or none.
 - `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address, else by its manifest label (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)).
 
 This keeps relay I/O in one place and avoids duplicate network requests.
@@ -89,6 +89,7 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 | **@stufftr/ai**      | 🚧 **In progress** | AI fill: a post's form filled from text with Claude or Gemini and the user's own key — [README](./packages/ai/README.md) |
 | **@stufftr/embed**   | 🚧 **In progress** | Any component as a copy-paste snippet or a page to share — [README](./packages/embed/README.md) |
 | **@stufftr/nsite**   | 🚧 **In progress** | Static sites on Nostr (NIP-5A), deployed from the browser — [README](./packages/nsite/README.md) |
+| **@stufftr/json-render-lit** | 🚧 **In progress** | [json-render](https://github.com/vercel-labs/json-render) specs drawn with custom elements, without Nostr — [README](./packages/json-render-lit/README.md) |
 | **@stufftr/pwa**     | 🚧 **In progress** | Installable apps: manifest from the tokens, service worker (offline, shares from other apps), install, update and offline elements, Vite plugin — [README](./packages/pwa/README.md) |
 | **@stufftr/web**     | ✅ **Complete** | Lit web components (`StrPost`, feed)                             |
 | **@stufftr/react**   | ✅ **Complete** | React hooks + wrapper components                                      |
@@ -101,6 +102,7 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 | **plugin-date**         | ✅ **Complete** | Date / date-time input; NIP-52 date and `D` day tags                  |
 | **calendar**            | ✅ **Complete** | NIP-52 calendars: agenda/month, RSVP, calendars, iCalendar            |
 | **article**             | ✅ **Complete** | NIP-23 long-form articles: manifest, filters, formatted view — [README](./packages/article/README.md) |
+| **place-review**        | ✅ **Complete** | Place reviews of other apps (kind 30360), read only — [README](./packages/place-review/README.md) |
 | **plugin-venue**        | ✅ **Complete** | OSM venue search + NIP-73 identity tags, wraps geo                    |
 | **plugin-media**        | ✅ **Complete** | Multi-file upload: the user's Blossom servers, then nostr.build        |
 | **plugin-markdown**     | ✅ **Complete** | Markdown editor and view; `renderMarkdown`: safe HTML of text from anyone |
@@ -289,7 +291,7 @@ The fastest way to get started — add one script tag:
   <head>
     <script
       type="module"
-      src="https://stufftr-org.github.io/kit/stufftr.js"
+      src="https://stufftr.org/kit/stufftr.js"
     ></script>
   </head>
   <body>
@@ -302,7 +304,7 @@ The fastest way to get started — add one script tag:
 Or use the IIFE build for older browsers:
 
 ```html
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 ```
 
 **📦 What's included:** All web components (`<str-post>`, `<str-post-feed>`, …) + all 6 plugins are automatically registered.
@@ -456,7 +458,7 @@ function App() {
 - `NostrPostFeed`: `commentsEnabled`, `reactionsEnabled`, `commentManifest`, `reactionOptions`
 - `StrPost`: the element's properties as props (`mode`, `postType`, `event`, `replyTo`, `showKind`, `showTags`, …), its events as `onPublished`, `onQueued`, `onStatus`, `onStateChange`
 
-`useNostrPublish()` defaults to `STANDARD_KIND1_POST_MANIFEST` when `manifest` is omitted.
+`useNostrPublish()` publishes like `<str-post>` (`publishPost` of `@stufftr/posts`) and defaults to `STANDARD_KIND1_POST_MANIFEST` when `manifest` is omitted.
 
 `NostrPostFeed` supports the same advanced filtering options as the web component:
 
@@ -497,17 +499,17 @@ You can also use object/advanced forms:
 
 Single-file CDN bundle with all components and plugins — no npm required.
 
-**Deployed at:** https://stufftr-org.github.io/kit/
+**Deployed at:** https://stufftr.org/kit/
 
 ```html
 <!-- ESM (recommended) -->
 <script
   type="module"
-  src="https://stufftr-org.github.io/kit/stufftr.js"
+  src="https://stufftr.org/kit/stufftr.js"
 ></script>
 
 <!-- IIFE (classic) -->
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 
 <!-- Use components -->
 <str-post mode="compose"></str-post>
@@ -638,7 +640,9 @@ pnpm format
 
 ## 🤝 Contributing
 
-We follow strict coding standards:
+Contributions are welcome. Please comment on the issue before you start, as several people work at the same time: see [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+Our coding standards:
 
 1. **Max 500 lines per file** - Refactor if exceeded
 2. **No barrel files** - Use explicit subpath exports in package.json

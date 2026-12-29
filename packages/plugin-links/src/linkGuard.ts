@@ -7,6 +7,7 @@
  * user to check.
  */
 
+import { urlKey, webUrl } from '@stufftr/core/helpers/url';
 import { checkLink, isCheckableLink, namesMatch } from './linkCheck';
 import { profileLink } from './profileLinks';
 
@@ -18,14 +19,12 @@ const MENTION = /(?:^|[^\w.@])@([\w.]{2,30})/g;
 /** One key per link target: a profile's canonical URL, else the link without scheme and `www.` */
 export const linkKey = (link: string): string =>
   profileLink(link)?.url ??
-  link
-    .replace(/^https?:\/\//i, '')
-    .replace(/^www\./i, '')
+  // In any case: whoever wrote the text may have typed the link
+  urlKey(link)
     .replace(/[/?#]+$/, '')
     .toLowerCase();
 
-const isLink = (value: unknown): value is string =>
-  typeof value === 'string' && /^https?:\/\//i.test(value.trim());
+const isLink = (value: unknown): value is string => webUrl(value) !== undefined;
 
 /** The keys (`linkKey`) of the links and `@` mentions in a text */
 export const linksInText = (text: string): Set<string> => {

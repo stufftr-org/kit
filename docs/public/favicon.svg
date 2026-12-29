@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="66 56 380 380"><title>stufftr</title>
+<rect x="66" y="56" width="380" height="380" rx="84" fill="#8e30eb"/>
+<g fill="#fff">
+<circle cx="180" cy="190" r="38"/>
+<path d="M256 96l14.700 34.300 37.200 3.300-28.200 24.500 8.400 36.400L256 175.200l-32.100 19.300 8.400-36.400-28.200-24.500 37.200-3.300z" transform="translate(-25.600 -14) scale(1.100)"/>
+<rect x="296" y="158" width="66" height="66" rx="14" transform="rotate(12 329 191)"/>
+<path fill-rule="evenodd" d="M124 262h264a14 14 0 0 1 14 16l-15 96a30 30 0 0 1-30 26H155a30 30 0 0 1-30-26l-15-96a14 14 0 0 1 14-16zM223 306a11 11 0 0 0 0 22h66a11 11 0 0 0 0-22z"/>
+</g>
+</svg>

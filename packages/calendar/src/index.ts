@@ -33,7 +33,14 @@ export {
   agendaText,
   type SummaryDay,
 } from './agendaShare';
-export { AGENDA_LIMIT, type AgendaQuery, agendaFilters } from './agendaQuery';
+export {
+  AGENDA_LIMIT,
+  type AgendaArea,
+  type AgendaQuery,
+  agendaFilters,
+  isInArea,
+  NEAR_RADIUS_KM,
+} from './agendaQuery';
 export { CALENDAR_EVENT_ENVELOPE, CALENDAR_EVENT_MANIFEST } from './calendarManifest';
 export {
   calendarEventFilters,
@@ -69,6 +76,58 @@ export {
   withAnswer,
 } from './rsvp';
 export { fetchRsvps, fetchRsvpsBy, publishRsvp, type RsvpRelayOptions } from './rsvpRelays';
+export {
+  DEFAULT_EVENT_DUPLICATE_MESSAGES,
+  type EventDuplicateMessages,
+} from './duplicateMessages';
+export {
+  type DuplicateReason,
+  duplicateFilters,
+  duplicateTitle,
+  type EventDuplicate,
+  type EventFacts,
+  eventDuplicates,
+  eventFacts,
+  findEventDuplicates,
+  isLikelyDuplicate,
+  similarEventsText,
+} from './duplicates';
+export { type EventDifference, eventDifferences } from './eventDifferences';
+export {
+  copyAfter,
+  fileChanges,
+  type FoundEvents,
+  type ImportChoice,
+  type ImportCopy,
+  type ImportDifference,
+  type ImportEntry,
+  type ImportStatus,
+  type ImportStep,
+  importEntry,
+  importStep,
+  isPastDraft,
+  valuesWithTaken,
+} from './importEntries';
+export {
+  findImportEntries,
+  type ImportedEvent,
+  type ImportFailure,
+  type ImportReport,
+  type ImportRun,
+  type ImportTarget,
+  loadImportTarget,
+  publishImport,
+} from './importPublish';
+export {
+  createImportStore,
+  type ImportProblem,
+  type ImportRow,
+  type ImportState,
+  type ImportStore,
+  type ImportStoreOptions,
+  importRows,
+  type NewImportAction,
+} from './importStore';
 export { fromSource, importedFilter, sameUrl } from './imported';
 export {
   type EventDraft,

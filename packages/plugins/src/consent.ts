@@ -19,6 +19,14 @@
  * kinds aren't part of consent (`kindPolicy` of `@stufftr/manifest`).
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
+import {
+  isBoolean,
+  isString,
+  listOf,
+  readStoredJson,
+  recordOf,
+} from '@stufftr/core/helpers/storedJson';
 import { groupFields, isGroupField } from '@stufftr/manifest/groupFields';
 import { derivedManifest } from '@stufftr/manifest/loader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -38,13 +46,16 @@ interface Stored {
 const storage = (): Storage | undefined =>
   typeof localStorage === 'undefined' ? undefined : localStorage;
 
+const asStored = (value: unknown): Stored | undefined =>
+  isObject(value)
+    ? {
+        choices: recordOf(isBoolean)(value.choices) ?? {},
+        explained: listOf(isString)(value.explained) ?? [],
+      }
+    : undefined;
+
 function read(): Stored {
-  try {
-    const parsed = JSON.parse(storage()?.getItem(KEY) ?? '{}') as Partial<Stored>;
-    return { choices: parsed.choices ?? {}, explained: parsed.explained ?? [] };
-  } catch {
-    return { choices: {}, explained: [] };
-  }
+  return readStoredJson(KEY, asStored, { choices: {}, explained: [] });
 }
 
 function write(stored: Stored): void {

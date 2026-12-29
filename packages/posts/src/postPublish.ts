@@ -17,7 +17,7 @@ import { eventFits } from '@stufftr/manifest/manifestActions';
 import { getFieldsByKind } from '@stufftr/manifest/manifestMappings';
 import { type EventStandardsIssue, eventStandardsIssues } from '@stufftr/manifest/standardsCheck';
 import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
-import { checkByKind } from '@stufftr/plugins/kindPublishers';
+import { checkByKind, similarByKind } from '@stufftr/plugins/kindPublishers';
 import type { SignedEvent } from '@stufftr/signer';
 import { templateDTag, withTemplateTitle } from './postTemplates';
 import { publishWithHooks, signedInPubkey, validateAndCoordinate } from './publish';
@@ -101,12 +101,19 @@ export interface PublishRequest {
    * says; resolves to whether to publish anyway. None: publish, with the messages in `warnings`
    */
   confirmUnchecked?: (messages: string[]) => Promise<boolean>;
+  /**
+   * Asked before a new post is published, when its kind's publisher found posts that may be the
+   * same one; resolves to whether to publish anyway. None: relays aren't searched
+   */
+  confirmSimilar?: (messages: string[]) => Promise<boolean>;
   /** The manifest's address, for the `a` tag of the post's events */
   manifestRef?: string;
   /** The event the post replies to, and its thread's root (`buildReplyTarget`) */
   replyTo?: ReplyTarget;
   /** Tags added to every event, `tagname:value` comma separated (a preset's, #427) */
   extraTags?: string;
+  /** An AI filled in parts of it: its events get the label (ADR-0029) */
+  aiDraft?: boolean;
   relays?: string[];
   /** The author's choices for actions that sign events, by step id */
   choices?: Record<string, boolean>;
@@ -193,7 +200,7 @@ function refusalOf(
 /** What checking a post's built events reads of its request */
 type CheckedRequest = Pick<
   PublishRequest,
-  'post' | 'values' | 'output' | 'editing' | 'relays' | 'confirmUnchecked'
+  'post' | 'values' | 'output' | 'editing' | 'relays' | 'confirmUnchecked' | 'confirmSimilar'
 >;
 
 async function kindChecks(
@@ -201,17 +208,23 @@ async function kindChecks(
   bundle: EventBundle,
   pubkey: string
 ): Promise<{ refused: PublishRefusal } | { unknown: string[] }> {
-  const checked = await checkByKind(bundle.events, {
+  const context = {
     post: request.post,
     values: request.values,
     pubkey,
     editing: request.editing === true,
     ...(request.relays ? { relays: request.relays } : {}),
-  });
+  };
+  const checked = await checkByKind(bundle.events, context);
   if (checked.refused) return { refused: { errors: {}, message: checked.refused } };
   const { unknown } = checked;
   if (unknown.length > 0 && request.confirmUnchecked && !(await request.confirmUnchecked(unknown)))
     return { refused: { errors: {}, message: unknown.join(' ') } };
+  if (request.confirmSimilar && !request.editing) {
+    const similar = await similarByKind(bundle.events, context);
+    if (similar.length > 0 && !(await request.confirmSimilar(similar)))
+      return { refused: { errors: {}, message: similar.join(' ') } };
+  }
   return { unknown };
 }
 
@@ -259,6 +272,7 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
       ...(request.eventTitle ? { eventTitle: request.eventTitle } : {}),
       ...request.replyTo,
       ...(request.extraTags ? { extraTags: request.extraTags } : {}),
+      ...(request.aiDraft ? { aiDraft: true } : {}),
       ...(request.advanced ? { advanced: true } : {}),
     });
   // The fields first: an empty required one is named before a signer is asked (#691, round 7)

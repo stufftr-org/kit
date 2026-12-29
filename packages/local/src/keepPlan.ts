@@ -6,7 +6,7 @@
  * those events are worth keeping, so an app tells what matters to it (`kinds`).
  */
 
-import { dTagOf } from '@stufftr/core/nostr/tags';
+import { addressOfEvent } from '@stufftr/core/nostr/address';
 import type { SignedEvent } from '@stufftr/signer';
 
 /** Why an event is kept */
@@ -50,14 +50,7 @@ export interface KeepPlan {
 export const ALWAYS_KEPT_KINDS: readonly number[] = [0, 3, 10002];
 
 /** The address other events use for `event`: `kind:pubkey:d` (replaceable: empty `d`) */
-export function addressOf(event: SignedEvent): string | undefined {
-  const replaceable =
-    event.kind === 0 || event.kind === 3 || (event.kind >= 10000 && event.kind < 20000);
-  const addressable = event.kind >= 30000 && event.kind < 40000;
-  if (!replaceable && !addressable) return undefined;
-  const d = addressable ? (dTagOf(event) ?? '') : '';
-  return `${event.kind}:${event.pubkey}:${d}`;
-}
+export const addressOf: (event: SignedEvent) => string | undefined = addressOfEvent;
 
 /** What `event` points to: event ids and addresses */
 export function referencesIn(event: SignedEvent): { ids: string[]; addresses: string[] } {

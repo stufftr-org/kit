@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** An object of the group's fields, or a list of them */
 export const groupInput: JsonSchema = {
   type: 'object',
+  description: 'A field made of fields: one object, or a list of rows (an array `schema`)',
   additionalProperties: false,
   properties: {
     value: {

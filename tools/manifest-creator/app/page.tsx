@@ -16,7 +16,9 @@ import { PreviewPane } from '../components/PreviewPane';
 import { TestModeLog, TestModeToggle } from '../components/TestModePanel';
 import { DEFAULT_THEME, ThemeSwitch } from '../components/ThemeSwitch';
 import { EXAMPLES, exampleByRef } from '../lib/examples';
+import { loadKit } from '../lib/loadKit';
 import '../lib/localParts';
+import { useDefined } from '../lib/useDefined';
 
 const styles = {
   title: {
@@ -92,11 +94,8 @@ export default function Home() {
   const [theme, setTheme] = useState<StrTheme>(DEFAULT_THEME);
   /** On a phone: the editor or the preview */
   const [tab, setTab] = useState<'editor' | 'preview'>('editor');
-  // Its options are a property: drawn once the element is defined
-  const [tabsReady, setTabsReady] = useState(false);
-  useEffect(() => {
-    void import('@stufftr/ui/web/segmented').then(() => setTabsReady(true));
-  }, []);
+  // The elements: what draws with them is shown once they are defined
+  const kitReady = useDefined(loadKit);
 
   /** The published manifest's event opened from the list: its author decides (#691) */
   const [openedEvent, setOpenedEvent] = useState<SignedEvent | undefined>();
@@ -131,7 +130,7 @@ export default function Home() {
       <div className="creator-container">
         {post ? <EmbedPanel manifest={post} manifestRef={manifestRef} /> : null}
         <div className="creator-tabs">
-          {tabsReady && (
+          {kitReady && (
             <str-segmented
               label="Panel"
               options={PANELS}
@@ -160,9 +159,9 @@ export default function Home() {
                 if (d) setManifestRef(`30078:${event.pubkey}:${d}`);
               }}
             />
-            <ManifestList onOpen={open} />
+            {kitReady && <ManifestList onOpen={open} />}
           </div>
-          {written ? (
+          {written && kitReady ? (
             <PreviewPane
               envelope={written}
               {...(post ? { manifest: post } : {})}

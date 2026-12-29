@@ -1,13 +1,16 @@
 import { build, context } from 'esbuild';
 import { buildEvoluWorkers, checkEvoluChunk, evoluWorkersPlugin } from './evoluWorkers.mjs';
 import { IGNITE_DIR, igniteExternalPlugin, ignitePieces, ignitePlugin } from './igniteChunks.mjs';
+import { buildManifestSchema } from './manifestSchema.mjs';
 import { mapTilesExternalPlugin, sharedLeafletPlugin, VECTOR_TILES } from './mapTiles.mjs';
+import { packSplit } from './packSplit.mjs';
 
 const isWatch = process.argv.includes('--watch');
 
-/** The split build's parts (src/<name>.ts → dist/split/<name>.js); index.ts is their sum */
+/** The split build's parts (src/<name>.ts → dist/split/<name>.js); index.ts is their sum, without `ai` and `sync` */
 const SPLIT_ENTRIES = [
   'base',
+  'ai',
   'plugins',
   'wiki',
   'calendar',
@@ -21,6 +24,24 @@ const SPLIT_ENTRIES = [
 
 /** Next to stufftr.js on a page, the elements both have are registered once */
 const DEFINE_ONCE = `(()=>{const r=globalThis.customElements;if(!r||r.strOnce)return;const d=r.define;r.define=function(n,c,o){if(!this.get(n))d.call(this,n,c,o)};r.strOnce=true})();`;
+
+/**
+ * What an AI agent (or a person) opening the minified file needs first (#919): how to use it, and
+ * where the rest is written
+ */
+const ABOUT = `/*
+stufftr: Nostr components for any page, as custom elements (<str-post>, <str-post-feed>, <str-map>, ...).
+This file is built: don't edit it. How to work with it:
+- What is shown comes from a manifest (JSON): element.manifest = {...} on <str-dashboard> for a page
+  of components, on <str-post mode="compose"> for a form and the post it publishes.
+- The look: page CSS doesn't reach inside the components. Use applyPageTheme({ seeds: { primary, surface },
+  darkSeeds, font, roundness, spacing, parts }), or the --str-* CSS variables; class "dark" for dark.
+- Try without sending: setDryRun(true). Data without relays: addReadSource({ name, query }).
+- A wrong prop isn't an error, the part is only missing: (await checkManifest(manifest)).issues tells.
+Everything in one file for AI agents (all components, props, examples):
+https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md
+Docs: https://stufftr.org/kit/docs/
+*/`;
 
 const shared = {
   entryPoints: ['src/index.ts'],
@@ -78,6 +99,7 @@ if (isWatch) {
     ...shared,
     format: 'esm',
     outfile: 'dist/stufftr.js',
+    banner: { js: ABOUT },
     minify: true,
     plugins: [igniteExternalPlugin, mapTilesExternalPlugin],
   });
@@ -88,6 +110,7 @@ if (isWatch) {
     format: 'iife',
     globalName: 'Stufftr',
     outfile: 'dist/stufftr.iife.js',
+    banner: { js: ABOUT },
     minify: true,
     plugins: [igniteExternalPlugin, mapTilesExternalPlugin],
   });
@@ -114,14 +137,15 @@ if (isWatch) {
   });
   await checkEvoluChunk(split.metafile, 'dist/split/chunks');
 
-  // The chat alone: ESM (Marmot, Concord and posts' forms load on demand) and IIFE (all in
-  // one file, without Concord)
+  // The chat alone: ESM (Marmot, Concord and posts' forms load on demand; all in one file on
+  // nsites, as relays refuse a site with too many, #845) and IIFE (all in one file, without
+  // Concord)
   const chat = { ...shared, banner: { js: DEFINE_ONCE }, minify: true };
   await build({
     ...chat,
     entryPoints: { 'stufftr-chat': 'src/chatEsm.ts' },
     format: 'esm',
-    splitting: true,
+    splitting: !process.env.NSITE_PACKED,
     outdir: 'dist',
     chunkNames: 'chat-chunks/[name]-[hash]',
   });
@@ -144,6 +168,8 @@ if (isWatch) {
     minify: true,
   });
   await buildEvoluWorkers('dist/split/chunks', shared);
+  if (process.env.NSITE_PACKED) await packSplit('dist/split');
+  await buildManifestSchema(shared);
 
   console.log(
     'Built dist/stufftr.js (ESM), dist/stufftr.iife.js (IIFE) and dist/split/ (ESM parts)'

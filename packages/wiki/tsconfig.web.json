@@ -14,6 +14,12 @@
       "@stufftr/signer": ["../signer/dist/index.d.ts"]
     }
   },
-  "include": ["src/web/**/*", "src/normalizeDTag.ts", "src/resolver.ts", "src/nip54.ts"],
+  "include": [
+    "src/react.ts",
+    "src/web/**/*",
+    "src/normalizeDTag.ts",
+    "src/resolver.ts",
+    "src/nip54.ts"
+  ],
   "exclude": ["node_modules", "dist", "src/**/*.test.ts"]
 }

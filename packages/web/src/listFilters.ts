@@ -8,6 +8,7 @@
  * on: a chip the reader can turn off. Parts: `container`, `button`, `input`.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import {
   activeFilters,
   addFilter,
@@ -19,6 +20,7 @@ import {
   type ScopeOverride,
   withOverride,
 } from '@stufftr/manifest/listScope';
+import { knownPublicKey } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
@@ -32,10 +34,11 @@ export interface ScopeChangeDetail {
 }
 
 /** A filter value in short: a list's or a calendar's name (its `d` tag), a key's start, a topic */
-export function filterText(name: ScopeFilter, value: string): string {
+export function filterText(name: ScopeFilter, value: string, m: ListFiltersMessages): string {
   if (name === 'topic') return `#${value}`;
-  const parts = value.split(':');
-  if (parts.length >= 3) return parts.slice(2).join(':');
+  const { kind, pubkey, d } = parseAddress(value) ?? {};
+  if (kind === 3 && pubkey === knownPublicKey()) return m.youFollow;
+  if (d) return d;
   return value.length > 16 ? `${value.slice(0, 12)}…` : value;
 }
 
@@ -93,7 +96,7 @@ export class StrListFilters extends StrElement {
       values.map(
         (value) => html`<str-removable-chip
           label=${m.names[name]}
-          value=${filterText(name, value)}
+          value=${filterText(name, value, m)}
           title=${value}
           ?locked=${this.locked.has(name)}
           .messages=${{ remove: m.remove }}

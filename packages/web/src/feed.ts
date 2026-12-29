@@ -2,6 +2,7 @@
  * @stufftr/web - <str-post-feed>: a list of Nostr events, with removable filters (#700)
  */
 
+import { newestEvery } from '@stufftr/core/helpers/newestEvery';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import type { ScopeOverride } from '@stufftr/manifest/listScope';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
@@ -11,7 +12,6 @@ import {
   buildFeedFilters,
   buildInteractionLoadKey,
   buildReplyTarget,
-  buildThreads,
   DEFAULT_COMMENT_MANIFEST,
   DEFAULT_REACTION_OPTIONS,
   displayNameForPubkey,
@@ -32,6 +32,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from './baseComponent';
 import { renderEventActions } from './feedActions';
 import { handleCommentPublished as handleCommentPublishedDetail } from './feedComments';
+import { draftsPart, followDrafts, takePublishedDraft, threadsWithDrafts } from './feedDrafts';
 import { DEFAULT_FEED_MESSAGES, type FeedMessages } from './feedMessages';
 import { reactInFeed } from './feedReactions';
 import { feedStyle } from './feedStyle';
@@ -64,7 +65,7 @@ export const FEED_LOAD_PROPERTIES = [
 
 @customElement('str-post-feed')
 export class NostrPostFeed extends NostrPostElement {
-  static styles = [baseStyles, feedStyle];
+  static override styles = [baseStyles, feedStyle];
 
   /** Pubkeys, or addresses of lists of people (`30000:…`): their union (#326) */
   @property({ converter: parsePeople }) authors?: PeopleSource;
@@ -86,8 +87,8 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Object }) manifest?: NostrPostManifest;
 
-  /** A post type as written (an envelope): drawn for posts that name it; `manifestRef` wins */
-  @property({ attribute: false }) envelope?: Envelope;
+  /** Post types as written (envelopes): drawn for posts that name them; `manifestRef` wins */
+  @property({ attribute: false }) envelope?: Envelope | readonly Envelope[];
 
   /** The post type its posts are drawn with, by address or registered id (`registerManifestAt`) */
   @property({ type: String, attribute: 'manifest-ref' }) manifestRef?: string;
@@ -108,14 +109,18 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: String, attribute: 'filter-tags' }) filterTags?: string;
 
-  @state() private events: SignedEvent[] = [];
+  @state() events: SignedEvent[] = [];
+  /** What the shown posts were asked for with: the reader's drafts that match are added (#980) */
+  _filters?: FetchFilter | FetchFilter[];
+  @state() _onlyDrafts = false;
+  private _stopDrafts?: () => void;
 
   /** Authors' NIP-65 relays plus defaults, used for reading when `relays` isn't set */
   private authorRelays?: string[];
 
   @state() private isLoading = false;
 
-  @state() private interactionEvents: SignedEvent[] = [];
+  @state() interactionEvents: SignedEvent[] = [];
 
   @state() private activeReplyTarget?: ReplyTarget;
 
@@ -209,8 +214,9 @@ export class NostrPostFeed extends NostrPostElement {
     this.reactionOptions = [...DEFAULT_REACTION_OPTIONS];
   }
 
-  async connectedCallback() {
+  override async connectedCallback() {
     super.connectedCallback();
+    this._stopDrafts = followDrafts(this);
     // Wait for initial render, then check if we should load
     await this.updateComplete;
     if (this.shouldLoad()) {
@@ -218,7 +224,12 @@ export class NostrPostFeed extends NostrPostElement {
     }
   }
 
-  updated(changedProperties: Map<string, unknown>) {
+  override disconnectedCallback() {
+    this._stopDrafts?.();
+    super.disconnectedCallback();
+  }
+
+  override updated(changedProperties: Map<string, unknown>) {
     if (FEED_LOAD_PROPERTIES.some((name) => changedProperties.has(name)) && this.shouldLoad()) {
       this.loadEvents();
     }
@@ -229,18 +240,10 @@ export class NostrPostFeed extends NostrPostElement {
   }
 
   private async _resolveManifestRef() {
-    // Do not override explicit manifest
-    if (this.manifest) return;
-    if (!this.manifestRef) return;
-
-    try {
-      const stored = await fetchManifestByATag(this.manifestRef, this.relays);
-      if (stored) {
-        this.manifest = stored.manifest;
-      }
-    } catch {
-      // ignore
-    }
+    // An explicit manifest stays
+    if (this.manifest || !this.manifestRef) return;
+    const stored = await fetchManifestByATag(this.manifestRef, this.relays).catch(() => undefined);
+    if (stored) this.manifest = stored.manifest;
   }
 
   private shouldLoad(): boolean {
@@ -314,27 +317,21 @@ export class NostrPostFeed extends NostrPostElement {
         tagFilters: this._scope.tagFilters,
         linkFilters: this.linkFilters,
       });
+      this._filters = filters;
       // Partial updates at most every 300 ms: each one renders every event again
-      let pending: SignedEvent[] | undefined;
-      const onUpdate = (arr: SignedEvent[]) => {
-        if (pending === undefined) {
-          setTimeout(() => {
-            if (pending) this._showEvents(load, pending, false);
-            pending = undefined;
-          }, 300);
-        }
-        pending = arr;
-      };
+      const partial = newestEvery(300, (found: SignedEvent[]) =>
+        this._showEvents(load, found, false)
+      );
       const { events, readRelays } = await fetchFeedEvents(filters, {
         relays: this.relays,
         authors,
-        onUpdate,
+        onUpdate: partial.update,
       });
 
       // Final deduped list, in case it differs from the progressive updates
       if (load === this._loadCount) this.authorRelays = readRelays;
       // A partial update still waiting would replace the final list
-      pending = undefined;
+      partial.drop();
       this._showEvents(load, events);
     } catch (error) {
       console.error('Failed to load events:', error);
@@ -462,14 +459,15 @@ export class NostrPostFeed extends NostrPostElement {
     );
   }
 
-  render() {
+  override render() {
     const m = this._m;
     // A layout shows its own loading state, keeping the previous posts meanwhile
     if (this.isLoading && !this.layout) {
       return html`${listLabel(this.label)}${this._bar}<div class="feed"><div class="loading str-loading">${m.loading}</div></div>`;
     }
 
-    const threads = buildThreads(this.events, this.interactionEvents);
+    const listed = threadsWithDrafts(this);
+    const { threads } = listed;
     const ctx = this._threadContext;
     const body = this.layout
       ? this.layout(threads, ctx, { loading: this.isLoading })
@@ -479,7 +477,8 @@ export class NostrPostFeed extends NostrPostElement {
 
     return html`
       ${listLabel(this.label)}${this._bar}
-      <div class="feed">
+      <div class="feed" @str-post-published=${(e: Event) => takePublishedDraft(this, e)}>
+        ${draftsPart(this, listed, m)}
         ${
           this.statusMessage
             ? html`<div class="status str-message str-${this.statusTone}" role="status">${this.statusMessage}</div>`

@@ -3,18 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "CDN bundle \u2014 a single JS file that includes all stufftr packages and registers custom elements",
+  "description": "CDN bundle — a single JS file that includes all stufftr packages and registers custom elements",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
     "dev": "node build.mjs --watch",
     "clean": "rm -rf dist"
   },
   "dependencies": {
     "@evolu/common": "^8.30.0",
     "@evolu/web": "^3.9.1",
-    "@evolustr/client": "^0.1.1",
-    "@evolustr/core": "^0.1.1",
+    "@evolustr/client": "^0.1.3",
+    "@evolustr/core": "^0.1.3",
+    "@stufftr/ai": "workspace:*",
     "@stufftr/article": "workspace:*",
     "@stufftr/calendar": "workspace:*",
     "@stufftr/chat": "workspace:*",
@@ -27,6 +29,7 @@
     "@stufftr/manifest": "workspace:*",
     "@stufftr/map": "workspace:*",
     "@stufftr/nsite": "workspace:*",
+    "@stufftr/place-review": "workspace:*",
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",
     "@stufftr/plugin-group": "workspace:*",
@@ -53,6 +56,9 @@
     "@stufftr/wiki": "workspace:*"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@stufftr/test-fixtures": "workspace:*",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "rolldown": "1.5.1"
   }
 }

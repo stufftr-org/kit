@@ -8,6 +8,7 @@
  * The same file in several posts counts once (by its hash, else its URL). No DOM dependencies.
  */
 
+import { isWebUrl, urlsInText } from '@stufftr/core/helpers/url';
 import { blossomHash } from '@stufftr/core/nostr/blossom';
 import { readImeta } from '@stufftr/core/nostr/imeta';
 
@@ -48,7 +49,6 @@ export interface MediaItem {
 
 const IMAGE_FILE = /^https?:\/\/[^\s"'<>]+\.(jpe?g|png|gif|webp|avif)(\?[^\s"'<>]*)?$/i;
 const VIDEO_FILE = /^https?:\/\/[^\s"'<>]+\.(mp4|webm|mov|m4v)(\?[^\s"'<>]*)?$/i;
-const URLS = /https?:\/\/[^\s"'<>]+/gi;
 
 /** Whether a URL is an image file, by its extension */
 export const isImageFileUrl = (url: string): boolean => IMAGE_FILE.test(url);
@@ -81,13 +81,13 @@ const contentMedia = (content: string): Found[] => {
       // Not JSON: links in the text
     }
   }
-  return (text.match(URLS) ?? []).flatMap((url) => byExtension(url) ?? []);
+  return urlsInText(text).flatMap((url) => byExtension(url) ?? []);
 };
 
 /** What an `imeta` tag describes, if it's an image or a video (by its type, else its extension) */
 const imetaMedia = (tag: string[]): Found | undefined => {
   const info = readImeta(tag);
-  if (!info) return undefined;
+  if (!info || !isWebUrl(info.url)) return undefined;
   const media = info.type
     ? info.type.startsWith('image/')
       ? 'image'
@@ -106,7 +106,7 @@ const tagMedia = (tag: string[]): Found | undefined => {
   const url = tag[1];
   if (!url) return undefined;
   if (tag[0] === 'image' || tag[0] === 'thumb') {
-    return /^https?:\/\//.test(url) ? { url, media: 'image' } : undefined;
+    return isWebUrl(url) ? { url, media: 'image' } : undefined;
   }
   return tag[0] === 'r' ? byExtension(url) : undefined;
 };

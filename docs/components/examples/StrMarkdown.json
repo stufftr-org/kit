@@ -1,0 +1,25 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrMarkdown",
+      "props": {
+        "label": "Text",
+        "type": "string",
+        "defaultMode": "wysiwyg",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "content"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

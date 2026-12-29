@@ -14,7 +14,8 @@
 
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { Envelope } from '@stufftr/manifest/envelope';
-import { NIP78_KIND, parseManifestDTag } from '@stufftr/manifest/nip78';
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
+import { parseManifestDTag } from '@stufftr/manifest/nip78';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PublishTarget } from '@stufftr/render/publishManifest';
 import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
@@ -40,23 +41,6 @@ export interface EditManifestOptions {
   messages?: Partial<ManifestMessages>;
   /** The name of someone else's manifest this one extends (`manifestExtension`), for the note */
   extending?: string;
-}
-
-/** The manifest an event carries: a manifest's own event (kind 30078, its d tag), parsed */
-export function manifestOfEvent(event: {
-  kind: number;
-  tags: readonly string[][];
-  content: string;
-}): Envelope | undefined {
-  if (event.kind !== NIP78_KIND) return undefined;
-  const d = dTagOf(event);
-  if (!d || !parseManifestDTag(d)) return undefined;
-  try {
-    const parsed: unknown = JSON.parse(event.content);
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Envelope) : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** Fired on the post once it edits a manifest: which one, as written (an extension of the one given) */
@@ -85,6 +69,8 @@ export async function editManifest(
     ]);
   // Asked again meanwhile (another manifest, or the post's event changed): the later one wins (#705)
   if (calls.get(post) !== call || (post as { event?: unknown }).event !== event) return;
+  // Not "Fill with AI" in its menu: that fills a post's fields, a manifest is a tree
+  post.setAttribute('no-ai-fill', '');
   const relays = options.relays ?? post.relays;
   const form = manifestForm(manifest, options.labels, relays);
   post.jsonCodec = manifestFormJson(form);

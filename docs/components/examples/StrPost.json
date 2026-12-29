@@ -1,0 +1,42 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["content", "rating"]
+    },
+    "content": {
+      "type": "StrTextarea",
+      "props": {
+        "label": "What do you think?",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "content"
+          }
+        ]
+      },
+      "children": []
+    },
+    "rating": {
+      "type": "StrStars",
+      "props": {
+        "label": "Rating",
+        "type": "number",
+        "schema": {
+          "minimum": 1,
+          "maximum": 5
+        },
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "rating"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

@@ -7,10 +7,12 @@
  * `@city` and `@name` are derived from the picked venue's address.
  */
 
+import { geohashOfTags, metresBetween } from '@stufftr/core/helpers/geohash';
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { getManifest, type ManifestReference } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { metresBetween, placeNameKey } from '@stufftr/map';
+import type { OsmElement } from '@stufftr/map';
+import { placeIdsOf, placeNameKey } from '@stufftr/map';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import {
   type EntityTypeAffixes,
@@ -22,7 +24,6 @@ import {
 import type { VenueData } from './core';
 import { venueSettings } from './googleEmbed';
 import { geohashTags } from './levels';
-import type { OsmElement } from './osm';
 
 export const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 const OSM_SOURCE = 'OpenStreetMap';
@@ -30,7 +31,7 @@ const OSM_SOURCE = 'OpenStreetMap';
 type Tag = [string, ...string[]];
 
 /** `["source", "OpenStreetMap", <copyright URL>, "node/123/v42"]`: attribution + imported version */
-export const osmSourceTag = (osm: OsmElement): Tag => [
+const osmSourceTag = (osm: OsmElement): Tag => [
   'source',
   OSM_SOURCE,
   OSM_COPYRIGHT_URL,
@@ -48,7 +49,7 @@ export const osmSourceKey = (field: NostrPostManifest['fields'][number]): string
   (field.input?.sources as { osm?: unknown } | undefined)?.osm as string | undefined;
 
 /** Ids of the manifest fields that are filled from OSM */
-export const osmSourcedFieldIds = (manifest: NostrPostManifest): string[] =>
+const osmSourcedFieldIds = (manifest: NostrPostManifest): string[] =>
   manifest.fields.filter((f) => osmSourceKey(f)).map((f) => f.id);
 
 const street = (venue: VenueData, osm: OsmElement | null): string | undefined => {
@@ -101,21 +102,24 @@ export function mergeOsmFields(
   return merged;
 }
 
-/** External identifiers of a venue as `i` values (`osm:`, `gplace:`, `gcid:`: our namespaces) */
+/** Whether the field is a wiki page's: there `i` tags say what the page itself is about */
+const isOnWikiPage = (field: PostField): boolean =>
+  !!field.mapTo?.some(({ kind }) => kind === 30818);
+
 /**
  * Whether publishing always creates/updates the venue's page: its `create-venue-page` declaration
- * requires it (`input.required`), or the post has nothing else for the venue (`linkOnly`: only
- * the page's `a` tag). Otherwise the author may untick it next to the publish button
+ * requires it (`input.required`), or it is a venue in a role on a wiki page (`linkOnly`), which can
+ * only link the venue's page. Otherwise the author may untick it next to the publish button
  */
 export const venuePageRequired = (field: PostField, input: Record<string, unknown> = {}): boolean =>
-  input.required === true || field.input?.linkOnly === true;
+  input.required === true || (field.input?.linkOnly === true && isOnWikiPage(field));
 
 /**
  * Whether publishing creates/updates venues' pages when nobody chose: the app's
  * `configureVenuePlugin({ createPages })` (e.g. `false` for imports), else the declaration's
  * `input.default`, else yes
  */
-export const createsVenuePages = (input: Record<string, unknown> = {}): boolean =>
+const createsVenuePages = (input: Record<string, unknown> = {}): boolean =>
   venueSettings().createPages ?? input.default !== false;
 
 /**
@@ -144,13 +148,8 @@ export const canHaveVenuePage = (venue: VenueData): boolean =>
 export const venuePageKey = (venue: VenueData): string =>
   venueIdentifiers(venue).join(',') || `${venue.name?.split(',')[0]?.trim()}@${venue.geohash}`;
 
-export function venueIdentifiers(venue: VenueData): string[] {
-  const ids: string[] = [];
-  if (venue.osmType && venue.osmId) ids.push(`osm:${venue.osmType}:${venue.osmId}`);
-  if (venue.googlePlaceId) ids.push(`gplace:${venue.googlePlaceId}`);
-  if (venue.googleCid) ids.push(`gcid:${venue.googleCid}`);
-  return ids;
-}
+/** External identifiers of a venue as `i` values (`osm:`, `gplace:`, `gcid:`: our namespaces) */
+export const venueIdentifiers = (venue: VenueData): string[] => placeIdsOf(venue);
 
 /** Hub tags for a venue entity: its identifiers, area, address and OSM attribution */
 export function venueEntityTags(venue: VenueData, osm: OsmElement | null): Tag[] {
@@ -170,9 +169,7 @@ export function venueEntityTags(venue: VenueData, osm: OsmElement | null): Tag[]
 
 /** What publishing a review should do with the venue's entity */
 export type EntitySyncAction =
-  | { kind: 'create' }
-  | { kind: 'update'; base: WikiEvent }
-  | { kind: 'none'; base: WikiEvent };
+  { kind: 'create' } | { kind: 'update'; base: WikiEvent } | { kind: 'none'; base: WikiEvent };
 
 /**
  * Create the entity if missing; update it when OSM changed since the version
@@ -192,7 +189,7 @@ export function entitySyncAction(
 }
 
 /** How close (m) a venue page must be to count as the same place by its name */
-export const SAME_VENUE_METERS = 300;
+const SAME_VENUE_METERS = 300;
 
 /**
  * Whether a venue page is this venue's though its IDs differ (picked from another source, e.g.
@@ -204,9 +201,7 @@ export function isSameVenueByName(event: WikiEvent, venue: VenueData): boolean {
   const key = placeNameKey(venue.name?.split(',')[0] ?? '');
   const title = event.tags.find((t) => t[0] === 'title')?.[1] ?? '';
   const isHub = event.tags.some((t) => t[0] === 'i' && /^(osm|gplace|gcid|geo):/.test(t[1] ?? ''));
-  const geohash = event.tags
-    .filter((t) => t[0] === 'g' && t[1])
-    .reduce((longest, t) => ((t[1] ?? '').length > longest.length ? (t[1] ?? '') : longest), '');
+  const geohash = geohashOfTags(event.tags);
   if (!key || !isHub || !geohash || !venue.geohash) return false;
   if (placeNameKey(title.replace(/\s*\([^)]*\)\s*$/, '')) !== key) return false;
   const at = decodeGeohash(geohash);
@@ -242,6 +237,15 @@ export function venueDTag(
   const edited = slugBody(normalizeDTag(editedSlug ?? ''), affixes);
   return edited ? `${affixes.prefix}${edited}${affixes.suffix}` : entityDTagFor(manifest, data);
 }
+
+/** A venue field whose wiki page is the given manifest's type */
+export const venuePageField = (manifest: ManifestReference): PostField => ({
+  id: 'venue',
+  type: 'geo[]',
+  uiPlugin: 'venue',
+  input: { value: { schema: { maxItems: 1 } }, wikiEntity: manifest },
+  mapTo: [{ kind: 30818, target: 'tag', tagName: 'g' }],
+});
 
 /** The d-tag suffix of venue pages when the field's venue page type isn't loaded: `{…}-(venue)` */
 const VENUE_SUFFIX = '-venue';

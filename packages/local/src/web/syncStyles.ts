@@ -17,25 +17,25 @@ export const syncStyles = css`
     font-size: var(--str-text-sm);
     color: var(--str-color-on-surface-variant);
   }
-  .parts {
-    border: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
+  summary {
+    cursor: pointer;
+  }
+  .details {
+    display: grid;
     gap: var(--str-space-1);
+    margin: var(--str-space-2) 0 0;
+    overflow-wrap: anywhere;
   }
-  .parts label {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--str-space-2);
+  .details dt {
+    font-size: var(--str-text-sm);
+    color: var(--str-color-on-surface-variant);
+    margin-top: var(--str-space-2);
   }
-  .secret {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--str-space-2);
+  .details dd {
+    margin: 0;
+  }
+  .details .note {
+    display: block;
   }
   label {
     display: flex;

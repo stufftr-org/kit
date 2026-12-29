@@ -1,0 +1,13 @@
+{
+  "root": "button",
+  "elements": {
+    "button": {
+      "type": "StrButton",
+      "props": {
+        "label": "Press me",
+        "icon": "👍"
+      },
+      "children": []
+    }
+  }
+}

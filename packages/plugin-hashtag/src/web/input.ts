@@ -103,7 +103,7 @@ export class StrHashtagInput extends StrElement {
     this.shadowRoot?.querySelector<HTMLInputElement>('.inline-input')?.focus();
   }
 
-  render() {
+  override render() {
     const tags = this.tags;
 
     return html`
@@ -159,8 +159,11 @@ export class StrHashtagInput extends StrElement {
         }
 
         <div class="str-hint" part="hint">
-          Press Enter or comma to add. #hashtags in your post content are
-          auto-included.
+          Press Enter or comma to add.${
+            (this.config.extractFrom ?? this.field?.attachTo) && this.config.autoExtract !== false
+              ? ' #hashtags in your post content are auto-included.'
+              : ''
+          }
         </div>
       </div>
     `;

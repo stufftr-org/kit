@@ -3,7 +3,13 @@
 The Marmot transport of [`@stufftr/chat`](../chat/README.md): private chats and groups with MLS
 encryption over Nostr relays, built on [marmot-ts](https://github.com/marmot-protocol/marmot-ts).
 
-**Experimental.** marmot-ts is alpha software: a new version may not read older groups.
+**Experimental.** marmot-ts is alpha software: its next versions may change how groups are kept.
+Groups kept with marmot-ts 0.9 are moved to 0.10's database when the chat first opens; one that can't
+be read stays where it was, for a later version to try.
+
+```bash
+npm install @stufftr/chat-marmot
+```
 
 ```ts
 import '@stufftr/chat-marmot/register'; // the page's chats use it; loads with the first chat
@@ -18,6 +24,11 @@ import { indexedDbMarmotStorage, oneTab } from '@stufftr/chat-marmot/browser';
 marmotTransport({ storage: indexedDbMarmotStorage, exclusive: oneTab });
 ```
 
+`storage` gives an account's `MarmotStorage`: a function that returns a key-value store per name, with
+marmot-ts' own database as its `database`
+([its adapters](https://github.com/marmot-protocol/marmot-ts/blob/master/docs/client/storage.md)).
+Without it groups are kept in memory, for tests.
+
 - Members are Nostr accounts. Each of their devices has keys of its own, kept on the device: without
   them its chats can't be read. Others see one person, whichever device they write from.
 - When the chat opens, it publishes what others need to write to the user first: a key package, and
@@ -28,6 +39,7 @@ marmotTransport({ storage: indexedDbMarmotStorage, exclusive: oneTab });
   and the other devices don't decrypt it once it's old.
 - `chat.forget()` takes this device out of its chats and deletes their keys. `chat.forget(save)` gives them
   to `save` first, for one other device to take over (`chat.unpack`); the device stays in its chats.
+  An app still on marmot-ts 0.9 can't take over chats given up with 0.10: they wait for a newer one.
 - Disappearing messages are a timer of the group (MLS group data `messageRetention`), set by its admins
   (both people in a chat of two) and applied to every message, older ones too.
 - What the user's signer is asked: a kind 450 proof that a device key is the account's, signed
@@ -35,6 +47,10 @@ marmotTransport({ storage: indexedDbMarmotStorage, exclusive: oneTab });
   account, and a new group's key is a new one, so the key package's proof can't serve it); a kind 13
   seal per device invited (the gift-wrapped invitation); the 30443 key package and 10050 inbox once. Messages themselves
   are signed with the device's keys, without the signer.
+- A group's relays are chosen by whoever made it. Only public `wss://` ones are contacted, so an
+  invitation can't make the app connect to the user's device or network. The `relays` the app lists are
+  always contacted, also `ws://` or private ones: list a self-hosted relay there. A group with no other
+  relays can't connect, and sending in it says so.
 - `relays` and `mediaServers` are for new groups. One tab at a time runs the groups (`exclusive`).
 
 ## Limits
@@ -44,6 +60,5 @@ marmotTransport({ storage: indexedDbMarmotStorage, exclusive: oneTab });
   [history](../chat/README.md#where-messages-are-kept), if the app has them.
 - Where the user isn't an admin, an admin's app adds their later devices, once it's open. Other Marmot
   apps don't do that.
-- Apps on marmot-ts 0.9 without this package refuse a second device of the same account.
-- A file not opened before the group changed a few times can't be opened anymore.
+- Apps on marmot-ts without this package refuse a second device of the same account.
 - Groups of more than about 150 people are too big for relays.

@@ -6,12 +6,13 @@
  * for the post's editors and shows as a suggestion otherwise.
  */
 
-import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { isAddressableKind } from '@stufftr/core/nostr/address';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { destinationOf } from '@stufftr/local/private';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   extractPrefillFromEvent,
+  fieldsNotInUpdates,
   type PublishOutcome,
   type PublishRequest,
   publishUpdateComment,
@@ -29,6 +30,8 @@ export interface EditMessages {
   saving: string;
   /** Above the form when the editor isn't the author: the changes become an update comment */
   suggestHint: string;
+  /** After it, when the post has fields a comment can't change */
+  suggestFixed: string;
   /** The form's submit button then */
   suggestSubmit: string;
   suggestSubmitting: string;
@@ -41,6 +44,7 @@ export const DEFAULT_EDIT_MESSAGES: EditMessages = {
   saving: 'Publishing...',
   suggestHint:
     "You didn't publish this, so your changes go out as a comment: applied where you're one of its editors, shown as a suggestion otherwise.",
+  suggestFixed: "Fields shown without an input can't be changed this way.",
   suggestSubmit: 'Suggest the changes',
   suggestSubmitting: 'Sending...',
 };
@@ -50,6 +54,8 @@ export interface EditState {
   /** The editor's pubkey once known ('' without a signer) */
   editPubkey: string | undefined;
   effectiveManifest: NostrPostManifest | undefined;
+  /** The post type it is shown with, when the app chose it: edited with it too */
+  postType?: string | undefined;
   onComposerClose: () => void;
   onError: (message: string) => void;
   messages: EditMessages;
@@ -80,7 +86,6 @@ export function renderInlineComposer(
   // Who edits decides how: wait for the signer's answer
   if (editPubkey === undefined) return nothing;
   const prefill = manifest ? extractPrefillFromEvent(event, manifest) : undefined;
-  const matchingFormat = manifest?.publishFormats?.find((f) => f.kinds.includes(event.kind));
 
   // Only the author's key can replace an addressable event
   if (isAddressableKind(event.kind) && editPubkey === event.pubkey) {
@@ -89,7 +94,7 @@ export function renderInlineComposer(
         <str-post
           .mode=${'edit'}
           .event=${event}
-          .format=${matchingFormat?.id}
+          .postType=${state.postType}
           .space=${destinationOf(event)}
           .messages=${{ saveChanges: m.save, publishing: m.saving }}
           @str-post-published=${() => onComposerClose()}
@@ -100,16 +105,20 @@ export function renderInlineComposer(
 
   // Kind 1, or someone else's edit: the post type with its current values; what changed is
   // published as a kind 1 update comment replying to it. Published now only: a draft, a timed
-  // post or a file uploaded later would go through `signLater` as a whole post (#705 review)
+  // post or a file uploaded later would go through `signLater` as a whole post (#705 review).
+  // What such a comment can't say (tables, values kept as JSON) is shown, not editable (#509)
   const isAuthor = editPubkey === event.pubkey;
+  const fixed = manifest ? fieldsNotInUpdates(manifest, event.kind) : [];
+  const hint = [isAuthor ? '' : m.suggestHint, fixed.length > 0 ? m.suggestFixed : ''];
   return html`
     <div class="view-inline-composer">
-      ${isAuthor ? nothing : html`<p class="view-edit-hint str-hint">${m.suggestHint}</p>`}
+      ${hint.some(Boolean) ? html`<p class="view-edit-hint str-hint">${hint.join(' ').trim()}</p>` : nothing}
       <str-post
         .mode=${'edit'}
         .event=${event}
-        .format=${matchingFormat?.id}
+        .postType=${state.postType}
         .publisher=${updatePublisher(event, prefill ?? {})}
+        .readonlyFields=${fixed}
         .schedule=${false}
         .drafts=${false}
         .uploadLater=${false}
@@ -129,6 +138,8 @@ const updatePublisher =
       manifest: request.post,
       values: request.values,
       original,
+      ...(request.aiDraft ? { aiDraft: true } : {}),
+      ...(request.choices ? { choices: request.choices } : {}),
     });
     if (!result.success) return { refused: { errors: {}, message: result.error.message } };
     return { events: result.data ? [result.data] : [], afterPublishErrors: [] };

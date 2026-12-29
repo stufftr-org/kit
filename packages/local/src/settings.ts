@@ -9,12 +9,7 @@ import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 
 /** A setting's value: anything JSON can hold */
 export type SettingValue =
-  | string
-  | number
-  | boolean
-  | null
-  | SettingValue[]
-  | { [key: string]: SettingValue };
+  string | number | boolean | null | SettingValue[] | { [key: string]: SettingValue };
 
 export interface SettingsStore {
   get: (name: string) => Promise<SettingValue | undefined>;
@@ -34,7 +29,9 @@ const NOSTR_KEY = /\b(nsec1|ncryptsec1)[0-9a-z]+/i;
  * Named like a key or secret (an API key, a password, a token): it syncs encrypted, and the sync
  * element warns and lets the user keep it on this device
  */
-export const looksSecret = (name: string): boolean => SECRET_NAME.test(name);
+export const looksSecret = (name: string): boolean =>
+  // A kept value's name says where it's kept (`<page>#private:/<pointer>`): not a secret by that
+  SECRET_NAME.test(name.replace('#private:', '#'));
 
 /** Whether a setting may sync: any value but one holding a Nostr secret key (`nsec1…`, `ncryptsec1…`) */
 export const isSafeSetting = (_name: string, value: SettingValue): boolean =>

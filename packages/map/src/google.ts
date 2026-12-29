@@ -7,6 +7,7 @@
  * a map that isn't Google's. No DOM dependencies.
  */
 
+import { metresBetween } from '@stufftr/core/helpers/geohash';
 import type { Result } from '@stufftr/core/helpers/result';
 import { fail } from '@stufftr/core/helpers/result';
 import { mapConfig } from './mapConfig';
@@ -16,7 +17,6 @@ const TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 /** Only what picking and matching need */
 const FIELD_MASK = 'places.id,places.displayName,places.formattedAddress,places.location';
 const BIAS_METRES = 2000;
-const EARTH_METRES = 6_371_000;
 
 /** A place Google found: shown for picking, never stored except its `id` */
 export interface GooglePlace {
@@ -78,15 +78,6 @@ export async function searchGooglePlaces(
     return fail(error);
   }
 }
-
-/** Distance between two points in metres */
-export const metresBetween = (aLat: number, aLon: number, bLat: number, bLon: number): number => {
-  const rad = Math.PI / 180;
-  const h =
-    Math.sin(((bLat - aLat) * rad) / 2) ** 2 +
-    Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(((bLon - aLon) * rad) / 2) ** 2;
-  return 2 * EARTH_METRES * Math.asin(Math.min(1, Math.sqrt(h)));
-};
 
 /** The place nearest to a point, if within `maxMetres` (e.g. the same venue OSM has) */
 export const nearestGooglePlace = (

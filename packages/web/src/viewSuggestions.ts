@@ -6,16 +6,19 @@
  * only for themselves and only on this page; nothing is published.
  */
 
+import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { parseUpdateComment } from '@stufftr/manifest/eventUpdates';
-import { truncatePubkey } from '@stufftr/posts';
+import { fieldUpdates, truncatePubkey } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
+import { fieldName, type UpdateContext } from './viewUpdates';
 
 export interface SuggestionMessages {
   /** The list's summary, e.g. "2 suggested changes" */
   suggestions: (count: number) => string;
   /** Applies a suggestion for the viewer */
   showWith: string;
+  /** Beside a suggestion an AI wrote parts of (ADR-0029) */
+  aiDraft: string;
   /** Takes it back */
   showWithout: string;
 }
@@ -23,6 +26,7 @@ export interface SuggestionMessages {
 export const DEFAULT_SUGGESTION_MESSAGES: SuggestionMessages = {
   suggestions: (n) => (n === 1 ? '1 suggested change' : `${n} suggested changes`),
   showWith: 'Show with this change',
+  aiDraft: 'Drafted with AI, checked by the author',
   showWithout: 'Show without it',
 };
 
@@ -31,34 +35,39 @@ export interface SuggestionsOptions {
   accepted: ReadonlySet<string>;
   onToggle: (id: string) => void;
   messages: SuggestionMessages;
+  /** The post they are for */
+  context?: UpdateContext;
 }
 
-const lines = (suggestion: DisplayableEvent) =>
-  suggestion.content.split('\n').flatMap((line) => {
-    const parsed = parseUpdateComment(line);
-    return parsed ? [parsed] : [];
-  });
-
 export const renderSuggestions = (
-  suggestions: DisplayableEvent[],
-  { accepted, onToggle, messages: m }: SuggestionsOptions
+  all: DisplayableEvent[],
+  { accepted, onToggle, messages: m, context = {} }: SuggestionsOptions
 ): TemplateResult | typeof nothing => {
+  const { event, manifest, names } = context;
+  // One the post has overtaken changes nothing
+  const suggestions = all
+    .map((suggestion) => ({
+      suggestion,
+      updates: fieldUpdates(suggestion, event, manifest, names),
+    }))
+    .filter(({ updates }) => updates.length > 0);
   if (suggestions.length === 0) return nothing;
   return html`
     <details class="view-updates view-suggestions">
       <summary class="view-updates-summary">${m.suggestions(suggestions.length)}</summary>
       <ul class="view-updates-list">
-        ${suggestions.map((suggestion) => {
+        ${suggestions.map(({ suggestion, updates }) => {
           const id = suggestion.id;
           const isAccepted = id !== undefined && accepted.has(id);
           return html`<li>
             <span class="view-suggestion-author" title=${suggestion.pubkey}
               >${truncatePubkey(suggestion.pubkey)}</span
             >:
-            ${lines(suggestion).map(
+            ${updates.map(
               (u) =>
-                html`<span class="view-suggestion-line"><strong>${u.fieldId}</strong>: ${u.rawValue}</span>`
+                html`<span class="view-suggestion-line"><strong>${fieldName(manifest, u.fieldId)}</strong>: ${u.rawValue}</span>`
             )}
+            ${isAiDraft(suggestion) ? html`<span class="str-hint">${m.aiDraft}</span>` : nothing}
             ${
               id
                 ? html`<button

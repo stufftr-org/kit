@@ -16,7 +16,7 @@ NIP-54 collaborative wiki entities (`kind:30818`) for the stufftr toolkit.
 - [Review manifest](#review-manifest)
 - [Two-hop review queries](#two-hop-review-queries)
 - [Web components](#web-components)
-- [React](#react)
+- [`/react`](#react)
 - [API reference](#api-reference)
 - [Architecture](#architecture)
 - [Resolver customisation](#resolver-customisation)
@@ -45,12 +45,12 @@ A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` ta
 <!-- 1. Load the bundle (registers all custom elements) -->
 <script
   type="module"
-  src="https://stufftr-org.github.io/kit/stufftr.js"
+  src="https://stufftr.org/kit/stufftr.js"
 ></script>
 
 <!-- 2. Define your post type -->
 <script type="module">
-  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import { registerManifestAt } from "https://stufftr.org/kit/stufftr.js";
 
   const field = (type, props) => ({ type, props, children: [] });
   const BEER_ENVELOPE = {
@@ -117,7 +117,7 @@ npm install @stufftr/wiki
 
 | Import                   | Contents                                                     |
 | ------------------------ | ------------------------------------------------------------ |
-| `@stufftr/wiki`       | Coordinator functions, `publishWikiPage` (with plugins' publish steps), types |
+| `@stufftr/wiki`       | Coordinator functions, `publishWikiPage` (with plugins' publish steps), `WIKI_ARTICLE_FIELD` (the field of a page's text) and `wikiArticleInput` (its input: the Markdown field's, described as the article), types |
 | `@stufftr/wiki/web`   | `<str-wiki-page>` and the page's parts (Lit elements); registers `<str-wiki-page>` as the kind view of 30818, so posts linking a page (`nostr:naddr…`) show it |
 | `@stufftr/wiki/components` | Registers the page's parts as components, `str-wiki-page`, the kind reader and the kind publisher of 30818 |
 
@@ -136,7 +136,7 @@ Each field's `mapTo.target` determines where its data lives:
 
 Each field goes to exactly one location — no duplication.
 
-Manifests are envelopes around a json-render spec ([MANIFEST.md](../../MANIFEST.md#the-envelope)); headless code takes the post `loadEnvelope` or `builtInPost` gives, `StrPost` the envelope by its id (registered) or address (published):
+Manifests are envelopes around a json-render spec ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#the-envelope)); headless code takes the post `loadEnvelope` or `builtInPost` gives, `StrPost` the envelope by its id (registered) or address (published):
 
 ```typescript
 import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
@@ -202,7 +202,7 @@ export const BEER_MANIFEST = builtInPost(BEER_ENVELOPE);
 
 `StrPost`'s `titleTemplate` and `dTagTemplate` scope slugs (`"{name}-(beer)"` → `bitcoin-beer`, so a beer doesn't collide with the article about Bitcoin); `wikiConfig` declares links derived from the entity's data, and a lead (`lead`: tag-only fields as `Label: value` lines before the infobox, for clients that show only the text).
 Publishing a page goes through `publishPost` of `@stufftr/posts` like any post; the wiki's kind publisher for 30818 (`publishedWikiPage`, registered with `@stufftr/wiki/components`) gives the event it built the page's Djot content (`manifestToWikiEvent`), keeping its other tags.
-All manifest keys, including the picker's and the venue field's, are documented in [MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests).
+All manifest keys, including the picker's and the venue field's, are documented in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#wiki-entity-manifests).
 Functions for them: `entityDTagFor`, `entityTitleFor`, `checkEntityDTag` (`taken`, `free` or `unknown` by `@stufftr/local`'s quorum rule: free when at least 2 relays answered without one, #717), `wikiPageCheck` (the check before publishing a page, registered for 30818), `checkEntitySlug` (a taken slug's first free qualifier among candidates), `distinguishingSuggestions` (other fields' values, with fields' own qualifiers first, e.g. a profile handle from the plugins' `qualifiers` hook), `entityTypeAffixes`, `manifestLinks`.
 
 `wikiConfig` is this package's part of the manifest format: importing `@stufftr/wiki` registers its JSON Schema (`WIKI_CONFIG_SCHEMA`) with `registerManifestPart`, so `loadEnvelope` checks it on `StrPost`; each derived link needs an `id`.
@@ -232,8 +232,8 @@ Nothing is lost.
 }
 ```
 
-A [group](../../MANIFEST.md#groups) (`StrGroup`, target `table`) is a table of its own after the infobox: a column per field of the group, entities as wikilinks, and a tag per row for the fields that map to one.
-Fields shown by a [rule](../../MANIFEST.md#showing-and-hiding) are written and required only while it holds.
+A [group](https://stufftr.org/kit/docs/reference/manifest#groups) (`StrGroup`, target `table`) is a table of its own after the infobox: a column per field of the group, entities as wikilinks, and a tag per row for the fields that map to one.
+Fields shown by a [rule](https://stufftr.org/kit/docs/reference/manifest#showing-and-hiding) are written and required only while it holds.
 
 The table's separator row has no inner spaces (`|---|---|`): Djot reads `| --- |` as a data row.
 Tables written that way by older versions are still read correctly.
@@ -245,7 +245,7 @@ Tables written that way by older versions are still read correctly.
 Pickers and venue fields refer to an entity manifest by a published `30078:` address, an inline object or a registered id: `resolveManifestRef(ref)` (`@stufftr/manifest/registered`) fetches and remembers it, `getManifest(ref)` returns a known one, `registerManifest(manifest)` registers one.
 An entity manifest's `extends` parents are merged in: registered ids first, else fetched from relays (`getManifest` returns undefined until `resolveManifestRef` has looked them up).
 `@stufftr/plugin-venue` uses a wiki entity as the hub for a venue's data, filled from OpenStreetMap when a review is published.
-See [MANIFEST.md](../../MANIFEST.md#referencing-entity-manifests) and [the venue hub](../../MANIFEST.md#venue-hub).
+See [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#referencing-entity-manifests) and [the venue hub](https://stufftr.org/kit/docs/reference/manifest#venue-hub).
 
 ---
 
@@ -300,24 +300,24 @@ export const BEER_REVIEW_ENVELOPE: Envelope = {
 ---
 
 `<str-wiki-page>` draws the page's post type with its values (#698): `<str-post mode="view">` from `@stufftr/web/render`, with the page's versions as `/host/event`.
-So its fields show with their view elements, and its lists (see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, list the posts linking the page, with "Add" (`composeLinked`) linking it.
+So its fields show with their view elements, and its lists (see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, list the posts linking the page, with "Add" (`composeLinked`) linking it.
 The standard wiki type has no post view: its only field is the article text.
 
 The page's header (`StrWikiHeader`) has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when `@stufftr/web` is loaded; `hideMenu` leaves it out.
 
-The picker's props (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [MANIFEST.md](../../MANIFEST.md#component-props); fields that reference entities in roles (e.g. a beer's breweries and where it was brewed) in [References with a role](../../MANIFEST.md#references-with-a-role).
+The picker's props (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props); fields that reference entities in roles (e.g. a beer's breweries and where it was brewed) in [References with a role](https://stufftr.org/kit/docs/reference/manifest#references-with-a-role).
 `pickedEntities(value)` lists the picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back).
 `takesSeveral(field)` says whether it takes several, `pickerValue(field, entities)` shapes them as the field holds them (a list for `ref[]`).
 
 "+ Create" (also "Create page" on a picked entity without one) opens `StrPost` composing the entity type, prefilled with the name (its `StrWikiSlug` asks for a detail when the name is taken); an inline envelope is drawn as written, and a flat manifest (no body) says it has no form to fill in instead of composing a note (`drawnAs`). Nothing is published or uploaded from it: the page goes with the post.
-It doesn't publish: its `publisher` hands the page to the picker, so its "Add" picks the filled-in page as an entity without a page yet, and the page is published together with the post (a checkbox next to the publish button, like the [venue hub](../../MANIFEST.md#venue-hub)'s), one more event to sign.
+It doesn't publish: its `publisher` hands the page to the picker, so its "Add" picks the filled-in page as an entity without a page yet, and the page is published together with the post (a checkbox next to the publish button, like the [venue hub](https://stufftr.org/kit/docs/reference/manifest#venue-hub)'s), one more event to sign.
 When the post then fails (a relay, the signer), publishing again links the pages already made instead of making them again: those made in this browser session, and after a reload the user's own page with the entity's name and links at its slug.
 That's unless a plugin registered its own form for that type as an action at the place `entity-create` (`registerAction({ id, place: 'entity-create', tagName, matches })`, `@stufftr/plugins/actions`): a custom element with `manifest`, `query` and `relays` properties that dispatches `wiki-entity-created` with `{ dTag, pubkey, displayName }` once the entity exists.
 `@stufftr/plugin-venue/web` registers one for venue pages (entity manifests with `sources.osm` fields): search OpenStreetMap, then create or link the page.
 Without `entityManifest` the picker searches all wiki articles and can't create entities.
 
 Plugins add controls to pages: an action at `event-header` (`registerAction({ id, place: 'event-header', tagName, matches })` of `@stufftr/plugins/actions`, re-exported here) names a custom element with `target` (the shown version's address, `30818:<pubkey>:<d-tag>`) and `manifest` properties, which `StrWikiHeader` shows next to the title for the manifests `matches` accepts (`actionsFor('event-header', manifest)` lists them).
-Entity manifests resolve with `@stufftr/manifest/registered`, so plugins don't depend on this package, see [PLUGINS.md](../../PLUGINS.md#actions).
+Entity manifests resolve with `@stufftr/manifest/registered`, so plugins don't depend on this package, see [Plugins](https://stufftr.org/kit/docs/guide/plugins#actions).
 
 ---
 
@@ -367,7 +367,7 @@ Composing or editing a page is `StrPost` with the entity's post type: `<str-post
 
 ### The page's parts (#698)
 
-`@stufftr/wiki/components` registers what a wiki post type's spec places (see [MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests)), each with its element in `@stufftr/wiki/web`:
+`@stufftr/wiki/components` registers what a wiki post type's spec places (see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#wiki-entity-manifests)), each with its element in `@stufftr/wiki/web`:
 
 | Type | Element | What it draws |
 | --- | --- | --- |
@@ -377,6 +377,10 @@ Composing or editing a page is `StrPost` with the entity's post type: `<str-post
 | `StrWikiLinks` | `<str-wiki-links>` | External links (`i`, `r`, the post type's links) and `source` attributions |
 | `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source); while editing, "Edit from this version" sets the `StrPost`'s `event` to that version and clears the `values` the app gave, so the form shows that version |
 | `StrWikiSlug` | `<str-wiki-slug>` | While composing: whether the page's d-tag is free; when taken, a distinguishing detail (suggestions from the fields) that sets the `StrPost`'s `dTag` to the qualified d-tag and its `eventTitle` to the title with the detail in its name part (`entityTitleFor`), at once when the values change, and clears both while there's no name. Publishing asks the same again: the wiki's kind publisher refuses a new page whose d-tag is taken (`wikiPageCheck(messages?)`, `DEFAULT_WIKI_CHECK_MESSAGES`; Q23 on #698); text in `DEFAULT_WIKI_SLUG_MESSAGES` (`messages`) |
+
+`<str-wiki-enhance>` ("Enhance with AI", #509) is the action `wiki-enhance` at `event-header`: a wiki page's card has it where the app imports `@stufftr/ai/web`.
+It opens the page to edit in a dialog, with AI fill in its `improve` mode: what other people's versions have, then what the AI suggests, each ticked by the user, who then publishes their own version.
+A page an AI filled in parts of has the badge "Drafted with AI, checked by the author" (ADR-0029). It is ranked like any other version.
 
 The slug reads the values of the `<str-render>` drawing it and checks with `checkEntitySlug` (main entry), taking `relays`.
 The header, links and versions take `address` (any version's, on a page `/host/event/address`) and `relays`, and read the page with `wikiPageAt(address, relays)` (main entry; `wikiPageOf(dTag, relays)` from a d-tag, e.g. an app's route): every author's version of its d-tag and the resolver's pick, fetched once per page while it is open (`forgetWikiPages()` after publishing).
@@ -388,10 +392,20 @@ Parts: `header`, `title`, `badge`, `infobox`, `links`, `sources`, `data`, `versi
 ### `StrEntities` and `<str-entity-list>`
 
 `StrEntities` (registered by `@stufftr/wiki/components`) lists wiki pages of one type linking the viewed page, e.g. a brewery's beers: props `label`, `kind` (default 30818), `dTagSuffix` (pages of one type, by the end of their d-tag, e.g. `-beer`), `role` (only pages whose role row, this field id, links the viewed page), `links` (`{ "$state": "/host/event/links" }`), and the other lists' props (`authors`, `limit`, `lockFilters`, …).
-Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter` (`manifestRelays` is passed on to the feed); the role prop is `roleField` there (an element's `role` is ARIA's).
+Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter` (`manifestRelays`, `envelope` and `refresh()` are passed on to the feed); the role prop is `roleField` there (an element's `role` is ARIA's).
 The rule is in the main entry: `entityListMatches(event, rule)`, `entityListFilters(source)`, `linkedPageTags(links)`.
 
-## React
+## `/react`
+
+- `StrWikiPage` (`<str-wiki-page>`): A wiki page: its article, infobox, versions and what links to it
+- `StrWikiArticle` (`<str-wiki-article>`): A page’s text
+- `StrWikiEnhance` (`<str-wiki-enhance>`): “Enhance with AI” on a page, in apps with AI fill
+- `StrWikiHeader` (`<str-wiki-header>`): A page’s title and actions
+- `StrWikiInfobox` (`<str-wiki-infobox>`): A page’s facts
+- `StrWikiLinks` (`<str-wiki-links>`): The pages and posts that link to a page
+- `StrWikiSlug` (`<str-wiki-slug>`): A new page’s address, and whether it is taken
+- `StrWikiVersions` (`<str-wiki-versions>`): A page’s versions by different authors
+- `StrEntities` (`<str-entity-list>`): The wiki pages of a type, e.g. all venues
 
 Use `StrPost` of `@stufftr/react` with the entity's post type, e.g. `<StrPost mode="compose" postType="beer-entity-v1" />`.
 
@@ -422,7 +436,8 @@ interface WikiEventConfig {
 
 Parses a `kind:30818` event back into a plain object keyed by field IDs.
 Each field is read from its canonical location — `target: 'tag'` fields from the event tags, `target: 'table'` fields from the Djot table in `content`, `target: 'content'` fields from prose.
-Also returns `__dTag` for building `a` tags.
+The page's `d` isn't among them (it's no field): read it with `dTagOf(event)` of `@stufftr/core/nostr/tags`, e.g. for
+`buildWikiATag`.
 
 ```typescript
 function wikiEventToManifestData(
@@ -448,7 +463,7 @@ function buildWikiATag(pubkey: string, dTag: string): string;
 
 ### `extractExternalIds(event)`
 
-Returns all `i` tag values from a wiki event.
+Returns the ids an entity is known by elsewhere: its `i` tag values, without those of the country it only names (`subjectIds` of `@stufftr/core/nostr/nip73`).
 
 ```typescript
 function extractExternalIds(event: WikiEvent): string[];

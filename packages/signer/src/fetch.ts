@@ -1,3 +1,5 @@
+import { newestFirst } from '@stufftr/core/helpers/compare';
+import { isReplaceableKind } from '@stufftr/core/nostr/address';
 import { dryRunEventsForReads } from './dryRun';
 import { cachedEvents, cacheEvent } from './eventCache';
 import type { FetchFilter, SignedEvent } from './index';
@@ -24,7 +26,7 @@ export function matchesFilter(event: SignedEvent, filter: FetchFilter): boolean 
 function matchesTagFilter(event: SignedEvent, key: string, values: unknown): boolean {
   if (!key.startsWith('#') || !Array.isArray(values)) return true;
   const wanted = values.map(String);
-  return event.tags.some((t) => t[0] === key.slice(1) && wanted.includes(t[1]));
+  return event.tags.some(([name, value = '']) => name === key.slice(1) && wanted.includes(value));
 }
 
 // Module state: where each fetched event was found, for relay hints and raw-data views
@@ -40,7 +42,7 @@ export const relaysSeenOn = (id: string): string[] => seenOn.get(id) ?? [];
 
 /**
  * Fetch events from a single relay, over its shared connection (`relayConnections`). Events that don't
- * match any of the filters are dropped (see matchesFilter); those that do are kept in the
+ * match any of the filters are dropped (see matchesFilter), like forged ones; those that do are kept in the
  * session cache (`eventCache`). In dry-run mode, logged events matching the filters are returned
  * too.
  */
@@ -98,7 +100,7 @@ export function fetchEventsFromRelay(
     }
 
     unsubscribe = subscribe(relayUrl, filters, {
-      onEvent: (ev) => acceptEvent(ev as SignedEvent, true),
+      onEvent: (ev) => acceptEvent(ev, true),
       onEose: () => finish(),
       // The relay refused or ended the subscription (e.g. an unsupported filter)
       onClosed: () => finish(),
@@ -106,10 +108,6 @@ export function fetchEventsFromRelay(
     });
   });
 }
-
-/** Replaceable kinds (NIP-01): one event per author and kind */
-const isReplaceableKind = (kind: number): boolean =>
-  kind === 0 || kind === 3 || (kind >= 10000 && kind < 20000);
 
 /**
  * Whether the filters ask for particular events: by id, or one author's addressable or
@@ -173,7 +171,7 @@ export const fetchEvents = (
     if (seenIds.has(ev.id)) return false;
     seenIds.add(ev.id);
     allEvents.push(ev);
-    allEvents.sort((a, b) => b.created_at - a.created_at);
+    allEvents.sort(newestFirst);
     return true;
   };
 

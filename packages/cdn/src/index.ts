@@ -7,11 +7,12 @@
  *
  * Importing this file:
  *   1. Registers every stufftr web component (<str-post>, <str-post-feed>, <str-post-address>)
- *   2. Registers every plugin's custom elements and adds them to the PluginRegistry
+ *   2. Registers every plugin's custom elements and its field
+ *      (`registerField` of `@stufftr/plugins/fields`)
  *   3. Re-exports core utilities for programmatic use
  *
  * Usage (like nostr-login — no npm, no bundler):
- *   <script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+ *   <script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
  *   <str-post mode="compose"></str-post>
  */
 

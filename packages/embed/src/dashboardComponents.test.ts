@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+import '@stufftr/ai/components';
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
+import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
 import '@stufftr/web/components';
@@ -20,24 +22,35 @@ describe('components for dashboards', () => {
       [
         "str-agenda",
         "str-aggregate",
+        "str-ai-settings",
+        "str-app-nav",
         "str-article",
         "str-button",
+        "str-calendar-import",
+        "str-chat",
+        "str-chat-panel",
         "str-combo",
         "str-dashboard",
         "str-date-picker",
+        "str-dialog-button",
         "str-disclosure",
         "str-drawer",
         "str-entities",
         "str-event",
+        "str-event-duplicates",
         "str-feed",
         "str-gallery",
         "str-grid",
         "str-list-view",
         "str-map",
+        "str-map-settings",
         "str-menu",
+        "str-notice",
         "str-post",
+        "str-post-local",
         "str-section",
         "str-split",
+        "str-store-settings",
         "str-tabs",
         "str-theme-editor",
         "str-wiki-header",

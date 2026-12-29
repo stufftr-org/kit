@@ -108,7 +108,7 @@ describe('selectLatestByAddress', () => {
     ];
     const result = selectLatestByAddress(items);
     expect(result).toHaveLength(1);
-    expect(result[0].createdAt).toBe(200);
+    expect(result[0]?.createdAt).toBe(200);
   });
 
   it('keeps distinct dTags separate', () => {
@@ -141,6 +141,6 @@ describe('selectLatestByAddress', () => {
     const items = [makeItem('alice', '', 100), makeItem('alice', '', 200)];
     const result = selectLatestByAddress(items);
     expect(result).toHaveLength(1);
-    expect(result[0].createdAt).toBe(200);
+    expect(result[0]?.createdAt).toBe(200);
   });
 });

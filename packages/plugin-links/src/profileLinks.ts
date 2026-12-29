@@ -3,19 +3,15 @@
  *
  * Links to someone's profile on a platform (a Bandcamp, Instagram, SoundCloud, Facebook or
  * YouTube page, a Spotify artist), in one canonical form per profile: the same profile linked as
- * `http://m.facebook.com/Band/?ref=x` or `https://www.facebook.com/band` gives one URL. Written as
- * NIP-73 `i` tags, they identify who an event or a wiki page is about, so relays can find
- * everything that links the same profile (`#i`). No DOM dependencies.
+ * `http://m.facebook.com/Band/?ref=x` or `https://www.facebook.com/band` gives one URL, so relays can
+ * find everything that links the same profile (`#r`). No DOM dependencies.
  */
+
+import { webUrl } from '@stufftr/core/helpers/url';
 
 /** A profile link's platform */
 export type ProfilePlatform =
-  | 'bandcamp'
-  | 'spotify'
-  | 'soundcloud'
-  | 'instagram'
-  | 'facebook'
-  | 'youtube';
+  'bandcamp' | 'spotify' | 'soundcloud' | 'instagram' | 'facebook' | 'youtube';
 
 /** A profile link in its canonical form */
 export interface ProfileLink {
@@ -27,12 +23,8 @@ export interface ProfileLink {
 }
 
 const parse = (value: string): URL | undefined => {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url : undefined;
-  } catch {
-    return undefined;
-  }
+  const url = webUrl(value);
+  return url ? new URL(url) : undefined;
 };
 
 const HANDLE = /^[\w.-]+$/;
@@ -124,7 +116,13 @@ export const profileLink = (link: string): ProfileLink | undefined => {
   }
 };
 
-/** The canonical profile URLs among `links`, without repeats */
-export const profileUrls = (links: string[]): string[] => [
-  ...new Set(links.flatMap((link) => profileLink(link)?.url ?? [])),
-];
+const segments = (url: string): number =>
+  parse(url)
+    ?.pathname.split('/')
+    .filter((part) => part && !part.startsWith('intl-')).length ?? 0;
+
+/** A profile's canonical URL; any other link, also to something in a profile (a track), as it is */
+export const canonicalLink = (link: string): string => {
+  const profile = profileLink(link)?.url;
+  return profile && segments(profile) === segments(link) ? profile : link;
+};

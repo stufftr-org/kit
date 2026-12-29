@@ -59,6 +59,14 @@ describe('a card’s inline editor (#698)', () => {
     expect(typeof other.publisher).toBe('function');
   });
 
+  it('shows what an update comment can’t say, not editable (#509)', () => {
+    expect(editorOf('c'.repeat(64)).readonlyFields).toEqual([]);
+    const other: DisplayableEvent = { ...note, kind: 30023, tags: [['d', 'x']] };
+    // Nothing of the note's post type goes into an event of another kind
+    const ids = STANDARD_KIND1_POST_MANIFEST.fields.filter((f) => !f.attachTo).map((f) => f.id);
+    expect(editorOf('c'.repeat(64), other).readonlyFields).toEqual(ids);
+  });
+
   it('publishes an update comment now only: no draft, time or later upload (#705 review)', () => {
     setComposerDefaults({ schedule: true, drafts: true, uploadLater: true });
     try {

@@ -1,4 +1,4 @@
-# NostrPost Next.js Demo
+# Next.js example
 
 `/map` shows `@stufftr/map/react` in a server-rendered page.
 
@@ -9,7 +9,7 @@ This is a demo application showing how to use `@stufftr/react` components in a N
 - **StrPost**: Compose and publish a post (a kind 1 note, with no post type) with success notifications
 - **NostrPostFeed**: Display a feed of Nostr events
 - **useNostrAuth**: Authentication state hook with loading states
-- Login/Logout buttons driven by `NostrBridge.login()` / `NostrBridge.logout()`
+- Sign-in and sign-out buttons (the page of `examples/react-demo`, `PostPage`) driven by `NostrBridge.login()` / `NostrBridge.logout()`
 - Sign-in with [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer)
 - Automatic post publishing with feedback
 - Responsive design with consistent theming

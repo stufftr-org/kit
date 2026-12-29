@@ -39,15 +39,15 @@ function atPointer(root: unknown, pointer: string): unknown {
 function anchorsOf(root: unknown): Map<string, Node[]> {
   const found = new Map<string, Node[]>();
   const seen = new Set<unknown>();
+  const note = (node: Node): void => {
+    for (const name of [node.$anchor, node.$dynamicAnchor]) {
+      if (typeof name === 'string') found.set(name, [...(found.get(name) ?? []), node]);
+    }
+  };
   const walk = (value: unknown): void => {
     if ((!isNode(value) && !Array.isArray(value)) || seen.has(value)) return;
     seen.add(value);
-    if (isNode(value)) {
-      for (const key of ['$anchor', '$dynamicAnchor']) {
-        const name = value[key];
-        if (typeof name === 'string') found.set(name, [...(found.get(name) ?? []), value]);
-      }
-    }
+    if (isNode(value)) note(value);
     for (const child of Object.values(value)) walk(child);
   };
   walk(root);

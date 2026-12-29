@@ -13,7 +13,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import './menuButton';
-import { icon } from './icon';
+import { icon, iconOrText } from './icon';
 import { igniteScope } from './ignite/scope';
 import type { MenuItem } from './menuButton';
 import { StrElement } from './strElement';
@@ -36,6 +36,8 @@ export interface TreeItem {
   /** Before the label, quieter (e.g. the slot an item is in) */
   note?: string;
   badges?: readonly TreeBadge[];
+  /** Before the label: an icon's name (`strIcons`) or an emoji */
+  icon?: string;
   /** A picture before the label; with `''` the label's first letter stands for it */
   picture?: string;
   /** Something to count, e.g. unread messages: a folded item adds those of the items in it */
@@ -79,6 +81,7 @@ const count = (item: TreeItem, m: TreeMessages): TemplateResult | typeof nothing
 const content = (item: TreeItem, m: TreeMessages): TemplateResult =>
   html`<span class="item">
     ${picture(item)}
+    ${item.icon ? html`<span class="icon" aria-hidden="true">${iconOrText(item.icon)}</span>` : nothing}
     ${item.note ? html`<span class="note">${item.note}</span>` : nothing}
     <span class="label" title=${item.label}>${item.label}</span>
     ${(item.badges ?? []).map(badge)} ${count(item, m)}

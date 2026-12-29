@@ -58,6 +58,34 @@ describe('loading for rendering', () => {
     ]);
   });
 
+  it('has a group’s field read its row with `$item`, not the post (#907)', async () => {
+    const withVisible = (visible: unknown) => {
+      const manifest = copy(gigManifest);
+      const elements = elementsOf(manifest) as Record<
+        string,
+        { type?: string; children?: string[] }
+      >;
+      const [group] = Object.values(elements).filter((element) => element.type === 'StrGroup');
+      const [first, second] = group?.children ?? [];
+      Object.assign(elements[second as string] ?? {}, { visible });
+      return { manifest, first, second };
+    };
+    const { first, second } = withVisible(true);
+    const right = await load(withVisible({ $item: first, eq: 'x' }).manifest);
+    expect(right.issues.filter((issue) => issue.severity !== 'warning')).toEqual([]);
+    const group = right.post?.fields.find((field) => field.uiPlugin === 'group');
+    expect(group?.input?.fields?.find((field) => field.id === second)).toMatchObject({
+      visible: { $item: first, eq: 'x' },
+    });
+    const wrong = await load(withVisible({ $state: `/post/${first}`, eq: 'x' }).manifest);
+    expect(wrong.issues).toContainEqual(
+      expect.objectContaining({
+        code: 'visible-path',
+        path: `/body/0/spec/elements/${second}/visible`,
+      })
+    );
+  });
+
   it('checks the spec with the envelope’s contracts spread in', async () => {
     const manifest = copy(gigManifest);
     manifest.fields[0] = { ...manifest.fields[0], schema: 'many' } as never;
@@ -83,6 +111,21 @@ describe('loading for rendering', () => {
     expect(codes).toContain('visible /body/0/spec/elements/text/visible');
     expect(codes).toContain('visible-path /body/0/spec/elements/rating/visible');
     expect(codes).toContain('visible-path /body/0/spec/elements/venue/visible');
+  });
+
+  it('accepts a visible condition over what an element of the post binds', async () => {
+    const manifest = copy(reviewManifest);
+    const elements = elementsOf(manifest);
+    elements.fold = {
+      type: 'StrDisclosure',
+      props: { label: 'More', open: { $bindState: '/open/more' } },
+      children: [],
+    } as never;
+    (elements.post as unknown as { children: string[] }).children.push('fold');
+    (elements.rating as { visible?: unknown }).visible = { $state: '/open/more' };
+    (elements.venue as { visible?: unknown }).visible = { $state: '/open/other' };
+    const issues = (await load(manifest)).issues.filter((i) => i.code === 'visible-path');
+    expect(issues.map((i) => i.path)).toEqual(['/body/0/spec/elements/venue/visible']);
   });
 
   it('rejects a check the renderer hasn’t got, and accepts the app’s own', async () => {

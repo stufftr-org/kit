@@ -86,7 +86,7 @@ export const statusColors = {
   warning: 'warn',
   info: 'info',
 } as const;
-export type StatusColor = keyof typeof statusColors;
+type StatusColor = keyof typeof statusColors;
 
 /**
  * The color roles: cool Material 3 neutrals and an indigo primary with the default seeds

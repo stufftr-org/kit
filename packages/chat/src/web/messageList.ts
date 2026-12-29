@@ -1,10 +1,10 @@
 /** A conversation's messages, by day */
 
+import { dayName } from '@stufftr/core/helpers/dayTime';
 import { html } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { byDay, type TimelineEntry } from '../timeline';
 import { messageRow, type RowContext } from './messageRow';
-import { dayName } from './parts';
 
 /** Messages of one author within this time show their name once (s) */
 const GROUP_SECONDS = 5 * 60;

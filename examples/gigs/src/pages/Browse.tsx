@@ -3,6 +3,7 @@
  * page's link, so it can be shared, as text or an image.
  */
 
+import { encodeGeohash } from '@stufftr/core/helpers/geohash';
 import type { PostField } from '@stufftr/manifest/types';
 import type { VenueData } from '@stufftr/plugin-venue';
 import '@stufftr/plugin-venue/web';
@@ -13,6 +14,7 @@ import {
   readFilter,
   recentCities,
   rememberCity,
+  shortName,
   VIEWS,
   type ViewId,
   writeFilter,
@@ -24,7 +26,7 @@ import { shareImage, shareText } from '../lib/share';
 
 interface City {
   name: string;
-  /** Its area's geohash */
+  /** Its geohash */
   g: string;
 }
 const ANYWHERE: City = { name: '', g: '' };
@@ -59,10 +61,10 @@ function CityPicker({ city, onPick }: { city: City; onPick: (city: City) => void
         searchOnly
         onstr-value-changed={(e) => {
           const venue = e.detail.value as VenueData | null;
-          if (venue) onPick({ name: cityName(venue), g: venue.geohash });
+          if (venue) onPick({ name: cityName(venue), g: encodeGeohash(venue.lat, venue.lon) });
         }}
       />
-      {[...recentCities()].map(([name, g]) => (
+      {recentCities().map(([name, g]) => (
         <button key={g} type="button" className="str-chip" onClick={() => onPick({ name, g })}>
           {name}
         </button>
@@ -83,12 +85,9 @@ export function Browse({ query }: { query: string }) {
   const [status, setStatus] = useState('');
   const agenda = useRef<HTMLElementTagNameMap['str-calendar-agenda']>(null);
 
-  const tagFilters = useMemo(() => {
-    const filters: Record<string, string[]> = {};
-    if (city.g) filters['#g'] = [city.g];
-    if (genre) filters['#t'] = [genre];
-    return filters;
-  }, [city.g, genre]);
+  const tagFilters = useMemo((): Record<string, string[]> => {
+    return genre ? { '#t': [genre] } : {};
+  }, [genre]);
   const current = (): Filter => ({
     city: city.name,
     g: city.g,
@@ -180,6 +179,9 @@ export function Browse({ query }: { query: string }) {
         // Rows link to the gig's page; "Details" opens it in place
         eventHref={eventLink}
         from={initial.from}
+        near={city.g || undefined}
+        nearName={shortName(city.name)}
+        editable
         tagFilters={tagFilters}
         view={selected.view}
         days={'days' in selected ? selected.days : undefined}

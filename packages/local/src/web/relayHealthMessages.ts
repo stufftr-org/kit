@@ -19,6 +19,10 @@ export interface RelayHealthMessages {
   mute: string;
   checkNow: string;
   checking: string;
+  /** Above the user's relays, with `show-status` */
+  yourRelays: string;
+  /** What the last check found on a relay; undefined: it wasn't checked on this page */
+  relayFound: (found: 'all' | 'some' | 'noAnswer' | undefined) => string;
   /** When relays were last checked (undefined: never) */
   lastChecked: (date: Date | undefined) => string;
   sending: string;
@@ -41,6 +45,12 @@ export const DEFAULT_RELAY_HEALTH_MESSAGES: RelayHealthMessages = {
   mute: 'Stop checking this relay',
   checkNow: 'Check now',
   checking: 'Checking your relays…',
+  yourRelays: 'Your posts are kept on (Nostr)',
+  relayFound: (found) => {
+    if (found === 'all') return 'has all the posts checked';
+    if (found === 'some') return 'some posts are missing';
+    return found === 'noAnswer' ? 'did not answer' : '';
+  },
   lastChecked: (date) =>
     date ? `Relays last checked ${date.toLocaleString()}` : 'Relays not checked yet',
   sending: 'Sending…',

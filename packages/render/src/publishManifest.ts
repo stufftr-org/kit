@@ -4,6 +4,7 @@
  * (ADR-0024), then `envelopeToEvent` (`d`, labels, `alt`), signed and sent.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { sameValue } from '@stufftr/core/helpers/json';
 import { asError, type Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
@@ -11,7 +12,6 @@ import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import { queryRelays } from '@stufftr/local/quorum';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
-import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { buildManifestATag, buildManifestDTag, NIP78_KIND } from '@stufftr/manifest/nip78';
 import type { PublishOutcome, PublishRequest } from '@stufftr/posts';
 import { DEFAULT_RELAYS, type SignedEvent } from '@stufftr/signer';
@@ -91,7 +91,7 @@ export function manifestPublisher(
       };
     }
     // Checked here, before signing: the field's check may not have finished (#705)
-    const checked = await checkManifest(made.data, { resolve: (ref) => fetchManifestAt(ref) });
+    const checked = await checkManifest(made.data);
     const fatal = checked.issues.filter((issue) => issue.severity === 'fatal');
     if (fatal.length > 0) {
       const said = fatal.map((issue) => [issue.detail ?? issue.code, issue.path].filter(Boolean));
@@ -131,9 +131,7 @@ export const manifestExtension = (manifest: Envelope, author: string): Partial<E
 
 /** What Publish of a manifest does for a user: a new one, a replacement, or it can't tell */
 export type PublishTarget =
-  | { status: 'new' }
-  | { status: 'replaces'; event: SignedEvent }
-  | { status: 'unknown' };
+  { status: 'new' } | { status: 'replaces'; event: SignedEvent } | { status: 'unknown' };
 
 /**
  * What Publish of a manifest with this id does for `pubkey` (Q40.6 on #560), by the kit's quorum
@@ -153,10 +151,7 @@ export async function manifestPublishTarget(
     { all: true }
   );
   if (found === null) return { status: 'unknown' };
-  const newest = found.reduce<SignedEvent | undefined>(
-    (best, event) => (!best || event.created_at > best.created_at ? event : best),
-    undefined
-  );
+  const newest = newestOf(found);
   // An empty replacement (an old way of deleting) is no post type to replace
   return newest && newest.content.trim() !== ''
     ? { status: 'replaces', event: newest }

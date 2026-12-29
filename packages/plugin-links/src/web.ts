@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-link>, <str-embed>, <str-links-view> and <str-links-input>
- * 2. Registers the `links` field plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the `links` field plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  * 3. Shows links in note text that have a player (YouTube, Spotify, SoundCloud…) as the player
  *    (`registerView` with a `link` target), e.g. in comments
  */

@@ -1,6 +1,6 @@
 /** @stufftr/chat-concord/browser - Memberships kept in IndexedDB, and communities' pictures */
 
-import { ANY_FILE_SERVERS } from '@stufftr/chat/browser';
+import { ANY_FILE_SERVERS } from '@stufftr/plugin-media';
 import { uploadBlobs } from '@stufftr/signer';
 import type { PictureTools } from './pictures';
 import type { ConcordStorage } from './storage';

@@ -7,6 +7,7 @@
 
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { until } from 'lit/directives/until.js';
 import { slideIndex } from '../slides';
 import { DEFAULT_LIGHTBOX_MESSAGES, type LightboxMessages } from './lightboxMessages';
 import { lightboxStyles } from './lightboxStyles';
@@ -17,7 +18,8 @@ export { DEFAULT_LIGHTBOX_MESSAGES, type LightboxMessages } from './lightboxMess
 
 /** One photo or video of a lightbox */
 export interface LightboxSlide {
-  url: string;
+  /** Its address, or what loads it once the slide is shown (called at each render: keep the result) */
+  url: string | (() => Promise<string>);
   media: 'image' | 'video';
   alt?: string;
   /** A video's thumbnail */
@@ -84,9 +86,10 @@ export class StrLightbox extends StrElement {
   }
 
   _renderSlide(slide: LightboxSlide) {
+    const src = typeof slide.url === 'string' ? slide.url : until(slide.url(), nothing);
     return slide.media === 'video'
-      ? html`<video part="media" src=${slide.url} poster=${slide.poster ?? nothing} controls autoplay playsinline></video>`
-      : html`<img part="media" src=${slide.url} alt=${slide.alt ?? ''} referrerpolicy="no-referrer" />`;
+      ? html`<video part="media" src=${src} poster=${slide.poster ?? nothing} controls autoplay playsinline></video>`
+      : html`<img part="media" src=${src} alt=${slide.alt ?? ''} referrerpolicy="no-referrer" />`;
   }
 
   override render() {

@@ -1,11 +1,15 @@
 /** A message in the conversation: its bubble, reactions and menu */
 
+import { clock } from '@stufftr/core/helpers/dayTime';
 import { tagValue } from '@stufftr/core/nostr/tags';
+import { isDryRun } from '@stufftr/signer';
+import { avatar } from '@stufftr/ui/web';
 import { copyText } from '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
 import { type MessageAction, messageActionsFor } from '../actions';
+import { readersOf } from '../browser/history';
 import type { ChatMessages } from '../chatMessages';
 import { expiresAt } from '../disappearing';
 import { hide, mute, repliedTo, typedContent } from '../messages';
@@ -15,7 +19,6 @@ import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, MessageDraft, Result } from '../types';
 import { type BodyContext, hiddenText, messageBody } from './messageBody';
 import { messageItems } from './messageItems';
-import { avatar, clock } from './parts';
 import { repliesBadge } from './threadView';
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -135,6 +138,15 @@ const timer = (message: ChatMessage, { conversation, messages: m }: RowContext) 
     : nothing;
 };
 
+/** ✓ a relay took it; ✓✓ someone read it, if they share that (#626) */
+const sent = (message: ChatMessage, { messages: m, chat }: RowContext) => {
+  const readers = readersOf(chat.pubkey, message).map((p) => nameOf(p, chat.nicknames()));
+  const label = readers.length > 0 ? m.readBy(readers) : m.sent;
+  return html`<span role="img" title=${label} aria-label=${label}
+    >${readers.length > 0 ? '✓✓' : '✓'}</span
+  >`;
+};
+
 const status = ({ message, edited, hidden }: TimelineEntry, context: RowContext) => {
   const { messages: m, on, chat } = context;
   return html`
@@ -153,11 +165,11 @@ const status = ({ message, edited, hidden }: TimelineEntry, context: RowContext)
               class="str-button str-danger str-small"
               @click=${() => on.retry(message)}
             >
-              ${m.notSent} · ${m.retry}
+              ${isDryRun() ? m.notSentTesting : m.notSent} · ${m.retry}
             </button>`
           : message.state === 'sending'
             ? html`<span title=${m.sending} aria-label=${m.sending}>◌</span>`
-            : html`<span title=${m.sent} aria-label=${m.sent}>✓</span>`
+            : sent(message, context)
     }
   </div>
 `;

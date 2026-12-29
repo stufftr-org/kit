@@ -2,7 +2,7 @@
  * @stufftr/plugin-profile - <str-profile-input>
  *
  * People picker: people the user knows and follows first, then found by name (NIP-50 search
- * relays), or a pasted npub/nprofile (<str-people-search>); each picked person can get a role
+ * relays), or a pasted npub/nprofile (`peopleSearch` in a <str-search-box>); each picked person can get a role
  * (suggestions from `input?.roles`).
  * Accepts .value (Person[]) and .field (PostField).
  * Dispatches 'str-value-changed' with { detail: { value: Person[] | undefined } }.
@@ -11,12 +11,13 @@
 import type { PostField } from '@stufftr/plugins/types';
 import { fetchProfiles, type NostrProfile } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/search-box';
+import type { SearchPick } from '@stufftr/ui/web/search-box';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { fieldRoles, type Person, peopleOf, withoutPerson, withPerson } from '../core';
+import { type PersonResult, peopleSearch } from '../peopleSearch';
 import { profileName } from '../search';
-import './peopleSearch';
-import type { PickedPerson } from './peopleSearch';
 import { DEFAULT_PROFILE_MESSAGES, type ProfileMessages } from './profileMessages';
 import { renderPersonName } from './profileParts';
 import { profileStyles } from './profileStyles';
@@ -59,7 +60,7 @@ export class StrProfileInput extends StrElement {
     );
   }
 
-  _pick({ pubkey, profile }: PickedPerson): void {
+  _pick({ id: pubkey, profile }: PersonResult): void {
     if (profile) this._profiles = new Map([...this._profiles, [pubkey, profile]]);
     this._emit(withPerson(this._people, { pubkey }));
   }
@@ -71,6 +72,12 @@ export class StrProfileInput extends StrElement {
     const searchRelays = Array.isArray(relays)
       ? relays.filter((r): r is string => typeof r === 'string')
       : undefined;
+    const search = peopleSearch({
+      exclude: this._people.map((p) => p.pubkey),
+      knownLabel: m.known,
+      followsLabel: m.follows,
+      ...(searchRelays ? { searchRelays } : {}),
+    });
     return html`
       <div class="people">
         ${this._people.map((person) => {
@@ -113,13 +120,13 @@ export class StrProfileInput extends StrElement {
       <datalist id="str-profile-roles">
         ${roles.map((role) => html`<option value=${role}></option>`)}
       </datalist>
-      <str-people-search
-        .exclude=${this._people.map((p) => p.pubkey)}
-        .searchRelays=${searchRelays}
-        .messages=${this.messages}
-        exportparts="input, menu"
-        @str-person-pick=${(e: CustomEvent<PickedPerson>) => this._pick(e.detail)}
-      ></str-people-search>
+      <str-search-box
+        .searches=${[search]}
+        placeholder=${m.searchPlaceholder}
+        .messages=${{ searching: m.searching, nothingFound: m.noResults, searchFailed: m.searchFailed }}
+        exportparts="input, menu, avatar"
+        @str-search-pick=${(e: CustomEvent<SearchPick>) => this._pick(e.detail.result)}
+      ></str-search-box>
     `;
   }
 }

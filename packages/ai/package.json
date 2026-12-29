@@ -23,10 +23,34 @@
     "./web": {
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "import": "./dist/stub.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
+  "sideEffects": [
+    "./dist/claude.js",
+    "./dist/gemini.js",
+    "./dist/components.js",
+    "./dist/web.js",
+    "./dist/web/**/*.js"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -42,16 +66,27 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/ai#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/ai"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugin-links": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3"
   },
   "peerDependencies": {
-    "@anthropic-ai/sdk": "1.10.0",
-    "@google/genai": "3.6.1"
+    "@anthropic-ai/sdk": "1.24.0",
+    "@google/genai": "3.12.0"
   },
   "peerDependenciesMeta": {
     "@anthropic-ai/sdk": {
@@ -62,9 +97,12 @@
     }
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "1.10.0",
-    "@google/genai": "3.6.1",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "@anthropic-ai/sdk": "1.24.0",
+    "@google/genai": "3.12.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

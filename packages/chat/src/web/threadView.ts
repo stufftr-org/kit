@@ -1,18 +1,21 @@
 /**
  * A thread in <str-chat>: its first message and the replies, in the same view, with a bar to go
- * back to the channel and to join or leave it
+ * back to the channel, and a menu to mute, join or leave it
  */
 
 import '@stufftr/ui/web/menu-button';
 import { html } from 'lit';
 import type { Chat } from '../chat';
+import { chatEntryId } from '../chatEntryTarget';
 import { conversationName } from '../people';
 import { now } from '../rumor';
+import { type ThreadAction, threadActions, threadChange } from '../threadActions';
 import { isJoined } from '../threads';
 import { threadOf } from '../threadTags';
-import type { TimelineEntry } from '../timeline';
+import { type TimelineEntry, timeline } from '../timeline';
 import type { ChatMessage, Conversation } from '../types';
 import type { NostrChat } from './chatElement';
+import { showDetails } from './details';
 import { showMessage } from './messageList';
 
 /** The open thread's first message; none while it isn't on this device: the channel shows then */
@@ -22,11 +25,41 @@ export const threadRoot = (element: NostrChat): ChatMessage | undefined => {
   return chat.messages(open.id).find((m) => m.id === thread && !threadOf(m));
 };
 
+/** Says what the reader opened in the chat itself (`''`: they left it), for what binds `conversation` */
+export function tellOpen(element: NostrChat, conversation: string): void {
+  const { thread } = element;
+  const detail = { conversation: conversation && chatEntryId({ conversation, thread }) };
+  element.dispatchEvent(new CustomEvent('str-chat-open', { detail }));
+}
+
+/**
+ * Follows a menu beside the chat (`StrAppNav`'s "Details"): a chat left there closes, a message
+ * found there shows. In `<str-chat-panel>` the panel does it. Returns the stop
+ */
+export function followMenu(element: NostrChat): () => void {
+  if ((element.getRootNode() as ShadowRoot).host?.localName === 'str-chat-panel') return () => {};
+  const left = (e: Event) => {
+    if ((e as CustomEvent<Conversation>).detail.id !== element._open?.id) return;
+    element._opened = { type: 'none' };
+    tellOpen(element, '');
+  };
+  // Its chat may be opening with the same press
+  const found = (e: Event) =>
+    setTimeout(() => element.showMessage((e as CustomEvent<string>).detail));
+  document.addEventListener('chat-left', left);
+  document.addEventListener('chat-message', found);
+  return () => {
+    document.removeEventListener('chat-left', left);
+    document.removeEventListener('chat-message', found);
+  };
+}
+
 /** Opens a thread, or goes back to the channel (undefined; '' in the event, which has no undefined) */
 export function openThread(element: NostrChat, thread: string | undefined): void {
   if (thread === element.thread) return;
   element.thread = thread;
   element.dispatchEvent(new CustomEvent('chat-thread', { detail: thread ?? '' }));
+  if (element._open) tellOpen(element, element._open.id);
 }
 
 /** Goes to a message, into its thread or out of the open one when it isn't shown here */
@@ -54,7 +87,19 @@ export const threadBar = (
 ) => {
   const { _m: m, _settings: settings } = element;
   const replies = chat.messages(conversation.id).filter((e) => threadOf(e) === root.id);
-  const joined = isJoined(root, replies, chat.pubkey, settings.threads?.[root.id]);
+  const choice = settings.threads?.[root.id] ?? {};
+  const joined = isJoined(root, replies, chat.pubkey, choice);
+  const act = (action: ThreadAction) => {
+    const change = threadChange(action, choice, now());
+    if (change) void element._configure({ threads: { [root.id]: change } });
+    if (action !== 'details') return;
+    // Those of its first message
+    const entry = timeline(chat.messages(conversation.id), chat.pubkey).find(
+      (e) => e.message.id === root.id
+    );
+    const of = { panel: 'chat:message', conversation: conversation.id } as const;
+    if (entry) showDetails(element, { ...of, entry });
+  };
   const name = conversationName(conversation, chat.pubkey, m.you, {
     title: settings.title,
     nicknames: chat.nicknames(),
@@ -72,18 +117,20 @@ export const threadBar = (
     </button>
     <div class="names">
       <div class="name" part="title">${m.thread}</div>
-      <div class="about">${name}</div>
+      <div class="about">${choice.muted ? '🔕 ' : ''}${name}</div>
     </div>
     <str-menu-button label=${m.threadMenu}>
-      <button
-        type="button"
-        class="str-menu-item"
-        role="menuitem"
-        @click=${() =>
-          void element._configure({ threads: { [root.id]: { joined: !joined, at: now() } } })}
-      >
-        ${joined ? m.leaveThread : m.joinThread}
-      </button>
+      ${threadActions(choice, joined, m).map(
+        ({ id, label }) =>
+          html`<button
+            type="button"
+            class="str-menu-item"
+            role="menuitem"
+            @click=${() => act(id)}
+          >
+            ${label}
+          </button>`
+      )}
     </str-menu-button>
   </div>`;
 };

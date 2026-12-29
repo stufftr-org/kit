@@ -2,7 +2,7 @@
  * @stufftr/map - A place's wiki page on Nostr (kind 30818), found by any of the place's ids
  */
 
-import { newestFirst } from '@stufftr/core/helpers/compare';
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents } from '@stufftr/signer';
 import { type MapItem, placeIds, placeRelays, wikiPageOf } from './mapItem';
@@ -20,7 +20,7 @@ export async function findPlacePage(item: MapItem, relays?: string[]): Promise<s
       waitForAll: true,
     }
   ).catch(() => []);
-  const [newest] = [...pages].sort(newestFirst);
+  const newest = newestOf(pages);
   const dTag = newest && dTagOf(newest);
   return newest && dTag ? `30818:${newest.pubkey}:${dTag}` : undefined;
 }

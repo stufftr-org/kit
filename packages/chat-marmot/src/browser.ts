@@ -1,5 +1,6 @@
 /** @stufftr/chat-marmot/browser - Groups kept in IndexedDB, and used by one tab at a time */
 
+import { indexedDBDatabase } from '@internet-privacy/marmot-ts/databases/indexeddb';
 import { moveLegacyDatabase } from '@stufftr/local/browser';
 import type { KeyValueStore, MarmotStorage } from './storage';
 
@@ -22,13 +23,14 @@ const openDb = async (name: string): Promise<IDBDatabase> => {
 
 /** The account's Marmot groups and keys on this device. Without them its chats can't be read. */
 export function indexedDbMarmotStorage(pubkey: string): MarmotStorage {
+  const name = `stufftr-marmot:${pubkey}`;
   let db: Promise<IDBDatabase> | undefined;
   const values = async (mode: IDBTransactionMode) => {
-    db ??= openDb(`stufftr-marmot:${pubkey}`);
+    db ??= openDb(name);
     return (await db).transaction(VALUES, mode).objectStore(VALUES);
   };
-  return <T>(name: string): KeyValueStore<T> => {
-    const prefix = `${name}:`;
+  const named = <T>(store: string): KeyValueStore<T> => {
+    const prefix = `${store}:`;
     const all = IDBKeyRange.bound(prefix, `${prefix}￿`);
     return {
       getItem: async (key) =>
@@ -49,6 +51,8 @@ export function indexedDbMarmotStorage(pubkey: string): MarmotStorage {
         ),
     };
   };
+  // Databases of their own beside this one: `<name>:account` and `<name>:group:<id>`
+  return Object.assign(named, { database: indexedDBDatabase({ prefix: name }) });
 }
 
 /**

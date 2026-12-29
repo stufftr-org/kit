@@ -59,9 +59,10 @@ export function extractTableFromAst(ast: AstDoc): { rows: TableRow[]; tableIndex
   const rows: TableRow[] = [];
   for (const row of dataRows) {
     const cells = (row as AstNode & { children: AstNode[] }).children;
-    const key = nodeText(cells[0]).trim();
-    const value = nodeText(cells[1]).trim();
-    if (key) rows.push([key, value, extractLinks(cells[1])]);
+    const [name, content] = cells;
+    if (!name || !content) continue;
+    const key = nodeText(name).trim();
+    if (key) rows.push([key, nodeText(content).trim(), extractLinks(content)]);
   }
   return { rows, tableIndex };
 }

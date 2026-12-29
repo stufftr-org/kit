@@ -1,0 +1,3 @@
+# VitePress: its dependency cache and the built site
+.vitepress/cache/
+.vitepress/dist/

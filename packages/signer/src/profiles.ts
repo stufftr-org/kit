@@ -6,6 +6,7 @@
  * a pubkey already being fetched isn't asked for again.
  */
 
+import { newestPerAddress } from '@stufftr/core/helpers/compare';
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { DEFAULT_RELAYS, fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
@@ -49,16 +50,10 @@ const batches = new Map<string, Batch>();
 
 /** The newest kind 0 per pubkey, parsed; malformed profiles are skipped */
 export const newestProfiles = (events: readonly SignedEvent[]): Map<string, NostrProfile> => {
-  const newest = new Map<string, SignedEvent>();
-  for (const event of events) {
-    if (event.kind !== 0) continue;
-    const seen = newest.get(event.pubkey);
-    if (!seen || event.created_at > seen.created_at) newest.set(event.pubkey, event);
-  }
   const profiles = new Map<string, NostrProfile>();
-  for (const [pubkey, event] of newest) {
+  for (const event of newestPerAddress(events.filter((e) => e.kind === 0))) {
     try {
-      profiles.set(pubkey, JSON.parse(event.content) as NostrProfile);
+      profiles.set(event.pubkey, JSON.parse(event.content) as NostrProfile);
     } catch {
       // Ignore malformed metadata profiles
     }

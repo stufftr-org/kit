@@ -5,21 +5,28 @@
  * the signed-in user's lists, with the title of each item. The owner can remove items
  * and delete sets (asked first, in a `<str-confirm-dialog>`).
  *
- * Dispatches 'str-list-item-select' with { detail: { item, list, title } } when an item is
- * clicked (the app decides what opening it means), and 'str-list-change' with
+ * Something that several items name (a place's wiki page, its OpenStreetMap id) shows once. What an
+ * id is called and which page it opens come from the field plugin that knows it (`ids`).
+ *
+ * Dispatches 'str-list-item-select' with { detail: { item, list, title, page? } } when an item is
+ * clicked (the app decides what opening it means; an id without a wiki page opens its own page, unless
+ * the app calls `preventDefault()`), and 'str-list-change' with
  * { detail: { list, deleted? } } after a list was published or deleted.
  */
 
-import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
-import { getPublicKey, hasNostrSigner, knownPublicKey } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
+import { formatAddress } from '@stufftr/core/nostr/address';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { fetchItemTitles } from '../itemTitles';
-import { deleteList, fetchLists, fetchMyLists, removeFromList } from '../lists';
+import { distinctItems } from '../core';
+import { isOutside } from '../itemPages';
+import { eventForItem, fetchItemInfo } from '../itemTitles';
+import { deleteList, removeFromList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
-import { BOOKMARK_SET_KIND, type BookmarkList, type ListItem } from '../types';
+import { BOOKMARK_SET_KIND, type BookmarkList, type ListEvent, type ListItem } from '../types';
+import { loadViewedLists } from '../viewLists';
 import { DEFAULT_LIST_MESSAGES, type ListMessages } from './listMessages';
 import { listStyles } from './styles';
 
@@ -35,6 +42,10 @@ export class StrListView extends StrElement {
 
   @state() _lists: BookmarkList[] | null = null;
   @state() _titles = new Map<string, string>();
+  /** The items' wiki pages, which say which items are one thing */
+  @state() _pages: ListEvent[] = [];
+  /** Pages of items saved by an id, by item value */
+  @state() _urls = new Map<string, string>();
   @state() _me = '';
   @state() _busy = false;
   @state() _error = '';
@@ -57,32 +68,23 @@ export class StrListView extends StrElement {
     const current = () => load === this._loads;
     this._lists = null;
     this._error = '';
-    const options = { relays: this.relays };
-    // `kind:pubkey:d` or an `naddr1…`
-    const parts = this.address ? parseAddress(this.address) : undefined;
-    const address = parts ? formatAddress(parts) : this.address;
     try {
-      // Someone's list by its address: the reader's key only if already known, so viewing a
-      // list never asks the signer (#705 review); their own lists ask
-      const me = address
-        ? (knownPublicKey() ?? '')
-        : hasNostrSigner()
-          ? await getPublicKey().catch(() => '')
-          : '';
+      const { me, lists } = await loadViewedLists(this.address, { relays: this.relays });
       if (!current()) return;
       this._me = me;
-      if (!address && !me) {
+      if (!lists) {
         this._error = this._m.noSigner;
         return;
       }
-      const lists = parts ? await fetchLists(parts.pubkey, options) : await fetchMyLists(options);
-      if (!current()) return;
-      this._lists = address ? lists.filter((l) => l.address === address) : lists;
-      const titles = await fetchItemTitles(
-        this._lists.flatMap((l) => l.items),
-        this.relays
+      this._lists = lists;
+      const { titles, urls, pages } = await fetchItemInfo(
+        lists.flatMap((l) => l.items),
+        { relays: this.relays }
       );
-      if (current()) this._titles = titles;
+      if (!current()) return;
+      this._titles = titles;
+      this._urls = urls;
+      this._pages = pages;
     } catch (error) {
       if (current())
         this._error = this._m.failed(error instanceof Error ? error.message : String(error));
@@ -104,7 +106,7 @@ export class StrListView extends StrElement {
 
   async _remove(list: BookmarkList, item: ListItem): Promise<void> {
     this._busy = true;
-    const result = await removeFromList(list, item, { relays: this.relays });
+    const result = await removeFromList(list, item, { relays: this.relays, pages: this._pages });
     this._busy = false;
     if (result.success) this._changed(result.data);
     else this._error = this._m.failed(result.error.message);
@@ -122,24 +124,42 @@ export class StrListView extends StrElement {
     else this._error = this._m.failed(result.error.message);
   }
 
-  _select(list: BookmarkList, item: ListItem, title: string): void {
-    this.dispatchEvent(
-      new CustomEvent('str-list-item-select', {
-        detail: { item, list, title },
-        bubbles: true,
-        composed: true,
-      })
-    );
+  /** The address of the wiki page of something saved by its id */
+  _pageOf(item: ListItem): string | undefined {
+    const page = isOutside(item) ? eventForItem(item, this._pages) : undefined;
+    return page && formatAddress({ kind: page.kind, pubkey: page.pubkey, d: dTagOf(page) ?? '' });
+  }
+
+  _select(e: Event, list: BookmarkList, item: ListItem, title: string): void {
+    const page = this._pageOf(item);
+    const select = new CustomEvent('str-list-item-select', {
+      detail: { item, list, title, ...(page ? { page } : {}) },
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    if (!this.dispatchEvent(select)) e.preventDefault();
+  }
+
+  _renderTitle(list: BookmarkList, item: ListItem) {
+    const title = this._titles.get(item.value) ?? this._m.unknownItem(item.value);
+    const select = (e: Event) => this._select(e, list, item, title);
+    // The plugin's link, never the one a stranger's list gives
+    const url = this._urls.get(item.value);
+    return url
+      ? html`<a class="item-title" part="link" href=${url} target="_blank" rel="noopener noreferrer" @click=${select}>${title}</a>`
+      : html`<button class="item-title" @click=${select}>${title}</button>`;
   }
 
   _renderList(list: BookmarkList) {
     const m = this._m;
     const own = list.pubkey === this._me;
+    const items = distinctItems(list.items, this._pages);
     return html`
       <section class="list" part="card">
         <div class="list-header" part="header">
           <h3>${listTitles(this._lists ?? [], m).get(list.address) ?? listTitle(list, m)}</h3>
-          <span class="count str-badge" part="badge">${m.itemCount(list.items.length)}</span>
+          <span class="count str-badge" part="badge">${m.itemCount(items.length)}</span>
           ${
             own && list.kind === BOOKMARK_SET_KIND
               ? html`<button class="str-button str-text str-small str-danger" part="button" ?disabled=${this._busy} @click=${() => {
@@ -155,12 +175,9 @@ export class StrListView extends StrElement {
           list.items.length === 0
             ? html`<div class="str-hint">${m.emptyList}</div>`
             : html`<ul>
-                ${list.items.map((item) => {
-                  const title = this._titles.get(item.value) ?? m.unknownItem(item.value);
-                  return html`<li>
-                    <button class="item-title" @click=${() => this._select(list, item, title)}>
-                      ${title}
-                    </button>
+                ${items.map(
+                  (item) => html`<li>
+                    ${this._renderTitle(list, item)}
                     ${
                       own
                         ? html`<button
@@ -173,8 +190,8 @@ export class StrListView extends StrElement {
                           </button>`
                         : nothing
                     }
-                  </li>`;
-                })}
+                  </li>`
+                )}
               </ul>`
         }
       </section>

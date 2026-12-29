@@ -5,22 +5,16 @@
  * don't sync never load them.
  */
 
+export type { ChoiceSyncState } from './evolustr/choiceSync';
 export type { ConnectStep } from './evolustr/connectSteps';
 export { evoluItemStore, evoluSettingsStore, type SyncEvolu } from './evolustr/evoluStores';
-export {
-  type EvolustrSync,
-  type EvolustrSyncOptions,
-  type SyncState,
-  startEvolustrSync,
-  type VaultChoice,
-} from './evolustr/evolustrSync';
-export {
-  isKeptSetting,
-  KEPT_SYNC_LABEL,
-  KEPT_SYNC_PART,
-  keptSyncPart,
-  withKeptPart,
-} from './evolustr/keptSettings';
+export { startEvolustrSync } from './evolustr/evolustrSync';
 export { type LocalSyncSchema, localSyncSchema } from './evolustr/schema';
 export { type SignedIn, watchSignIn, whoIsSignedIn } from './evolustr/signIn';
+export type {
+  EvolustrSync,
+  EvolustrSyncOptions,
+  SyncState,
+  VaultChoice,
+} from './evolustr/syncTypes';
 export type { VaultChange, VaultLookup } from './evolustr/vaultLookup';

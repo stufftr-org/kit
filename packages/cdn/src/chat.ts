@@ -7,13 +7,17 @@
 
 import '@stufftr/chat-marmot/register';
 import '@stufftr/chat/web';
+import '@stufftr/chat/menu';
 import '@stufftr/ui/web/account-switcher';
+import '@stufftr/ui/web/notice';
 
 export {
+  CHAT_STORES,
   type Chat,
   type ChatTransport,
-  chatHistoryPart,
-  chatSyncPart,
+  chatEntryId,
+  chatEntryTarget,
+  chatRef,
   createChat,
   groupSpace,
   type MessageAction,
@@ -32,19 +36,23 @@ export {
 export {
   accountChat,
   addChatTransport,
+  addDraftFiles,
   allowNotifications,
   browserChatSigner,
   canSaveChat,
   closeChat,
   forgetChat,
   keepChatInAddress,
+  leaveChat,
   notificationsAllowed,
   pageChat,
   saveChat,
+  setLeavePrompt,
+  setPageChat,
   showNotifications,
   startChatHistory,
 } from '@stufftr/chat/browser';
-export { DEFAULT_CHAT_MESSAGES } from '@stufftr/chat/web';
+export { DEFAULT_CHAT_MESSAGES, shareIntoChat } from '@stufftr/chat/web';
 // Names and pictures of the people chatted with, offline too, with limits under "On this device"
 export { startOfflineCache } from '@stufftr/local/idb';
 // The page's own rows and sections in the chat's details, and items in its menus
@@ -56,4 +64,4 @@ export {
   pageBackend,
 } from '@stufftr/signer';
 export { bunkerBackend, connectBunker } from '@stufftr/signer/bunker';
-export { followColorScheme } from '@stufftr/ui/web';
+export { followColorScheme } from '@stufftr/ui/browser';

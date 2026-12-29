@@ -26,6 +26,7 @@ export {
 } from '@stufftr/plugin-geo';
 // Links: players (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp), sites' buttons, QR codes, by rules
 export {
+  canonicalLink,
   checkLink,
   checkSuggestedLinks,
   configureLinks,
@@ -46,7 +47,6 @@ export {
   namesMatch,
   normalizeLink,
   profileLink,
-  profileUrls,
   viewLink,
 } from '@stufftr/plugin-links';
 // Markdown as safe HTML (raw HTML shown as text, no script links)
@@ -116,9 +116,11 @@ export {
   findPeople,
   mentionsIn,
   nearPeople,
+  type PeopleSearchOptions,
   type PeopleSources,
   type Person,
   peopleFromTags,
+  peopleSearch,
   personFromText,
   personTag,
   profileName,

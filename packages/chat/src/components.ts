@@ -1,0 +1,87 @@
+/**
+ * @stufftr/chat/components - The chat's components for manifests (#743), registered as stubs: their
+ * elements (`/web`) load when a manifest places one.
+ *
+ * Which chat is open, and with whom, is the reader's own (`CHAT_CONTRACT`). A manifest names a
+ * chat by its id only. By people it would start a chat without a click, and a NIP-29 group would
+ * log the reader in at the relay the manifest names.
+ */
+
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import { schemaObject as object, text } from '@stufftr/plugins/contractSchemas';
+import { chatEntryTarget } from './chatEntryTarget';
+import { CHAT_CONTRACT } from './chatStores';
+
+const load = () => import('./web');
+
+/** Ids of chats that may be opened: private ones only when they are on the device already */
+const OPENS = '^(marmot|nip17|nip28):.+$';
+const opens = (id: unknown): boolean => typeof id === 'string' && new RegExp(OPENS).test(id);
+
+/** A page grows with what is in it: the chat scrolls inside instead (`StrSplit`'s `fill` gives it its pane) */
+const HEIGHT = { style: 'height: var(--str-pane-height, 80dvh)' };
+
+const mode = {
+  enum: ['read', 'read-write'],
+  description: '`read-write` (default), or `read`: nothing can be written',
+};
+
+registerComponent({
+  id: 'str-chat',
+  tagName: 'str-chat',
+  load,
+  // `back`: before its name, e.g. a button to the list on a phone
+  slots: ['back'],
+  input: strictInput(
+    {
+      conversation: {
+        type: 'string',
+        pattern: OPENS,
+        stores: 'open',
+        description:
+          "The chat's id: `marmot:<group>`, `nip17:<members>` or `nip28:<channel>`. A private one shows only to its members, on a device that has it",
+      },
+      heading: { ...text, description: "Its title, instead of the chat's own" },
+      mode,
+    },
+    { required: ['conversation'], description: 'One chat: a private group or a public channel' }
+  ),
+  stores: CHAT_CONTRACT,
+  // Bound, it follows what the reader opens in the chat: a thread, a person's own chat; '' when they leave
+  output: object({ conversation: text }),
+  events: { conversation: 'str-chat-open' },
+  viewOnly: true,
+  properties: ({ conversation, ...input }) => ({
+    ...HEIGHT,
+    ...input,
+    ...(opens(conversation) ? { thread: undefined, ...chatEntryTarget(String(conversation)) } : {}),
+  }),
+});
+
+registerComponent({
+  id: 'str-chat-panel',
+  tagName: 'str-chat-panel',
+  load,
+  input: strictInput(
+    {
+      layout: {
+        enum: ['auto', 'split', 'stacked'],
+        description:
+          '`auto` (default): by the width it has; `split`: the list beside the open chat; `stacked`: one at a time',
+      },
+      create: {
+        type: 'array',
+        items: { enum: ['dm', 'group', 'channel', 'community'] },
+        description: 'What "New chat" offers; `[]`: no "New chat". Default: all but `channel`',
+      },
+      mode,
+    },
+    { description: "The reader's chats: the list and the open chat" }
+  ),
+  viewOnly: true,
+  properties: ({ create, ...input }) => ({
+    ...HEIGHT,
+    ...input,
+    ...(Array.isArray(create) ? { create: create.join(',') || 'none' } : {}),
+  }),
+});

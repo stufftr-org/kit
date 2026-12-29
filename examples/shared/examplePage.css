@@ -1,0 +1,92 @@
+/* The examples' pages: layout only. Colours, type and shapes are the tokens and primitives of
+   @stufftr/ui (ui.css), as on the documentation */
+.example {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0;
+}
+
+/* Also elements whose own styles give them a display */
+.example [hidden] {
+  display: none;
+}
+
+/* The bar of examplePage.js: back, the source, the theme */
+.example-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--str-space-2) var(--str-space-4);
+  min-height: 2.5rem;
+  padding: var(--str-space-2) var(--str-space-4);
+  border-bottom: 1px solid var(--str-color-outline-variant);
+}
+
+.example-header str-segmented {
+  margin-inline-start: auto;
+}
+
+.example a:not([class]) {
+  color: var(--str-color-primary);
+}
+
+.example-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--str-space-6) var(--str-space-4) var(--str-space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--str-space-6);
+}
+
+.example-page.wide {
+  max-width: 80rem;
+}
+
+.example-page :is(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.example-page h1 {
+  font-size: var(--str-text-2xl);
+}
+
+.example-page h2 {
+  font-size: var(--str-text-xl);
+}
+
+.example-page h3 {
+  font-size: var(--str-text-lg);
+}
+
+/* What the example shows, and what in it is pretend */
+.example-intro {
+  max-width: 48rem;
+  color: var(--str-color-on-surface-variant);
+}
+
+.example-page section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--str-space-3);
+}
+
+.example-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--str-space-4);
+}
+
+.example-cards > * {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--str-space-3);
+}
+
+.example-cards > * > :last-child {
+  margin-top: auto;
+}

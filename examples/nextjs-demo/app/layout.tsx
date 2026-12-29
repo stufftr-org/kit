@@ -1,15 +1,19 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import '@stufftr/ui/ui.css';
+import '../../shared/examplePage.css';
+import { ExampleHeader } from './ExampleHeader';
 
 export const metadata: Metadata = {
-  title: 'NostrPost Next.js Demo',
+  title: 'Next.js example',
   description: 'Demo of stufftr React components with Next.js App Router',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body style={{ fontFamily: 'system-ui, sans-serif', padding: '20px' }}>
+      <body className="str-app example">
+        <ExampleHeader />
         {/* nostr-shard-signer sign-in, loaded after hydration (it injects its widget into the DOM).
             Without a client ID: Nostr-only sign-in (extension, NIP-46 bunker). Set
             NEXT_PUBLIC_WEB3AUTH_CLIENT_ID to add Google/Apple/X: https://saintego.github.io/nostr-shard-signer/portal/ */}

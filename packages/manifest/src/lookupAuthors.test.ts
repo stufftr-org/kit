@@ -5,6 +5,7 @@ import { resolveEnvelope } from './envelopeLoader';
 import {
   clearManifestCache,
   fetchManifestByATag,
+  fetchManifestForEvent,
   getCachedManifest,
   parentResolver,
   registerManifestAt,
@@ -109,5 +110,41 @@ describe('manifests by author (#705, fourth review)', () => {
     expect(getCachedManifest(address)).toBeDefined();
     remove();
     expect(getCachedManifest(address)).toBeDefined();
+  });
+
+  it('an address gives its author’s manifest or none, not another’s at its d tag (#783)', async () => {
+    relaysWith([event(postType('shared', 'body'), bob)]);
+    expect(await fetchManifestByATag(`30078:${alice}:stufftr:shared`)).toBeUndefined();
+    // A bare id is anyone's to choose
+    expect((await fetchManifestByATag('shared'))?.pubkey).toBe(bob);
+  });
+
+  it('an exact request isn’t answered by a concurrent one falling back to any author', async () => {
+    relaysWith([event(postType('shared', 'body'), bob)]);
+    const address = `30078:${alice}:stufftr:shared`;
+    const [fallback, exact] = await Promise.all([
+      fetchManifestByATag(address, undefined, true),
+      fetchManifestForEvent({ kind: 1, pubkey: alice, tags: [['a', address]] }),
+    ]);
+    expect(fallback?.pubkey).toBe(bob);
+    expect(exact?.source).not.toBe('address');
+  });
+
+  it('a newer version from a slower relay replaces the cached one', async () => {
+    const older = event(postType('moving', 'old'), alice, 100);
+    const newer = event(postType('moving', 'new'), alice, 200);
+    let late: (events: unknown[]) => void = () => undefined;
+    fetchEventsMock.mockImplementationOnce(
+      async (_f: unknown, _r: unknown, options?: { onUpdate?: (e: unknown[]) => void }) => {
+        late = (events) => options?.onUpdate?.(events);
+        return [older];
+      }
+    );
+    const address = `30078:${alice}:stufftr:moving`;
+    expect((await fetchManifestByATag(address))?.manifest.fields.map((f) => f.id)).toEqual(['old']);
+    late([older, newer]);
+    expect(getCachedManifest(address)).toBeUndefined();
+    relaysWith([older, newer]);
+    expect((await fetchManifestByATag(address))?.manifest.fields.map((f) => f.id)).toEqual(['new']);
   });
 });

@@ -50,6 +50,13 @@ describe('what a check reads', () => {
     ).toEqual(['note', 'profile']);
   });
 
+  it('leaves out what the user asked to delete, and only their own requests count', () => {
+    const deleted = ev('deleted', 1, 100);
+    const theirs = ev('theirs', 5, 100, [['e', 'note']], 'someone');
+    const events = [note, deleted, ev('deletion', 5, 100, [['e', 'deleted']]), theirs];
+    expect(checkable(events, { now: 1000 }).map((e) => e.id)).toEqual(['note']);
+  });
+
   it('checks everything new since the last check, plus a rotating sample of older ones', () => {
     const events = Array.from({ length: 10 }, (_, i) => ev(`e${i}`, 1, 100 - i));
     const day = (n: number) => n * 86400;
@@ -144,6 +151,19 @@ describe('re-upload', () => {
     });
     expect(sent).toEqual(['note@lossy']);
     expect(results.map((r) => r.status)).toEqual(['ok']);
+  });
+
+  it("doesn't plan what a relay holds the user's deletion request for", async () => {
+    const deletion = ev('deletion', 5, 200, [['e', 'note']]);
+    const asked: FetchFilter[] = [];
+    const plan = await planReupload(report, {
+      query: async (filter) => {
+        asked.push(filter);
+        return filter.kinds?.[0] === 5 ? [deletion] : [];
+      },
+    });
+    expect(asked[0]).toEqual({ kinds: [5], '#e': ['note', 'profile'] });
+    expect(plan.items.map((i) => i.event.id)).toEqual(['profile']);
   });
 
   it('sends to the relays the user chose instead; a profile only when ticked', async () => {

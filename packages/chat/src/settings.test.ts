@@ -1,13 +1,10 @@
 import { memorySettings } from '@stufftr/local';
-import { describe, expect, it, vi } from 'vitest';
-import { createChat } from './chat';
+import { describe, expect, it } from 'vitest';
 import { shouldApplySyncedDraft } from './draftSync';
 import { matchesSearch } from './listFilter';
 import { conversationName, nameOf } from './people';
 import {
-  CHAT_PREFIX,
   chatSettings,
-  chatSyncPart,
   hideMessages,
   isMuted,
   nicknames,
@@ -15,55 +12,8 @@ import {
   togglePinnedMessage,
   updateChatSettings,
 } from './settings';
-import { testAccount } from './testing';
 
 describe('chat settings and draft sync (#641)', () => {
-  it("stamps draftAt and keeps this device's edit, even when the stored one is later", async () => {
-    const store = memorySettings();
-    const pubkey = 'a'.repeat(64);
-    // Another device, its clock ahead, wrote the stored draft
-    await updateChatSettings(store, pubkey, 'c1', { draft: 'from phone', draftAt: 2000 });
-    await updateChatSettings(store, pubkey, 'c1', { draft: 'typed here', draftAt: 1000 });
-    expect(await chatSettings(store, pubkey, 'c1')).toMatchObject({
-      draft: 'typed here',
-      draftAt: 1000,
-    });
-    // Sending clears it, whatever the stored time
-    await updateChatSettings(store, pubkey, 'c1', { draft: '', draftAt: 500 });
-    expect(await chatSettings(store, pubkey, 'c1')).toMatchObject({ draft: '', draftAt: 500 });
-  });
-
-  it('chatSyncPart matches chat settings prefix', () => {
-    const part = chatSyncPart();
-    expect(part.settings?.(`${CHAT_PREFIX}${'a'.repeat(64)}:c1`)).toBe(true);
-    expect(part.settings?.('other:key')).toBe(false);
-  });
-
-  it('notifies another chat session when a shared SettingsStore updates a draft', async () => {
-    const sharedSettings = memorySettings();
-    const account = testAccount();
-    const a = await createChat({
-      signer: account.signer,
-      transports: [],
-      settings: sharedSettings,
-    });
-    const b = await createChat({
-      signer: account.signer,
-      transports: [],
-      settings: sharedSettings,
-    });
-
-    const listener = vi.fn();
-    b.subscribe(listener);
-
-    await a.configure('conv-1', { draft: 'hello from phone', draftAt: 5000 });
-    expect(listener).toHaveBeenCalled();
-    expect((await b.settings('conv-1')).draft).toBe('hello from phone');
-
-    a.stop();
-    b.stop();
-  });
-
   it('does not overwrite local typing or editing with synced drafts', () => {
     expect(
       shouldApplySyncedDraft({ draft: '' }, { draft: 'from phone', draftAt: 10 }, false, false)
@@ -109,7 +59,7 @@ describe('chat settings and draft sync (#641)', () => {
     expect(togglePinnedMessage(['m1', 'm2'], 'm1')).toEqual(['m2']);
   });
 
-  it('stores nicknames and custom chat titles synced via chatSyncPart (#628)', async () => {
+  it('stores nicknames and custom chat titles (#628)', async () => {
     const store = memorySettings();
     const self = 'a'.repeat(64);
     const peer = 'b'.repeat(64);

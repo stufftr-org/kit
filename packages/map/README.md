@@ -3,6 +3,10 @@
 Places on a map, whatever they come from: reviews and venues on Nostr, OpenStreetMap by its tags, your own lists.
 Search, details, shareable links and the user's own servers are included; the look is in Lit, in React, or your own.
 
+```bash
+npm install @stufftr/map
+```
+
 | Entry | What it has |
 | --- | --- |
 | [`@stufftr/map`](#stufftrmap-the-logic) | sources, search, the map's state, links; no UI, no DOM (also for a server) |
@@ -11,7 +15,9 @@ Search, details, shareable links and the user's own servers are included; the lo
 | [`@stufftr/map/react`](#stufftrmapreact-react) | `StrMap`, `StrMapSearch`, `StrPlace`, `StrMapSettings`, `useMapStore`, `useMapState` |
 | [`@stufftr/map/components`](#on-dashboards) | registers `str-map` for dashboards |
 
-All of them can be imported on a server: Leaflet loads when a map is shown, MapLibre (about 280 KB gzipped) when its background is vector tiles.
+All of them can be imported on a server: Leaflet loads when a map is shown, MapLibre (about 410 KB gzipped) when its background is vector tiles.
+MapLibre needs WebGL 2; without it the map has its pins but no background.
+Its worker is part of the package, so no bundler needs setting up for it; a Content Security Policy must allow `worker-src blob:`.
 
 ## `@stufftr/map`: the logic
 
@@ -34,8 +40,11 @@ const sources = [
 ];
 ```
 
-- `nostrSource`: `kinds` (default 1), `authors`, `tags`, `relays`, `limit`, `toItem`.
+- `nostrSource`: `kinds` (default 1, 30078 and the kinds registered as posts about places; without those when `tags` ask for more than `i`), `authors`, `tags`, `relays`, `limit`, `toItem`.
   It asks by the area's geohash cells (`areaFilter` of `@stufftr/core/helpers/geoArea`).
+  Of kind 30078 (a review published as data only) it takes posts made with a post type.
+  A package registers a kind of posts about places with its kind reader's `place` ([PLUGINS.md](../../PLUGINS.md#kind-readers)): the map and places' cards then ask for it. Other apps' place reviews (kind 30360) come so, with `import '@stufftr/place-review/components'`.
+  Places whose posts give no name get OpenStreetMap's (`placeNames`), except those of private posts.
   Posts kept in the user's private spaces are included while a space is open (`addSpace` of `@stufftr/local/private`), as in every read.
   What only such a post tells stays with the reader: its place's ids are the item's `privateIds`, which `str-map-select`'s `links` leaves out (`openPlaceIds(item)`), and the open place's page and reviews are asked from the app's relays, not from `relays` (`placeRelays(item, relays)`); relays the place's post type names aren't told it either (`isPrivate`).
 - `overpassSource`: `filters`, `limit`, `toItem`, `locale`, `proxyUrl`.
@@ -75,6 +84,9 @@ Give `search` your own list of `SearchProvider`s to change that.
 
 `linkFromParams(searchParams)` reads `lat`, `lng` (or `lon`), `zoom` (or `radius_km`), `venue` (a name) and `osm`; `paramsForView(view, item, searchParams)` writes them, keeping your other parameters.
 
+`osmIdentifier`, `googlePlaceIdentifier` and `googleCidIdentifier` write the ids posts keep in `i` tags, `osmElementOf(id)` reads OpenStreetMap's; `placeIdsOf(place)` gives those of a place, `placeIdOf(place)` picks the one id a place is named by where only one fits (OpenStreetMap's, Google's, its exact point as `geo:<geohash>`), `placeIdUrl(id)` is its page on its map and `pointOfPlaceId(id)` where a `geo:` id is; `placeNames([{ id }])` gives what OpenStreetMap calls places (one request for all, then kept on the device); `osmUrl`, `osmPointUrl`, `googleMapsPlaceUrl`, `googleMapsCidUrl` and `googleMapsUrl` link to the maps.
+`fetchOsmElement(type, id)` is what OpenStreetMap says of an element now (tags, version).
+
 `venueOf(item)` is the place as a venue field's value, to fill in a review or its wiki page.
 
 ### Servers and keys
@@ -85,6 +97,7 @@ import { configureMap } from '@stufftr/map';
 configureMap({
   tiles: { style: { light: '…/light.json', dark: '…/dark.json' } }, // or { url: 'https://…/{z}/{x}/{y}.png' }
   nominatimUrl: 'https://nominatim.example.com',
+  osmApiUrl: 'https://osm.example.com', // what an OpenStreetMap element says now
   overpassUrls: ['https://overpass.example.com/api/interpreter'],
   googleMapsEmbedKey: '…', // Google's card of a place; restrict the key to your domain
 });
@@ -115,8 +128,9 @@ It adds its styles once to the document or shadow root it is in (`mapCss`; `styl
 
 - `fitGoogleCard(holder)`: keeps Google's card (`itemCardUrl`) at the size where it shows the name, rating and number of reviews, scaled to `holder`.
 - `locateUser()`: the user's position, a rough one first.
-- `keepMapSettingsIn(store)`: where the user's settings are kept, any `SettingsStore` of `@stufftr/local`; default this device's `localStorage`.
-  `loadMapSettings()`, `currentMapSettings()`, `saveMapSettings(settings)`.
+- `keepMapSettingsIn(store)`: where the user's settings are kept, any `SettingsStore` of `@stufftr/local`; default this device's `localStorage`. With a sync's `settings` the user chooses where they go (`services/map/${service}`: `service`, and `key`, a secret only maps read; `MAP_STORES`).
+  An address that needs a key says `{key}` (`https://tiles.example/{z}/{x}/{y}.png?key={key}`): the key is kept apart, and one in a pasted address is taken out (`splitMapKeys`).
+  `loadMapSettings()`, `followMapSettings(listener)` (now and at each change, e.g. once a sync is open), `saveMapSettings(change)` (only what is in it changes).
 
 ## `@stufftr/map/web`: Lit
 
@@ -132,7 +146,7 @@ It adds its styles once to the document or shadow root it is in (`mapCss`; `styl
 
 | `<str-map>` | |
 | --- | --- |
-| Properties | `sources`, `search`, `center`, `zoom`, `link`, `mode`, `point`, `cluster`, `pin`, `relays`, `messages`; `store` to share a state you made; `state` is the one in use |
+| Properties | `sources`, `search`, `center`, `zoom`, `link`, `mode`, `point`, `cluster`, `pin`, `relays`, `messages`; `store` to share a state you made; `state` is the one in use; `refresh()` loads the sources again |
 | Attributes | `place-type` ([a place's whole page](#a-places-whole-page)), `reviews` (Add a review, and the posts about the place when `@stufftr/web`'s feed is registered), `wiki` (its wiki page), `hide-search`, `hide-locate`, `hide-sources` (the layers button, which lists the sources to switch on and off; shown from two on), `hide-detail`, `no-wheel` |
 | Events | `str-map-select` (`{ item, links }`), `str-map-bounds` (`{ bounds, view, geohashes }`), `str-map-point` (`{ point, item? }`, `mode="pick"`), `str-map-review` (`{ item }`), `str-map-wiki` (`{ item, page }`) |
 | Slots | `detail` (instead of the card), `actions` and `reviews` (in the card), `controls` (beside the search) |

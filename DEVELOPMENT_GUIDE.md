@@ -139,7 +139,7 @@ It uses layered architecture where different packages handle specific concerns.
 **Hooks:**
 
 - `useNostrAuth()` - Login/logout with NIP-07
-- `useNostrPublish()` - Sign and publish with manifest coordination
+- `useNostrPublish()` - Publish a post of a manifest as `<str-post>` does (`publishPost`)
 - `useNostrEvents()` - Fetch events with filtering
 
 **Components:**
@@ -236,6 +236,9 @@ Next.js 13+ App Router with Server/Client components
 #### 4. **tools/manifest-creator** ✅
 
 Visual manifest editor app (Next.js) with 9 example manifests
+
+Example pages share their layout and the bar at the top (back, source, theme): `examples/shared/examplePage.css` and `examplePage.js`, on `@stufftr/ui`'s classes and tokens.
+`packages/cdn/examples-index.html` lists them; the docs' list is read from it.
 
 ## Technical Standards (CRITICAL)
 
@@ -342,7 +345,7 @@ pnpm add -D typescript
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
@@ -380,13 +383,32 @@ pnpm typecheck
 
 - **CI** (`.github/workflows/ci.yml`): every pull request and every push to `main` runs `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e`.
   Run the same before pushing.
-- **GitHub Pages** (`.github/workflows/cdn.yml`): every push to `main` deploys `pnpm build:pages` (`scripts/build-pages-preview.mjs`: the CDN bundle, every example and the manifest creator) to stufftr-org.github.io/kit/, with `PAGES_BASE_PATH=/kit` for the Next.js apps.
-  PR previews (`pr-preview.yml`) deploy the same build at an nsite's root, so a new example added to the script shows up in both.
-- **nsite** (`.github/workflows/nsite.yml`): every push to `main` also publishes that build as an named nsite (`kit`, under the `NSITE_SEC` key) and gigs as its own (`gigs`).
+- **GitHub Pages** (`.github/workflows/cdn.yml`): every push to `main` deploys `pnpm build:pages` (`scripts/build-pages-preview.mjs`: the CDN bundle, the docs at `/docs/`, every example and the manifest creator) to stufftr.org/kit/, with `PAGES_BASE_PATH=/kit` for the Next.js apps.
+  PR previews (`pr-preview.yml`) deploy the same build at an nsite's root, built into fewer, larger files (`NSITE_PACKED`), so a new example added to the script shows up in both; the docs are a site of their own beside it (`pr-<number>-docs`, linked through `DOCS_URL`), as the site's event would be too large for relays with them (#853).
+- **nsite** (`.github/workflows/nsite.yml`): every push to `main` also publishes that build, packed as in the previews, as a named nsite (`kit`, under the `NSITE_SEC` key), gigs as its own (`gigs`), not packed, and the docs as their own (`docs`): their live examples load the bundle from `kit`, whose index links them, as `kit`'s event can't also list their files (relays take up to 100 KB). `scripts/nsiteUrl.mjs` gives a site's URL before it's deployed.
   It and the previews deploy through the reusable `nsite-deploy.yml`, which other repositories can call (packages/cdn/README.md, "Deploying an nsite from another repository").
 - **Dependabot** (`.github/dependabot.yml`): weekly PRs for npm updates of the root and every workspace (minor and patch updates grouped into one PR, a PR per major update), monthly for the workflows' actions; labelled `dependencies`.
   CI checks each.
   Security alerts and security-fix PRs are switched on in the repository settings (Code security).
+
+### 5. Releasing to npm
+
+All packages are released together with one version: they need each other at exact versions, so an app never gets two copies of one.
+A breaking change in one plugin therefore raises the version of all; the changelogs say which packages changed.
+
+PRs bring their changesets (AGENTS.md, "Versions"). A release:
+
+1. On a branch, `pnpm version:packages`: takes the changesets, sets the version everywhere and writes each package's `CHANGELOG.md`.
+   Run `pnpm ui:release` too if the stylesheets changed.
+2. Open a PR and merge it once CI passes.
+3. Actions → **Publish to npm** → Run workflow, on `main`.
+   It checks the packed packages and publishes those whose version isn't on npm yet, so a run that failed halfway can run again.
+
+**The workflow is switched off** (`if: false`) until these are done, once (#770):
+
+- The first version of each package is published by hand (`npm login`, then `pnpm --filter "./packages/*" publish`): a package must exist before it can have a trusted publisher.
+- Each package on npmjs.com gets the trusted publisher: this repository, workflow `publish.yml`, environment `npm`. No npm token is stored.
+- The repository gets the environment `npm`, with the people who may approve a release.
 
 ## Manifest Examples
 

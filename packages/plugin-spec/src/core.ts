@@ -12,7 +12,6 @@
 import { ENVELOPE_SCHEMA_ID, type Envelope } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import type { FieldCheckResult, FieldPlugin, PostField } from '@stufftr/plugins/types';
-import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { checkManifest } from '@stufftr/render/checkManifest';
 import type { LoadedRender } from '@stufftr/render/load';
 import { manifestAsFar } from '@stufftr/render/manifestForm';
@@ -100,7 +99,7 @@ export function checkedSpec(manifest: Envelope): Promise<LoadedRender> {
     kept.set(key, known);
     return known;
   }
-  const found = checkManifest(manifest, { resolve: (ref) => fetchManifestAt(ref) });
+  const found = checkManifest(manifest);
   const own = kept;
   own.set(key, found);
   found.catch(() => {

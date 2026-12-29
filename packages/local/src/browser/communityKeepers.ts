@@ -6,7 +6,7 @@
  */
 
 import { registerKeeper } from '../keep';
-import { communityTarget } from '../keepConsent';
+import { communityTarget } from '../keepTargets';
 import { communityKeeper, spaceKeySigner } from '../private/communityKeeper';
 import type { SpaceKeyProvider } from '../private/keys';
 import { onSpacesChange, type Space, spaces } from '../private/spaces';

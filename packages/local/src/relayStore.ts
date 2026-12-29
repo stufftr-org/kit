@@ -34,8 +34,7 @@ const subscribeRelays = (
   const seen = new Set<string>();
   const stops = relays.map((relay) =>
     subscribeToRelay(relay, filters, {
-      onEvent: (raw) => {
-        const event = raw as SignedEvent;
+      onEvent: (event) => {
         if (seen.has(event.id) || !filters.some((f) => matchesFilter(event, f))) return;
         seen.add(event.id);
         keepEvent(event, relay);

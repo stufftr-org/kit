@@ -1,3 +1,6 @@
+import { siteOf, webUrl } from '@stufftr/core/helpers/url';
+import { subjectIds } from '@stufftr/core/nostr/nip73';
+
 /** A link for an external ID on an entity's `i` tag: NIP-73 URLs or our namespaces (NOSTR_CONVENTIONS.md) */
 export interface ExternalIdLink {
   url: string;
@@ -20,8 +23,8 @@ export function externalIdLink(id: string): ExternalIdLink | undefined {
       provider: 'Google Maps',
     };
   }
-  const host = id.match(/^https?:\/\/([^/?#\s]+)/)?.[1];
-  return host ? { url: id, provider: host } : undefined;
+  const url = webUrl(id);
+  return url ? { url, provider: siteOf(url) } : undefined;
 }
 
 /**
@@ -29,8 +32,9 @@ export function externalIdLink(id: string): ExternalIdLink | undefined {
  * `r` (URL reference) tags. Duplicates removed.
  */
 export function entityLinks(tags: string[][]): ExternalIdLink[] {
+  const about = subjectIds(tags);
   const links = tags
-    .filter((t) => (t[0] === 'i' || t[0] === 'r') && t[1])
+    .filter((t) => (t[0] === 'r' && t[1]) || (t[0] === 'i' && about.includes(t[1] ?? '')))
     .map((t) => externalIdLink(t[1] as string))
     .filter((link): link is ExternalIdLink => !!link);
   return links.filter((link, i) => links.findIndex((l) => l.url === link.url) === i);

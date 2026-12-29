@@ -34,9 +34,10 @@ export const GIG_ENVELOPE: Envelope = {
               'participantsDisclosure',
               'description',
               'summaryDisclosure',
-              'imageDisclosure',
+              'image',
               'tags',
               'performers',
+              'duplicates',
               'media',
               'media-add',
             ],
@@ -44,6 +45,35 @@ export const GIG_ENVELOPE: Envelope = {
           location: {
             type: 'StrVenue',
             props: { wikiEntity: VENUE_ENTITY_MANIFEST },
+            children: [],
+          },
+          image: {
+            type: 'StrMedia',
+            props: {
+              label: 'Poster',
+              description: "The gig's poster or a picture; “Fill with AI” reads the rest from it",
+            },
+            children: [],
+          },
+          when: {
+            type: 'StrDate',
+            props: {
+              description:
+                "Start, and optionally end, in the venue's time zone; all-day events take the last day as the end",
+            },
+            children: [],
+          },
+          source: {
+            type: 'StrText',
+            props: {
+              description:
+                "The page the gig was published on first, e.g. a Facebook event, the venue's or promoter's page, a Resident Advisor, Gancio or ticket page; one known for certain when the text only names it",
+            },
+            children: [],
+          },
+          description: {
+            type: 'StrTextarea',
+            props: { description: 'What the gig is about, naming everyone who plays' },
             children: [],
           },
           participants: {
@@ -67,6 +97,9 @@ export const GIG_ENVELOPE: Envelope = {
               label: 'Genres',
               description: 'Music genres, e.g. punk or techno',
               suggestions: GENRES,
+              // Its own input, not the description's toolbar: what the AI fills in is seen
+              attachTo: null,
+              extractFrom: 'description',
             },
             children: [],
           },
@@ -116,7 +149,7 @@ export const GIG_ENVELOPE: Envelope = {
           'media-add': {
             type: 'StrButton',
             props: {
-              label: 'Add',
+              label: 'Add a photo or video',
               variant: 'outlined',
             },
             children: [],

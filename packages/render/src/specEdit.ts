@@ -12,12 +12,7 @@ import { placedIds, pluginId, subtree } from '@stufftr/manifest/envelopeFields';
 export { subtree } from '@stufftr/manifest/envelopeFields';
 
 export type EditCode =
-  | 'bad-id'
-  | 'duplicate-id'
-  | 'unknown-element'
-  | 'unknown-parent'
-  | 'cycle'
-  | 'root';
+  'bad-id' | 'duplicate-id' | 'unknown-element' | 'unknown-parent' | 'cycle' | 'root';
 
 export interface EditError {
   code: EditCode;

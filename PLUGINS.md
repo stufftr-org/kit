@@ -1,5 +1,7 @@
 # Plugins
 
+<!-- #region body -->
+
 A **plugin** is anything a package or an app registers with `@stufftr/plugins`, by id.
 There are four sorts:
 
@@ -468,18 +470,40 @@ interface FieldPlugin {
   serializeValue?(value: unknown): string;
   deserializeValue?(raw: string, field: PostField): unknown;
 
-  // Emit extra Nostr tags beyond the primary mapTo tag (e.g. venue emits geohash + NIP-73 tags)
-  extraTags?(value: unknown, field: PostField): [string, ...string[]][];
+  /** One value as text for an update comment, when serializeValue isn't all of it: a name with links (`textOfItem` of @stufftr/manifest/itemText) */
+  updateText?(value: unknown, field: PostField): string;
+
+  /** Its value from that text, undefined when it is none; `current` is the value it replaces */
+  readUpdateText?(text: string, field: PostField, current?: unknown): unknown;
+
+  // Its values' ids outside Nostr (NIP-73 `i`), for what keeps only those: an item of a list
+  // (ADR-0031). `schemes`: the ids it knows (`osm` for `osm:node:1`; a stub names them too),
+  // `describe`: what ids are called and a page for each.
+  // `loadFieldOfId(id)` of @stufftr/plugins/fields finds the field
+  ids?: {
+    schemes: readonly string[];
+    // A value's ids, the best known first. `exact` (for a list): a place's point, not the field's area
+    of?(value: unknown, exact?: boolean): { id: string; url?: string }[];
+    // For a field mapped to an `a` tag: a post names what has no page by a line of the text and `i` tags,
+    // and reads it back (ADR-0032). `from`: the value of `{ name?, page?, ids }`
+    from?(thing: Thing): unknown; // `Thing` of `@stufftr/manifest/things`
+    describe?(
+      ids: readonly { id: string; url?: string }[]
+    ): Promise<ReadonlyMap<string, { title?: string; url?: string }>>;
+  };
 
   // Reconstruct a rich view value from all event tags (e.g. venue reconstructs from geohash + "i" + "location").
   // undefined: the plugin leaves the field to the default reading of its tag (e.g. media reads
   // `imeta` tags itself and `r` tags the default way); null: the field has no value
+  // The tags come without those other fields wrote under this field's tag name (an event's place
+  // text isn't its venue's name). A hook that writes several tags of one value (`g` with its
+  // prefixes) gives that value back; by default a field for one value reads its first tag
   resolveFromTags?(tags: string[][], field: PostField): unknown;
 
   // A post's form data as JSON (see "A post's form data as JSON"): the JSON
   // Schema of the field's value (null: leave the field out; without the hook it's left out),
   // strict like structured outputs (every property required, optional ones nullable, no others)
-  jsonSchema?(field: PostField): Record<string, unknown> | null;
+  jsonSchema?(field: PostField): Record<string, unknown> | null | undefined;
   // Short texts that tell an entity apart from another with the same name (e.g. the embed field's
   // profile handles): a new wiki entity whose slug is taken tries them first as its qualifier
   qualifiers?(value: unknown, field: PostField): string[];
@@ -572,14 +596,14 @@ Both need the fields' plugins loaded: call `await loadFieldsFor(manifest)` (`@st
 It loads the fields registered as stubs; composers do it themselves, but a schema built before any composer is shown would leave their fields out.
 `StrPost` does too (also in `<str-wiki-page>`), so a page's Markdown text and hashtags show formatted.
 
-Fields get their schema from their plugin's `jsonSchema`; fields without a plugin (`text`, `textarea`, `number`, `select`) from their type (`string`, `number`, `boolean`, `enum`, or a list of them, `string[]`).
+Fields get their schema from their plugin's `jsonSchema`; fields without a plugin, or whose `jsonSchema` gives `undefined` (`text`, `textarea`, `number`, `select`, `checkbox`), from their type (`string`, `number`, `boolean`, `enum`, or a list of them, `string[]`).
 A plugin without `jsonSchema` is left out: its value's shape isn't known.
 With several user-selectable publish formats the schema adds `publishFormat`.
-The plugins that have it: `date` (`{ start, end, tzid }`), `hashtag`, `markdown`, `stars`, `identifier`, `embed` (profile links also as `i` tags), `media`, `venue` (a place as text, e.g. "JAM, Bangkok", read back as the first place OpenStreetMap finds at the field's levels; one exact place as `{ name, address }`, so a venue OpenStreetMap lacks is placed at its street address under its own name, without an OSM id), `profile` (`{ name, role }` per person; a name becomes a person only when exactly one profile has it, as tagging notifies them), and `entity`.
+The plugins that have it: `date` (`{ start, end, tzid }`), `hashtag`, `markdown`, `stars`, `identifier`, `links`, `media`, `venue` (a place as text, e.g. "JAM, Bangkok", read back as the first place OpenStreetMap finds at the field's levels; one exact place as `{ name, address }`, so a venue OpenStreetMap lacks is placed at its street address under its own name, without an OSM id), `profile` (`{ name, role }` per person; a name becomes a person only when exactly one profile has it, as tagging notifies them), and `entity`.
 `reference` (derived from a text field) and `list` (the user's own lists, not part of the post) have none on purpose.
 The picker asks for each entity by what tells it apart: the entity manifest's name field, link fields (written as `r` or `i` tags) and hashtag fields (`t`), e.g. a musician's name, profiles and genres; the hashtags prefill a new page and qualify its slug when the name is taken.
-Its `resolve` action looks their pages up by the links' `i` tags first, then by the name's d-tag (a page with that name but none of the same links is another entity).
-Entities without a page stay in the value unlinked (no `a` tag, their links still as `i` tags, so a page created later finds the post; in a plain-text kind a role line with their name and links, see MANIFEST.md) with a `create` suggestion.
+Its `resolve` action looks their pages up by the ids and links first (`i`, `r` tags), then by the name's d-tag (a page with that name but none of the same links is another entity).
+Entities without a page stay in the value unlinked (no `a` tag, their ids and links still as the `i` and `r` tags their page would have, so a page created later finds the post; in a plain-text kind a role line with their name and links, see MANIFEST.md) with a `create` suggestion.
 A page found this way is marked for the user to check (`match`: by link or by name, and the unlinked value it was): the picker's chip says so, and its preview has "It's them" (`confirmMatch`) and "Not them" (`rejectMatch`: back to its name and links); the publish summary lists those not checked yet.
 Entities without a page: the picker shows them with "Create page", prefilled, and when the post is published creates their pages (its `wiki-entity-page` field action, `beforePublish`, `createEntityPage`), which the post then links.
 That's always the user's choice: next to the publish button each one has a checkbox, ticked when it has links, unticked for a name alone.
@@ -602,9 +626,10 @@ For each target the newest registration wins, so an app can replace a package's.
 
 ## Kind readers
 
-`registerKindReader({ id, kinds, versions?, pick?, values? })` (`@stufftr/plugins/kindReaders`): how a domain reads the posts of its kinds where `StrPost` shows one by its address (#698).
+`registerKindReader({ id, kinds, versions?, pick?, values?, place? })` (`@stufftr/plugins/kindReaders`): how a domain reads the posts of its kinds where `StrPost` shows one by its address (#698).
 `versions(address, relays)` gives the versions that make up the post, `pick(events)` the one shown (default the newest), `values(event, post)` its values for its post type (default read with the post type's `mapTo`).
 The wiki registers one for 30818: every author's version of the page's d-tag, its resolver's pick, its values from its table and tags (`wikiPageAt`).
+`place: { geohashLengths?, text? }` says the posts are about places, by their `i` and `g` tags: maps and places' cards ask for them too (`placeKinds()`). `geohashLengths` are the lengths their `g` tags have when not every prefix, `text(event)` what a post says when its content isn't text.
 The newest registration for a kind wins, so an app can replace a domain's (`readerForKind(kind)`).
 
 ## Kind publishers
@@ -618,6 +643,10 @@ It returns nothing (fine), `{ refused: message }`, or `{ unknown: message }` whe
 `unknown` never refuses on its own: `StrPost` asks the author ("Publish anyway?", the request's `confirmUnchecked`), headless publishing goes ahead and returns the messages in `warnings`.
 A domain's own UI can call the same check earlier, while the author types.
 The wiki's refuses a new page (not an edit) whose `d` another entity already uses (`wikiPageCheck`).
+
+`similar(event, { post, values, pubkey, relays? })` finds posts already there that may be the one being published, and returns what to ask the author, naming them, or nothing.
+`publishPost` runs it for a new post when the request has `confirmSimilar` to ask with: `StrPost` does ("This may be posted already. Publish anyway?"), except for a post to a private space, which isn't searched for, or with `no-similar` on the post or around it.
+The calendar's looks for events of the same page, or that day with the same link or a similar title (`similarEventsText`).
 The newest registration for a kind wins (`publisherForKind(kind)`); a stub with `load` loads the module that registers the full one.
 
 ## Actions
@@ -627,7 +656,7 @@ It declares its contract (`input`: JSON Schema; `output`: `{ events: [{ kind, re
 A manifest declares the actions it uses (`actions`, see [MANIFEST.md](./MANIFEST.md#actions)); a **field action** (`field: '<plugin id>'`) works for every field of that plugin without a declaration (`fieldActions(pluginId, { trigger } | { place })`).
 
 Places are ids.
-The kit's elements render `field-toolbar`, `event-header`, `event-menu`, `composer-menu`, `message-menu` and `entity-create` (`PLACES`, `KnownPlace`).
+The kit's elements render `field-toolbar`, `field-below`, `event-header`, `event-menu`, `composer-menu`, `message-menu` and `entity-create` (`PLACES`, `KnownPlace`).
 A package's or app's component that offers actions names its own place `<prefix>:<name>` (`calendar:day`, `list:item-menu`; `CustomPlace`, `isActionPlace` of `@stufftr/manifest/actionTypes`) and renders `actionsAt('calendar:day')`; actions register at it like at any other.
 
 Triggers, each with its own context (typed variants in `@stufftr/plugins/actions`):
@@ -646,9 +675,11 @@ Triggers, each with its own context (typed variants in `@stufftr/plugins/actions
 
 Places:
 
-- `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is attached to. Their context (and paste and drop's) says whether the post offers "On Wi-Fi only" (`uploadLater`).
+- `field-below` (`BelowTextAction`): an element under the text the field is attached to, while it is written, e.g. the photos linked in it. It gets `.text` and `.field`, and changes the text with `str-text` (detail: the new text).
+- `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is attached to. Their context (and paste and drop's) says whether the post offers "On Wi-Fi only" (`uploadLater`) and whether it can go to a private space, so its files may wait to be encrypted (`encryptFiles`, #790).
   FieldAction: `{ id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?, dropLabel? }`; with a `setting` the button opens `<str-field-action-panel>` (a drop zone and a choice, e.g. the media plugin's photo quality).
 - `event-header`: a control shown with events made with the manifests `matches` accepts, a custom element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and `manifest` properties.
+  With `takesIds: true` a thing without a page (a place) offers it too: `target` is then its `i` value (`osm:node:1`), `url` the page about it and `others` its other ids.
   `StrPost`'s card (in its header), the wiki page's `StrWikiHeader` (next to the title) and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save button, for manifests with `lists`, is one.
 - `event-menu`: an item in posts' and the composer's "⋯" menu (`label`, `tagName`, `load?`, `attributes?`, `count?`) that opens a dialog with the element.
   From a post it gets the post as `event`; from a composer, `component: 'composer'` and `initial` (its post type).
@@ -664,7 +695,7 @@ Places:
 
 ## Components
 
-`registerComponent({ id, version?, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, takesMode?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
+`registerComponent({ id, version?, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, wholePage?, takesMode?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
 Renaming an id or an input is a breaking change.
 
 A spec names a component by its type: `Str` and the registry id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`; a field `stars` → `StrStars`, #693).
@@ -677,21 +708,33 @@ registerComponent({
   id: 'my-genres',
   tagName: 'my-genre-filter',
   load: () => import('./genreFilter'), // defines the element, when a dashboard first places it
-  input: strictInput({ options: { type: 'array' }, value: { type: 'string' } }),
+  input: strictInput(
+    {
+      options: { type: 'array', description: 'The genres to choose from' },
+      value: { type: 'string', description: 'The chosen genre' },
+    },
+    { description: 'A choice of genres for a page of posts' }
+  ),
   output: { type: 'object', properties: { value: { type: 'string' } } },
   events: { value: 'my-genre-change' }, // the event's detail has `value`
 });
 ```
 
 - `input`: JSON Schema of an object, strict (`additionalProperties: false`): a prop the schema doesn't name is an error in a spec.
-  `strictInput(properties, { required?, bindable? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them).
+  A prop that takes the reader's own data, such as the open chat, names it: `stores: 'open'`, one of the component's `stores` (below). Unless a manifest may read that data, the rest of the manifest doesn't get the value: see [private values](MANIFEST.md#private-values).
+  The component must give such a value to nobody.
+  `strictInput(properties, { required?, bindable?, description? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them); `description` says what the component is.
+  Give every prop a `description` too: the manifest JSON Schema, editors, AI agents and the docs' component pages show them, and a test of `@stufftr/cdn` fails for a prop without one.
   The pieces several components share are in `@stufftr/plugins/contractSchemas` (`text`, `texts`, `tags`, `people`, `postType`, `lockFilters`, `schemaObject`; a list's source as `listSourceInput`, its relay filters from `listElementFilters` of `@stufftr/manifest/listFilters`).
   Each input is set as the element's property of that name, or as what `properties(input, { id })` returns (`id`: its element's id in the spec, e.g. a tab's id in its tabs).
   Name only what is safe to take from anyone (no HTML, no handlers).
+- `stores`: the reader's own data it keeps or shows ([ADR-0033](adr/0033-where-data-is-kept.md)): `path` (`chats/${protocol}/${chat}`, with the placeholders of `alt`) and `data`, each with `label`, `default` and `max` place (`device`, `private`, `community`, `nostr`), `merge` (`newest`, `highest`, `all`), and as needed `by: 'member'`, `text`, `secret`, `readers` (other components or functions; `components` for all, `manifest` for manifests).
+  Data several components share is registered once by its package (`registerStores` of `@stufftr/local`); a component names it in `uses`: `['services/map']`.
 - `output` and `events`: the event an output comes with; its value is `event.detail[<output>]`.
   An event without an output is a gesture a spec can handle in `on` (a button's `press`).
 - `slots`: where its children go (`default` for `children`, others by name, as `StrSplit`'s `start` and `end`).
 - `scope`: `post` or `dashboard` for a component with its own state (`StrPost`, `StrDashboard`).
+- `wholePage`: the prop with which it changes the whole page (`StrThemeEditor`'s `apply`); an element with it is drawn only where the manifest is the page, not inside an app or another manifest.
 - `viewOnly`: it shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode.
 - `takesMode`: it gets the mode it's drawn in as `mode` (`compose`, `edit`, `view`), as a post does: `StrDisclosure` shows its content open in view mode.
 - `version`: its contract's version, default `"0.1"`; a breaking change raises it and registers a migration ([contracts](#contracts)).
@@ -702,10 +745,12 @@ registerComponent({
 
 | Registered by | Ids |
 | --- | --- |
-| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-menu`, `str-section`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-gallery` (composing is `StrPost`'s, `str-post` with `postType`) |
+| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-menu`, `str-app-nav`, `str-section`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. The reader's device: `str-post-local`. Posts: `str-feed`, `str-gallery` (composing is `StrPost`'s, `str-post` with `postType`) |
 | `@stufftr/render/renderComponents` (contracts) and `@stufftr/web/components` (their elements) | `str-post` (`StrPost`, element `<str-post>`), `str-dashboard`, `str-aggregate` |
 | `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
+| `@stufftr/chat/components` | `str-chat`, `str-chat-panel` |
+| `@stufftr/map/components` | `str-map`, `str-map-settings` |
 | `@stufftr/article/components` | `str-article` |
 | `@stufftr/list/components` | `str-list-view` |
 | `@stufftr/wiki/components` | `str-wiki-page` |
@@ -715,6 +760,7 @@ registerComponent({
 | `str-split` | `orientation`, `startSize`, `endSize`, `startMin`, `endMin`, `startMax`, `endMax`, `fixed`, `collapsible`, `collapsed`; slots `start`, `end` | `collapsed` |
 | `str-tabs` | `tabs` (`[{ id, label, icon?, disabled? }]`, or `StrSection` children), `selected`, `align`; a slot per tab id | `selected` |
 | `str-menu` | `selected`; its `StrSection` children as a menu beside them (`<str-section-menu>`), sub-sections as sub-entries | `selected` |
+| `str-app-nav` | `chats`, `manifests` (`[{ src, label?, icon? }]`), `chat`, `manifest`, `section`, `pinned`, `folded` | `chat`, `manifest`, `section`, `pinned`, `folded` |
 | `str-section` | `label`, `icon`, `disabled`; its children are its content; its element id is its anchor and its id in `selected` | |
 | `str-button` | `label`, `icon`, `variant` (`filled`, `outlined`, `text`), `disabled`; event `press` | |
 | `str-drawer` | `items` (as `tabs`), `selected`, `open`, `position`, `label`, `keepOpen` | `selected`, `open` |
@@ -724,10 +770,13 @@ registerComponent({
 | `str-gallery` | As `str-feed` (no comments or reactions), and `self`: an address or event id whose own media come first (on an entity page `/host/event`); shows the posts' photos and videos (`<str-post-gallery>`, with `<str-media-gallery>` of `@stufftr/plugin-media`, loaded by its stub); view only | |
 | `str-post` | A post's scope: its fields as children, and its contract: `rules` (names of the envelope's, or rules written whole), `output`, `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt`; `postType` (a manifest's address: that post type's body); in view mode one post by `address`, with `thread`, `hideSections`, `relays`; event `submit` (runs `publish` unless `on.submit` says otherwise) | |
 | `str-aggregate` | `aggregate` (its numbers), `postType`, `manifests`, `links`, `authors`, `kinds`, `tags` (its own query for all of the source's posts), `maxEvents` (default 500; a count then shows as "500+"), `hideEmpty`, `relays`; view only | `result` (the numbers by `as`) |
-| `str-dashboard` | `src` (a page's address), `relays`: another page, with its own state | |
+| `str-dashboard` | `src` (a page's address), `section`, `relays`: another page, with its own state | |
 | `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays`, `lockFilters`; view only; removable filters as `str-feed` | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
 | `str-list-view` | `address`, `relays` | |
+| `str-chat` | `conversation` (its id), `heading`, `mode`; nothing out: which chat is open is the reader's own | |
+| `str-chat-panel` | `layout`, `create`, `mode`; nothing out | |
+| `str-post-local`, `str-map-settings` | none | |
 | `str-wiki-page` | `address` or `entityId`, `hideSections`, `relays` | |
 
 `authors` takes pubkeys and addresses of lists of people (`30000:…`); `tags` takes values by tag name (`{ "t": "punk" }`).
@@ -756,7 +805,7 @@ When a plugin reads a new prop, add it there.
 | `@stufftr/plugin-date`      | `date`      | `date`   | Date or date and time with time zone; on NIP-52 calendar events (31922/31923) also `end`, `start_tzid`/`end_tzid` and `D` day tags (the events themselves: `@stufftr/calendar`). Text overridable through `messages` (`DateMessages`, `DEFAULT_DATE_MESSAGES`) |
 | `@stufftr/plugin-qr`        | `qr`        | `string[]` | QR codes of payment and share URIs (`lightning:`, `bitcoin:`, `nostr:`, `https:`), made locally (`qrSvg`), with Copy and an Open link |
 | `@stufftr/plugin-payment`  | `payment`   | `string[]` | Ways to pay as a registry of methods: Lightning (LNURL-pay, NIP-57 zaps with the receipt checked, WebLN or a QR code), on-chain Bitcoin (QR with an amount); apps add methods with `registerPaymentMethod` |
-| `@stufftr/plugin-links`    | `links`     | `string[]`, `object[]` | Links (`string[]`) or entries with a label, icon and description (`object[]`), shown as their JSON rule says: players (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp; a "Play" button first, the provider loads on click), sites' buttons in their colours, QR codes or links; a ⋯ menu per link (QR, copy, share, open); profile links also as `i` tags |
+| `@stufftr/plugin-links`    | `links`     | `string[]`, `object[]` | Links (`string[]`) or entries with a label, icon and description (`object[]`), shown as their JSON rule says: players (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp; a "Play" button first, the provider loads on click), sites' buttons in their colours, QR codes or links; a ⋯ menu per link (QR, copy, share, open); a profile's link is written in one form |
 | `@stufftr/plugin-profile`   | `profile`   | `profile[]` | People picker: search profiles (NIP-50) or paste an npub, a role each; `p` tags `["p", pubkey, relay, role]` (NIP-52 participants). Text overridable through `messages` (`ProfileMessages`) |
 | `@stufftr/plugin-venue`     | `venue`     | `geo[]`    | OSM venue search + NIP-73 identity tags; wraps `plugin-geo`                      |
 | `@stufftr/plugin-media`     | `media`     | `string[]` | Multi-file upload: the user's Blossom servers, then nostr.build (NIP-98); `imeta` tags; paste/drop on textarea via `attachTo`; `<str-media-input>` and the text field's Add media panel choose files the same way (`<str-drop-zone>`, its button named by `accept`: `chooseLabel`) and offer the photo quality as `<str-choice-list>`; `defer` on `<str-media-input>` keeps the files instead (shrunk, `deferFile` in `/browser`: a local URL each, `deferredFile(url)` gives the file back, `releaseDeferred(url)`) for an app that sends them itself, e.g. encrypted in a chat; `keepFiles(files, config, waiting)` keeps files the same way from an app's own picker, paste or drop |
@@ -764,7 +813,7 @@ When a plugin reads a new prop, add it there.
 | `@stufftr/plugin-hashtag`   | `hashtag`   | `string[]` | Hashtag array input; auto-extracts from target field when `attachTo` is set      |
 | `@stufftr/plugin-reference` | `reference` | `string[]` | URL/nostr reference list: an `https://` URL or a NIP-21 URI (`nostr:npub1…`, `nevent1…`, `naddr1…`, `note1…`) per item, written as `r`, `p`, `q` and `a` tags; auto-extracts from target field when `attachTo` is set (`referencesFromText`); a value stored as JSON before list types is read as a list (`referenceList`) |
 | `@stufftr/plugin-identifier` | `identifier` | `string` | External identifier (NIP-73 `i` tag), e.g. an ISBN, with an optional fixed prefix |
-| `@stufftr/list` | `list` | `string[]` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (the `saveField` prop) or the post to, after publishing (its `list-save` field action, `afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
+| `@stufftr/list` | `list` | `string[]` | Pick lists (NIP-51 bookmark sets) to save what a field holds (the `saveField` prop: a wiki entity, a place) or the post to, after publishing (its `list-save` field action, `afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
 | `@stufftr/plugin-wiki-entity` | `entity` | `ref[]` | Search, pick and create wiki entities (NIP-54) in `<str-entity>`; links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityMessages`, defaults in `DEFAULT_WIKI_ENTITY_MESSAGES`) |
 
 ## In chats
@@ -791,3 +840,5 @@ If your plugin needs a custom type that doesn't fit these, you have two options:
 
 The coordinator calls `serializeTagValue()` which handles primitives and known objects (like `{lat, lon}`).
 For completely novel structures, your plugin's `serializeValue` ensures proper tag storage, and `deserializeValue` reconstructs the typed value when viewing.
+
+<!-- #endregion body -->

@@ -12,6 +12,7 @@ export {
   buildReactionEvent,
   buildReplyTarget,
   buildThreads,
+  isReplyEvent,
   DEFAULT_COMMENT_MANIFEST,
   DEFAULT_REACTION_OPTIONS,
   type FeedThread,
@@ -141,13 +142,21 @@ export { selectedFormatFor } from './formatSelect';
 // The names of the pages a new post can link (`composeLinked`, #698)
 export { loadPageNames } from './pageNames';
 
+// Reading a field's value from an event's tags
+export { readFieldTags } from './fieldTags';
+
 // Editing a post with update comments
 export {
   appliedUpdates,
   extractPrefillFromEvent,
+  fieldsNotInUpdates,
+  type FieldUpdate,
+  fieldUpdates,
+  withUpdates,
   manifestForEvents,
   formatPrefillAsUpdateComment,
 } from './updates';
+export { loadUpdateNames } from './updateNames';
 export { publishUpdateComment, type UpdateCommentInput } from './updatePublish';
 export { fetchLinkedEvents } from './linkedEvents';
 export { eventTitle, type RawEventData, rawEventData } from './rawEvent';
@@ -171,6 +180,7 @@ export {
 } from './queue';
 export {
   draftForComposer,
+  draftPublish,
   draftTitle,
   type OpenedDraft,
   type SaveDraftOptions,
@@ -181,6 +191,7 @@ export {
 export {
   duplicatePreset,
   LAST_PRESET_SETTING,
+  PRESET_STORES,
   newPreset,
   PRESET_PREFIX,
   type PostPreset,
@@ -188,7 +199,6 @@ export {
   type PresetStore,
   presetFormData,
   presetFromForm,
-  presetSyncPart,
   type SharedContent,
   settingsPresetStore,
   sharedFormData,
@@ -202,3 +212,4 @@ export {
   DEFAULT_ADVANCED_MODE_MESSAGES,
 } from './advancedModeMessages';
 export { filterSpam, registerSpamFilter } from './spamFilter';
+export { unencryptedFilesIn, withoutFile } from './unencryptedFiles';

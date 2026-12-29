@@ -12,9 +12,7 @@ import { embedFor } from './core';
 
 /** What a check found: the link's names, that it doesn't exist, or nothing (couldn't ask) */
 export type LinkCheck =
-  | { status: 'found'; names: string[] }
-  | { status: 'missing' }
-  | { status: 'unknown' };
+  { status: 'found'; names: string[] } | { status: 'missing' } | { status: 'unknown' };
 
 const OEMBED: Record<string, (link: string) => string> = {
   spotify: (link) => `https://open.spotify.com/oembed?url=${encodeURIComponent(link)}`,

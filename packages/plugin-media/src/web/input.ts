@@ -15,18 +15,18 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/choice-list';
 import '@stufftr/ui/web/drop-zone';
 import {
+  prefersEncryptedFiles,
   prefersUploadLater,
-  rememberUploadLater,
   UPLOAD_LATER_EVENT,
 } from '@stufftr/local/browser';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { pastedFiles } from '../browser/clipboard';
 import { compressImage, rememberQuality } from '../browser/compress';
-import { deferFile } from '../browser/deferred';
 import { DEFAULT_MAX_SIZE, uploadFailureText, uploadQuality } from '../browser/upload';
 import { prepareUploadLater } from '../browser/uploadLater';
 import { uploadMedia } from '../browser/uploadMedia';
+import { waitsFor } from '../browser/waitsFor';
 import {
   isMediaQuality,
   MEDIA_QUALITIES,
@@ -41,6 +41,7 @@ import { targetHost, uploadTargets } from '../uploadServers';
 import { accepts, hasTouchScreen, renderPhonePicker } from './camera';
 import { renderInputGallery } from './inputGallery';
 import { mediaInputStyles } from './inputStyles';
+import { renderWaitOptions } from './waitOptions';
 
 @customElement('str-media-input')
 export class StrMediaInput extends StrElement {
@@ -61,16 +62,16 @@ export class StrMediaInput extends StrElement {
   /** Percent sent; undefined while waiting to try again */
   @state() private _uploadProgress: number | undefined = 0;
   @state() private _uploadError = '';
-  /**
-   * Keep the files on the device instead of uploading them (`deferFile`): the value is their
-   * local URLs, and the app sends them itself, e.g. encrypted in a private chat
-   */
-  @property({ type: Boolean }) defer = false;
 
   /** Offer "Upload later" (the composer's `upload-later`; a field's `uploadLater: false` refuses) */
   @property({ type: Boolean, attribute: 'upload-later' }) uploadLater = false;
   /** Upload later (on wifi or when the user asks): the user's choice, remembered */
   @state() private _uploadLater = prefersUploadLater();
+  /** Offer "Encrypt, for a private space" (#790): the post can go to one */
+  @property({ type: Boolean, attribute: 'encrypt-files' }) encryptFiles = false;
+  /** The post can be saved as a draft: files wait until it is published (#980) */
+  @property({ type: Boolean }) drafts = false;
+  @state() private _encryptFiles = prefersEncryptedFiles();
   /** Why upload later didn't apply */
   @state() private _uploadNote = '';
   @state() private _urlInput = '';
@@ -95,6 +96,7 @@ export class StrMediaInput extends StrElement {
 
   private _followUploadLater = (): void => {
     this._uploadLater = prefersUploadLater();
+    this._encryptFiles = prefersEncryptedFiles();
   };
 
   private get _m(): MediaMessages {
@@ -146,7 +148,11 @@ export class StrMediaInput extends StrElement {
   }
 
   /** Adds files as if dropped (e.g. shared from another app; `addFilesToComposer`) */
-  addFiles = (files: File[]): Promise<void> => this._uploadFiles(files);
+  get addFiles(): ((files: File[]) => Promise<void>) | undefined {
+    // A field for links only takes none
+    if (this._config.allowUpload === false) return undefined;
+    return (files) => this._uploadFiles(files);
+  }
 
   /**
    * Ctrl+V / ⌘V anywhere in the field (the URL input, the focused drop zone): pasted photos and
@@ -212,15 +218,9 @@ export class StrMediaInput extends StrElement {
       const upload = await compressImage(file, quality);
       if (upload.size > this._maxSize) throw new Error(m.tooLarge(this._maxMb));
       this._uploadDetail = m.sizes(formatBytes(file.size), formatBytes(upload.size));
-      if (this.defer) {
-        this._addUrl(deferFile(upload));
-        activity.done();
-        return;
-      }
-      const later =
-        this._offersUploadLater && this._uploadLater ? await this._prepareLater(upload) : undefined;
-      if (later) {
-        this._addUrl(later);
+      const wait = waitsFor(this, this._config);
+      if (wait) {
+        this._addUrl(await this._prepareLater(upload, wait === 'publish'));
         activity.done();
         return;
       }
@@ -256,14 +256,10 @@ export class StrMediaInput extends StrElement {
     }
   }
 
-  private get _offersUploadLater(): boolean {
-    return this.uploadLater && this._config.uploadLater !== false;
-  }
-
   /** Prepared to upload later: its URL (a placeholder without a Blossom server: signed later) */
-  private async _prepareLater(file: File): Promise<string> {
-    const { url } = await prepareUploadLater(file, this._config);
-    if (url.startsWith('pending:')) this._uploadNote = this._m.uploadLaterSignLater;
+  private async _prepareLater(file: File, atPublish: boolean): Promise<string> {
+    const { url } = await prepareUploadLater(file, this._config, { atPublish });
+    if (!atPublish && url.startsWith('pending:')) this._uploadNote = this._m.uploadLaterSignLater;
     return url;
   }
 
@@ -295,7 +291,7 @@ export class StrMediaInput extends StrElement {
         ${this._urls.length > 0 ? this._renderGallery() : nothing}
         ${canAddMore && showUpload ? this._renderDropZone() : nothing}
         ${canAddMore && showUpload && this._config.qualityChoice !== false && accepts(this._accept, 'image') ? this._renderQuality() : nothing}
-        ${canAddMore && showUpload && this._offersUploadLater ? this._renderUploadLater() : nothing}
+        ${canAddMore && showUpload ? this._renderWaitOptions() : nothing}
         ${
           canAddMore && showUpload && showUrl
             ? html`<div class="url-row"><span class="separator">${m.or}</span></div>`
@@ -351,23 +347,21 @@ export class StrMediaInput extends StrElement {
     `;
   }
 
-  private _renderUploadLater() {
-    const m = this._m;
-    return html`
-      <label class="upload-later str-checkbox">
-        <input
-          type="checkbox"
-          .checked=${this._uploadLater}
-          @change=${(e: Event) => {
-            this._uploadLater = (e.target as HTMLInputElement).checked;
-            this._uploadNote = '';
-            rememberUploadLater(this._uploadLater);
-          }}
-        />
-        ${m.uploadLater}
-      </label>
-      <span class="str-hint" part="hint">${this._uploadNote || (this._uploadLater ? m.uploadLaterHint : '')}</span>
-    `;
+  private _renderWaitOptions() {
+    if (this._config.uploadLater === false) return nothing;
+    return renderWaitOptions({
+      messages: this._m,
+      ...(this.uploadLater ? { uploadLater: this._uploadLater } : {}),
+      ...(this.encryptFiles ? { encryptFiles: this._encryptFiles } : {}),
+      note: this._uploadNote,
+      onChange: (choice, on) => {
+        if (choice === 'encryptFiles') this._encryptFiles = on;
+        else {
+          this._uploadLater = on;
+          this._uploadNote = '';
+        }
+      },
+    });
   }
 
   private _renderQuality() {
@@ -402,14 +396,12 @@ export class StrMediaInput extends StrElement {
     });
   }
 
-  /** Kept files go out with the app's message: a URL entered here wouldn't */
   private get _showUrl(): boolean {
-    return this._config.allowUrl !== false && !this.defer;
+    return this._config.allowUrl !== false;
   }
 
-  /** Where files go: the server, or nowhere yet (`defer`) */
   private _dropHint(host: string): string {
-    return this.defer ? this._m.keptHint(this._maxMb) : this._m.dropHint(host, this._maxMb);
+    return this._m.dropHint(host, this._maxMb);
   }
 
   private _renderDropZone() {

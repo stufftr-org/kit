@@ -11,9 +11,9 @@ const mocks = vi.hoisted(() => ({
   osm: vi.fn(async (): Promise<unknown> => null),
 }));
 vi.mock('./wikiSync', () => ({ findVenuePage: mocks.page }));
-vi.mock('./osm', () => ({ fetchOsmElement: mocks.osm }));
 vi.mock('@stufftr/map', async (original) => ({
   ...(await original<object>()),
+  fetchOsmElement: mocks.osm,
   nominatimLookup: mocks.lookup,
   nominatimReverse: mocks.reverse,
 }));

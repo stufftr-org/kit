@@ -16,6 +16,8 @@ export interface RsvpMessages {
   failed: (reason: string) => string;
   /** Button that shows who answered; the number of answers follows */
   who: (count: number) => string;
+  /** Closes the people who answered */
+  close: string;
   /** Nobody answered yet */
   noAnswers: string;
 }
@@ -29,5 +31,6 @@ export const DEFAULT_RSVP_MESSAGES: RsvpMessages = {
   saving: 'Saving…',
   failed: (reason) => `Couldn't save your answer: ${reason}`,
   who: (count) => `Who (${count})`,
+  close: 'Close',
   noAnswers: 'No answers yet',
 };

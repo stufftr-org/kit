@@ -3,10 +3,12 @@
  * the post to it. Used by the `create-venue-page` action (`venueActions.ts`).
  */
 
+import { AI_DRAFT_TAGS } from '@stufftr/core/nostr/aiDraft';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { fetchOsmElement, type OsmElement } from '@stufftr/map';
 import type { PublishEvent } from '@stufftr/plugins/actions';
 import { fetchEvents } from '@stufftr/signer';
 import {
@@ -24,7 +26,6 @@ import {
   wikiEventToManifestData,
 } from '@stufftr/wiki';
 import type { VenueData } from './core';
-import { fetchOsmElement, type OsmElement } from './osm';
 import {
   canHaveVenuePage,
   type EntitySyncAction,
@@ -152,9 +153,10 @@ async function newEntityIdentity(
   manifest: NostrPostManifest,
   data: Record<string, unknown>,
   venue: VenueData,
-  relays: string[]
+  relays: string[],
+  written?: WrittenVenuePage
 ): Promise<{ dTag: string; title?: string; existing?: WikiEvent }> {
-  const dTag = venueDTag(manifest, data, venue.wikiSlug);
+  const dTag = written?.dTag ?? venueDTag(manifest, data, venue.wikiSlug);
   if (!dTag) throw new Error('The venue has no name for its wiki page slug');
   if ((await slugAvailability(dTag, relays)) === 'taken') {
     const existing = await samePlaceAt(dTag, venue, relays);
@@ -163,7 +165,7 @@ async function newEntityIdentity(
       `Another venue's wiki page already uses "${dTag}". Change the slug next to the publish button.`
     );
   }
-  return { dTag, title: entityTitleFor(manifest, data) };
+  return { dTag, title: written?.title ?? entityTitleFor(manifest, data) };
 }
 
 /** Tags from `extra` that the event doesn't have yet (same name and value) */
@@ -172,6 +174,23 @@ function addMissingTags(tags: Tag[], extra: Tag[]): Tag[] {
   return [...tags, ...extra.filter((t) => !seen.has(`${t[0]}\u0000${t[1]}`))];
 }
 
+/** A new venue page as its author wrote it, over what OpenStreetMap gives */
+export interface WrittenVenuePage {
+  values: Record<string, unknown>;
+  /** Its address and title, when not the entity type's (told apart from another's) */
+  dTag?: string;
+  title?: string;
+  /** An AI filled in parts of it (ADR-0029) */
+  aiDraft?: boolean;
+}
+
+/** Someone wrote a new page, but the venue has one by now */
+const isTooLate = (action: EntitySyncAction, written?: WrittenVenuePage): boolean =>
+  written !== undefined && action.kind !== 'create';
+
+const labelTags = (written?: WrittenVenuePage): Tag[] =>
+  written?.aiDraft ? [...AI_DRAFT_TAGS] : [];
+
 /**
  * Publish a new or updated version of the venue's entity when needed and
  * return the tag that links the post to it (`a`). Nothing is published when
@@ -179,7 +198,8 @@ function addMissingTags(tags: Tag[], extra: Tag[]): Tag[] {
  * (`sync` false: unticked, or the app's `createPages: false` for imports): an
  * existing page is then only linked. `publish` is the `create-venue-page` action's (its output
  * contract is checked before signing). `relays`: where the wiki is read and published, and the
- * manifest looked up (default `DEFAULT_WIKI_RELAYS`)
+ * manifest looked up (default `DEFAULT_WIKI_RELAYS`). `written`: a page someone wrote, published only
+ * when the venue has none
  */
 export async function syncVenueEntity(
   venue: VenueData,
@@ -188,23 +208,24 @@ export async function syncVenueEntity(
     sync,
     publish,
     relays = DEFAULT_WIKI_RELAYS,
-  }: { sync: boolean; publish: PublishEvent; relays?: string[] }
+    written,
+  }: { sync: boolean; publish: PublishEvent; relays?: string[]; written?: WrittenVenuePage }
 ): Promise<Tag[]> {
   // A registered id, an inline manifest, or a published manifest's address
   const manifest = await resolveManifestRef(field.input?.wikiEntity as ManifestReference, relays);
   if (!manifest || !canHaveVenuePage(venue)) return [];
 
   const { action, osm } = await planVenueEntity(venue, relays);
-  if (action.kind === 'none' || !sync) {
+  if (action.kind === 'none' || !sync || isTooLate(action, written)) {
     return action.kind === 'create'
       ? []
       : [['a', buildWikiATag(action.base.pubkey, dTagOf(action.base) ?? '')]];
   }
 
-  const fromOsm = venueToEntityData(venue, osm, manifest);
+  const fromOsm = { ...venueToEntityData(venue, osm, manifest), ...written?.values };
   const identity =
     action.kind === 'create'
-      ? await newEntityIdentity(manifest, fromOsm, venue, relays)
+      ? await newEntityIdentity(manifest, fromOsm, venue, relays, written)
       : undefined;
   // Its page appeared meanwhile (e.g. another field of this post created it): link it
   if (identity?.existing) return [['a', buildWikiATag(identity.existing.pubkey, identity.dTag)]];
@@ -226,7 +247,11 @@ export async function syncVenueEntity(
   // Hub tags: identifiers, area, address, OSM attribution with the synced version
   // NIP-73: the `k` tags of the hub's `i` tags too
   unsigned.tags = withExternalIdKinds(
-    addMissingTags(unsigned.tags as Tag[], [...venueEntityTags(venue, osm), ...keepTags])
+    addMissingTags(unsigned.tags as Tag[], [
+      ...venueEntityTags(venue, osm),
+      ...keepTags,
+      ...labelTags(written),
+    ])
   );
 
   const published = await publish(unsigned, relays);

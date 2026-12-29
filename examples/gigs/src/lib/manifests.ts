@@ -15,10 +15,6 @@ import { ARTIST_ENVELOPE } from './artistManifest';
 import { EVENT_MEDIA_ENVELOPE } from './eventMediaManifest';
 import { GIG_ENVELOPE } from './gigManifest';
 
-// The event's photos and videos extend the photos and videos post type of `@stufftr/plugin-media`
-export const EVENT_MEDIA_MANIFEST: NostrPostManifest = builtInPost(EVENT_MEDIA_ENVELOPE, [
-  MEDIA_POST_ENVELOPE,
-]);
 export const ARTIST_MANIFEST: NostrPostManifest = builtInPost(ARTIST_ENVELOPE);
 // The gig extends the calendar event of `@stufftr/calendar`
 export const GIG_MANIFEST: NostrPostManifest = builtInPost(GIG_ENVELOPE, [CALENDAR_EVENT_ENVELOPE]);

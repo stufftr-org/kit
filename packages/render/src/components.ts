@@ -5,6 +5,7 @@
  * tests and apps may give their own.
  */
 
+import type { StoreData } from '@stufftr/core/helpers/stores';
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { inputWithRelays } from '@stufftr/manifest/fieldRelays';
 import { withoutHints } from '@stufftr/manifest/naddrHints';
@@ -26,6 +27,10 @@ export interface RenderComponent {
   load?: () => Promise<unknown>;
   /** The props it takes (its contract's property names); others never reach the element */
   props: readonly string[];
+  /** Props that take private values, and make the path they are bound to private (`stores`) */
+  private?: readonly string[];
+  /** What the contract says about the values its props take, by prop: who else reads them */
+  stored?: Readonly<Record<string, StoreData>>;
   /** Props set as attributes (from the contract); the others are set as properties */
   attributes?: readonly string[];
   /**
@@ -37,6 +42,8 @@ export interface RenderComponent {
   scope?: 'post' | 'dashboard';
   /** Drawn as nothing in compose mode (a feed, an agenda: no part in composing a post) */
   viewOnly?: boolean;
+  /** The prop with which it changes the whole page: not drawn with it where the page is embedded */
+  wholePage?: string;
   /** Its slots: `default` for `children`, others named */
   slots: readonly string[];
   /** The DOM event of each of its events and outputs, by name (`press` → `click`) */
@@ -70,7 +77,7 @@ export interface PropertyContext {
   written?: Readonly<Record<string, unknown>>;
   /** The repeat the element is in: where its `$item` comes from */
   scope?: RepeatScope;
-  /** Kept state pointers (`persist`) whose values never go to a spec's relays either */
+  /** Other state paths whose values never go to a spec's relays: private and a group's kept ones */
   kept?: readonly string[];
 }
 

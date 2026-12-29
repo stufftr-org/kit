@@ -18,7 +18,7 @@ export const dropZoneStyles = css`
     font-size: var(--str-text-sm);
     text-align: center;
   }
-  .drop.over {
+  :host([drop-over]) .drop {
     border-color: var(--str-color-primary);
     background: color-mix(in srgb, var(--str-color-primary) 6%, transparent);
   }

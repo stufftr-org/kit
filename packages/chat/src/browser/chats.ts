@@ -5,14 +5,20 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
-import { addKeptData, indexedDbUsage } from '@stufftr/local/browser';
+import { addKeptData, browserOutbox, indexedDbUsage } from '@stufftr/local/browser';
 import { getPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { type Chat, createChat } from '../chat';
 import { nip17Transport } from '../transports/nip17';
 import { nip28Transport } from '../transports/nip28';
 import { nip29Transport } from '../transports/nip29';
 import type { ChatSigner, ChatTransport } from '../types';
-import { canSaveChat, chatSettingsStore, followHistory, signOutHistory } from './history';
+import {
+  chatSettingsStore,
+  followHistory,
+  forgetSyncCopy,
+  onceChats,
+  signOutHistory,
+} from './history';
 import { indexedDbChatStore } from './indexedDbStore';
 import { browserChatSigner } from './signer';
 import { followConnection, removeWaitingFiles } from './waitingFiles';
@@ -68,6 +74,7 @@ export async function forgetChat(pubkey: string): Promise<void> {
   await open?.forget();
   await closeChat(pubkey);
   await removeWaitingFiles(pubkey);
+  await forgetSyncCopy(pubkey);
 }
 
 /**
@@ -79,7 +86,7 @@ export function saveChat(pubkey: string): Promise<Result<unknown>> {
   const save = async (): Promise<Result<unknown>> => {
     const saved = await signOutHistory(pubkey);
     await closeChat(pubkey);
-    if (saved.success) await removeWaitingFiles(pubkey);
+    if (saved.success) await Promise.all([removeWaitingFiles(pubkey), forgetSyncCopy(pubkey)]);
     return saved;
   };
   const started = saving.get(pubkey) ?? save().finally(() => saving.delete(pubkey));
@@ -105,6 +112,7 @@ export function accountChat(pubkey: string, signer: ChatSigner): Promise<Chat> {
         transports: all,
         store: indexedDbChatStore(pubkey),
         settings: chatSettingsStore(),
+        outbox: browserOutbox(),
         ready,
       });
       const unfollow = followConnection(chat);
@@ -131,17 +139,50 @@ export async function closeChat(pubkey: string): Promise<void> {
   (await open?.catch(() => undefined))?.stop();
 }
 
+// Module state: the chat an app with several accounts shows, once it says which (`setPageChat`)
+let shown: { chat: Chat | undefined } | undefined;
+const shownListeners = new Set<() => void>();
+
 /**
- * The chat of whoever is signed in with the page's signer, until they sign out; rejects when no
- * one is
+ * Says whose chats this page shows, for every element without a `chat` of its own (`StrChat` and
+ * the menu of a manifest too): an app's active account (`accountChat`), undefined while it has
+ * none. Without it, they show the chat of whoever is signed in with the page's signer
+ */
+export function setPageChat(chat: Chat | undefined): void {
+  if (shown && shown.chat === chat) return;
+  shown = { chat };
+  for (const listener of [...shownListeners]) listener();
+}
+
+/** Whether the app says whose chats are shown, and which */
+export const shownPageChat = (): { chat: Chat | undefined } | undefined => shown;
+
+/** Calls `listener` when the app shows another account's chat; returns the stop */
+export function onPageChatChange(listener: () => void): () => void {
+  shownListeners.add(listener);
+  return () => shownListeners.delete(listener);
+}
+
+/** Asks about messages that would be lost; other chats come again from the relays */
+async function signedOut(pubkey: string): Promise<void> {
+  if ((await onceChats(pubkey)).count === 0) return closeChat(pubkey);
+  const { leaveChat } = await import('./leaving');
+  await leaveChat(pubkey);
+}
+
+/**
+ * The chat the app shows (`setPageChat`), else of whoever is signed in with the page's signer,
+ * until they sign out; rejects when no one is
  */
 export async function pageChat(): Promise<Chat> {
+  if (shown?.chat) return shown.chat;
+  if (shown) throw new Error('Sign in first');
   const pubkey = await getPublicKey();
   if (!chats.has(pubkey)) {
     const unfollow = onKnownPublicKeyChange((now) => {
       if (now) return;
       unfollow();
-      void (canSaveChat(pubkey) ? saveChat(pubkey) : closeChat(pubkey));
+      void signedOut(pubkey);
     });
   }
   const signer = browserChatSigner();

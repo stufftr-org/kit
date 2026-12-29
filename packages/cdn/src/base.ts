@@ -9,23 +9,7 @@
 
 import '@stufftr/web';
 // Every built-in field as a stub: its input and view load when a manifest uses it
-import '@stufftr/list/stub';
-import '@stufftr/plugin-date/stub';
-import '@stufftr/plugin-geo/stub';
-import '@stufftr/plugin-group/stub';
-import '@stufftr/plugin-spec/stub';
-import '@stufftr/plugin-hashtag/stub';
-import '@stufftr/plugin-identifier/stub';
-import '@stufftr/plugin-links/stub';
-import '@stufftr/plugin-markdown/stub';
-import '@stufftr/plugin-media/stub';
-import '@stufftr/plugin-payment/stub';
-import '@stufftr/plugin-profile/stub';
-import '@stufftr/plugin-qr/stub';
-import '@stufftr/plugin-reference/stub';
-import '@stufftr/plugin-stars/stub';
-import '@stufftr/plugin-venue/stub';
-import '@stufftr/plugin-wiki-entity/stub';
+import './fieldStubs';
 import '@stufftr/embed/web';
 import '@stufftr/local/web';
 import '@stufftr/local/web/relay-health';
@@ -41,6 +25,7 @@ import '@stufftr/ui/web/reorder';
 import '@stufftr/ui/web/split-button';
 import '@stufftr/ui/web/popover-panel';
 import '@stufftr/ui/web/prompt-dialog';
+import '@stufftr/ui/web/search-box';
 import '@stufftr/ui/web/search-list';
 import '@stufftr/ui/web/segmented';
 import '@stufftr/ui/web/theme-editor';
@@ -53,6 +38,7 @@ import '@stufftr/ui/web/combo';
 import '@stufftr/ui/web/date-picker';
 import '@stufftr/ui/web/drawer';
 import '@stufftr/ui/web/grid';
+import '@stufftr/ui/web/notice';
 import '@stufftr/ui/web/split';
 import '@stufftr/ui/web/tabs';
 import '@stufftr/ui/web/section-menu';
@@ -288,7 +274,7 @@ export {
 } from '@stufftr/plugins/views';
 // Publishing and reading posts without the components (@stufftr/posts)
 // Post presets (#427): a manifest, values and settings the user picks; kept as settings (on the
-// device, or synced with split/sync.js and presetSyncPart)
+// device, or synced with split/sync.js, as the user chooses)
 export {
   appliedUpdates,
   buildFeedFilters,
@@ -306,6 +292,8 @@ export {
   type FeedThread,
   fetchFeedEvents,
   fetchReferences,
+  fieldsNotInUpdates,
+  fieldUpdates,
   formatPrefillAsUpdateComment,
   getDefaultRelays,
   getUserRelays,
@@ -318,13 +306,13 @@ export {
   newestItems,
   newPreset,
   type PostPreset,
+  PRESET_STORES,
   type PresetStore,
   type PublishMessages,
   presetFormData,
   presetFromForm,
   // A preset that hides a required field without a value (Q22 on #698)
   presetHiddenRequired,
-  presetSyncPart,
   publishReaction,
   publishWithHooks,
   queuePost,
@@ -342,6 +330,7 @@ export {
   validateAndCoordinate,
   validatePreset,
   withTags,
+  withUpdates,
 } from '@stufftr/posts';
 // The device's advanced mode: manifests may publish any kind (#598)
 export { advancedMode, onAdvancedModeChange, setAdvancedMode } from '@stufftr/posts/browser';
@@ -374,6 +363,7 @@ export {
   isSignerTimeout,
   KNOWN_PUBKEY_EVENT,
   knownPublicKey,
+  matchesFilter,
   type NostrProfile,
   newerOnRelays,
   onKnownPublicKeyChange,
@@ -425,6 +415,8 @@ export {
   uiCss,
   unstyled,
 } from '@stufftr/ui';
+// Light, dark or as the system, for the whole page
+export { followColorScheme } from '@stufftr/ui/browser';
 export { installTokens } from '@stufftr/ui/web';
 export { applyPageTheme, applyTheme } from '@stufftr/ui/web/theme';
 // Publishing a submitted post yourself (composer without auto-publish): plugin hooks
@@ -447,7 +439,9 @@ export {
   type DryRunPublishMessages,
   type EditMessages,
   type FeedMessages,
+  hasComposerItem,
   NOT_PRESET_OPTIONS,
+  openComposerItem,
   openDraft,
   POST_OPTION_LABELS,
   PRESET_PARTS,
@@ -466,4 +460,5 @@ export {
   saveDraft,
   setActivityMessages,
   setComposerDefaults,
+  shareIntoPost,
 } from '@stufftr/web';

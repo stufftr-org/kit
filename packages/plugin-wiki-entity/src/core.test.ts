@@ -12,6 +12,8 @@ import {
   wikiEntityPickerPlugin,
 } from './core';
 
+const PUBKEY = 'a'.repeat(64);
+
 // Resolve optional plugin hooks once, failing loudly if one is missing.
 function hook<K extends keyof FieldPlugin>(name: K): NonNullable<FieldPlugin[K]> {
   const fn = wikiEntityPickerPlugin[name];
@@ -38,7 +40,7 @@ const makeField = (overrides: Partial<PostField> = {}): PostField =>
 
 const validEntity: WikiEntityData = {
   dTag: 'pliny-the-elder',
-  resolvedPubkey: 'abc123pubkey',
+  resolvedPubkey: PUBKEY,
   externalIds: ['untappd:beer:4892', 'rb:beer:9'],
   displayName: 'Pliny the Elder',
 };
@@ -82,7 +84,7 @@ describe('wikiEntityPickerPlugin.validate', () => {
 describe('wikiEntityPickerPlugin.serializeValue', () => {
   it('returns a NIP-33 a-tag address string', () => {
     const result = serializeValue(validEntity);
-    expect(result).toBe('30818:abc123pubkey:pliny-the-elder');
+    expect(result).toBe(`30818:${PUBKEY}:pliny-the-elder`);
   });
 
   it('returns empty string for null', () => {
@@ -126,7 +128,7 @@ describe('wikiEntityPickerPlugin.extraTags', () => {
 
 describe('wikiEntityPickerPlugin.resolveFromTags', () => {
   const tags = [
-    ['a', '30818:abc123pubkey:pliny-the-elder'],
+    ['a', `30818:${PUBKEY}:pliny-the-elder`],
     ['i', 'untappd:beer:4892'],
     ['i', 'rb:beer:9'],
   ];
@@ -138,7 +140,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
     expect(resolveFromTags(tags, makeField())).toEqual([
       {
         dTag: 'pliny-the-elder',
-        resolvedPubkey: 'abc123pubkey',
+        resolvedPubkey: PUBKEY,
         externalIds: ['untappd:beer:4892', 'rb:beer:9'],
       },
     ]);
@@ -149,7 +151,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
   });
 
   it('ignores a-tags that are not wiki addresses', () => {
-    const other = [['a', '30023:pk:article'], ...tags];
+    const other = [['a', `30023:${PUBKEY}:article`], ...tags];
     expect(one(resolveFromTags(other, makeField())).dTag).toBe('pliny-the-elder');
   });
 
@@ -172,15 +174,15 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
       input: { entityManifest: artist },
     });
     const gig = [
-      ['a', '30818:pk:1981-soul-sold-bangkok-venue'],
-      ['a', '30818:pk:fordecision-musician'],
-      ['a', '30818:pk:monument-x-musician'],
+      ['a', `30818:${PUBKEY}:1981-soul-sold-bangkok-venue`],
+      ['a', `30818:${PUBKEY}:fordecision-musician`],
+      ['a', `30818:${PUBKEY}:monument-x-musician`],
     ];
     const read = resolveFromTags(gig, performers) as WikiEntityData[];
     expect(read.map((e) => e.dTag)).toEqual(['fordecision-musician', 'monument-x-musician']);
     // A page picked from elsewhere, without the type's d-tag, still shows when it's the only one
     const picked = resolveFromTags(
-      [['a', '30818:pk:pliny-the-elder']],
+      [['a', `30818:${PUBKEY}:pliny-the-elder`]],
       performers
     ) as WikiEntityData[];
     expect(picked.map((e) => e.dTag)).toEqual(['pliny-the-elder']);
@@ -188,6 +190,12 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
 
   it('returns undefined when no wiki a-tag is present', () => {
     expect(resolveFromTags([['i', 'x']], makeField())).toBeUndefined();
+  });
+
+  it('takes an address with a full pubkey only (#763)', () => {
+    expect(
+      wikiEntityPickerPlugin.deserializeValue?.('30818:abc:pliny-the-elder', makeField())
+    ).toBeUndefined();
   });
 
   it('round-trips with serializeValue + extraTags', () => {

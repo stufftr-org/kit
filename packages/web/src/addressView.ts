@@ -11,6 +11,7 @@
  * card after the post's fields, without them (`excludeFields`).
  */
 
+import { isEventId } from '@stufftr/core/helpers/hex';
 import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { isAddress, targetFilters } from '@stufftr/posts';
@@ -25,7 +26,7 @@ import { drawnEnvelope, type FeedLayout, renderFeedThread } from './feedThread';
 import './render/postElement';
 
 /** An address, or an event's id (64 hex characters) */
-const isTarget = (target: string): boolean => isAddress(target) || /^[0-9a-f]{64}$/.test(target);
+const isTarget = (target: string): boolean => isAddress(target) || isEventId(target);
 
 @customElement('str-post-address')
 export class NostrPostAddress extends StrElement {

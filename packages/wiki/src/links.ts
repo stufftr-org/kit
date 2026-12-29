@@ -1,3 +1,4 @@
+import { isWebUrl, urlKey, webUrl } from '@stufftr/core/helpers/url';
 import { altValue } from '@stufftr/manifest/altValue';
 import { storedKey, type TemplateMode, templateText } from '@stufftr/manifest/template';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
@@ -46,7 +47,7 @@ export function linkFromTemplate(
     return encode(value ?? '');
   });
   // Web links only, also when a placeholder makes the start of the link (#651)
-  return missing || !/^https?:\/\//i.test(url) ? undefined : { url, provider: template.label };
+  return missing || !isWebUrl(url) ? undefined : { url, provider: template.label };
 }
 
 /** Links the manifest's `wikiConfig.links` derive for an entity (its tags and parsed form data) */
@@ -61,19 +62,11 @@ export function manifestLinks(
     .filter((link): link is ExternalIdLink => !!link);
 }
 
-/** A URL as links are compared: without the scheme, `www.` and a trailing slash, lower case */
-export const urlKey = (url: string): string =>
-  url
-    .trim()
-    .replace(/^https?:\/\/(www\.)?/i, '')
-    .replace(/\/+$/, '')
-    .toLowerCase();
-
 /** The web links a page's fields hold (e.g. its "Listen" players), as `urlKey`s */
 export const shownUrls = (data: Record<string, unknown> | undefined): Set<string> =>
   new Set(
     Object.values(data ?? {})
       .flat()
-      .filter((v): v is string => typeof v === 'string' && /^https?:\/\/\S+$/.test(v.trim()))
+      .flatMap((value) => webUrl(value) ?? [])
       .map(urlKey)
   );

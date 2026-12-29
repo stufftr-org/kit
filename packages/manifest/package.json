@@ -9,8 +9,13 @@
       "import": "./dist/*.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -19,13 +24,13 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@cfworker/json-schema": "4.1.8",
+    "@cfworker/json-schema": "4.1.9",
     "@stufftr/core": "workspace:*",
     "@stufftr/signer": "workspace:*"
   },
   "devDependencies": {
     "@stufftr/test-fixtures": "workspace:*",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "keywords": [
     "nostr",
@@ -35,5 +40,17 @@
     "headless"
   ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/manifest#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/manifest"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

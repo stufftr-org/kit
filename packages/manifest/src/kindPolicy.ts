@@ -13,6 +13,7 @@
  * another app's NIP-78 data.
  */
 
+import { isAddressableKind } from '@stufftr/core/nostr/address';
 import type { ManifestIssue } from './loader';
 import type { NostrPostManifest } from './types';
 
@@ -25,14 +26,12 @@ const CASHU_WALLET_OLD = 37375;
 /** NIP-29 group metadata, signed by relays */
 const isGroupMetadata = (kind: number): boolean => kind >= 39000 && kind <= 39009;
 
-const isAddressable = (kind: number): boolean => kind >= 30000 && kind <= 39999;
-
 /** Whether a manifest may make events of this kind in normal mode */
 export function allowedKind(kind: number): boolean {
   if (kind === 1 || kind === 1111 || kind === 1063 || kind === 9802) return true;
   if (kind >= 20 && kind <= 22) return true;
   return (
-    isAddressable(kind) &&
+    isAddressableKind(kind) &&
     !NIP51_SETS.has(kind) &&
     kind !== CASHU_WALLET_OLD &&
     !isGroupMetadata(kind)

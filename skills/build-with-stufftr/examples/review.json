@@ -1,0 +1,194 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "coffee-shop-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Coffee shop review",
+    "description": "Tell others what a coffee shop is like: stars, a few words, photos and its wifi."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "note",
+                  "label": "Review",
+                  "kinds": [1],
+                  "default": true
+                }
+              ]
+            },
+            "children": ["visit", "text", "photos", "tags", "wifi", "wifi_speed"]
+          },
+          "visit": {
+            "type": "StrGroup",
+            "props": {
+              "label": "The shop",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "table"
+                }
+              ],
+              "required": true
+            },
+            "children": ["shop", "stars"]
+          },
+          "shop": {
+            "type": "StrText",
+            "props": {
+              "label": "Coffee shop",
+              "placeholder": "Café Example",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "shop"
+                }
+              ]
+            },
+            "children": []
+          },
+          "stars": {
+            "type": "StrStars",
+            "props": {
+              "label": "Stars",
+              "type": "number",
+              "schema": {
+                "minimum": 1,
+                "maximum": 5
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "rating"
+                }
+              ]
+            },
+            "children": []
+          },
+          "text": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "How was it?",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "photos": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Photos",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 4
+              },
+              "accept": ["image/*"],
+              "imeta": true,
+              "alt": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                }
+              ],
+              "attachTo": "text"
+            },
+            "children": []
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Tags",
+              "type": "string[]",
+              "suggestions": ["espresso", "filter", "quiet", "cozy", "laptop"],
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ]
+            },
+            "children": []
+          },
+          "wifi": {
+            "type": "StrCheckbox",
+            "props": {
+              "label": "It has wifi",
+              "type": "boolean",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "wifi"
+                }
+              ]
+            },
+            "children": [],
+            "on": {
+              "change": {
+                "action": "setState",
+                "params": {
+                  "statePath": "/post/wifi_speed",
+                  "value": null
+                }
+              }
+            }
+          },
+          "wifi_speed": {
+            "type": "StrSelect",
+            "props": {
+              "label": "How fast is the wifi?",
+              "type": "enum",
+              "options": [
+                {
+                  "value": "slow",
+                  "label": "Slow"
+                },
+                {
+                  "value": "ok",
+                  "label": "OK"
+                },
+                {
+                  "value": "fast",
+                  "label": "Fast"
+                }
+              ],
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "wifi_speed"
+                }
+              ]
+            },
+            "children": [],
+            "visible": {
+              "$state": "/post/wifi"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

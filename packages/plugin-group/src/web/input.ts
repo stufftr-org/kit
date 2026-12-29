@@ -7,7 +7,7 @@
  * 'str-value-changed' with { detail: { value } }.
  */
 
-import { type GroupRow, groupManifest } from '@stufftr/manifest/groupFields';
+import { type GroupRow, groupFields, groupManifest } from '@stufftr/manifest/groupFields';
 import { fieldLabel } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { visibleManifest } from '@stufftr/manifest/visibility';
@@ -17,6 +17,7 @@ import { icon, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/reorder';
 import '@stufftr/web/fields';
 import { isRepeating } from '@stufftr/manifest/groupFields';
+import { hiddenInRow } from '@stufftr/web/row-visibility';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -106,6 +107,7 @@ export class StrGroupInput extends StrElement {
       <str-post-fields
         exportparts=${strExportParts}
         .manifest=${visibleManifest(this._manifest(field), { ...this.formData, ...row })}
+        .excludeFields=${hiddenInRow(this, groupFields(field), row, at, this.formData)}
         .value=${row}
         .pubkey=${this.pubkey}
         @change=${(e: CustomEvent<{ value: GroupRow } | undefined>) => {

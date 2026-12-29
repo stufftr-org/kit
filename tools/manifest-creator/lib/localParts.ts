@@ -1,14 +1,15 @@
 /**
- * What the previews' "On this device" popup manages: the offline cache, and sync (off until the
- * user turns it on). Started before the outbox is first used, so its drafts can sync. Also adds
- * "Embed / Share" to posts' menus.
+ * What the previews' "On this device" popup manages: the offline cache, and sync (from the
+ * sign-in on, not in test mode). Started before the outbox is first used, so its drafts can sync.
  */
 
 import { startEvolustrSync } from '@stufftr/local/evolustr';
 import { startOfflineCache } from '@stufftr/local/idb';
+import { setDryRun } from '@stufftr/signer';
+import { readTestMode } from './testMode';
 
 if (typeof window !== 'undefined') {
+  setDryRun(readTestMode());
   startOfflineCache();
   startEvolustrSync({ gateways: ['nsite.lol'] });
-  void import('@stufftr/embed/web');
 }

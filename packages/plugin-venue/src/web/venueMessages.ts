@@ -83,6 +83,10 @@ export interface VenueInputMessages {
   searchPlaceholder: (levels: VenueLevel[]) => string;
   search: string;
   searching: string;
+  /** A place the post names in words, to be searched for (`searchFrom`) */
+  findNamed: (name: string) => string;
+  /** The search found nothing */
+  nothingFound: string;
   /** Badge on a search result */
   levelLabel: Record<VenueLevel, string>;
   /** A short Google Maps share link, and the app gave no Google key to look it up */
@@ -103,6 +107,8 @@ export interface VenueInputMessages {
   googleNearby: (name: string | undefined) => string;
   /** Searching by name after pasting a Google Maps link */
   googleLinkKept: string;
+  /** The header that unfolds the map */
+  map: string;
   /** The picked venue's card: remove it */
   clearVenue: string;
 }
@@ -114,6 +120,8 @@ export const DEFAULT_VENUE_INPUT_MESSAGES: VenueInputMessages = {
       : `Search for a ${levels.map((l) => DEFAULT_VENUE_INPUT_MESSAGES.levelLabel[l]).join(', ')} (OSM)…`,
   search: '🔍 Search',
   searching: 'Searching…',
+  findNamed: (name) => `Find “${name}”`,
+  nothingFound: 'Nothing found. Try the name with its city.',
   levelLabel: { country: 'country', city: 'city', place: 'place' },
   googleShortLink:
     'Short links can only be opened by Google: open it, then paste the full link from the address bar (or add a Google key in the app to look them up).',
@@ -130,7 +138,28 @@ export const DEFAULT_VENUE_INPUT_MESSAGES: VenueInputMessages = {
     `Not found at the link's spot, but ${name ? `"${name}"` : 'places with its name'} nearby on OpenStreetMap: pick it if it's the same place, search by name, or click its spot on the map.`,
   googleLinkKept:
     'The Google Maps link goes with the place you pick (clear the search to drop it).',
+  map: 'Map',
   clearVenue: 'Clear venue info',
+};
+
+/** User-facing text of <str-venue-page-draft> (overridable via its `messages` property) */
+export interface VenueDraftMessages {
+  draft: string;
+  drafting: string;
+  /** Of the dialog with the page's form */
+  draftHeading: string;
+  /** The place got a page since it was looked up */
+  exists: string;
+  /** Its page's type (the field's `wikiEntity`) can't be loaded */
+  noType: string;
+}
+
+export const DEFAULT_VENUE_DRAFT_MESSAGES: VenueDraftMessages = {
+  draft: 'Draft its page with AI',
+  drafting: 'Loading…',
+  draftHeading: 'New page with AI',
+  exists: 'This place has a page now. Reload to see it.',
+  noType: "Couldn't load what a page of this place looks like. Try again.",
 };
 
 /** User-facing text of <str-venue-entity-create> (overridable via its `messages` property) */

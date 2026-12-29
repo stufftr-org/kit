@@ -1,0 +1,25 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrReference",
+      "props": {
+        "label": "See also",
+        "type": "string[]",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "r"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

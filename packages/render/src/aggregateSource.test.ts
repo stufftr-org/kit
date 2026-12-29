@@ -72,11 +72,43 @@ describe('StrAggregate’s numbers (#696)', () => {
     });
   });
 
+  it('counts a note and its data copy as one post, with the values of both (#472)', () => {
+    const [data] = review(4, 'one');
+    if (!data) throw new Error('no review');
+    const note = {
+      ...data,
+      id: 'n'.repeat(64),
+      kind: 1,
+      content: 'Good',
+      tags: [...data.tags],
+    } as SignedEvent;
+    const copy = { ...data, kind: 30078, tags: [...data.tags, ['e', note.id]] } as SignedEvent;
+    const rows = aggregateRows([copy, note], { postType }, post);
+    expect(rows.map((row) => row.values.rating)).toEqual([4]);
+    const stranger = { ...copy, pubkey: 'c'.repeat(64) } as SignedEvent;
+    expect(aggregateRows([stranger, note], { postType }, post)).toHaveLength(2);
+  });
+
   it('leaves out posts that aren’t its source’s', () => {
     const other = review(1, 'three').map((event) => ({
       ...event,
       tags: event.tags.filter((t) => t[0] !== 'l'),
     }));
     expect(aggregateRows([...review(5, 'two'), ...other], { postType }, post)).toHaveLength(1);
+  });
+
+  it('counts only values the field accepts: a rating out of range doesn’t move the mean (#791)', () => {
+    const outOfRange = review(4, 'four').map((event) => ({
+      ...event,
+      content: event.content.replace('"rating":4', '"rating":1000000'),
+      tags: event.tags.map((t) => (t[1] === '4' ? [t[0] ?? '', '1000000', ...t.slice(2)] : t)),
+    })) as SignedEvent[];
+    const events = [...review(4, 'one'), ...review(4, 'two'), ...review(4, 'three'), ...outOfRange];
+    const rows = aggregateRows(events, { postType }, post);
+    expect(rows.map((row) => row.values.rating)).toContain(undefined);
+    expect(aggregateOutcome(aggregations, rows, post, false).result).toEqual({
+      reviews: 4,
+      rating: 4,
+    });
   });
 });

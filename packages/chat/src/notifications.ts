@@ -8,9 +8,10 @@ import type { Chat } from './chat';
 import { communityKey } from './communities';
 import { isShownMessage } from './messages';
 import { now } from './rumor';
-import { isMuted } from './settings';
+import { type ChatSettings, isMuted } from './settings';
 import { joinedThreads } from './threads';
 import { threadOf } from './threadTags';
+import { timeline, unreadCount } from './timeline';
 import type { ChatMessage, Conversation } from './types';
 
 export interface ChatNotification {
@@ -44,7 +45,21 @@ const isNews = ({ pubkey }: Chat, message: ChatMessage): boolean =>
   !message.hidden &&
   message.created_at >= now() - FRESH_SECONDS;
 
-/** Not in a muted chat or community, nor in a thread the user isn't in */
+/** The user read it, or answered after it, maybe on another device (#629); as the list counts */
+const isRead = (
+  chat: Chat,
+  message: ChatMessage,
+  { readAt, threads }: Pick<ChatSettings, 'readAt' | 'threads'>
+): boolean => {
+  const thread = threadOf(message);
+  const own = chat
+    .messages(message.conversation)
+    .filter((m) => m.pubkey === chat.pubkey && threadOf(m) === thread);
+  const entries = timeline([...own, message], chat.pubkey, thread ? { thread } : {});
+  return unreadCount(entries, chat.pubkey, thread ? threads?.[thread]?.readAt : readAt) === 0;
+};
+
+/** Not read yet, nor in a muted chat, community or thread, nor in a thread the user isn't in */
 const isWanted = async (
   chat: Chat,
   conversation: Conversation,
@@ -52,14 +67,17 @@ const isWanted = async (
 ): Promise<boolean> => {
   const settings = await chat.settings(conversation.id);
   if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return false;
+  if (isRead(chat, message, settings)) return false;
   const thread = threadOf(message);
   if (!thread) return true;
+  if (settings.threads?.[thread]?.muted) return false;
   const joined = joinedThreads(chat.messages(conversation.id), chat.pubkey, settings.threads);
   return joined.some(({ root }) => root.message.id === thread);
 };
 
 /**
- * Calls `notify` for each new message to any of the accounts, except one's own, muted chats',
+ * Calls `notify` for each new message to any of the accounts, except one's own, those read or
+ * answered on another device where the sync has caught up, muted chats' and threads',
  * those a moderator took away, those in threads the user isn't in, and those `isShown` says the user is looking at
  */
 export function notifyMessages(

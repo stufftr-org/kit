@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@stufftr/ui/web/theme-editor';
 import { THEME_KEEP_DELAY_MS } from '@stufftr/ui/web/theme-editor';
 import { type Keeper, readKept, registerKeeper } from '../keep';
-import { clearKeepChoices, hasKeepPrompt, keepChoiceOf, writeKeptValue } from '../keepConsent';
+import { clearKeepChoices, keepChoiceOf } from '../keepChoices';
+import { hasKeepPrompt } from '../keepQuestion';
+import { writeKeptValue } from '../keptValues';
 import { ensureKeepPrompt } from './keep';
 
 const stops: (() => void)[] = [];
@@ -60,7 +62,7 @@ describe('<str-keep-prompt>', () => {
   it('asks where the value goes and who can read it; "Only on this device" keeps it here', async () => {
     const values = new Map<string, unknown>();
     stops.push(
-      registerKeeper('private', {
+      registerKeeper('my-app', {
         read: async (key) => ({ success: true, data: values.get(key) }),
         write: async (key, value) => {
           values.set(key, value);
@@ -70,17 +72,16 @@ describe('<str-keep-prompt>', () => {
     );
     ensureKeepPrompt();
     expect(hasKeepPrompt()).toBe(true);
-    const writing = writeKeptValue('private', 'k', 1, { label: 'Your genre' });
+    const writing = writeKeptValue('my-app', 'k', 1, { label: 'Your genre' });
     const confirm = await dialog();
     expect(confirm?.heading).toBe('Keep this outside this device?');
-    expect(confirm?.message).toContain('Your genre would be kept in your private space');
-    expect(confirm?.message).toContain('Only you can read it');
+    expect(confirm?.message).toContain("Your genre would be sent to this app's own storage");
     button(confirm, 'Only on this device')?.click();
     expect(await writing).toEqual({ success: true, data: 'device' });
     expect(values.size).toBe(0);
     expect(keepChoiceOf('k')?.keep).toBe('device');
     // Asked once: the choice holds
-    expect(await writeKeptValue('private', 'k', 2)).toEqual({ success: true, data: 'device' });
+    expect(await writeKeptValue('my-app', 'k', 2)).toEqual({ success: true, data: 'device' });
     expect(await dialog()).toBeUndefined();
   });
 });
@@ -112,7 +113,7 @@ describe('<str-keep-prompt> closed', () => {
   it('keeps the value on this device for this page and asks again later (Q30 on #713)', async () => {
     const values = new Map<string, unknown>();
     stops.push(
-      registerKeeper('private', {
+      registerKeeper('my-app', {
         read: async (key) => ({ success: true, data: values.get(key) }),
         write: async (key, value) => {
           values.set(key, value);
@@ -121,7 +122,7 @@ describe('<str-keep-prompt> closed', () => {
       })
     );
     ensureKeepPrompt();
-    const writing = writeKeptValue('private', 'k', 1, { label: 'Your genre' });
+    const writing = writeKeptValue('my-app', 'k', 1, { label: 'Your genre' });
     const confirm = await dialog();
     confirm?.close();
     expect(await writing).toEqual({ success: true, data: 'device' });
@@ -129,7 +130,7 @@ describe('<str-keep-prompt> closed', () => {
     // No choice kept: the question comes back on the next visit
     expect(keepChoiceOf('k')).toBeUndefined();
     // On this page it isn't asked again
-    expect(await writeKeptValue('private', 'k', 2)).toEqual({ success: true, data: 'device' });
+    expect(await writeKeptValue('my-app', 'k', 2)).toEqual({ success: true, data: 'device' });
     expect(await readKept('device', 'k')).toEqual({ success: true, data: 2 });
   });
 });

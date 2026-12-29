@@ -1,3 +1,4 @@
+import { newestPerAddress } from '@stufftr/core/helpers/compare';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
 import { publishedEnough, publishSpaced } from './publishSpaced';
@@ -6,7 +7,6 @@ import {
   addressFilter,
   checkItems,
   newerState,
-  newestPerAddress,
   republishItems,
   tickedByDefault,
   writeRelaysOf,

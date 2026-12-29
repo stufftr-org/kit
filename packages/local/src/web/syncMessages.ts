@@ -4,16 +4,20 @@
  */
 
 import type { ConnectStep } from '../evolustr/connectSteps';
-import type { SyncState, VaultChoice } from '../evolustr/evolustrSync';
+import type { SyncRelay, SyncState, VaultChoice } from '../evolustr/syncTypes';
 
 type NeedsAction = Extract<SyncState, { state: 'needsUserAction' }>['action'];
 type ChangeReason = Extract<SyncState, { state: 'vaultChanged' }>['reason'];
+
+type RelayStatus = SyncRelay['status'];
 
 export interface SyncMessages {
   heading: string;
   /** Sync is off: what turning it on does */
   off: string;
   turnOn: string;
+  /** Under it, off and synced: what the relay in between is and isn't */
+  notBackup: string;
   /** On, waiting for someone to sign in */
   signedOut: string;
   connecting: string;
@@ -26,14 +30,20 @@ export interface SyncMessages {
   /** Synced; `strong`: only the user can read it (strict mode) */
   ready: (strong: boolean) => string;
   turnOff: string;
-  /** Above the parts the user can switch off */
-  partsHeading: string;
-  /** Above the secret settings (API keys, passwords), each synced or kept on this device */
-  secretsHeading: string;
-  /** What syncing a secret means; `strong`: strict mode (only the user can read it) */
-  secretsWarning: (strong: boolean) => string;
-  thisDevice: string;
-  allDevices: string;
+  /** Opens what sync uses: the storage's code and the relays */
+  details: string;
+  /** Beside the code */
+  storage: string;
+  storageHint: string;
+  relays: string;
+  /** How a relay does; `since`: this device is up to date with it since then */
+  relayStatus: (status: RelayStatus, since: Date | undefined, error?: string) => string;
+  /** Instead of `ready` when no relay takes the data; `full`: it is over the relay's limit */
+  notPassed: (full: boolean) => string;
+  /** The storage's size, e.g. "1.2 MB" */
+  size: (size: string) => string;
+  noRelays: string;
+  keyRelays: string;
   /** What the user is asked to do */
   actions: Record<NeedsAction, string>;
   unlock: string;
@@ -54,9 +64,11 @@ export interface SyncMessages {
 
 export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
   heading: 'Sync between your devices',
-  off: 'Drafts and settings stay on this device. Turn sync on to have them on every device you sign in on (photos stay where they were added).',
+  off: 'Sync is off: your data stays on this device. Turn it on to have it on every device you sign in on, as you choose (photos stay where they were added).',
   turnOn: 'Turn sync on',
-  signedOut: 'Sync starts once you sign in.',
+  notBackup:
+    'Your data lives on your devices; sync only passes it between them, encrypted. The relay in between isn’t a backup and may delete it, so keep the app on a second device.',
+  signedOut: 'Sync starts once you sign in. Until then everything stays on this device.',
   connecting: 'Connecting…',
   slow: 'Still connecting. Your signer may be waiting for you: check its window or app (e.g. Amber), then wait, or turn sync off and on again.',
   steps: {
@@ -77,14 +89,26 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
       ? 'Synced. Only you can read it.'
       : 'Synced. As private as your Nostr direct messages: apps you let decrypt can read it.',
   turnOff: 'Turn sync off on this device',
-  partsHeading: 'What syncs',
-  secretsHeading: 'Keys and passwords',
-  secretsWarning: (strong) =>
-    strong
-      ? 'They sync encrypted: only you can read them. Keep one on this device if you never want it elsewhere.'
-      : 'They sync encrypted, readable with your Nostr sign-in: an app or device that has your signer could read them. Keep one on this device if that’s too much.',
-  thisDevice: 'This device',
-  allDevices: 'All devices',
+  details: 'Details',
+  storage: 'Storage',
+  storageHint:
+    'Devices with the same code share one storage. The code is safe to show: it opens nothing.',
+  relays: 'Passed between your devices by (Evolu)',
+  relayStatus: (status, since, error) => {
+    if (status === 'Synced')
+      return since ? `up to date since ${since.toLocaleString()}` : 'up to date';
+    if (status === 'Syncing') return 'connecting…';
+    if (error === 'ProtocolQuotaError') return 'full: it takes no more data from you';
+    if (status === 'Error') return `refuses the data (${error ?? 'no reason given'})`;
+    return since ? `not connected, last up to date ${since.toLocaleString()}` : 'not connected';
+  },
+  notPassed: (full) =>
+    full
+      ? 'Your devices don’t get each other’s changes: the relay between them takes no more data from you. Everything is still on this device.'
+      : 'Your devices don’t get each other’s changes: the relay between them refuses the data (see Details). Everything is still on this device.',
+  size: (size) => `${size}, with every change so far`,
+  noRelays: 'No relay: this device syncs with no other.',
+  keyRelays: 'Its encrypted key is kept on (Nostr)',
   actions: {
     confirmWeak:
       'First time on this device: your data opens through your Nostr signer. If you made it strict on another device, use your passkey or recovery phrase instead.',

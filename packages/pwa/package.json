@@ -22,6 +22,10 @@
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
     "./vite": {
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js"
@@ -36,7 +40,7 @@
     "./dist/browser/install.js"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && esbuild src/vite.ts --bundle --platform=node --format=esm --target=node20 --external:esbuild --external:vite --outfile=dist/vite.js --log-level=warning",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs && esbuild src/vite.ts --bundle --platform=node --format=esm --target=node20 --external:esbuild --external:vite --outfile=dist/vite.js --log-level=warning",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -52,7 +56,17 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/pwa#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/pwa"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
+    "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
@@ -60,10 +74,10 @@
     "lit": "^3.3.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "vite": ">=6"
@@ -72,5 +86,8 @@
     "vite": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

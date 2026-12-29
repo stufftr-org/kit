@@ -8,6 +8,7 @@
  * Parts: `card`, `link`, `button`, `menu`.
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import '@stufftr/plugin-qr/web';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -65,7 +66,7 @@ export class StrLink extends StrElement {
     if (this.hideMenu) return nothing;
     const m = this._m;
     const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-    const web = /^https?:/i.test(view.url);
+    const web = isWebUrl(view.url);
     return html`<str-menu-button .label=${m.more} exportparts="button, menu">
         ${
           view.format === 'qr'

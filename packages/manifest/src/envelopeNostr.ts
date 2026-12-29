@@ -5,6 +5,7 @@
  */
 
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { Envelope } from './envelope';
 import { POST_TYPE } from './envelopeFields';
 import {
@@ -12,6 +13,7 @@ import {
   buildManifestDTag,
   NAMESPACE,
   NIP78_KIND,
+  parseManifestDTag,
   typeLabelTags,
 } from './nip78';
 
@@ -60,4 +62,19 @@ export function eventToEnvelope(event: { content: string }): Envelope | undefine
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The manifest an event carries: a manifest's own event (kind 30078, its d tag), parsed. A post
+ * kept as app data has such a d tag too, but its content isn't a manifest (#751)
+ */
+export function manifestOfEvent(event: {
+  kind: number;
+  tags: readonly string[][];
+  content: string;
+}): Envelope | undefined {
+  if (event.kind !== NIP78_KIND) return undefined;
+  const d = dTagOf(event);
+  if (!d || !parseManifestDTag(d)) return undefined;
+  return eventToEnvelope(event);
 }

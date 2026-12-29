@@ -1,4 +1,5 @@
 export { WIKI_CONFIG_SCHEMA } from './wikiPart';
+export { WIKI_ARTICLE_FIELD, wikiArticleInput } from './wikiArticleField';
 export { normalizeDTag } from './normalizeDTag';
 export { pageLinkValue } from './pageLink';
 export {

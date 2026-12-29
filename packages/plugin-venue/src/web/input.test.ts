@@ -27,6 +27,11 @@ const show = async () => {
   return { input, box, type, values };
 };
 
+const toggleMap = (input: HTMLElement, open: boolean) =>
+  input.shadowRoot
+    ?.querySelector('str-disclosure')
+    ?.dispatchEvent(new CustomEvent('str-toggle', { detail: { open } }));
+
 beforeEach(() => {
   vi.useFakeTimers();
   // Image tiles: vector ones load late and need WebGL, which isn't here (#727)
@@ -68,12 +73,30 @@ describe('<str-venue-input>', () => {
 
   it('keeps the point clicked on the map, not 0, 0', async () => {
     const { input, values } = await show();
+    toggleMap(input, true);
+    await input.updateComplete;
     input.shadowRoot
       ?.querySelector('str-geo-input')
       ?.dispatchEvent(new CustomEvent('str-value-changed', { detail: { value: 'u2fkbh' } }));
     expect(values[0]?.geohash).toBe('u2fkbh');
     expect(values[0]?.lat).toBeCloseTo(50.08, 1);
     expect(values[0]?.lon).toBeCloseTo(14.42, 1);
+  });
+
+  it('has the map folded until there is a place, or a search found none', async () => {
+    const { input, box, type } = await show();
+    const map = () => input.shadowRoot?.querySelector('str-geo-input');
+    expect(map()).toBeNull();
+    type('nowhere');
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await vi.waitFor(() => expect(map()).not.toBeNull());
+    const other = (await show()).input;
+    other.value = { geohash: 'u2fkbh', lat: 50.08, lon: 14.42 };
+    await other.updateComplete;
+    expect(other.shadowRoot?.querySelector('str-geo-input')).not.toBeNull();
+    toggleMap(other, false);
+    await other.updateComplete;
+    expect(other.shadowRoot?.querySelector('str-geo-input')).toBeNull();
   });
 
   it('drops an older search’s late answer (review 6472229869)', async () => {
@@ -119,5 +142,26 @@ describe('<str-venue-input>', () => {
     input.value = venue;
     await input.updateComplete;
     expect(point()).toBeNull();
+  });
+
+  it('searches for the place the post names only when asked, and picks none itself (#746)', async () => {
+    const { input, values } = await show();
+    input.field = { id: 'location', input: { searchFrom: 'place' } } as never;
+    const button = () => input.shadowRoot?.querySelector<HTMLButtonElement>('.find-named');
+    input.formData = { place: 'https://maps.example/x' };
+    await input.updateComplete;
+    expect(button()).toBeNull();
+    input.formData = { place: 'Subzero Prague' };
+    await input.updateComplete;
+    expect(button()?.textContent).toBe('Find “Subzero Prague”');
+    vi.advanceTimersByTime(5000);
+    expect(asked).not.toHaveBeenCalled();
+    button()?.click();
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+    expect(String(asked.mock.calls[0]?.[0])).toContain('Subzero');
+    await vi.waitFor(() =>
+      expect(input.shadowRoot?.textContent).toContain('Nothing found. Try the name with its city.')
+    );
+    expect(values).toEqual([]);
   });
 });

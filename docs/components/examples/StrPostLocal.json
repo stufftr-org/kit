@@ -1,0 +1,10 @@
+{
+  "root": "it",
+  "elements": {
+    "it": {
+      "type": "StrPostLocal",
+      "props": {},
+      "children": []
+    }
+  }
+}

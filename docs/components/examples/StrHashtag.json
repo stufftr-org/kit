@@ -1,0 +1,26 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrHashtag",
+      "props": {
+        "label": "Topics",
+        "type": "string[]",
+        "suggestions": ["punk", "jazz", "folk"],
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "t"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

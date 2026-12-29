@@ -28,9 +28,19 @@ export class StrEntityList extends StrElement {
   @property({ attribute: false }) kinds?: number[];
   @property({ attribute: false }) tagFilters?: Record<string, string[]>;
   @property({ attribute: false }) linkFilters?: Record<string, string[]>[];
+  /** Post types as written, for pages that name them (`<str-post-feed .envelope>`) */
+  @property({ attribute: false }) envelope?: unknown;
   @property({ type: Boolean }) filterBar = false;
   @property({ attribute: false }) lockFilters?: unknown;
   @property({ attribute: false }) hostLockFilters?: unknown;
+
+  /** Loads its pages again, e.g. after one was published */
+  async refresh(): Promise<void> {
+    const feed = this.shadowRoot?.querySelector('str-post-feed') as {
+      refresh?(): Promise<void>;
+    } | null;
+    await feed?.refresh?.();
+  }
 
   override render() {
     const { kind, dTagSuffix, roleField: role, links } = this;
@@ -50,6 +60,7 @@ export class StrEntityList extends StrElement {
       .manifestRelays=${this.manifestRelays}
       .tagFilters=${this.tagFilters}
       .linkFilters=${this.linkFilters}
+      .envelope=${this.envelope}
       .itemFilter=${itemFilter}
       .filterBar=${this.filterBar}
       .lockFilters=${this.lockFilters}

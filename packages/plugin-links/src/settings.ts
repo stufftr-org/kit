@@ -12,6 +12,7 @@
  * `embedHosts`, see `safeFieldRules`). No DOM dependencies.
  */
 
+import { shortUrl } from '@stufftr/core/helpers/url';
 import type { PostField } from '@stufftr/plugins/types';
 import { DEFAULT_EMBED_HOSTS, DEFAULT_LINK_RULES } from './defaultRules';
 import { type LinkRule, mergeRules, safeFieldRules } from './rules';
@@ -52,5 +53,4 @@ export const showsUrl = (field?: PostField, own?: boolean): boolean =>
   own ?? (field?.input?.showUrl as boolean | undefined) ?? settings.showUrl ?? true;
 
 /** A link as shown under its player: host and path, without the scheme, `www.` and a last `/` */
-export const linkText = (url: string): string =>
-  url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+export const linkText: (url: string) => string = shortUrl;

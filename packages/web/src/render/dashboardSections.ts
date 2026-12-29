@@ -127,7 +127,7 @@ export function showOnlySections(root: ParentNode, ids: readonly string[]): void
  * The section in view: of the sections shown, the last whose top is above a third of the
  * viewport (the deepest, as nested ones start below theirs); else the first shown
  */
-export function sectionInView(root: ParentNode): string | undefined {
+function sectionInView(root: ParentNode): string | undefined {
   const shown = sectionsOf(root).filter((section) => section.getClientRects().length > 0);
   const line = readingLine();
   const above = shown.filter((section) => section.getBoundingClientRect().top <= line);

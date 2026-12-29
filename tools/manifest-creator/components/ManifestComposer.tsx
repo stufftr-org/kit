@@ -16,6 +16,7 @@ import type { ManifestEditingDetail } from '@stufftr/web/manifest-editor';
 import type { StrPost } from '@stufftr/web/post';
 import { useEffect, useRef } from 'react';
 import { exampleRegistrations } from '../lib/examples';
+import { loadKit } from '../lib/loadKit';
 
 export interface ManifestComposerProps {
   /** Where it starts: set again to open another manifest */
@@ -39,15 +40,7 @@ export interface ManifestComposerProps {
 
 /** The components and fields a manifest may place, registered before the editor checks it */
 async function loadParts(): Promise<void> {
-  await Promise.all([
-    import('@stufftr/web/render'),
-    import('@stufftr/web/built-in-fields'),
-    import('@stufftr/plugin-spec/web'),
-    import('@stufftr/web/components'),
-    import('@stufftr/calendar/components'),
-    import('@stufftr/map/components'),
-    import('@stufftr/wiki/components'),
-  ]);
+  await loadKit();
   // The parents an example's `extends` names, by id and by address: the preview's list
   const { registerManifestAt } = await import('@stufftr/manifest/lookup');
   for (const [ref, parent] of exampleRegistrations()) registerManifestAt(ref, parent);

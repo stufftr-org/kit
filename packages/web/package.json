@@ -8,6 +8,18 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./post-preview": {
+      "types": "./dist/postPreview.d.ts",
+      "import": "./dist/postPreview.js"
+    },
+    "./post-previews": {
+      "types": "./dist/postPreviews.d.ts",
+      "import": "./dist/postPreviews.js"
+    },
+    "./feed": {
+      "types": "./dist/feed.d.ts",
+      "import": "./dist/feed.js"
+    },
     "./gallery": {
       "types": "./dist/gallery.d.ts",
       "import": "./dist/gallery.js"
@@ -40,13 +52,13 @@
       "types": "./dist/builtInFields.d.ts",
       "import": "./dist/builtInFields.js"
     },
+    "./standard-fields": {
+      "types": "./dist/standardFields.d.ts",
+      "import": "./dist/standardFields.js"
+    },
     "./components": {
       "types": "./dist/components.d.ts",
       "import": "./dist/components.js"
-    },
-    "./element-props": {
-      "types": "./dist/elementProps.d.ts",
-      "import": "./dist/elementProps.js"
     },
     "./address-view": {
       "types": "./dist/addressView.d.ts",
@@ -56,9 +68,17 @@
       "types": "./dist/composerEnum.d.ts",
       "import": "./dist/composerEnum.js"
     },
+    "./composer-defaults": {
+      "types": "./dist/composerDefaults.d.ts",
+      "import": "./dist/composerDefaults.js"
+    },
     "./render": {
       "types": "./dist/renderElements.d.ts",
       "import": "./dist/renderElements.js"
+    },
+    "./app-nav": {
+      "types": "./dist/appNav/appNav.d.ts",
+      "import": "./dist/appNav/appNav.js"
     },
     "./post": {
       "types": "./dist/render/postElement.d.ts",
@@ -68,6 +88,10 @@
       "types": "./dist/render/postsAround.d.ts",
       "import": "./dist/render/postsAround.js"
     },
+    "./row-visibility": {
+      "types": "./dist/render/rowVisibility.d.ts",
+      "import": "./dist/render/rowVisibility.js"
+    },
     "./manifest-editor": {
       "types": "./dist/render/manifestEditor.d.ts",
       "import": "./dist/render/manifestEditor.js"
@@ -75,10 +99,63 @@
     "./manifest-messages": {
       "types": "./dist/render/manifestMessages.d.ts",
       "import": "./dist/render/manifestMessages.js"
+    },
+    "./activity": {
+      "types": "./dist/activityPanel.d.ts",
+      "import": "./dist/activityPanel.js"
+    },
+    "./dry-run-publish": {
+      "types": "./dist/dryRunPublish.d.ts",
+      "import": "./dist/dryRunPublish.js"
+    },
+    "./post-menu": {
+      "types": "./dist/postMenu.d.ts",
+      "import": "./dist/postMenu.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
+  "sideEffects": [
+    "./dist/appNav/component.js",
+    "./dist/activityPanel.js",
+    "./dist/addressView.js",
+    "./dist/appNav/appNav.js",
+    "./dist/appNav/newButton.js",
+    "./dist/appNav/rows.js",
+    "./dist/builtInFields.js",
+    "./dist/components.js",
+    "./dist/composerCompletion.js",
+    "./dist/composerConsent.js",
+    "./dist/composerFormatPicker.js",
+    "./dist/composerOutbox.js",
+    "./dist/dryRunPublish.js",
+    "./dist/feed.js",
+    "./dist/fieldActionPanel.js",
+    "./dist/fieldsElement.js",
+    "./dist/gallery.js",
+    "./dist/index.js",
+    "./dist/listComponents.js",
+    "./dist/listFilters.js",
+    "./dist/openManifest.js",
+    "./dist/listScopeBar.js",
+    "./dist/localMenuItem.js",
+    "./dist/noteText.js",
+    "./dist/outboxPreview.js",
+    "./dist/postDraft.js",
+    "./dist/postMenu.js",
+    "./dist/postMenuPanel.js",
+    "./dist/postPreview.js",
+    "./dist/postPreviews.js",
+    "./dist/standardFields.js",
+    "./dist/viewEdit.js",
+    "./dist/viewRawData.js",
+    "./dist/render/*.js"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -94,8 +171,18 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/web#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/web"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/json-render-lit": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-hashtag": "workspace:*",
@@ -112,6 +199,9 @@
   "devDependencies": {
     "@stufftr/list": "workspace:*",
     "@stufftr/test-fixtures": "workspace:*",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -3,7 +3,8 @@
  *
  * Date input: a date, or a date and time with a time zone, depending on the field's
  * precision (on calendar events: the kind of the selected publish format, `.activeKinds`).
- * Accepts .value (DateValue), .field (PostField) and .activeKinds.
+ * Accepts .value (DateValue), .field (PostField), .activeKinds and .formData (the post's values:
+ * with `zoneFrom`, the time zone of the place in that field is offered).
  * Dispatches 'str-value-changed' with { detail: { value: DateValue | undefined } }.
  */
 
@@ -19,7 +20,8 @@ import {
   isValidTimeZone,
   wallForPrecision,
 } from '../dateValue';
-import { renderDateProblems, renderTimeZoneInput } from './dateInputParts';
+import { placeZoneOffer } from '../zoneGuess';
+import { renderDateProblems, renderTimeZoneInput, renderZoneOffer } from './dateInputParts';
 import { type DateMessages, DEFAULT_DATE_MESSAGES } from './dateMessages';
 
 @customElement('str-date-input')
@@ -55,6 +57,14 @@ export class StrDateInput extends StrElement {
       width: 12rem;
     }
 
+    .zone-offer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--str-space-2);
+      margin-top: var(--str-space-2);
+    }
+
     .error {
       margin: var(--str-space-1) 0 0;
     }
@@ -66,6 +76,8 @@ export class StrDateInput extends StrElement {
   @property({ type: Object }) field?: PostField;
   /** Kinds of the composer's selected publish format */
   @property({ type: Array }) activeKinds?: number[];
+  /** The values of the post's fields, by id */
+  @property({ attribute: false }) formData?: Record<string, unknown>;
   @property({ type: Object }) messages: Partial<DateMessages> = {};
   /** The composer's error for the field: shown there, so the input doesn't repeat it */
   @property({ type: String }) error?: string;
@@ -96,7 +108,7 @@ export class StrDateInput extends StrElement {
     this._emit(rest);
   }
 
-  render() {
+  override render() {
     const timed = this.field ? datePrecision(this.field, this.activeKinds) === 'time' : false;
     const precision = timed ? 'time' : 'day';
     const type = timed ? 'datetime-local' : 'date';
@@ -108,6 +120,12 @@ export class StrDateInput extends StrElement {
     const endTooEarly = this.value ? endsBeforeStart(this.value, precision) : false;
     const tzid = this.value?.tzid;
     const badZone = timed && tzid !== undefined && !isValidTimeZone(tzid);
+
+    const zoneFrom = this.field?.input?.zoneFrom;
+    const offer =
+      timed && typeof zoneFrom === 'string'
+        ? placeZoneOffer(this.value, this.formData?.[zoneFrom])
+        : undefined;
 
     return html`
       <div class="row">
@@ -150,6 +168,7 @@ export class StrDateInput extends StrElement {
             : ''
         }
       </div>
+      ${offer ? renderZoneOffer(offer, m, (value) => this._emit(value)) : ''}
       ${renderDateProblems({ endTooEarly, unknownZone: badZone ? tzid : undefined }, this.error, m)}
     `;
   }

@@ -4,6 +4,7 @@
  * The Blossom upload itself is `@stufftr/signer`'s, shared with other packages.
  */
 
+import { isWebUrl, siteOf } from '@stufftr/core/helpers/url';
 import { type EventTemplate, normalizeServer } from '@stufftr/core/nostr/blossom';
 import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import {
@@ -28,6 +29,16 @@ export {
 /** nostr.build's NIP-98 upload: free Nostr media hosting, the URL chosen by the server */
 export const NOSTR_BUILD_UPLOAD = 'https://nostr.build/api/v2/upload/files';
 
+/**
+ * Servers that take any file, also encrypted ones (many take only photos and videos): for users
+ * without media servers of their own (kind 10063), and when theirs refuse the file
+ */
+export const ANY_FILE_SERVERS: readonly string[] = [
+  'https://blossom.primal.net',
+  'https://blossom.ditto.pub',
+  'https://nostr.download',
+];
+
 /** A Blossom server (`PUT /upload`, the file's URL is its hash) or a NIP-96 / nostr.build endpoint */
 export type UploadTarget = { type: 'blossom'; server: string } | { type: 'nip96'; url: string };
 
@@ -44,7 +55,7 @@ export const uploadTargets = (
     ...new Set(
       [...(config.userServers === false ? [] : userServers), ...(config.blossomServers ?? [])]
         .map(normalizeServer)
-        .filter((server) => /^https?:\/\//.test(server))
+        .filter((server) => isWebUrl(server))
     ),
   ];
   return [
@@ -54,10 +65,8 @@ export const uploadTargets = (
 };
 
 /** The host a target uploads to, e.g. to tell the user where their files go */
-export const targetHost = (target: UploadTarget): string => {
-  const url = target.type === 'blossom' ? target.server : target.url;
-  return /^https?:\/\/([^/?#]+)/i.exec(url)?.[1] ?? url;
-};
+export const targetHost = (target: UploadTarget): string =>
+  siteOf(target.type === 'blossom' ? target.server : target.url);
 
 /** A NIP-98 authorization of one request (kind 27235), for a signer to sign */
 export const nip98AuthEvent = (

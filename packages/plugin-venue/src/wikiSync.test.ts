@@ -2,7 +2,10 @@ import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureVenuePlugin } from './googleEmbed';
 
-vi.mock('./osm', () => ({ fetchOsmElement: vi.fn() }));
+vi.mock('@stufftr/map', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@stufftr/map')>()),
+  fetchOsmElement: vi.fn(),
+}));
 vi.mock('@stufftr/signer', () => ({
   fetchEvents: vi.fn(),
   signEvent: vi.fn(async (event: object) => ({ ...event, id: 'new', pubkey: 'me', sig: 'sig' })),
@@ -16,10 +19,10 @@ vi.mock('@stufftr/wiki', async (importOriginal) => ({
 }));
 
 import { registerManifest } from '@stufftr/manifest/registered';
+import { fetchOsmElement } from '@stufftr/map';
 import { fetchEvents, signEvent } from '@stufftr/signer';
 import { checkEntityDTag, fetchEntityVersions } from '@stufftr/wiki';
 import { osm, venue, venueManifest } from './fixtures.testHelpers';
-import { fetchOsmElement } from './osm';
 import { syncsVenuePage } from './wikiEntity';
 import { syncVenueEntity } from './wikiSync';
 
@@ -102,6 +105,28 @@ describe('syncVenueEntity', () => {
     ]);
   });
 
+  it('publishes a page someone wrote, only when the venue has none (#509)', async () => {
+    const written = {
+      values: { name: 'Louvre Café' },
+      title: 'Louvre',
+      dTag: 'louvre',
+      aiDraft: true,
+    };
+    const publish = async (event: object) => signEvent(event as never) as never;
+    await syncVenueEntity(venue, field, { sync: true, publish, written });
+    const tags = signedTags();
+    expect(tags).toContainEqual(['d', 'louvre']);
+    expect(tags).toContainEqual(['title', 'Louvre']);
+    expect(tags).toContainEqual(['i', 'osm:node:123']);
+    expect(tags).toContainEqual(['l', 'ai-draft', 'stufftr.ai']);
+    expect((signEvent as Mock).mock.calls[0]?.[0]?.content).toContain('Louvre Café');
+
+    vi.mocked(signEvent).mockClear();
+    (fetchEvents as Mock).mockResolvedValue([existing(4)]);
+    await syncVenueEntity(venue, field, { sync: true, publish, written });
+    expect(signEvent).not.toHaveBeenCalled();
+  });
+
   it('links the page at a taken slug when it is this venue (e.g. just created by another field)', async () => {
     (checkEntityDTag as Mock).mockResolvedValue('taken');
     (fetchEntityVersions as Mock).mockImplementation(async (dTag: string) =>
@@ -156,7 +181,7 @@ describe('syncVenueEntity', () => {
     (fetchEntityVersions as Mock).mockResolvedValue([old]);
     (fetchOsmElement as Mock).mockResolvedValue(osm(5, { website: 'https://new.example' }));
     await sync(venue, field);
-    const event = (signEvent as Mock).mock.calls[0][0];
+    const event = (signEvent as Mock).mock.calls[0]?.[0];
     expect(event.content).toContain('Community text about the café.');
     expect(event.content).toContain('https://new.example');
     expect(event.tags).toContainEqual(['d', 'cafe-louvre-prague-venue']);
@@ -205,17 +230,30 @@ describe('syncVenueEntity', () => {
   });
 
   it.each([
-    ['required', { required: true }, {}],
-    ['linkOnly', {}, { linkOnly: true }],
-  ])('ignores the opt-out when the page is required (%s)', async (_, input, fieldInput) => {
+    ['required', { required: true }, {}, [{ kind: 1 }]],
+    ['linkOnly on a wiki page', {}, { linkOnly: true }, [{ kind: 30818 }]],
+  ])('ignores the opt-out when the page is required (%s)', async (_, input, fieldInput, mapTo) => {
     const required = {
       id: 'venue',
       type: 'geo[]',
       uiPlugin: 'venue',
       input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'venue-entity-test', ...fieldInput },
+      mapTo,
     } as never;
     const tags = await sync(venue, required, input, false);
     expect(tags[0]?.[0]).toBe('a');
     expect(signEvent).toHaveBeenCalled();
+  });
+
+  it('makes no page for a venue in a role of a post unless the author wants one', async () => {
+    const inRole = {
+      id: 'tasting_at',
+      type: 'geo[]',
+      uiPlugin: 'venue',
+      input: { wikiEntity: 'venue-entity-test', linkOnly: true },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
+    } as never;
+    expect(await sync(venue, inRole, { default: false })).toEqual([]);
+    expect(signEvent).not.toHaveBeenCalled();
   });
 });

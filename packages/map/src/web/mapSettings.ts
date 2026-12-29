@@ -8,9 +8,14 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing, unsafeCSS } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { mapCss } from '../browser/mapCss';
-import { currentMapSettings, saveMapSettings } from '../browser/userSettings';
+import { followMapSettings, saveMapSettings } from '../browser/userSettings';
 import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
-import { invalidMapSettings, type UserMapSettings } from '../mapSettings';
+import {
+  invalidMapSettings,
+  mapKeysNeeded,
+  splitMapKeys,
+  type UserMapSettings,
+} from '../mapSettings';
 
 type TextSetting = Exclude<keyof UserMapSettings, 'googleSearch'>;
 const GOOGLE_CHOICES = ['off', 'session', 'always'] as const;
@@ -20,9 +25,12 @@ export class StrMapSettings extends StrElement {
   static override styles = [...strStyles, unsafeCSS(mapCss)];
 
   @property({ attribute: false }) messages?: Partial<MapMessages>;
-  @state() _settings: UserMapSettings = {};
+  /** As they are kept, and what the user changed here since */
+  @state() _kept: UserMapSettings = {};
+  @state() _change: UserMapSettings = {};
   @state() _invalid: readonly string[] = [];
   @state() _saved = false;
+  _stop?: () => void;
 
   get _m(): MapMessages {
     return { ...DEFAULT_MAP_MESSAGES, ...this.messages };
@@ -30,21 +38,32 @@ export class StrMapSettings extends StrElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    void currentMapSettings().then((settings) => {
-      this._settings = settings;
+    this._stop = followMapSettings((settings) => {
+      this._kept = settings;
     });
   }
 
+  override disconnectedCallback(): void {
+    this._stop?.();
+    super.disconnectedCallback();
+  }
+
+  get _settings(): UserMapSettings {
+    return { ...this._kept, ...this._change };
+  }
+
   _set(change: UserMapSettings): void {
-    this._settings = { ...this._settings, ...change };
+    this._change = { ...this._change, ...change };
     this._saved = false;
   }
 
   async _save(event: Event): Promise<void> {
     event.preventDefault();
+    this._change = splitMapKeys(this._change);
     this._invalid = invalidMapSettings(this._settings);
     if (this._invalid.length > 0) return;
-    await saveMapSettings(this._settings);
+    await saveMapSettings(this._change);
+    this._change = {};
     this._saved = true;
     this.dispatchEvent(
       new CustomEvent('str-map-settings-saved', { bubbles: true, composed: true })
@@ -53,14 +72,15 @@ export class StrMapSettings extends StrElement {
 
   _renderText(name: TextSetting, hint?: string) {
     const invalid = this._invalid.includes(name);
-    const secret = name === 'googleApiKey';
+    const secret = name.endsWith('Key');
     return html`<div class="str-field">
       <label class="str-label" for=${name}>${this._m[name]}</label>
       <input
         id=${name}
-        class="str-input"
+        class="str-input ${secret ? 'str-secret' : ''}"
         part="input"
-        type=${secret ? 'password' : 'text'}
+        type="text"
+        autocapitalize="off"
         autocomplete="off"
         spellcheck="false"
         aria-invalid=${invalid ? 'true' : nothing}
@@ -70,7 +90,7 @@ export class StrMapSettings extends StrElement {
       />
       ${
         invalid
-          ? html`<span class="str-field-error" id="${name}-hint">${this._m.invalidUrl}</span>`
+          ? html`<span class="str-field-error" id="${name}-hint">${secret ? this._m.missingKey : this._m.invalidUrl}</span>`
           : hint
             ? html`<span class="str-hint" id="${name}-hint">${hint}</span>`
             : nothing
@@ -81,10 +101,15 @@ export class StrMapSettings extends StrElement {
   override render() {
     const m = this._m;
     const google = this._settings.googleSearch ?? 'off';
+    const needed = mapKeysNeeded(this._settings);
+    const key = (name: (typeof needed)[number]) =>
+      needed.includes(name) ? this._renderText(name) : nothing;
     return html`<form class="str-map-settings" @submit=${this._save}>
       <p class="str-hint">${m.settingsHint}</p>
-      ${this._renderText('tilesUrl', m.tilesHint)} ${this._renderText('nominatimUrl')}
-      ${this._renderText('overpassUrl')} ${this._renderText('googleApiKey', m.googleKeyHint)}
+      ${this._renderText('tilesUrl', m.tilesHint)} ${key('tilesKey')}
+      ${this._renderText('nominatimUrl')} ${key('nominatimKey')}
+      ${this._renderText('overpassUrl')} ${key('overpassKey')}
+      ${this._renderText('googleApiKey', m.googleKeyHint)}
       <div class="str-field">
         <label class="str-label" for="googleSearch">${m.googleSearch}</label>
         <select id="googleSearch" class="str-input" part="input"

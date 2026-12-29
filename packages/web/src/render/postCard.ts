@@ -11,15 +11,24 @@
  * `StrPost` shows the post with them. Parts: `card`, `header`, `avatar`, `badge`, `content`.
  */
 
+import { pictureUrl } from '@stufftr/core/helpers/url';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import { eventEditors, suggestedUpdates } from '@stufftr/manifest/eventUpdates';
+import { eventEditors, isUpdateComment, suggestedUpdates } from '@stufftr/manifest/eventUpdates';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { authorDisplayName, fetchLinkedEvents, truncatePubkey } from '@stufftr/posts';
+import {
+  authorDisplayName,
+  fetchLinkedEvents,
+  loadUpdateNames,
+  truncatePubkey,
+  withUpdates,
+} from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from '../baseComponent';
+import { openComposerItem } from '../composerFiles';
+import '../openManifest';
 import '@stufftr/local/web/spaces';
 import { noteTextStyles } from '../noteTextStyles';
 import { type PostDeletedDetail, renderPostMenu } from '../postMenu';
@@ -34,7 +43,12 @@ import {
 } from '../viewEdit';
 import { renderLinkedEvents } from '../viewLinked';
 import { DEFAULT_RAW_DATA_MESSAGES, type RawDataMessages, renderRawData } from '../viewRawData';
-import { DEFAULT_SOURCE_MESSAGES, renderSource, type SourceMessages } from '../viewSource';
+import {
+  DEFAULT_SOURCE_MESSAGES,
+  renderAiDraft,
+  renderSource,
+  type SourceMessages,
+} from '../viewSource';
 import { viewStyle } from '../viewStyle';
 import {
   DEFAULT_SUGGESTION_MESSAGES,
@@ -44,7 +58,7 @@ import {
 import { renderUpdateComments } from '../viewUpdates';
 
 /** Fired when the viewer shows others' suggested changes applied, or stops */
-export const POST_SUGGESTIONS_EVENT = 'str-post-suggestions';
+const POST_SUGGESTIONS_EVENT = 'str-post-suggestions';
 
 /** The card's text: the raw data's, the edit form's, the suggestions' and the source line's */
 export type PostCardMessages = RawDataMessages & EditMessages & SuggestionMessages & SourceMessages;
@@ -58,6 +72,8 @@ export class StrPostCard extends NostrPostElement {
   /** The event as published (default: `event`) */
   @property({ attribute: false }) original?: DisplayableEvent;
   @property({ attribute: false }) post?: NostrPostManifest;
+  /** The post type the page is drawn with, by id or address: its editor's too */
+  @property({ attribute: false }) postType?: string;
   /** Linked events of a multi-event post (default: fetched by the post type's kinds) */
   @property({ attribute: false }) linkedEvents?: DisplayableEvent[];
   /** Replies, reactions and update comments of the event */
@@ -77,6 +93,7 @@ export class StrPostCard extends NostrPostElement {
 
   @state() _profile?: NostrProfile;
   @state() _fetchedLinked?: DisplayableEvent[];
+  @state() _names?: ReadonlyMap<string, string>;
   @state() _editing = false;
   @state() _editPubkey?: string;
   /** Its author deleted it from its menu (Q40.4 on #560) */
@@ -98,6 +115,8 @@ export class StrPostCard extends NostrPostElement {
     const own = [this.event?.id, this.original?.id];
     if (deleted !== undefined && own.includes(deleted)) this._deleted = true;
   };
+  /** Who edits is being asked of the signer */
+  _editor?: Promise<void>;
   _profileOf?: string;
   _linkedOf?: string;
 
@@ -122,6 +141,11 @@ export class StrPostCard extends NostrPostElement {
       void this._loadProfile();
       if (!this.linkedEvents) void this._loadLinked();
     }
+    if (
+      changed.has('interactionEvents') &&
+      this.interactionEvents?.some((e) => isUpdateComment(e.content))
+    )
+      void this._loadNames();
   }
 
   async _loadProfile(): Promise<void> {
@@ -143,6 +167,13 @@ export class StrPostCard extends NostrPostElement {
       this._fetchedLinked = linked.length > 0 ? linked : undefined;
   }
 
+  /** The names of pages and people its update comments link */
+  async _loadNames(): Promise<void> {
+    const comments = this.interactionEvents;
+    const names = await loadUpdateNames(comments ?? []);
+    if (this.interactionEvents === comments) this._names = names;
+  }
+
   _toggle(id: string): void {
     const accepted = new Set(this.accepted);
     if (!accepted.delete(id)) accepted.add(id);
@@ -161,7 +192,7 @@ export class StrPostCard extends NostrPostElement {
     this._editing = !this._editing;
     // The author republishes an addressable event; others' edits are update comments
     if (this._editing && this._editPubkey === undefined) {
-      void getPublicKey().then(
+      this._editor = getPublicKey().then(
         (pk) => {
           this._editPubkey = pk;
         },
@@ -172,10 +203,25 @@ export class StrPostCard extends NostrPostElement {
     }
   }
 
+  /**
+   * Opens its editor, as its Edit button does; with `item`, that item of the form's "⋯" menu too
+   * (`ai-fill`), given `properties`. False when the app edits the post itself
+   */
+  async openEditor(item?: string, properties?: object): Promise<boolean> {
+    const event = this.event;
+    if (event && !this._editing) this._editRequest(event);
+    if (!this._editing) return false;
+    await this._editor;
+    await this.updateComplete;
+    const form = this.renderRoot.querySelector<HTMLElement>('.view-inline-composer str-post');
+    if (item && form) await openComposerItem(form, item, properties);
+    return !!form;
+  }
+
   _author(event: DisplayableEvent) {
     const { created_at, pubkey } = event;
     const technical = this.showKind || this.showTags;
-    const picture = this._profile?.picture;
+    const picture = pictureUrl(this._profile?.picture);
     return html`${
       picture
         ? html`<img class="view-avatar str-avatar" part="avatar" src=${picture} alt="" loading="lazy" referrerpolicy="no-referrer" />`
@@ -215,20 +261,30 @@ export class StrPostCard extends NostrPostElement {
       ${this._header(event)}
       <div class="view-content" part="content">
         <slot></slot>
-        ${shows('source') ? renderSource(event.tags, m) : nothing}
+        ${shows('source') ? [renderSource(event.tags, m), renderAiDraft(event.tags, m)] : nothing}
       </div>
       ${this.post && shows('linked') ? renderLinkedEvents(linked, this.post) : nothing}
-      ${shows('updates') ? renderUpdateComments(this.interactionEvents, eventEditors(original, this.trustedEditors)) : nothing}
+      ${shows('updates') ? renderUpdateComments(this.interactionEvents, eventEditors(original, this.trustedEditors), this._context(original)) : nothing}
       ${shows('suggestions') ? this._suggestions(original) : nothing}
       ${(this.showKind || this.showTags) && shows('raw') ? renderRawData(event, m) : nothing}
       ${shows('edit') ? this._edit(event) : nothing}
     </div>`;
   }
 
+  _context = (event: DisplayableEvent) => ({ event, manifest: this.post, names: this._names });
+
   _suggestions(original: DisplayableEvent) {
+    // They were made for the post as its editors have it
+    const { post, interactionEvents: comments, trustedEditors } = this;
+    const edited = withUpdates(original, post, comments, trustedEditors);
     return renderSuggestions(
       suggestedUpdates(original, this.interactionEvents, this.trustedEditors),
-      { accepted: this.accepted, onToggle: (id) => this._toggle(id), messages: this._m }
+      {
+        accepted: this.accepted,
+        onToggle: (id) => this._toggle(id),
+        messages: this._m,
+        context: this._context(edited),
+      }
     );
   }
 
@@ -240,6 +296,7 @@ export class StrPostCard extends NostrPostElement {
         showInlineComposer: this._editing,
         editPubkey: this._editPubkey,
         effectiveManifest: this.post,
+        postType: this.postType,
         onComposerClose: () => {
           this._editing = false;
         },

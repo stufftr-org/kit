@@ -114,7 +114,7 @@ describe('manifestToWikiEvent', () => {
 
   it('emits d tag as first tag', () => {
     const event = manifestToWikiEvent(beerManifest, beerFormData);
-    expect(event.tags[0][0]).toBe('d');
+    expect(event.tags[0]?.[0]).toBe('d');
   });
 
   it('adds an alt tag (NIP-31) with the page title', () => {
@@ -415,9 +415,10 @@ describe('wikiEventToManifestData', () => {
     expect(String(data.description)).toContain('Russian River Brewing');
   });
 
-  it('exposes __dTag in result', () => {
+  it('returns only the fields of the manifest: any other value refuses an edit (#830)', () => {
     const data = wikiEventToManifestData(makeWikiEvent({}), beerManifest);
-    expect(data.__dTag).toBe('pliny-the-elder');
+    const ids = beerManifest.fields.map((f) => f.id);
+    expect(Object.keys(data).filter((id) => !ids.includes(id))).toEqual([]);
   });
 
   it('abv always comes from Djot table (no Nostr tag for it)', () => {
@@ -773,5 +774,25 @@ describe('manifest tags on wiki pages', () => {
   it('leaves plain articles unlabelled', () => {
     const tags = manifestToWikiEvent(STANDARD_WIKI_MANIFEST, { content: 'Text' }).tags;
     expect(tags.some((t) => t[0] === 'l' || t[0] === 'L')).toBe(false);
+  });
+});
+
+describe('a list field with one tag (#830)', () => {
+  it('is read as a list of one, so the page can be saved again', () => {
+    const page = {
+      id: 'artist',
+      version: '1',
+      fields: [
+        {
+          id: 'media',
+          type: 'string[]',
+          uiPlugin: 'links',
+          mapTo: [{ kind: 30818, target: 'tag', tagName: 'r' }],
+        },
+      ],
+    } as NostrPostManifest;
+    const event = manifestToWikiEvent(page, { media: ['https://a.example'] });
+    const read = wikiEventToManifestData({ ...event, id: '', pubkey: 'pk' } as WikiEvent, page);
+    expect(read.media).toEqual(['https://a.example']);
   });
 });

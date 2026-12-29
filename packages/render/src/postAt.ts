@@ -7,6 +7,7 @@
  * its kind's (`postTypeFor`).
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import { manifestATagOf, manifestLabelOf } from '@stufftr/manifest/nip78';
 import { withPartOf } from '@stufftr/manifest/postTypeRef';
@@ -28,8 +29,7 @@ export interface PostView {
 }
 
 /** The newest of a post's versions */
-export const newestVersion = (events: readonly SignedEvent[]): SignedEvent | undefined =>
-  [...events].sort((a, b) => b.created_at - a.created_at)[0];
+export const newestVersion: (events: readonly SignedEvent[]) => SignedEvent | undefined = newestOf;
 
 /**
  * The post type an event names: its manifest's `a` tag (with the part of a dashboard its label

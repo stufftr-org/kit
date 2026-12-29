@@ -5,6 +5,7 @@
  */
 
 import { compareText } from '@stufftr/core/helpers/compare';
+import { webUrl } from '@stufftr/core/helpers/url';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { EDIT_KIND, HIDE_KIND, isShownMessage, MUTE_KIND, REACTION_KIND } from './messages';
 import { repliesByThread, threadOf } from './threadTags';
@@ -68,7 +69,7 @@ const countReactions = (
   for (const reaction of reactions) {
     if (gone(reaction)) continue;
     const emoji = reaction.content === '+' || !reaction.content ? '❤️' : reaction.content;
-    const image = reaction.tags.find((t) => t[0] === 'emoji')?.[2];
+    const image = webUrl(reaction.tags.find((t) => t[0] === 'emoji')?.[2]);
     const count = counts.get(emoji) ?? { ...(image ? { image } : {}), pubkeys: new Set<string>() };
     count.pubkeys.add(reaction.pubkey);
     counts.set(emoji, count);
@@ -144,4 +145,14 @@ export function searchTimeline(entries: readonly TimelineEntry[], query: string)
   const wanted = query.trim().toLowerCase();
   if (!wanted) return [];
   return entries.filter((e) => e.text.toLowerCase().includes(wanted)).reverse();
+}
+
+/**
+ * How many of them `reader` hasn't read: others' messages after `readAt`, and after their own
+ * newest one, as who answers has read what came before, on whichever device (#629)
+ */
+export function unreadCount(entries: readonly TimelineEntry[], reader: string, readAt = 0): number {
+  const answered = entries.filter((e) => e.message.pubkey === reader).at(-1);
+  const upTo = Math.max(readAt, answered?.message.created_at ?? 0);
+  return entries.filter((e) => e.message.pubkey !== reader && e.message.created_at > upTo).length;
 }

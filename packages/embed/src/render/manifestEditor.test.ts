@@ -29,7 +29,7 @@ async function typeProp(editor: Updating, label: string, text: string): Promise<
   const input = frame.shadowRoot?.querySelector<HTMLInputElement>('input');
   if (!input) throw new Error(`No input for ${label}`);
   input.value = text;
-  input.dispatchEvent(new Event('change'));
+  input.dispatchEvent(new Event('input'));
   await editor.updateComplete;
 }
 

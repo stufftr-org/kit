@@ -9,6 +9,7 @@ import {
   fetchManifestForEvent,
   fetchParentEnvelope,
   getCachedManifest,
+  registerManifestAt,
 } from './lookup';
 import { buildManifestATag, manifestLabelTags } from './nip78';
 
@@ -163,6 +164,71 @@ describe('manifest helper', () => {
     };
     fetchEventsMock.mockResolvedValueOnce([manifestEvent(page, 'd'.repeat(64), 'evt')]);
     expect(await fetchManifestByATag(buildManifestATag('d'.repeat(64), 'page'))).toBeUndefined();
+  });
+});
+
+describe('a post type a page places inline (#802)', () => {
+  const pubkey = 'a'.repeat(64);
+  const mapTo = [{ kind: 30078, target: 'content' }];
+  const page = {
+    $schema: ENVELOPE_SCHEMA_ID,
+    id: 'zine',
+    version: '1',
+    fields: [{ id: 'note', type: 'string', mapTo }],
+    body: [
+      {
+        format: FORMAT,
+        spec: {
+          root: 'page',
+          elements: {
+            page: { type: 'StrTabs', props: {}, children: ['review', 'list'] },
+            review: { type: 'StrPost', props: { title: 'Review' }, children: ['note'] },
+            note: { type: 'StrTextarea', props: {}, children: [] },
+            list: { type: 'StrFeed', props: {}, children: [] },
+          },
+        },
+      },
+    ],
+  };
+  const address = buildManifestATag(pubkey, 'zine');
+
+  beforeEach(() => {
+    clearManifestCache();
+    vi.clearAllMocks();
+    relaysWith([manifestEvent(page, pubkey, 'zine-event')]);
+  });
+
+  it('is found by `<address>#<element id>`, with the kinds its fields map to', async () => {
+    const stored = await fetchManifestByATag(`${address}#review`);
+    expect(stored?.manifest.id).toBe('zine#review');
+    expect(stored?.manifest.fields.flatMap((f) => f.mapTo.map((t) => t.kind))).toEqual([30078]);
+    // The relays are asked for the page, whose d-tag has no `#`
+    expect(fetchEventsMock.mock.calls[0]?.[0]['#d']).toEqual(['stufftr:zine']);
+    expect(await fetchManifestByATag(`${address}#list`)).toBeUndefined();
+    expect(await fetchManifestByATag(`${address}#nope`)).toBeUndefined();
+  });
+
+  it('is the post type of an event whose labels name it', async () => {
+    const event = (tags: string[][]) => ({ kind: 30078, pubkey, tags });
+    const labels = manifestLabelTags('zine#review');
+    const named = await fetchManifestForEvent(
+      event([['a', address], ...labels, ['l', 'review', 'stufftr.part']])
+    );
+    expect(named).toMatchObject({ source: 'address', ref: `${address}#review` });
+    expect(named?.envelope?.id).toBe('zine#review');
+    // Without the page's address (it wasn't published yet): by the manifest label
+    const labelled = await fetchManifestForEvent(event(labels));
+    expect(labelled).toMatchObject({ source: 'other', ref: `${address}#review` });
+  });
+
+  it('is cached beside the page, and read again when the page changes', async () => {
+    const first = await fetchManifestByATag(`${address}#review`);
+    expect(await fetchManifestByATag(`${address}#review`)).toBe(first);
+    expect(fetchEventsMock).toHaveBeenCalledTimes(1);
+    expect(getCachedManifest(address)).toBeUndefined();
+    const remove = registerManifestAt(address, { ...page, version: '2' });
+    expect((await fetchManifestByATag(`${address}#review`))?.manifest.version).toBe('2');
+    remove();
   });
 });
 
@@ -361,7 +427,8 @@ describe('reading envelopes only (#651, #698, ADR-0018)', () => {
     expect(stored?.eventId).toBe('v2');
     expect(fetchEventsMock).toHaveBeenCalledWith(
       { kinds: [30078], authors: ['d'.repeat(64)], '#d': ['stufftr:m'] },
-      undefined
+      undefined,
+      expect.anything()
     );
     for (const [filter] of fetchEventsMock.mock.calls) {
       expect((filter as { '#d': string[] })['#d']).not.toContain('nostr-post:m');

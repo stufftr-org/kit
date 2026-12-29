@@ -7,6 +7,7 @@
  * and skips tag values that already appear in it.
  */
 
+import { readEncryptedFileUrl } from './encryptedFile';
 import { decodeProfile } from './nip19';
 
 export type NoteMedia = 'image' | 'video';
@@ -53,7 +54,9 @@ export const urlMediaType = (url: string, tags: readonly string[][] = []): NoteM
 const mediaType = (url: string, known: Map<string, NoteMedia>): NoteMedia | undefined => {
   const fromTags = known.get(url);
   if (fromTags) return fromTags;
-  const path = url.split('#')[0] ?? url;
+  // An encrypted file's extension is behind the `#`, with its key: its server isn't told
+  const encrypted = readEncryptedFileUrl(url);
+  const path = encrypted ? `.${encrypted.extension}` : (url.split('#')[0] ?? url);
   if (IMAGE_EXT_RE.test(path)) return 'image';
   if (VIDEO_EXT_RE.test(path)) return 'video';
   return undefined;

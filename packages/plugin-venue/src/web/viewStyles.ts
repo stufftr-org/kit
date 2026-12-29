@@ -49,6 +49,12 @@ export const venueViewStyles = css`
     margin-top: var(--str-space-1);
     font-family: var(--str-font-family-mono);
   }
+  .venue-draft {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--str-space-2);
+  }
   .venue-wiki {
     font-size: var(--str-text-sm);
   }

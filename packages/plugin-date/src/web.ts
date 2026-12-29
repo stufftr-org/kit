@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-date-input> and <str-date-view> custom elements
- * 2. Registers the date plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the date plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  *
  * Usage:
  *   import '@stufftr/plugin-date/web';

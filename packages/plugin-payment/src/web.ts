@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-lightning>, <str-payment-qr>, <str-payment-view> and <str-payment-input>
- * 2. Registers the `payment` field plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the `payment` field plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  */
 
 import { paymentPlugin } from './core';

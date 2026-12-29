@@ -9,7 +9,7 @@
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131318">
   <link rel="apple-touch-icon" href="icon-192.png">
   <!-- stufftr from this site's root (GitHub Pages, PR previews); elsewhere use
-       https://stufftr-org.github.io/kit/ -->
+       https://stufftr.org/kit/ -->
   <link rel="stylesheet" href="../../ui.css">
   <!-- The theme before anything shows; app.js follows it from then on -->
   <script>
@@ -21,9 +21,6 @@
        add data-client-id="<Web3Auth client ID>" -->
   <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="chats,marmot,sync,uploads" data-layout="floating"></script>
   <style>
-    /* The theme: Nostr's purple, for every component */
-    :root { --str-color-primary: #8e30eb; --str-radius: 10px; }
-    :root.dark { --str-color-primary: #cfa4ff; --str-color-on-primary: #30005c; }
     html, body { height: 100%; margin: 0; }
     /* The visible part: in Safari its toolbar covers the bottom of 100% */
     body { height: 100dvh; }
@@ -61,6 +58,11 @@
     <str-account-switcher id="accounts" slot="start" hidden></str-account-switcher>
     <button id="open-settings" slot="end" type="button" class="str-icon-button" aria-label="Settings" title="Settings">⚙</button>
   </str-chat-panel>
+  <!-- Below the chat: signed out it's over the sign-in button, and at the top it would push the
+       chat's header away from the signer's widget -->
+  <str-notice kind="beta" hideable remember>
+    <a href="https://github.com/stufftr-org/kit/issues">Report a problem</a>
+  </str-notice>
 
   <!-- The first sign-in is the signer's widget: this only adds accounts beside it -->
   <str-dialog id="add-account" heading="Another account">
@@ -85,6 +87,7 @@
         <button id="open-accounts" type="button" class="str-button str-tonal" hidden>Another account</button>
         <button id="get-chats" type="button" class="str-button str-tonal">Get chats from my other devices</button>
         <str-post-install></str-post-install>
+        <button id="open-about" type="button" class="str-button str-tonal">About this example</button>
       </div>
       <label class="str-field">
         <span class="str-label">Theme</span>
@@ -93,7 +96,7 @@
         </select>
       </label>
       <h3 class="str-title">Your chats on your devices</h3>
-      <p class="str-hint">Marmot messages are only in this browser. With sync they are also on your other devices and on the sync relay, encrypted. After you sign out, they are only there, and come back when you sign in.</p>
+      <p class="str-hint">Your chats' messages are only in this browser until you choose "My devices" for them: then they are also on your other devices and on the sync relay, encrypted.</p>
       <p class="str-message str-warning">This example syncs through Evolu's test relay, which may delete data. Keep important chats on another device too.</p>
       <str-post-sync id="sync"></str-post-sync>
       <!-- The playground: each is an attribute of <str-chat-panel>, as set on the page above -->
@@ -130,14 +133,11 @@
     </form>
   </str-dialog>
 
-  <str-dialog id="saving" heading="Signing out"><p>Moving your chats to your sync…</p></str-dialog>
-
-  <str-dialog id="signed-out" heading="Signed out">
-    <p>Your chats are hidden, but still saved in this browser for your next sign-in. Remove them if others use it.</p>
-    <p class="str-hint">Marmot chats that aren't on another device of yours can't be read again afterwards.</p>
-    <div class="str-dialog-actions">
-      <button id="forget" type="button" class="str-button str-danger">Remove them</button>
-      <button id="keep" type="button" class="str-button str-filled">Keep them</button>
+  <str-dialog id="about" heading="About this example">
+    <p>Private chats, groups and public channels of your Nostr accounts, as an app you can install. Nothing is pretend: your messages go to real people.</p>
+    <div class="str-toolbar">
+      <a class="str-button str-tonal" href="../">All examples</a>
+      <a class="str-button str-tonal" href="https://github.com/stufftr-org/kit/tree/main/examples/chat-pwa">Source code</a>
     </div>
   </str-dialog>
 

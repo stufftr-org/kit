@@ -1,6 +1,14 @@
 /** A device's groups and keys as text, so another browser can take them over */
 
+import { addToDatabase, type DatabaseRows, readDatabase } from './database';
 import type { MarmotStorage } from './storage';
+
+/**
+ * In front of the JSON: the marmot-ts version this format came with. It changes only when the format
+ * does, not with each version. An app that doesn't know it can't parse the text, so it fails there
+ * and the keys stay for a newer one, instead of being taken and lost. A text without it is from 0.9.
+ */
+const FORMAT = 'marmot-ts-0.10:';
 
 type Packed = { $bytes: string } | { $int: string };
 
@@ -28,9 +36,15 @@ const revive = (_key: string, value: unknown): unknown => {
   return typeof packed?.$int === 'string' ? BigInt(packed.$int) : value;
 };
 
+interface PackedDevice {
+  stores: Stores;
+  /** Missing from a device with marmot-ts 0.9: its groups are in `stores` */
+  database?: DatabaseRows;
+}
 type Stores = Record<string, Array<[string, unknown]>>;
 
-export async function packStores(
+/** The database and the stores `names` */
+export async function packDevice(
   storage: MarmotStorage,
   names: readonly string[]
 ): Promise<string> {
@@ -39,20 +53,26 @@ export async function packStores(
     const store = storage<unknown>(name);
     stores[name] = await Promise.all(
       (await store.keys()).map(
-        async (key): Promise<[string, unknown]> => [key, replace(await store.getItem(key))]
+        async (key): Promise<[string, unknown]> => [key, await store.getItem(key)]
       )
     );
   }
-  return JSON.stringify(stores);
+  const packed: PackedDevice = { stores, database: await readDatabase(storage.database) };
+  return FORMAT + JSON.stringify(replace(packed));
 }
 
+const parse = (text: string): PackedDevice =>
+  text.startsWith(FORMAT)
+    ? (JSON.parse(text.slice(FORMAT.length), revive) as PackedDevice)
+    : { stores: JSON.parse(text, revive) as Stores };
+
 /** Adds what isn't there yet: this device keeps its own keys */
-export async function unpackStores(
+export async function unpackDevice(
   storage: MarmotStorage,
   names: readonly string[],
-  packed: string
+  text: string
 ): Promise<void> {
-  const stores = JSON.parse(packed, revive) as Stores;
+  const { stores, database } = parse(text);
   for (const name of names) {
     const store = storage<unknown>(name);
     const here = new Set(await store.keys());
@@ -60,4 +80,5 @@ export async function unpackStores(
       if (!here.has(key)) await store.setItem(key, value);
     }
   }
+  if (database) await addToDatabase(storage.database, database);
 }

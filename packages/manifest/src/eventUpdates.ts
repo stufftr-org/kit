@@ -10,6 +10,7 @@ import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { matchFieldOption } from './enumOptions';
 import { getFieldsByKind, isStructuredContentKind } from './manifestMappings';
 import { setValueAtPath } from './objectPath';
+import { lineFields, parsePostRoles } from './postRoles';
 import type { NostrPostManifest, PostField } from './types';
 
 export const UPDATE_COMMENT_PATTERN = /^update\s*:\s*([^:]+?)\s*:\s*([\s\S]+)$/i;
@@ -27,9 +28,9 @@ export const tryParseJsonObject = (s: string): unknown => {
 export const parseUpdateComment = (
   content: string
 ): { fieldId: string; rawValue: string } | undefined => {
-  const match = content.trim().match(UPDATE_COMMENT_PATTERN);
-  if (!match) return undefined;
-  return { fieldId: match[1].trim(), rawValue: match[2].trim() };
+  const [, fieldId, rawValue] = content.trim().match(UPDATE_COMMENT_PATTERN) ?? [];
+  if (fieldId === undefined || rawValue === undefined) return undefined;
+  return { fieldId: fieldId.trim(), rawValue: rawValue.trim() };
 };
 
 /** Returns true if every non-empty line in the content is an update-comment line. */
@@ -38,11 +39,32 @@ export function isUpdateComment(content: string): boolean {
   return lines.length > 0 && lines.every((l) => UPDATE_COMMENT_PATTERN.test(l.trim()));
 }
 
+/**
+ * Applies a line whose value is more than text (a place, a page, people, a date): the changed
+ * event; undefined for the fields it leaves to the text (`applyFieldText` of `@stufftr/posts`)
+ */
+export type ApplyFieldLine = (
+  event: DisplayableEvent,
+  fieldId: string,
+  rawValue: string
+) => DisplayableEvent | undefined;
+
 const parseBoolean = (rawValue: string): boolean | undefined => {
   const normalized = rawValue.trim().toLowerCase();
   if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
   if (['false', '0', 'no', 'off'].includes(normalized)) return false;
   return undefined;
+};
+
+/**
+ * A number or boolean field's value from the text an event or update comment has it as; undefined
+ * when the text is none, or the field is of another type
+ */
+export const parseScalar = (field: PostField, rawValue: string): number | boolean | undefined => {
+  if (field.type === 'boolean') return parseBoolean(rawValue);
+  if (field.type !== 'number') return undefined;
+  const parsed = Number(rawValue);
+  return Number.isFinite(parsed) ? parsed : undefined;
 };
 
 /** Values given as one comma-separated text */
@@ -58,12 +80,9 @@ const parseFieldValue = (
   existingTagCount: number
 ): string | number | boolean | string[] | undefined => {
   switch (field.type) {
-    case 'number': {
-      const parsed = Number(rawValue);
-      return Number.isFinite(parsed) ? parsed : undefined;
-    }
+    case 'number':
     case 'boolean':
-      return parseBoolean(rawValue);
+      return parseScalar(field, rawValue);
     case 'enum':
       return matchFieldOption(field, rawValue)?.value;
     case 'string[]':
@@ -80,11 +99,15 @@ const serializeTagValue = (value: string | number | boolean): string => String(v
 const applyContentUpdate = (
   event: DisplayableEvent,
   field: PostField,
-  value: string | number | boolean | string[]
+  value: string | number | boolean | string[],
+  roleFields: PostField[]
 ): DisplayableEvent => {
   if (!isStructuredContentKind(event.kind)) {
     const contentValue = Array.isArray(value) ? value.join('\n') : String(value);
-    return { ...event, content: contentValue };
+    // The lines after the text are other fields' (`Performers: …`): they stay
+    const { text } = parsePostRoles(event.content, roleFields);
+    const lines = event.content.slice(text.length).replace(/^\n+/, '');
+    return { ...event, content: lines ? `${contentValue}\n${lines}` : contentValue };
   }
 
   let structuredContent: Record<string, unknown> = {};
@@ -145,7 +168,9 @@ const resolveTarget = (field: PostField, eventKind: number) => {
 const applySingleUpdateComment = (
   event: DisplayableEvent,
   fieldsById: Map<string, PostField>,
-  interactionEvent: DisplayableEvent
+  interactionEvent: DisplayableEvent,
+  roleFields: PostField[],
+  applyLine?: ApplyFieldLine
 ): DisplayableEvent => {
   if (!isCommentKind(interactionEvent.kind)) return event;
 
@@ -159,6 +184,12 @@ const applySingleUpdateComment = (
     const field = fieldsById.get(update.fieldId);
     if (!field) continue;
 
+    const applied = applyLine?.(current, field.id, update.rawValue);
+    if (applied) {
+      current = applied;
+      continue;
+    }
+
     const existingTagCount = countExistingTagsForField(current, field);
     const parsedValue = parseFieldValue(field, update.rawValue, existingTagCount);
     if (parsedValue === undefined) continue;
@@ -168,7 +199,7 @@ const applySingleUpdateComment = (
 
     current =
       target.target === 'content'
-        ? applyContentUpdate(current, field, parsedValue)
+        ? applyContentUpdate(current, field, parsedValue, roleFields)
         : applyTagUpdate(current, field, parsedValue);
   }
 
@@ -199,7 +230,8 @@ export const applyUpdateCommentsToEvent = (
   interactionEvents: DisplayableEvent[] | undefined,
   extraEditors: readonly string[] = [],
   /** Ids of others' update comments (suggestions) the viewer chose to see applied */
-  accepted: ReadonlySet<string> = new Set()
+  accepted: ReadonlySet<string> = new Set(),
+  applyLine?: ApplyFieldLine
 ): DisplayableEvent => {
   if (!manifest || !interactionEvents || interactionEvents.length === 0) return event;
 
@@ -207,6 +239,7 @@ export const applyUpdateCommentsToEvent = (
     getFieldsByKind(manifest, event.kind, [event.kind]).map((field) => [field.id, field])
   );
   if (fieldsById.size === 0) return event;
+  const roleFields = lineFields(manifest.fields, event.kind);
 
   // Only trust update comments of the event's editors (eventEditors): third parties can't
   // inject `update:...` lines that alter rendering, unless the viewer accepted one
@@ -220,7 +253,8 @@ export const applyUpdateCommentsToEvent = (
   const sorted = [...trustedUpdates].sort((a, b) => a.created_at - b.created_at);
 
   return sorted.reduce(
-    (current, interaction) => applySingleUpdateComment(current, fieldsById, interaction),
+    (current, interaction) =>
+      applySingleUpdateComment(current, fieldsById, interaction, roleFields, applyLine),
     event
   );
 };

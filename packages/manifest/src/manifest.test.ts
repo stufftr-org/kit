@@ -533,7 +533,7 @@ describe('getFieldsByKind', () => {
   it('should get fields for kind 30078', () => {
     const fields = getFieldsByKind(manifest, 30078);
     expect(fields).toHaveLength(1);
-    expect(fields[0].id).toBe('venue');
+    expect(fields[0]?.id).toBe('venue');
   });
 
   it('should return empty array for unused kind', () => {

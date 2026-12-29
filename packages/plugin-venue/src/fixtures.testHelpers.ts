@@ -1,6 +1,6 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { OsmElement } from '@stufftr/map';
 import type { VenueData } from './core';
-import type { OsmElement } from './osm';
 
 /** A trimmed venue-entity-v1 */
 export const venueManifest = {

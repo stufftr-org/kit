@@ -2,7 +2,6 @@
 
 import { listSource, type MapItem, nostrSource, overpassSource, paramsForView } from '@stufftr/map';
 import { StrMap, useMapState, useMapStore } from '@stufftr/map/react';
-import '@stufftr/ui/ui.css';
 import { useMemo } from 'react';
 
 const PRAGUE = { lat: 50.0833, lon: 14.4233, zoom: 13 };
@@ -30,9 +29,12 @@ export default function MapPage() {
   const store = useMapStore({ sources, view: PRAGUE });
   const { items } = useMapState(store);
   return (
-    <main className="str-app">
+    <main className="example-page">
       <h1>Map</h1>
-      <p>{items.length} places loaded</p>
+      <p className="example-intro">
+        The map in React: reviews on Nostr, OpenStreetMap places that take Bitcoin, and two places
+        written into this page. {items.length} places loaded.
+      </p>
       <StrMap
         store={store}
         style={{ height: '32rem' }}

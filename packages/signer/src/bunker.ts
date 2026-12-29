@@ -3,6 +3,7 @@
  * connection of its own, so it signs and reads messages also while another account is active
  */
 
+import { bytesToHex, hexToBytes, isHex } from '@stufftr/core/helpers/hex';
 import { BunkerSigner, parseBunkerInput } from 'nostr-tools/nip46';
 import { generateSecretKey } from 'nostr-tools/pure';
 import type { Account, AccountBackend, AccountSigner } from './accounts';
@@ -16,14 +17,21 @@ interface Connection {
   secret: string | null;
 }
 
-const toHex = (bytes: Uint8Array): string =>
-  [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-const fromHex = (hex: string): Uint8Array =>
-  Uint8Array.from(hex.match(/../g) ?? [], (byte) => Number.parseInt(byte, 16));
+/** Whether the bunker's approval page may be opened: `https:` only, never `javascript:` (#777) */
+export const isApprovalUrl = (url: string): boolean => {
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
 
 const bunkerOf = (connection: Connection, onAuth?: (url: string) => void): BunkerSigner => {
   const { client, ...pointer } = connection;
-  return BunkerSigner.fromBunker(fromHex(client), pointer, onAuth ? { onauth: onAuth } : {});
+  const onauth = onAuth && ((url: string) => (isApprovalUrl(url) ? onAuth(url) : undefined));
+  const key = isHex(client, 32) ? hexToBytes(client) : undefined;
+  if (!key) throw new Error('The connection to the bunker is damaged: connect it again');
+  return BunkerSigner.fromBunker(key, pointer, onauth ? { onauth } : {});
 };
 
 /** Connects a bunker (`bunker://…` or its NIP-05 name); the account to add (`Accounts.add`) */
@@ -33,7 +41,7 @@ export async function connectBunker(
 ): Promise<Account> {
   const pointer = await parseBunkerInput(input.trim());
   if (!pointer) throw new Error('This is not a bunker address');
-  const connection: Connection = { ...pointer, client: toHex(generateSecretKey()) };
+  const connection: Connection = { ...pointer, client: bytesToHex(generateSecretKey()) };
   const bunker = bunkerOf(connection, onAuth);
   try {
     await bunker.connect();
@@ -44,27 +52,44 @@ export async function connectBunker(
   }
 }
 
-/** `onAuth` opens the page where the bunker asks the user to approve */
+/**
+ * `onAuth` opens the page where the bunker asks the user to approve (`https:` URLs only). One
+ * connection per account's connection: a reconnect (`Accounts.add` with a new one) is used at
+ * once, and a removed account's is closed (`forget`)
+ */
 export function bunkerBackend(onAuth?: (url: string) => void): AccountBackend {
   const open = new Map<string, BunkerSigner>();
-  const bunker = ({ pubkey, connection }: Account): BunkerSigner => {
-    const known = open.get(pubkey);
+  // How often each connection was forgotten: a signer handed out before stops signing
+  const forgotten = new Map<string, number>();
+  const bunker = (connection: string, since: number): BunkerSigner => {
+    if ((forgotten.get(connection) ?? 0) !== since) throw new Error('This account was removed');
+    const known = open.get(connection);
     if (known) return known;
-    const started = bunkerOf(JSON.parse(connection ?? '{}') as Connection, onAuth);
-    open.set(pubkey, started);
+    const started = bunkerOf(JSON.parse(connection) as Connection, onAuth);
+    open.set(connection, started);
     return started;
   };
   return {
     id: 'bunker',
     ready: (account) => !!account.connection,
-    signer: (account): AccountSigner => ({
-      getPublicKey: async () => account.pubkey,
-      signEvent: async (event) =>
-        (await bunker(account).signEvent(event)) as unknown as SignedEvent,
-      nip44: {
-        encrypt: (pubkey, text) => bunker(account).nip44Encrypt(pubkey, text),
-        decrypt: (pubkey, text) => bunker(account).nip44Decrypt(pubkey, text),
-      },
-    }),
+    signer: (account): AccountSigner => {
+      const connection = account.connection ?? '{}';
+      const since = forgotten.get(connection) ?? 0;
+      const at = () => bunker(connection, since);
+      return {
+        getPublicKey: async () => account.pubkey,
+        signEvent: async (event) => (await at().signEvent(event)) as unknown as SignedEvent,
+        nip44: {
+          encrypt: (pubkey, text) => at().nip44Encrypt(pubkey, text),
+          decrypt: (pubkey, text) => at().nip44Decrypt(pubkey, text),
+        },
+      };
+    },
+    forget: ({ connection = '{}' }) => {
+      forgotten.set(connection, (forgotten.get(connection) ?? 0) + 1);
+      const known = open.get(connection);
+      open.delete(connection);
+      void known?.close().catch(() => undefined);
+    },
   };
 }

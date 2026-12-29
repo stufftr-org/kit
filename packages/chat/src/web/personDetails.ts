@@ -5,18 +5,16 @@
 
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchProfiles, getCachedProfile } from '@stufftr/signer';
-import { StrElement, strStyles } from '@stufftr/ui/web';
+import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/copy';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { conversationName, nameOf, pictureOf, profileNameOf } from '../people';
-import { isOneToOne } from '../security';
+import { isOneToOne, transportName } from '../security';
 import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
-import { transportName } from './chatHeader';
-import { avatar } from './parts';
 import { personDetailsStyles } from './personDetailsStyles';
 
 @customElement('str-chat-person')

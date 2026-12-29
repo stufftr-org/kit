@@ -78,15 +78,7 @@ export interface PublishFormat {
  * `check`.
  */
 export type BaseFieldType =
-  | 'string'
-  | 'number'
-  | 'boolean'
-  | 'enum'
-  | 'geo'
-  | 'ref'
-  | 'date'
-  | 'profile'
-  | 'object';
+  'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile' | 'object';
 
 /**
  * A field's type: one value (`string`), or a list of them (`string[]`, #651), whose length the
@@ -163,7 +155,11 @@ export interface FieldInput {
 }
 
 /** A field in a group (`FieldInput.fields`) */
-export type GroupedField = Omit<PostField, 'mapTo' | 'attachTo'> & { mapTo?: NostrTarget[] };
+export type GroupedField = Omit<PostField, 'mapTo' | 'attachTo'> & {
+  mapTo?: NostrTarget[];
+  /** Its element's `visible`, a json-render condition: `$item` reads the field's own row (#907) */
+  visible?: unknown;
+};
 
 /** A rule (#557 item 16): a JSON Logic check over the values by field id and `constants` */
 export interface ManifestRule {
@@ -285,6 +281,8 @@ export interface NostrPostManifest {
    * (`bitcoin-beer`); without it, the title's (when `titleTemplate` is set)
    */
   dTagTemplate?: Template;
+  /** Field ids in the order a list shows them in a small box (#801); default: the fields' order */
+  preview?: string[];
   /**
    * Behaviour next to the data (#598): registered actions it runs or offers, e.g. creating the
    * venue's page after publishing. Fields' `attachTo` are added here when it loads

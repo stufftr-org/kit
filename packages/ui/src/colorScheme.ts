@@ -2,7 +2,7 @@
  * @stufftr/ui - Color scheme choice
  *
  * Apps offer light, dark, or the system setting; components turn dark with a `dark` class on
- * an ancestor. `isDarkScheme` decides; `/web`'s `followColorScheme` applies it to the page.
+ * an ancestor. `isDarkScheme` decides; `/browser`'s `followColorScheme` applies it to the page.
  */
 
 export type ColorScheme = 'system' | 'light' | 'dark';

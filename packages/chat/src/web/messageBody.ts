@@ -14,6 +14,7 @@ import type { Chat } from '../chat';
 import { showsPlugin } from '../chatForm';
 import type { ChatMessages } from '../chatMessages';
 import { fieldValueOf, loadsNothing } from '../fieldMessages';
+import { manifestIn } from '../manifestIn';
 import { typedContent } from '../messages';
 import { messageViewFor } from '../messageViews';
 import { nameOf } from '../people';
@@ -21,6 +22,7 @@ import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, Conversation, HiddenReason, SecurityLevel } from '../types';
 import './fileElement';
 import './lazyElement';
+import './manifestCard';
 import { fieldView, manifestView } from './plugins';
 
 export interface BodyContext {
@@ -52,7 +54,22 @@ const playable = (text: string): string | undefined =>
     (url) => viewLink(url, linkRules()).format === 'embed'
   );
 
-const textBody = (text: string, context: BodyContext): TemplateResult => {
+/** A text, below the card of the manifest it holds (#848) */
+const textBody = (text: string, message: ChatMessage, context: BodyContext): TemplateResult => {
+  const sent = manifestIn(text);
+  const plain = plainBody(text, context);
+  return sent
+    ? html`<str-chat-manifest
+        exportparts="card, button"
+        .sent=${guard([text], () => sent)}
+        .message=${message}
+        .messages=${context.messages}
+        >${plain}</str-chat-manifest
+      >`
+    : plain;
+};
+
+const plainBody = (text: string, context: BodyContext): TemplateResult => {
   const isPublic = context.level === 'public';
   const content = showsPlugin(context.plugins, 'markdown')
     ? unsafeHTML(
@@ -162,5 +179,5 @@ export const messageBody = (entry: TimelineEntry, context: BodyContext): unknown
         .messages=${m}
         ?auto=${own || isPublic || context.trusted}
       ></str-chat-file>`
-  )}${caption ? textBody(caption, context) : nothing}${resharedNote(entry, m)}`;
+  )}${caption ? textBody(caption, message, context) : nothing}${resharedNote(entry, m)}`;
 };

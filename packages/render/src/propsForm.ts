@@ -23,15 +23,7 @@ type Schema = Record<string, unknown>;
 
 /** How one prop (or a group's column) is edited */
 export type PropNodeKind =
-  | 'text'
-  | 'number'
-  | 'select'
-  | 'choices'
-  | 'checkbox'
-  | 'lines'
-  | 'group'
-  | 'rows'
-  | 'json';
+  'text' | 'number' | 'select' | 'choices' | 'checkbox' | 'lines' | 'group' | 'rows' | 'json';
 
 export interface PropNode {
   /** Its element's id in the form */

@@ -1,144 +1,46 @@
 /**
  * Syncing drafts and settings across the user's own devices through evolustr (#466): the user's
- * Evolu database, opened with their Nostr login. The app decides what syncs (`items`, `settings`);
- * everything else stays on the device, and files never sync. Until the user turns sync on and it
- * is unlocked, everything stays local; then what syncs moves over.
+ * Evolu database, opened with their Nostr login. What packages registered (`registerStores`) goes
+ * where the user, the app's presets or its contract say (ADR-0033); everything else stays on the
+ * device, and files never sync. Until sync is unlocked, everything stays local; then what syncs
+ * moves over.
  */
 
-import type { createEvolu, EvoluSchema } from '@evolu/common';
-import type { ConnectResult, Evolustr, SecretCache, Status, UserAction } from '@evolustr/client';
-import type { Nip07, Relays, Signer } from '@evolustr/core';
-import { DEFAULT_RELAYS } from '@stufftr/signer';
+import type { ConnectResult, Evolustr } from '@evolustr/client';
+import type { Nip07 } from '@evolustr/core';
+import { DEFAULT_RELAYS, DRY_RUN_CHANGE_EVENT, isDryRun } from '@stufftr/signer';
 import { deviceId, notifyOutboxChanged } from '../browser/device';
 import { indexedDbStorage } from '../browser/indexedDb';
 import { registerSettingsKeeper } from '../browser/keepers';
 import { setBrowserOutboxItems } from '../browser/runner';
 import { setRunningParts } from '../browser/running';
+import { DRAFT_STORES } from '../draftStores';
 import { KEPT_SETTING_PREFIX } from '../keepers';
-import { type SettingsStore, type SyncsSetting, splitSettings } from '../settings';
-import type { OutboxItemStore } from '../storage';
+import { splitSettings } from '../settings';
+import { settler } from '../settle';
 import { localStorageSettings, moveLocalSettings } from '../storageSettings';
-import { type SyncsItem, splitItemStore } from '../sync';
-import {
-  DEFAULT_SYNC_PARTS,
-  isPartOn,
-  partList,
-  type SyncParts,
-  secretLabel,
-  syncRules,
-} from '../syncParts';
+import { onStoreChoicesChange } from '../storeChoices';
+import { onStoresChange, registerStores, setStorePresets } from '../storeRegistry';
+import { splitItemStore } from '../sync';
+import { choiceSync } from './choiceSync';
 import type { ConnectStep } from './connectSteps';
 import { deferredSettings } from './deferredSettings';
 import type { evoluItemStore, SyncEvolu } from './evoluStores';
-import { askToMoveKept, isKeptSetting, KEPT_SYNC_PART, withKeptPart } from './keptSettings';
+import { keepLocalOnly, switchStoreAccount } from './keptHere';
+import {
+  itemStaysHere,
+  itemSyncs,
+  moveStored,
+  removeSynced,
+  type StoredSides,
+  settingSyncs,
+} from './moveStored';
 import type { Opened } from './open';
 import { type SignedIn, watchSignIn } from './signIn';
-import {
-  readChoices,
-  readLocalOnly,
-  remember,
-  remembered,
-  saveChoices,
-  saveLocalOnly,
-} from './syncPrefs';
-import { type VaultChange, vaultChange } from './vaultLookup';
-
-/** The user's choices when the vault on the relays changed */
-export type VaultChoice = Parameters<Evolustr['resolveVaultChange']>[0];
-
-/** Where sync is */
-export type SyncState =
-  | { state: 'off' }
-  /** On, waiting for someone to sign in (or the user signed out: their data stays here, locked) */
-  | { state: 'signedOut' }
-  /**
-   * `otherTab`: waiting while sync runs in another tab of this app (it takes over when that
-   * closes); `slow`: still connecting after a while (the signer may be waiting for the user);
-   * `step`: what it waits on (a request to the signer, the relays, the database)
-   */
-  | { state: 'connecting'; otherTab?: boolean; slow?: boolean; step?: ConnectStep }
-  | { state: 'ready'; status: Status | null }
-  | { state: 'needsUserAction'; action: UserAction }
-  /** The vault on the relays changed, wasn't found, or the relays didn't answer (`VaultChange`) */
-  | ({ state: 'vaultChanged' } & VaultChange)
-  | { state: 'error'; message: string };
-
-export interface EvolustrSyncOptions {
-  /** The app's id for evolustr; default from the page's origin (`appIdFromOrigin`) */
-  appId?: string;
-  /** nsite gateways the app is served from, so `<npub>.gateway` is one app on all of them */
-  gateways?: string[];
-  /** Relays for the vault (the database's secret, encrypted); default `DEFAULT_RELAYS` */
-  relayUrls?: string[];
-  /**
-   * What syncs, in parts the user can switch off (or on): outbox items and settings each part
-   * names; default drafts (`DEFAULT_SYNC_PARTS`)
-   */
-  parts?: SyncParts;
-  /**
-   * Sync from the start, without the user turning it on (they can turn it off); default false:
-   * off until they turn it on. Either way the user's choice is remembered on the device.
-   */
-  autoStart?: boolean;
-  /** The app's own Evolu tables, so it keeps one database with the sync tables */
-  appSchema?: EvoluSchema;
-  /** The name passkeys show (strict mode); default the page's host */
-  passkeyName?: string;
-  /** Keep the browser outbox's items through sync (`setBrowserOutboxItems`); default true */
-  outbox?: boolean;
-  /** The user's signer for evolustr; default the NIP-07 one (`window.nostr`) when turned on */
-  signer?: Signer;
-  /** How evolustr reaches relays; default its pool (`poolRelays()`) */
-  relays?: Relays;
-  /** Where the database secret is kept on this device; default `webSecretCache()` */
-  cache?: SecretCache;
-  /**
-   * More of Evolu's config, e.g. `transports` (the Evolu relays the database syncs through;
-   * `[]` keeps it on this device)
-   */
-  evolu?: Omit<Parameters<typeof createEvolu>[1], 'appName' | 'appOwner'>;
-  /**
-   * What components keep in `private` (its keepers) goes to these settings
-   * (`kept:<key>`), synced in the part "Kept settings" the user can turn off; default true.
-   * `false`: no `private` keeper is registered (the app may register its own)
-   */
-  keepSettings?: boolean;
-  /** The label of the "Kept settings" part (e.g. translated) */
-  keptLabel?: string;
-}
-
-export interface EvolustrSync {
-  state: () => SyncState;
-  /** Calls `listener` when the state changes, or what syncs (parts, secrets) */
-  subscribe: (listener: (state: SyncState) => void) => () => void;
-  /** Turns sync on (the user asked): connects, and remembers it for the next start */
-  turnOn: () => Promise<SyncState>;
-  /** The parts of what syncs, each with whether it's on */
-  parts: () => Array<{ name: string; label: string; on: boolean }>;
-  /** Switches a part on or off (the user's choice, remembered); what it covers moves over */
-  setPart: (name: string, on: boolean) => Promise<void>;
-  /**
-   * The secret settings there are (API keys, passwords: `SyncPart.secrets` or named like one) in
-   * the parts that are on, with their label and whether they sync or stay on this device
-   */
-  secrets: () => Promise<Array<{ name: string; label: string; synced: boolean }>>;
-  /** Keeps a setting on this device (`false`) or syncs it again (the user's choice, remembered) */
-  setSynced: (name: string, synced: boolean) => Promise<void>;
-  /** After `needsUserAction`: confirms, asks the signer or a passkey, or takes the recovery phrase */
-  unlock: (recoveryPhrase?: string) => Promise<SyncState>;
-  /** After `vaultChanged`: the user's choice */
-  resolveVaultChange: (choice: VaultChoice, recoveryPhrase?: string) => Promise<SyncState>;
-  /** Turns sync off on this device (remembered); `deleteLocalData` also deletes the synced copy here */
-  turnOff: (deleteLocalData?: boolean) => Promise<void>;
-  /** The app's settings: those it syncs through evolustr, the others in this browser */
-  settings: SettingsStore;
-  /** The outbox's item store: synced items and local ones */
-  items: OutboxItemStore;
-  /** The evolustr client, once turned on (strict mode, recovery phrase, passkeys) */
-  client: () => Evolustr | null;
-  /** The app's Evolu database, once ready (its own tables and the sync tables) */
-  evolu: () => SyncEvolu | null;
-}
+import { syncedItems } from './syncedItems';
+import { copyOwner, remember, remembered, saveCopyOwner } from './syncPrefs';
+import type { EvolustrSync, EvolustrSyncOptions, SyncState } from './syncTypes';
+import { vaultChange } from './vaultLookup';
 
 type Connecting = Extract<SyncState, { state: 'connecting' }>;
 const withStep = (state: Connecting, step: ConnectStep | undefined): Connecting => {
@@ -148,34 +50,40 @@ const withStep = (state: Connecting, step: ConnectStep | undefined): Connecting 
 /** After this, "Connecting…" says the signer may be waiting for the user */
 const SLOW_CONNECT_MS = 20_000;
 
+/** How long a change waits for the next one before it's sent */
+const SETTLE_MS = 5000;
+
 const nostr = (): Nip07 | undefined => (globalThis as { nostr?: Nip07 }).nostr;
 
-/**
- * Starts sync: on from the start with `autoStart`, else off until the user turns it on; then as
- * the user left it, on every start. Call it at app start, before the outbox is first used.
- */
 /** Where this device keeps settings that don't sync, and those that do until sync is ready */
 const LOCAL_PREFIX = 'stufftr:setting:';
 const SYNCED_PREFIX = 'stufftr:synced-setting:';
+/** This device's copy of what's synced, shown while sync connects (#1009) */
+const COPY_PREFIX = 'stufftr:synced-copy:';
+const REMOVED_PREFIX = 'stufftr:synced-removed:';
+const REMOVED_ITEMS_PREFIX = 'stufftr:synced-removed-item:';
+/** Which epoch of an account's storage this device is in */
+const EPOCH_KEY = 'stufftr:evolustr-sync:epoch:';
+const COPY_DATABASE = 'stufftr-outbox-synced';
 
+/**
+ * Starts sync: once someone signs in, unless the user turned it off here (`autoStart: false`: only
+ * once they turn it on); then as the user left it, on every start. Call it at app start, before
+ * the outbox is first used.
+ */
 export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSync {
   const device = deviceId();
   const keep = options.keepSettings !== false;
-  const appParts = options.parts ?? DEFAULT_SYNC_PARTS;
-  const parts = keep ? withKeptPart(appParts, options.keptLabel) : appParts;
-  let choices = readChoices();
-  let localOnly = readLocalOnly();
-  /** The user didn't say whether kept settings move: they stay on this device this page */
-  let held = false;
-  const ruleSet = () =>
-    syncRules(parts, held ? { ...choices, [KEPT_SYNC_PART]: false } : choices, localOnly);
-  let rules = ruleSet();
-  const syncsItem: SyncsItem = (item) => rules.item(item);
-  const syncsSetting: SyncsSetting = (name) => rules.setting(name);
+  setStorePresets(options.presets ?? {});
+  registerStores(DRAFT_STORES);
+  keepLocalOnly();
   const listeners = new Set<(state: SyncState) => void>();
+  const detailListeners = new Set<() => void>();
   let current: SyncState = { state: 'off' };
   let client: Evolustr | null = null;
   let synced: ReturnType<typeof evoluItemStore> | undefined;
+  /** The account of the synced database, once ready */
+  let owner: string | undefined;
 
   const set = (next: SyncState): SyncState => {
     current = next;
@@ -184,15 +92,22 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   };
 
   // Items: the synced side refuses writes until ready, so they stay local meanwhile
-  const lazyItems: OutboxItemStore = {
-    items: async (pubkey) => (synced ? synced.items(pubkey) : []),
-    putItem: async (item) => {
-      if (!synced) throw new Error('Sync is not ready');
-      await synced.putItem(item);
-    },
-    removeItem: async (id) => synced?.removeItem(id),
-  };
-  const items = splitItemStore(indexedDbStorage(), lazyItems, { device, syncs: syncsItem });
+  const itemsBridge = syncedItems(
+    indexedDbStorage(COPY_DATABASE),
+    localStorageSettings(REMOVED_ITEMS_PREFIX)
+  );
+  const local = indexedDbStorage();
+  const sending = settler(options.settleMs ?? SETTLE_MS);
+  // The page may not come back: another device should have what was typed here
+  globalThis.document?.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void sending.flush();
+  });
+  const items = splitItemStore(local, itemsBridge.store, {
+    device,
+    syncs: itemSyncs,
+    staysHere: itemStaysHere,
+    settle: sending,
+  });
   if (options.outbox !== false) {
     try {
       setBrowserOutboxItems(items);
@@ -201,12 +116,21 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     }
   }
   const localSettings = localStorageSettings(LOCAL_PREFIX);
-  // Settings a part syncs that this device kept before (the app added the part): moved first,
-  // so they're found where the synced store reads them; switching parts later moves them (resync)
-  moveLocalSettings(LOCAL_PREFIX, SYNCED_PREFIX, syncsSetting);
+  // Settings that sync and this device kept before (their package registered them since): moved
+  // first, so they're found where the synced store reads them
+  moveLocalSettings(LOCAL_PREFIX, SYNCED_PREFIX, settingSyncs);
   const waitingSettings = localStorageSettings(SYNCED_PREFIX);
-  const settingsBridge = deferredSettings(waitingSettings);
-  const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
+  /** Each account's copy of its own: one that comes back finds its settings at once (#1021) */
+  const settingsCopy = (pubkey: string) => ({
+    values: localStorageSettings(`${COPY_PREFIX}${pubkey}:`),
+    removed: localStorageSettings(`${REMOVED_PREFIX}${pubkey}:`),
+  });
+  const settingsBridge = deferredSettings(
+    waitingSettings,
+    settingsCopy(copyOwner() ?? ''),
+    sending
+  );
+  const combinedSettings = splitSettings(localSettings, settingsBridge.store, settingSyncs);
   // What components keep in `private` (its keepers): these settings
   if (keep) registerSettingsKeeper(combinedSettings, undefined, KEPT_SETTING_PREFIX);
 
@@ -215,8 +139,26 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const resetOpened = () => {
     stopOpened();
     stopOpened = () => {};
+    opened?.close();
     opened = undefined;
     client = null;
+  };
+  /** The database is closed: this device's copy is used until it's open again */
+  const detach = () => {
+    choices.detach();
+    synced = undefined;
+    owner = undefined;
+    itemsBridge.detach();
+    settingsBridge.detach();
+    notifyOutboxChanged();
+  };
+  const choices = choiceSync(device, () => set(current));
+  /** The settings' copy and the choices are one account's: another's never count */
+  const copyIsOf = (pubkey: string | undefined) => {
+    if (pubkey) switchStoreAccount(pubkey);
+    if (!pubkey || copyOwner() === pubkey) return;
+    saveCopyOwner(pubkey);
+    settingsBridge.use(settingsCopy(pubkey));
   };
   const syncEvolu = (): SyncEvolu | null => opened?.evolu() ?? null;
 
@@ -228,23 +170,58 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     const evolu = syncEvolu();
     if (!evolu) return put({ state: 'error', message: 'The database did not open' });
     const stores = await import('./open');
-    synced = stores.evoluItemStore(evolu);
-    // Items kept here while sync was off move over, if the app syncs them
-    for (const item of await indexedDbStorage().items()) {
-      if (syncsItem(item)) await items.putItem(item);
+    // The database is one account's: only its items move over, another account's on this
+    // device stay here (#789)
+    owner = client?.status()?.pubkey;
+    opened?.watch();
+    const storage = owner
+      ? await opened?.openEpochs(evolu, {
+          key: `${EPOCH_KEY}${owner}`,
+          onNext: () => void followEpoch(),
+        })
+      : undefined;
+    synced = stores.evoluItemStore(evolu, owner, storage);
+    copyIsOf(owner);
+    const syncedSettings = stores.evoluSettingsStore(evolu, storage);
+    await choices.attach(syncedSettings);
+    // What another account's choices moved is where it goes before items go over
+    await moving;
+    if (owner) {
+      await itemsBridge.attach(synced, owner);
+      await itemsBridge.moveOver(local, owner, (item) => itemSyncs(item) && items.putItem(item));
     }
     synced.onChange(notifyOutboxChanged);
     notifyOutboxChanged();
-    if (keep) await moveKept();
-    await settingsBridge.attach(stores.evoluSettingsStore(evolu), syncsSetting);
+    await settingsBridge.attach(syncedSettings, settingSyncs);
     remember(true);
     return put({ state: 'ready', status: client?.status() ?? null });
+  };
+
+  /** The next epoch began, here or on another device */
+  const followEpoch = async () => {
+    if (current.state !== 'ready') return;
+    detach();
+    await becameReady().catch(() => {});
   };
 
   const handle = async (result: ConnectResult, put: Put): Promise<SyncState> => {
     if (result.state === 'ready') return becameReady(put);
     if (result.state === 'needsUserAction') return put(result);
     return put({ state: 'vaultChanged', ...vaultChange(result, opened?.lastVaultLookup()) });
+  };
+
+  /**
+   * What the signer alone can open is asked of it at once, so another device starts like the
+   * first; refused, or where only the user can go on (passkey, phrase), it waits for them
+   */
+  const openedBySigner = async (
+    by: Evolustr,
+    result: Awaited<ReturnType<Evolustr['connect']>>
+  ): Promise<typeof result> => {
+    if (!result.ok || result.value.state !== 'needsUserAction') return result;
+    if (result.value.action !== 'signerUnlock') return result;
+    const unlocked = await by.unlock().catch(() => undefined);
+    return unlocked?.ok ? { ok: true, value: { ...unlocked.value, state: 'ready' } } : result;
   };
 
   const connect = async (): Promise<SyncState> => {
@@ -264,8 +241,17 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
         next.onOtherTab((otherTab) => {
           if (current.state === 'connecting') set({ ...current, otherTab });
         }),
+        next.onDetails(() => {
+          for (const listener of detailListeners) listener();
+        }),
         next.onStep((step) => {
           if (current.state === 'connecting') set(withStep(current, step));
+        }),
+        next.onReopen(() => {
+          if (opened !== next) return;
+          detach();
+          resetOpened();
+          void turnOn();
         }),
         // The database couldn't start (e.g. its SQLite file didn't load): drop the failed worker
         // so Try again starts a fresh one instead of looping at Unlock
@@ -286,7 +272,11 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     const slow = setTimeout(() => {
       if (current.state === 'connecting' && !current.otherTab) set({ ...current, slow: true });
     }, SLOW_CONNECT_MS);
-    const result = await opened.client.connect().finally(() => clearTimeout(slow));
+    const by = opened.client;
+    const result = await by
+      .connect()
+      .then((first) => (run === generation ? openedBySigner(by, first) : first))
+      .finally(() => clearTimeout(slow));
     if (run !== generation) return current;
     return result.ok
       ? handle(result.value, put)
@@ -313,10 +303,14 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
    * Signed out: the session closes (its key leaves this device's cache; the synced data stays
    * here, encrypted), and settings and drafts are this device's again until someone signs in
    */
-  const pause = async () => {
+  const pause = async (isSwitch = false) => {
     generation++;
-    synced = undefined;
-    settingsBridge.detach();
+    const leaving = owner;
+    // What still waits is this account's: it goes before the next one's database is open
+    await sending.flush();
+    detach();
+    // Drafts are texts: gone from here with who signs out, not with a switch between accounts
+    if (leaving && !isSwitch) await itemsBridge.forget(leaving);
     await client?.logout().catch(() => {});
     notifyOutboxChanged();
     set({ state: 'signedOut' });
@@ -356,56 +350,42 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     }
   };
 
-  /**
-   * Sync became active: kept settings waiting on this device move to the private space only if
-   * the user says so (asked once; their answer is the "Kept settings" part's choice)
-   */
-  const moveKept = async () => {
-    if (choices[KEPT_SYNC_PART] !== undefined || !isPartOn(parts, choices, KEPT_SYNC_PART)) return;
-    const waiting = Object.keys(await waitingSettings.all()).filter(isKeptSetting);
-    if (waiting.length === 0) return;
-    const answer = await askToMoveKept(waiting.length);
-    if (answer) {
-      choices = { ...choices, [KEPT_SYNC_PART]: answer === 'target' };
-      saveChoices(choices);
-    } else held = true;
-    rules = ruleSet();
-    await resync();
+  const sides = (): StoredSides => ({
+    local,
+    items,
+    ...(synced ? { synced } : {}),
+    ...(owner ? { owner } : {}),
+    localSettings,
+    waiting: waitingSettings,
+    bridge: settingsBridge.store,
+  });
+  /** After a choice changed, or a package registered its data: all where it goes now */
+  let moving = Promise.resolve();
+  const resync = (): Promise<void> => {
+    moving = moving
+      .then(() => moveStored(sides()))
+      .catch(() => {})
+      .then(notifyOutboxChanged);
+    return moving;
   };
+  onStoreChoicesChange(() => void resync().then(() => set(current)));
+  onStoresChange(() => {
+    keepLocalOnly();
+    void resync();
+  });
 
-  /** After the parts changed: what syncs now moves over, what doesn't comes back */
-  const resync = async () => {
-    // Items move once sync is ready; settings also before (the bridge keeps them meanwhile)
-    if (synced) {
-      for (const item of [...(await indexedDbStorage().items()), ...(await synced.items())]) {
-        await items.putItem(item);
-      }
-      notifyOutboxChanged();
-    }
-    const bridge = settingsBridge.store;
-    for (const [name, value] of Object.entries(await localSettings.all())) {
-      if (syncsSetting(name)) {
-        await bridge.set(name, value);
-        await localSettings.remove(name);
-      }
-    }
-    for (const [name, value] of Object.entries(await bridge.all())) {
-      if (!syncsSetting(name)) {
-        await localSettings.set(name, value);
-        await bridge.remove(name);
-      }
-    }
-  };
-
-  // On at start: turned on before on this device, or the app syncs from the start and the user
-  // didn't turn it off (no prompt once unlocked: the secret is cached here). It follows who is
+  // On at start unless the user turned it off here (no prompt once unlocked: the secret is cached). It follows who is
   // signed in: starts once someone is, pauses when they sign out, connects again for another user
-  const wanted = () => remembered() ?? options.autoStart ?? false;
+  // Not by itself in test mode: the first start publishes the key of the synced data
+  const wanted = () => remembered() ?? ((options.autoStart ?? true) && !isDryRun());
+  let latest: SignedIn = { signedIn: false };
   let user: SignedIn | undefined;
   const follow = async (who: SignedIn) => {
+    latest = who;
     if (!who.signedIn) {
+      const wasSyncing = user !== undefined;
       user = undefined;
-      if (wanted()) await pause();
+      if (wasSyncing || wanted()) await pause();
       return;
     }
     if (!wanted()) return;
@@ -413,12 +393,18 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     user = who;
     const switched = previous?.pubkey && who.pubkey && previous.pubkey !== who.pubkey;
     if (previous && !switched) return;
-    if (switched) await pause();
+    if (switched) await pause(true);
+    copyIsOf(who.pubkey);
     await turnOn();
   };
   if (options.signer) {
     if (wanted()) void turnOn();
-  } else watchSignIn((who) => void follow(who));
+  } else {
+    watchSignIn((who) => void follow(who));
+    globalThis.addEventListener?.(DRY_RUN_CHANGE_EVENT, () => {
+      if (latest.signedIn) void follow(latest);
+    });
+  }
 
   const sync: EvolustrSync = {
     state: () => current,
@@ -428,37 +414,18 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
         listeners.delete(listener);
       };
     },
+    details: async () => (current.state === 'ready' ? opened?.details() : undefined),
+    onDetails: (listener) => {
+      detailListeners.add(listener);
+      return () => {
+        detailListeners.delete(listener);
+      };
+    },
     turnOn,
-    parts: () => partList(parts, choices),
-    setPart: async (name, on) => {
-      choices = { ...choices, [name]: on };
-      saveChoices(choices);
-      if (name === KEPT_SYNC_PART) held = false;
-      rules = ruleSet();
-      await resync();
-      set(current);
-    },
-    secrets: async () => {
-      const everything = { ...(await localSettings.all()), ...(await combinedSettings.all()) };
-      const known = Object.values(parts).flatMap((part) => Object.keys(part.secrets ?? {}));
-      const names = [...new Set([...known, ...Object.keys(everything), ...localOnly])];
-      const on = syncRules(parts, choices);
-      return names
-        .filter((name) => on.setting(name))
-        .flatMap((name) => {
-          const label = secretLabel(parts, name);
-          return label ? [{ name, label, synced: !localOnly.has(name) }] : [];
-        });
-    },
-    setSynced: async (name, synced) => {
-      localOnly = new Set(localOnly);
-      if (synced) localOnly.delete(name);
-      else localOnly.add(name);
-      saveLocalOnly(localOnly);
-      rules = ruleSet();
-      await resync();
-      set(current);
-    },
+    settled: resync,
+    choices: choices.state,
+    joinChoices: choices.join,
+    removeSynced: (ref) => moving.then(() => removeSynced(sides(), ref)),
     unlock: async (recoveryPhrase) => {
       if (!client) return turnOn();
       const unlocking = client;
@@ -476,15 +443,18 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     },
     turnOff: async (deleteLocalData = false) => {
       remember(false);
-      // The synced items stay on this device, now local only
-      for (const item of (await synced?.items().catch(() => [])) ?? []) {
-        await indexedDbStorage().putItem(item);
-      }
-      synced = undefined;
+      // What was synced stays on this device, now only here: also while it was connecting
+      for (const item of await items.items().catch(() => [])) await local.putItem(item);
+      const settings = await settingsBridge.store.all().catch(() => ({}));
+      detach();
+      for (const [name, value] of Object.entries(settings)) await waitingSettings.set(name, value);
+      await Promise.all([itemsBridge.forget(), settingsBridge.forget()]);
       await client?.logout({ deleteLocalData });
       resetOpened();
-      notifyOutboxChanged();
       set({ state: 'off' });
+    },
+    forget: async (pubkey) => {
+      await Promise.all([itemsBridge.forget(pubkey), settingsBridge.forget(settingsCopy(pubkey))]);
     },
     settings: combinedSettings,
     items,

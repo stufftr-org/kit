@@ -15,21 +15,32 @@ import {
   type ManifestReference,
   resolveManifestRef,
 } from '@stufftr/manifest/registered';
+import type { ThingId } from '@stufftr/manifest/things';
+import {
+  googleMapsCidUrl,
+  googleMapsPlaceUrl,
+  googleMapsUrl,
+  osmPointUrl,
+  osmUrl,
+} from '@stufftr/map';
 import { fitGoogleCard } from '@stufftr/map/browser';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import type { PostField } from '@stufftr/plugins/types';
 import { icon, StrElement, strStyles } from '@stufftr/ui/web';
+import { drawingRender, postsAround } from '@stufftr/web/posts-around';
+import type { CreatedEntity } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import { googleMapsPlaceUrl, osmUrl, pageAddress, type VenueData } from '../core';
+import type { VenueData } from '../core';
 import { googleEmbedUrl } from '../googleEmbed';
-import { googleMapsCidUrl } from '../googleLink';
+import { idsOfVenue, venueIds } from '../venueIds';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
 import { findVenuePage } from '../wikiSync';
 import { whenOnScreen } from './onScreen';
+import { canDraftPages } from './pageDraft';
 import { DEFAULT_VENUE_VIEW_MESSAGES, type VenueViewMessages } from './venueMessages';
 import { venueViewStyles } from './viewStyles';
 
@@ -73,6 +84,9 @@ export class StrVenueView extends StrElement {
     return { ...DEFAULT_VENUE_VIEW_MESSAGES, ...this.messages };
   }
 
+  /** The name of a place the post gives only the id of, e.g. a photo's (ADR-0032) */
+  @state() private _name?: string;
+
   /** The place of a link-only venue, loaded from its venue page */
   @state() private _fromPage?: VenueData;
   private _loadingFor?: unknown;
@@ -81,8 +95,15 @@ export class StrVenueView extends StrElement {
     if (!changed.has('value')) return;
     // A list of one venue shows as that venue
     if (Array.isArray(this.value) && this.value.length <= 1) this.value = this.value[0] ?? null;
+    // The card drew the same place again: what was found of it stays
+    const before = changed.get('value') as typeof this.value;
+    if (before && JSON.stringify(before) === JSON.stringify(this.value)) {
+      this.value = before;
+      return;
+    }
     this._fromPage = undefined;
     this._foundPage = undefined;
+    this._name = undefined;
     const value = this.value;
     if (!needsPage(value) || !this.field || value === this._loadingFor) return;
     this._loadingFor = value;
@@ -91,7 +112,7 @@ export class StrVenueView extends StrElement {
     });
   }
 
-  render() {
+  override render() {
     if (!this.value) {
       return html`<span>No location</span>`;
     }
@@ -110,7 +131,8 @@ export class StrVenueView extends StrElement {
     }
 
     // A link-only venue: its place comes from its page, once loaded
-    const v = this._fromPage ?? (this.value as VenueData);
+    const known = this._fromPage ?? (this.value as VenueData);
+    const v = !known.name && this._name ? { ...known, name: this._name } : known;
 
     return html`
       <div class="place">
@@ -126,6 +148,7 @@ export class StrVenueView extends StrElement {
         ${this.renderVenueLinks(v)}
         ${this._renderDetails(v)}
         ${this.renderWikiPage(v)}
+        ${this._renderDraft(v)}
         ${this._renderGoogleCard(v)}
       </div>
     `;
@@ -154,10 +177,14 @@ export class StrVenueView extends StrElement {
 
   /**
    * Plugins' controls for the venue's entity type (`actionsFor` at `event-header`), like
-   * a wiki page's header shows them, e.g. Save to lists when the type has `wikiConfig.lists`
+   * a wiki page's header shows them, e.g. Save to lists when the type has `lists`. Without a page
+   * those that take the place by its id (`takesIds`), of a public post only: Save asks relays about it
    */
   private _renderActions(v: VenueData) {
-    if (!v.wikiEntity) return nothing;
+    const page = v.wikiEntity ?? this._foundPage;
+    const [place, ...others] = page || !this.isPublic ? [] : idsOfVenue(v, true);
+    if (!page && !place) return nothing;
+    const target = page ? `30818:${page.pubkey}:${page.dTag}` : place?.id;
     const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     const manifest = getManifest(ref);
     if (!manifest && ref) {
@@ -165,11 +192,13 @@ export class StrVenueView extends StrElement {
     }
     if (!manifest) return nothing;
     return actionsFor('event-header', manifest).flatMap((action) => {
-      if (!action.tagName) return [];
+      if (!action.tagName || (!page && !action.takesIds)) return [];
       const tag = unsafeStatic(action.tagName);
       return staticHtml`<${tag}
         class="venue-action"
-        .target=${pageAddress(v)}
+        .target=${target}
+        .url=${place?.url}
+        .others=${others}
         .manifest=${manifest}
       ></${tag}>`;
     });
@@ -191,8 +220,18 @@ export class StrVenueView extends StrElement {
     if (v === this._lookedFor) return;
     this._stopWaiting?.();
     this._lookedFor = v;
-    if (v.wikiEntity || !this._mayHavePage(v)) return;
-    this._stopWaiting = whenOnScreen(this, () => this._lookUp(v));
+    const maybePage = !v.wikiEntity && this._mayHavePage(v);
+    const id = v.name || v.wikiEntity ? undefined : idsOfVenue(v, true)[0];
+    if (!maybePage && !id) return;
+    this._stopWaiting = whenOnScreen(this, () => {
+      if (maybePage) this._lookUp(v);
+      if (id) void this._lookUpName(v, id);
+    });
+  }
+
+  private async _lookUpName(v: VenueData, id: ThingId): Promise<void> {
+    const found = await venueIds.describe?.([id]);
+    if (this._lookedFor === v) this._name = found?.get(id.id)?.title;
   }
 
   private _lookUp(v: VenueData): void {
@@ -241,6 +280,33 @@ export class StrVenueView extends StrElement {
     `;
   }
 
+  /**
+   * On a card its reader may edit (`editable`), in an app with AI fill: a page for a place that has
+   * none. Not of a private post: its page would tell of the place
+   */
+  private _renderDraft(v: VenueData) {
+    const reference = this.field?.input?.wikiEntity as ManifestReference | undefined;
+    const isOffered =
+      reference &&
+      this.isPublic &&
+      this._foundPage === null &&
+      canDraftPages() &&
+      drawingRender(this)?.host?.mode === 'view' &&
+      postsAround<Element & { editable?: boolean }>(this).some((post) => post.editable);
+    if (!isOffered) return nothing;
+    return html`<div class="venue-draft">
+      <span class="str-hint">${this.m.wikiPageNone}</span>
+      <str-venue-page-draft
+        .place=${v}
+        .reference=${reference}
+        @wiki-entity-created=${(e: CustomEvent<CreatedEntity>) => {
+          e.stopPropagation();
+          this._foundPage = e.detail;
+        }}
+      ></str-venue-page-draft>
+    </div>`;
+  }
+
   private _renderDetails(v: VenueData) {
     const coords = v.geohash ? decodeGeohash(v.geohash) : undefined;
     const parts = [
@@ -263,15 +329,15 @@ export class StrVenueView extends StrElement {
       v.osmType && v.osmId
         ? osmUrl(v.osmType, v.osmId)
         : coords
-          ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=15/${coords.lat}/${coords.lon}`
+          ? osmPointUrl(coords.lat, coords.lon, 15)
           : undefined;
     // A Places ID, else the CID of a pasted Google Maps link, else decoded coordinates
     const googleUrl = v.googlePlaceId
-      ? googleMapsPlaceUrl(v.googlePlaceId)
+      ? googleMapsPlaceUrl(v.googlePlaceId, v.name)
       : v.googleCid
         ? googleMapsCidUrl(v.googleCid)
         : coords
-          ? `https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lon}`
+          ? googleMapsUrl(coords.lat, coords.lon)
           : undefined;
     if (!osmHref && !googleUrl) return nothing;
 

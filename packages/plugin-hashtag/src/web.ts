@@ -3,7 +3,8 @@
  *
  * Importing this module:
  * 1. Defines <str-hashtag-input> and <str-hashtag-view> custom elements
- * 2. Registers the hashtag plugin (with tag names) in the shared PluginRegistry
+ * 2. Registers the hashtag plugin (with tag names)
+ *    with `registerField` of `@stufftr/plugins/fields`
  *
  * Usage:
  *   import '@stufftr/plugin-hashtag/web';

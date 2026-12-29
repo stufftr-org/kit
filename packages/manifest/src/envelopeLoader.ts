@@ -15,6 +15,8 @@
  */
 
 import { escapePointer, nestedDeeperThan } from '@stufftr/core/helpers/json';
+import { barePlaceholders } from '@stufftr/core/helpers/placeholders';
+import { addressParts } from '@stufftr/core/nostr/address';
 import { isPublicRelayUrl } from '@stufftr/core/nostr/relays';
 import type { ActionOutput } from './actionTypes';
 import {
@@ -92,6 +94,7 @@ const POST_PROPS = [
   'alt',
   'titleTemplate',
   'dTagTemplate',
+  'preview',
 ] as const;
 
 const fatal = (code: string, path = '', detail?: string): LoadedEnvelope => ({
@@ -223,7 +226,7 @@ function ruleNameIssues(envelope: Envelope, spec: Spec, base: string): ManifestI
  * the coordinator and the wiki read `@stufftr/manifest/template`'s (`{name}`)
  */
 export function specTemplates(value: unknown): unknown {
-  if (typeof value === 'string') return value.replace(/\$\{([^}]+)\}/g, '{$1}');
+  if (typeof value === 'string') return barePlaceholders(value);
   if (Array.isArray(value)) return value.map(specTemplates);
   if (value === null || typeof value !== 'object') return value;
   return Object.fromEntries(
@@ -398,8 +401,11 @@ export const parentRefs = (raw: unknown): string[] => {
 };
 
 /** The author a full manifest address names (`30078:<pubkey>:…`), for that parent's own parents */
-const authorOfRef = (ref: string): string | undefined =>
-  /^30078:([0-9a-f]{64}):/i.exec(ref)?.[1]?.toLowerCase();
+const authorOfRef = (ref: string): string | undefined => {
+  // The pubkey may be written in upper case
+  const parts = addressParts(ref.toLowerCase());
+  return parts?.kind === 30078 ? parts.pubkey : undefined;
+};
 
 /**
  * Loads a manifest with its parents: `resolve` finds each (a registered one, or fetched from

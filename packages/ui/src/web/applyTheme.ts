@@ -2,9 +2,9 @@
  * @stufftr/ui/web/theme - Puts a theme (`StrTheme`) on the page, or on a part of it
  */
 
+import { followColorScheme } from '../browser/colorScheme';
 import { registerStyles } from '../styleOverrides';
 import { parseTheme, type StrTheme, themeCss } from '../theme';
-import { followColorScheme } from './colorScheme';
 import { refreshIgnite } from './ignite/scope';
 import { installTokens } from './styles';
 

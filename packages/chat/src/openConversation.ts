@@ -41,7 +41,7 @@ const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((member) => b.includes(member));
 
 /** Its id is a private chat's, but this device doesn't have it (yet: it may still be loading) */
-export const NOT_HERE = "This chat isn't on this device yet";
+const NOT_HERE = "This chat isn't on this device yet";
 /** Its transport gives less than `minSecurity` asks for */
 export const NOT_SECURE = 'This chat is not secure enough';
 
@@ -82,15 +82,32 @@ async function openWith(
   const { transport = 'auto', title } = request;
   // A titled group is a new one; a chat with the same people is continued
   const known = title ? undefined : await existingChat(chat, members, request);
-  if (known) return { type: 'open', conversation: known };
+  // Nothing was written in it yet: the most secure one is still to be chosen (#1036)
+  const isEmpty = known && transport === 'auto' && chat.messages(known.id).length === 0;
+  if (known && !isEmpty) return { type: 'open', conversation: known };
   const input = { members, ...(title ? { title } : {}) };
   if (transport !== 'auto') return opened(await chat.create(transport, input));
   const choice = await chat.choose(members, request);
+  if (known && (choice.type !== 'use' || choice.transport === known.transport))
+    return { type: 'open', conversation: known };
   if (choice.type === 'needsChoice') return { type: 'choose', choice, members };
   return choice.type === 'none'
     ? error('No private chat reaches these people')
     : opened(await chat.create(choice.transport, input));
 }
+
+/**
+ * The chat with the same people over another transport: the one there is, else a new one, so
+ * switching twice doesn't make two
+ */
+export const switchTransport = (
+  chat: Chat,
+  members: readonly string[],
+  transport: TransportId
+): Promise<OpenedConversation> => {
+  const others = members.filter((m) => m !== chat.pubkey);
+  return openWith(chat, others.length > 0 ? others : [chat.pubkey], { transport });
+};
 
 /** The people the request names; undefined when it names a channel or group */
 const peopleOf = ({ members, target }: ConversationRequest): string[] | undefined =>

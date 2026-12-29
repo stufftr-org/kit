@@ -12,6 +12,8 @@ export {
   maxFiles,
   toArray,
   isImageUrl,
+  isMediaUrl,
+  mediaShownAs,
   isVideoUrl,
   extractMediaUrls,
   type MediaQuality,
@@ -29,6 +31,7 @@ export {
 export {
   blossomResult,
   blossomUploadUrl,
+  ANY_FILE_SERVERS,
   NOSTR_BUILD_UPLOAD,
   nip96Result,
   nip98AuthEvent,
@@ -56,9 +59,22 @@ export {
   type FileSecret,
   fileSecretOf,
   fileSecretTags,
-} from './encryptedFile';
-export { sha256Hex } from './hash';
+} from '@stufftr/core/nostr/encryptedFile';
+export { sha256Hex } from '@stufftr/core/helpers/hex';
+export {
+  applyEdits,
+  type ByteEdit,
+  bmffMetadataEdits,
+  isBmff,
+  stripBmffMetadata,
+} from './bmffMetadata';
 export { exifOrientation, stripJpegMetadata } from './exif';
+export {
+  type Stripped,
+  stripFileMetadata,
+  stripPngMetadata,
+  stripWebpMetadata,
+} from './fileMetadata';
 export {
   eventMedia,
   isImageFileUrl,

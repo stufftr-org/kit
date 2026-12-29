@@ -14,6 +14,8 @@ export interface DetailsTarget {
   conversation: string;
   /** `chat:message` */
   entry?: TimelineEntry;
+  /** Opened at one of its items, e.g. `search` */
+  item?: string;
   /** `chat:person` */
   person?: string;
 }

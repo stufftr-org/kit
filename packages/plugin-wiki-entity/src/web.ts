@@ -10,6 +10,7 @@
  *   4. On selection: runs resolver → creates WikiEntityData → dispatches 'str-value-changed'
  */
 
+import { debounced } from '@stufftr/core/helpers/debounced';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { drawnAs, getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -42,6 +43,7 @@ import {
 import { DEFAULT_WIKI_ENTITY_MESSAGES, type WikiEntityMessages } from './pickerMessages';
 import { needsPageLinks, withPageLinks } from './eventLinks';
 import { renderModal } from './modal';
+import { pageData } from './entityPage';
 import { entityFromPageForm, type PageForm, plannedEntities, withEntity } from './pageDraft';
 import { plannedHeading, plannedOption, resultOption } from './pickerResults';
 import { confirmMatch, rejectMatch } from './entityMatch';
@@ -52,6 +54,8 @@ import { pickerStyles } from './webStyles';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
 import { wikiEntityActions } from './entityActions';
+
+export { StrWikiEntityView } from './entityView';
 
 @customElement('str-entity')
 export class StrEntity extends StrElement {
@@ -81,7 +85,7 @@ export class StrEntity extends StrElement {
   @state() private _dismissed = false;
   /** Entity being created in the dialog */
   @state() private _creating?: Creating;
-  private _debounceTimer?: ReturnType<typeof setTimeout>;
+  private _searchSoon = debounced(() => void this._search(), 300);
 
   private _searchId = 0;
 
@@ -122,7 +126,7 @@ export class StrEntity extends StrElement {
   private _onInput(e: InputEvent): void {
     this._query = (e.target as HTMLInputElement).value;
     this._dismissed = false;
-    clearTimeout(this._debounceTimer);
+    this._searchSoon.cancel();
 
     if (this._query.length < this._minLen) {
       this._searchId++;
@@ -134,9 +138,7 @@ export class StrEntity extends StrElement {
     // Show "Searching…" during the debounce so "No entities found" doesn't
     // flash before the query has even been sent.
     this._searching = true;
-    this._debounceTimer = setTimeout(() => {
-      void this._search();
-    }, 300);
+    this._searchSoon();
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
@@ -165,7 +167,7 @@ export class StrEntity extends StrElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    clearTimeout(this._debounceTimer);
+    this._searchSoon.cancel();
     this._searchId++;
   }
 
@@ -245,8 +247,7 @@ export class StrEntity extends StrElement {
 
   /** Opens the create dialog for an unlinked entity, with its name and links */
   private _createFor(entity: WikiEntityData): void {
-    const prefill = (manifest: NostrPostManifest) =>
-      entity.prefill ?? entityPrefill(manifest, entity.displayName ?? '');
+    const prefill = (manifest: NostrPostManifest) => pageData(entity, manifest);
     this._creating = creating(this._config.entityManifest, prefill, entity) ?? this._creating;
   }
 
@@ -254,7 +255,7 @@ export class StrEntity extends StrElement {
     return renderPickedChip(entity, {
       messages: this._m,
       onRemove: () => this._remove(entity),
-      onCreate: () => this._createFor(entity),
+      onCreate: getManifest(this._config.entityManifest) && (() => this._createFor(entity)),
       preview: (dTag) => this._previewButton(dTag),
     });
   }
@@ -304,7 +305,7 @@ export class StrEntity extends StrElement {
           : nothing
       }
       ${exists ? html`<div class="status-row">${m.alreadyExists(dTag)}</div>` : nothing}
-      <button class="create-btn" type="button" @click=${this._onCreateRequest}>
+      <button class="create-btn" type="button" @click=${() => this._onCreateRequest()}>
         ${exists ? m.createAnother(this._query) : m.create(this._query)}
         ${exists ? html`<span class="create-dtag">${m.distinctSlug}</span>` : this._createDTagHint()}
       </button>
@@ -326,7 +327,7 @@ export class StrEntity extends StrElement {
   private _onPageFilled(form: PageForm): void {
     const dialog = this._creating;
     if (!dialog) return;
-    const entity = entityFromPageForm(dialog.manifest, form, dialog.replaces);
+    const entity = entityFromPageForm(dialog.manifest, form, dialog.replaces, dialog.prefill);
     // Picked: the search that offered "+ Create" is done (#668)
     this._results = [];
     this._query = '';
@@ -421,7 +422,7 @@ export class StrEntity extends StrElement {
     const picked = this._picked;
     if (picked.length > 0 && !takesSeveral(this.field)) {
       return html`<div class="picked">${this._renderPicked(picked[0] as WikiEntityData)}</div>
-        ${this._renderPreview()}`;
+        ${this._renderCreateDialog()} ${this._renderPreview()}`;
     }
 
     const showDropdown =

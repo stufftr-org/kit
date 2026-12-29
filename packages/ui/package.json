@@ -10,9 +10,17 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
     "./web": {
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
     },
     "./web/copy": {
       "types": "./dist/web/copy.d.ts",
@@ -62,6 +70,10 @@
       "types": "./dist/web/searchList.d.ts",
       "import": "./dist/web/searchList.js"
     },
+    "./web/search-box": {
+      "types": "./dist/web/searchBox.d.ts",
+      "import": "./dist/web/searchBox.js"
+    },
     "./web/dialog-button": {
       "types": "./dist/web/dialogButton.d.ts",
       "import": "./dist/web/dialogButton.js"
@@ -74,6 +86,10 @@
       "types": "./dist/web/dropZone.d.ts",
       "import": "./dist/web/dropZone.js"
     },
+    "./web/file-drop": {
+      "types": "./dist/web/fileDrop.d.ts",
+      "import": "./dist/web/fileDrop.js"
+    },
     "./web/choice-list": {
       "types": "./dist/web/choiceList.d.ts",
       "import": "./dist/web/choiceList.js"
@@ -85,6 +101,10 @@
     "./web/snackbar": {
       "types": "./dist/web/snackbar.d.ts",
       "import": "./dist/web/snackbar.js"
+    },
+    "./web/notice": {
+      "types": "./dist/web/notice.d.ts",
+      "import": "./dist/web/notice.js"
     },
     "./web/split": {
       "types": "./dist/web/split.d.ts",
@@ -171,7 +191,7 @@
     "*.css"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/writeCss.mjs",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs && node scripts/writeCss.mjs",
     "icons": "node scripts/icons.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
@@ -191,13 +211,36 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/ui#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/ui"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
+    "@stufftr/json-render-lit": "workspace:*",
     "igniteui-webcomponents": "7.5.0",
     "lit": "^3.3.3"
   },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
-    "@material-symbols/svg-400": "0.50.0",
+    "@material-symbols/svg-400": "0.51.0",
+    "@types/react": "^19.3.4",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "react": "^19.3.1",
+    "typescript": "^7.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

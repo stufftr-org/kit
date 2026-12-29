@@ -87,7 +87,7 @@ describe('joined threads', () => {
     replies(ben, root, 'Hello?');
     expect(await threadsOf(t)).toEqual([]);
     await inThread(chat, root).send(channels.general.id, textMessage('Back'));
-    expect(await threadsOf(t)).toEqual([['Lunch?', 3, 1]]);
+    expect(await threadsOf(t)).toEqual([['Lunch?', 3, 0]]);
   });
 
   it('remember what was read each on its own', async () => {
@@ -142,6 +142,23 @@ describe('notifications', () => {
     stop();
   });
 
+  it('skip what another device has read or answered (#629)', async () => {
+    const { chat, says, replies, channels } = await town();
+    const root = says(me, 'Mine');
+    const told: string[] = [];
+    const stop = notifyMessages([chat], ({ message }) => told.push(message.content));
+    const { id } = channels.general;
+    await chat.configure(id, {
+      readAt: now() + 60,
+      threads: { [root.id]: { readAt: now() + 60 } },
+    });
+    says(ann, 'Read in the channel');
+    replies(ann, root, 'Read in the thread');
+    says(ann, 'Another channel', channels.music);
+    await expect.poll(() => told).toEqual(['Another channel']);
+    stop();
+  });
+
   it("don't come from a community muted as a whole", async () => {
     const { chat, says, channels } = await town();
     const notify = vi.fn();
@@ -153,6 +170,23 @@ describe('notifications', () => {
     says(ann, 'Loud', channels.music);
     await expect.poll(() => notify.mock.calls.length).toBeGreaterThan(0);
     expect(notify.mock.calls.map(([n]) => n.message.content)).toEqual(['Loud']);
+    stop();
+  });
+});
+
+describe('notifications of threads', () => {
+  it('come from those the user is in, not from muted ones', async () => {
+    const t = await town();
+    const root = t.says(me, 'Lunch?');
+    t.replies(ann, root, 'Yes');
+    const told: string[] = [];
+    const stop = notifyMessages([t.chat], ({ message }) => told.push(message.content));
+    t.replies(ann, root, 'At noon');
+    await expect.poll(() => told).toEqual(['At noon']);
+    await t.chat.configure(t.channels.general.id, { threads: { [root.id]: { muted: true } } });
+    t.replies(ann, root, 'Or later');
+    t.says(ann, 'In the channel');
+    await expect.poll(() => told).toEqual(['At noon', 'In the channel']);
     stop();
   });
 });

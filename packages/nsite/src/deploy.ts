@@ -1,6 +1,7 @@
 /** Deploying a site from the browser (or anywhere with fetch), and reusing one already there */
 
 import { fail, type Result } from '@stufftr/core/helpers/result';
+import { urlKey } from '@stufftr/core/helpers/url';
 import { isPublicHttpsUrl } from '@stufftr/core/nostr/relays';
 import {
   fetchBlossomServers,
@@ -81,9 +82,6 @@ const available = async (paths: readonly SitePath[], servers: readonly string[])
   return servers.length > 0;
 };
 
-/** A server URL as compared: lower case, without a trailing slash */
-const sameServer = (url: string): string => url.trim().toLowerCase().replace(/\/+$/, '');
-
 /**
  * The servers of a snapshot that are asked: those it names that are known (`servers`) and public
  * `https://`. Anyone can publish a snapshot naming any server: one on this device or network
@@ -92,10 +90,10 @@ const sameServer = (url: string): string => url.trim().toLowerCase().replace(/\/
  */
 const askedServers = (event: { tags: string[][] }, known: readonly string[]): string[] => {
   const named = new Set(
-    event.tags.flatMap(([t, url]) => (t === 'server' && url ? [sameServer(url)] : []))
+    event.tags.flatMap(([t, url]) => (t === 'server' && url ? [urlKey(url)] : []))
   );
   // The known server's own URL, not the event's spelling of it
-  return known.filter((url) => isPublicHttpsUrl(url) && named.has(sameServer(url)));
+  return known.filter((url) => isPublicHttpsUrl(url) && named.has(urlKey(url)));
 };
 
 /**

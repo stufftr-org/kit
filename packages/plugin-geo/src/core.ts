@@ -15,7 +15,7 @@
 
 import { checked } from '@stufftr/plugins/checks';
 import { geoInput } from './input';
-import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
+import { decodeGeohash, geohashOfTags, isValidGeohash } from '@stufftr/core/helpers/geohash';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface GeoPluginConfig {
@@ -60,6 +60,9 @@ export const geoPlugin: FieldPlugin = {
   serializeValue: (value: unknown): string => {
     return typeof value === 'string' ? value : '';
   },
+
+  /** The place's own `g`: the shorter ones are its areas, for searching (#752) */
+  resolveFromTags: (tags: string[][]): unknown => geohashOfTags(tags),
 
   /** Geohash string comes back as-is */
   deserializeValue: (raw: string): unknown => {

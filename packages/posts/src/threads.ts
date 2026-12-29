@@ -1,14 +1,14 @@
+import { linkAddressOf } from '@stufftr/core/nostr/address';
 import { commentRootOf } from '@stufftr/core/nostr/comments';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
-import { eventAddress } from '@stufftr/local';
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import type { ReplyTarget } from './replies';
 
 /** An addressable event's address (`kind:pubkey:d`); undefined for other events */
-export const addressOf: (event: SignedEvent) => string | undefined = eventAddress;
+export const addressOf: (event: SignedEvent) => string | undefined = linkAddressOf;
 
 export interface FeedThread {
   root: SignedEvent;
@@ -33,7 +33,7 @@ const getRootTagValue = (event: SignedEvent): string | undefined => {
 const isReactionEvent = (event: SignedEvent): boolean => event.kind === 7;
 
 /** A kind-1 reply or a NIP-22 comment (`commentRootOf`) */
-const isReplyEvent = (event: SignedEvent): boolean => commentRootOf(event) !== undefined;
+export const isReplyEvent = (event: SignedEvent): boolean => commentRootOf(event) !== undefined;
 
 const insertUniqueEvent = (events: SignedEvent[], nextEvent: SignedEvent): SignedEvent[] => {
   if (events.some((event) => event.id === nextEvent.id)) return events;

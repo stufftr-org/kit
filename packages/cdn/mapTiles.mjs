@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The map's vector tiles (MapLibre, about 280 KB gzipped) for the bundles that are one file: a file
+ * The map's vector tiles (MapLibre, about 410 KB gzipped) for the bundles that are one file: a file
  * of their own (`map/vectorTiles.js`), loaded when a map is on the page. The split build needs none
  * of this: there they are a chunk.
  */

@@ -19,18 +19,10 @@ import { setThemeKeeping } from '@stufftr/ui/web/theme-keeping';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { DEVICE_KEEPER, keeperOf, onKeepersChange } from '../keep';
-import {
-  hasKeepPrompt,
-  type KeepChoice,
-  type KeepQuestion,
-  type KeepReply,
-  keepChoices,
-  keepReach,
-  onKeepChoicesChange,
-  setKeepChoice,
-  setKeepPrompt,
-  writeKeptValue,
-} from '../keepConsent';
+import { type KeepChoice, keepChoices, onKeepChoicesChange } from '../keepChoices';
+import { hasKeepPrompt, type KeepQuestion, type KeepReply, setKeepPrompt } from '../keepQuestion';
+import { keepReach } from '../keepTargets';
+import { setKeepChoice, writeKeptValue } from '../keptValues';
 import { type KeptTheme, readKeptTheme, registerThemeSettings, shareKeptTheme } from '../themeKeep';
 
 /** Asks each question in `element`, after those asked before; returns the unregister */

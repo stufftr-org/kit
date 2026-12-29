@@ -6,6 +6,7 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 
+import type { Thing, ThingId } from '@stufftr/manifest/things';
 import type { FieldInput, FieldType, PostField } from '@stufftr/manifest/types';
 
 // The manifest's own types, for plugins (one definition, in @stufftr/manifest)
@@ -54,6 +55,10 @@ export interface FieldActionContext {
   onUpdateField: (fieldId: string, value: unknown) => void;
   /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
   uploadLater?: boolean;
+  /** The post can go to a private space: files may wait to be encrypted if the user chose it */
+  encryptFiles?: boolean;
+  /** The post can be saved as a draft: its files wait on the device until it is published (#980) */
+  drafts?: boolean;
 }
 
 /** A choice in a FieldAction's panel, e.g. the media plugin's photo quality */
@@ -97,6 +102,8 @@ export interface FieldAction {
    * (`prefersUploadLater` of `@stufftr/local/browser`)
    */
   uploadLater?: { label: string; hint?: string };
+  /** The same for encrypting files of a post for a private space (`prefersEncryptedFiles`, #790) */
+  encryptFiles?: { label: string; hint?: string };
 }
 
 /** What a `paste` or `drop` field action gets */
@@ -110,6 +117,10 @@ export interface TextareaEventContext {
   attachedField?: PostField;
   /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
   uploadLater?: boolean;
+  /** The post can go to a private space: files may wait to be encrypted if the user chose it */
+  encryptFiles?: boolean;
+  /** The post can be saved as a draft: its files wait on the device until it is published (#980) */
+  drafts?: boolean;
 }
 
 export interface ValidationError {
@@ -183,6 +194,24 @@ export interface FieldCheckResult {
   warnings: readonly string[];
 }
 
+/** What a field knows about the ids its values have (`FieldPlugin.ids`) */
+export interface FieldIds {
+  /** The ids it knows, by what comes before the first `:` (`osm`); a stub names them too */
+  schemes: readonly string[];
+  /**
+   * A value's ids, the one it is best known by first: a post names it by them (`i` tags, and the brackets
+   * of its line in the text, `@stufftr/manifest/things`), as exact as the field publishes it. With
+   * `exact`, for a list: a place known only by its point has that point, not the field's area
+   */
+  of?: (value: unknown, exact?: boolean) => ThingId[];
+  /** The value of a thing read from a post: its name, page and ids; undefined for an entity's */
+  from?: (thing: Thing) => unknown;
+  /** What the ids are called, and a page to open for each; unknown ones are left out */
+  describe?: (
+    ids: readonly ThingId[]
+  ) => Promise<ReadonlyMap<string, { title?: string; url?: string }>>;
+}
+
 export interface FieldPlugin {
   id: string;
   type: FieldType | FieldType[];
@@ -226,14 +255,29 @@ export interface FieldPlugin {
     context: { values: Readonly<Record<string, unknown>> }
   ) => FieldCheckResult | Promise<FieldCheckResult>;
 
-  /** Format value for display as plain text */
-  formatValue?: (value: unknown) => string;
+  /** Format value for display as plain text, e.g. in a list's preview of the post */
+  formatValue?: (value: unknown, field?: PostField) => string;
 
   /** Serialize complex value to string for Nostr tag storage */
   serializeValue?: (value: unknown, field?: PostField) => string;
 
   /** Deserialize string from Nostr tag back to typed value */
   deserializeValue?: (raw: string, field: PostField) => unknown;
+
+  /**
+   * One value as text for an update comment, when `serializeValue` isn't all of it: names and
+   * links people can read (ADR-0030; `textOfItem` of `@stufftr/manifest/itemText`)
+   */
+  updateText?: (value: unknown, field: PostField) => string;
+
+  /** Its value from that text; undefined when it is none. `current`: the value it replaces */
+  readUpdateText?: (text: string, field: PostField, current?: unknown) => unknown;
+
+  /**
+   * Its values' ids outside Nostr: for lists, which keep only those (ADR-0031), and for posts that name
+   * a value by them (ADR-0032)
+   */
+  ids?: FieldIds;
 
   /**
    * Imperative DOM render for input — used when plugins are loaded directly
@@ -281,6 +325,12 @@ export interface FieldPlugin {
   extraTags?: (value: unknown, field: PostField) => [string, ...string[]][];
 
   /**
+   * The tags of a value that the field's actions add when publishing, not `extraTags` (a venue's
+   * wiki page, `create-venue-page`): an update comment that changes the value changes them with it.
+   */
+  linkTags?: (value: unknown, field: PostField) => [string, ...string[]][];
+
+  /**
    * Resolve a rich view value from all event tags.
    * Called by view components when rendering; allows plugins to reconstruct
    * a structured object from multiple related tags (e.g. geohash + venue ID + address).
@@ -295,11 +345,11 @@ export interface FieldPlugin {
   /**
    * The JSON Schema of this field's value, for filling a post in from JSON (e.g. an AI's
    * structured output; `formJsonSchema` in `@stufftr/plugins/formJson`). `null` leaves the
-   * field out. Without this hook the field is left out, as its value's shape is unknown.
+   * field out, `undefined` describes it by its type (`string`, `enum`, …). Without this hook the field is left out, as its value's shape is unknown.
    * Strict like structured outputs: objects list every property in `required` (optional ones
    * accept `null`) and set `additionalProperties: false`.
    */
-  jsonSchema?: (field: PostField) => Record<string, unknown> | null;
+  jsonSchema?: (field: PostField) => Record<string, unknown> | null | undefined;
 
   /**
    * Short texts a value gives that tell an entity apart from another with the same name, e.g.

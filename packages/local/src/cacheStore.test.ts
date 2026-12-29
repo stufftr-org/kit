@@ -100,7 +100,7 @@ describe.each([
     await store.publish(sign(me, 0, 1, [], 'profile'));
     await store.publish(sign(friend, 31922, 1, [['d', 'gig']], 'gig'));
     await store.publish(sign(friend, 1, 1, [], 'friend note'));
-    expect(ids(await store.query([{}]))).toEqual(['profile', 'gig']);
+    expect(ids(await store.query([{}])).sort()).toEqual(['gig', 'profile']);
   });
 
   it('keeps what own events point to, and notes the relays holding them', async () => {

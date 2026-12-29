@@ -1,15 +1,17 @@
 /**
  * @stufftr/plugin-wiki-entity - Entities to their pages
  *
- * Finds the wiki pages of entities given by name and links (`entityItems`): first by the
- * NIP-73 ids of their links (`#i`, e.g. the same Instagram profile), then by the d-tag an entity
+ * Finds the wiki pages of entities given by name and links (`entityItems`): first by their
+ * ids and links (`#i`, `#r`, e.g. the same Instagram profile), then by the d-tag an entity
  * of the type with that name gets. A page found by name whose links are all different is another
  * entity with the same name. Entities without a page stay as unlinked values (their links still
- * written as `i` tags), with a suggestion to create the page; pages missing some of the links get
+ * written as tags), with a suggestion to create the page; pages missing some of the links get
  * a suggestion to add them. Used by the picker's `parseJson`, e.g. for performers an AI read
  * from a post.
  */
 
+import { formatAddress } from '@stufftr/core/nostr/address';
+import { pageFilters, pageIds } from '@stufftr/core/nostr/nip73';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { resolveManifestRef } from '@stufftr/manifest/registered';
 import type { FormJsonSuggestion } from '@stufftr/plugins/types';
@@ -31,11 +33,10 @@ import {
 } from './core';
 import { type EntityItem, linkFields } from './entityJson';
 
-const idsOfEvent = (event: WikiEvent): string[] =>
-  event.tags.flatMap((t) => (t[0] === 'i' && t[1] ? [t[1]] : []));
+const idsOf = (item: EntityItem): string[] => [...item.ids, ...item.links];
 
 const addressOf = (event: WikiEvent): string =>
-  `${WIKI_KIND}:${event.pubkey}:${dTagOf(event) ?? ''}`;
+  formatAddress({ kind: WIKI_KIND, pubkey: event.pubkey, d: dTagOf(event) ?? '' });
 
 /** The resolved page among `events` (one entity's versions, possibly of several entities) */
 const pageOf = (events: WikiEvent[]): WikiEvent | undefined => {
@@ -49,8 +50,8 @@ const missingLinks = (
   page: WikiEvent,
   linkFieldIds: string[]
 ): Record<string, unknown> | undefined => {
-  const pageIds = new Set(idsOfEvent(page));
-  if (item.ids.every((id) => pageIds.has(id))) return undefined;
+  const known = pageIds(page.tags);
+  if (idsOf(item).every((id) => known.includes(id))) return undefined;
   const prefill = Object.fromEntries(
     linkFieldIds.flatMap((id) => (id in item.prefill ? [[id, item.prefill[id]]] : []))
   );
@@ -69,11 +70,11 @@ export async function resolveEntities(
   const affixes = manifest ? entityTypeAffixes(manifest) : { prefix: '', suffix: '' };
   const linkFieldIds = manifest ? linkFields(manifest).map((f) => f.id) : [];
   const dTags = items.map((item) => entityTypeDTag(item.name, affixes));
-  const ids = [...new Set(items.flatMap((item) => item.ids))];
+  const ids = [...new Set(items.flatMap(idsOf))];
   const wantedDTags = [...new Set(dTags.filter(Boolean))];
   const filters = [
     ...(wantedDTags.length ? [{ kinds: [WIKI_KIND], '#d': wantedDTags }] : []),
-    ...(ids.length ? [{ kinds: [WIKI_KIND], '#i': ids }] : []),
+    ...pageFilters(ids),
   ];
   const events = filters.length
     ? ((await fetchEvents(filters, config.relays ?? DEFAULT_WIKI_RELAYS).catch(
@@ -85,21 +86,23 @@ export async function resolveEntities(
   const entities: WikiEntityData[] = [];
   const suggestions: FormJsonSuggestion[] = [];
   items.forEach((item, i) => {
-    const byLink = pageOf(ofType.filter((e) => idsOfEvent(e).some((id) => item.ids.includes(id))));
+    const own = idsOf(item);
+    const byLink = pageOf(ofType.filter((e) => pageIds(e.tags).some((id) => own.includes(id))));
     const byName = pageOf(
       ofType.filter((e) => e.tags.some((t) => t[0] === 'd' && t[1] === dTags[i]))
     );
     // Same name, but none of the same links: another entity with that name
     const sameName =
       byName &&
-      (item.ids.length === 0 ||
-        idsOfEvent(byName).length === 0 ||
-        idsOfEvent(byName).some((id) => item.ids.includes(id)));
+      (own.length === 0 ||
+        pageIds(byName.tags).length === 0 ||
+        pageIds(byName.tags).some((id) => own.includes(id)));
     const page = byLink ?? (sameName ? byName : undefined);
     const unlinked: WikiEntityData = {
       dTag: '',
       resolvedPubkey: '',
       externalIds: item.ids,
+      ...(item.links.length > 0 ? { links: item.links } : {}),
       displayName: item.name,
       unlinked: true,
       prefill: item.prefill,

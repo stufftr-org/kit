@@ -1,0 +1,30 @@
+{
+  "root": "add",
+  "elements": {
+    "add": {
+      "type": "StrDialogButton",
+      "props": {
+        "label": "Write a note"
+      },
+      "children": ["form"]
+    },
+    "form": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["content"]
+    },
+    "content": {
+      "type": "StrTextarea",
+      "props": {
+        "label": "What do you think?",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "content"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

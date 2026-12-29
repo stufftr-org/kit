@@ -13,6 +13,10 @@
     "./web": {
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
     }
   },
   "files": [
@@ -23,7 +27,7 @@
     "./dist/web/*Element.js"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -38,7 +42,17 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/embed#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/embed"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
+    "@stufftr/ai": "workspace:*",
     "@stufftr/article": "workspace:*",
     "@stufftr/calendar": "workspace:*",
     "@stufftr/chat": "workspace:*",
@@ -49,7 +63,6 @@
     "@stufftr/nsite": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/pwa": "workspace:*",
-    "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",
     "@stufftr/wiki": "workspace:*",
@@ -64,7 +77,10 @@
     "@stufftr/plugin-wiki-entity": "workspace:*",
     "@stufftr/render": "workspace:*",
     "@stufftr/test-fixtures": "workspace:*",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

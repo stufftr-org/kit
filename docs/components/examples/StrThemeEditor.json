@@ -1,0 +1,13 @@
+{
+  "root": "editor",
+  "elements": {
+    "editor": {
+      "type": "StrThemeEditor",
+      "props": {
+        "mode": "compact",
+        "apply": "preview"
+      },
+      "children": []
+    }
+  }
+}

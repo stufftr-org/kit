@@ -12,7 +12,8 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import { parseAddress } from '@stufftr/core/nostr/address';
+import { isWebUrl, urlsInText, webUrl } from '@stufftr/core/helpers/url';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { referenceInput } from './input';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
@@ -43,27 +44,15 @@ export interface ReferenceValue {
 
 const TRACKING_PARAM_RE = /^(utm_|fbclid$|gclid$|mc_cid$|mc_eid$|ref$|ref_src$)/i;
 
-const trimTrailingPunctuation = (url: string): string => {
-  let s = url;
-  while (/[.,!?;:]$/.test(s)) s = s.slice(0, -1);
-  while (s.endsWith(')') && (s.match(/\(/g)?.length ?? 0) < (s.match(/\)/g)?.length ?? 0)) {
-    s = s.slice(0, -1);
-  }
-  return s;
-};
-
 export const normalizeExternalUrl = (rawUrl: string): string => {
   const match = rawUrl.match(/^(https?):(\/\/[^/?#]+)([^?#]*)(\?[^#]*)?(#.*)?$/i);
   if (!match) return rawUrl;
 
-  const scheme = match[1].toLowerCase();
-  let authority = match[2].toLowerCase();
-  const path = match[3] || '';
-  const query = match[4] || '';
+  const [, scheme = '', host = '', path = '', query = ''] = match;
+  const protocol = scheme.toLowerCase();
 
   // Strip default ports
-  authority = authority.replace(/:443$/, scheme === 'https' ? '' : ':443');
-  authority = authority.replace(/:80$/, scheme === 'http' ? '' : ':80');
+  const authority = host.toLowerCase().replace(protocol === 'https' ? /:443$/ : /:80$/, '');
 
   // Strip tracking query params
   const cleanQuery = query
@@ -75,7 +64,7 @@ export const normalizeExternalUrl = (rawUrl: string): string => {
         .join('&')
     : '';
 
-  return `${scheme}:${authority}${path || '/'}${cleanQuery ? `?${cleanQuery}` : ''}`;
+  return `${protocol}:${authority}${path || '/'}${cleanQuery ? `?${cleanQuery}` : ''}`;
 };
 
 const urlDedupeKey = (
@@ -84,7 +73,7 @@ const urlDedupeKey = (
 ): string => {
   if (mode === 'origin-path') {
     const m = normalized.match(/^(https?:\/\/[^/?#]+\/[^?#]*)/);
-    return m ? m[1] : normalized;
+    return m?.[1] ?? normalized;
   }
   return normalized; // 'normalized' and 'exact' both use normalized here; exact deduped separately
 };
@@ -93,13 +82,10 @@ const extractUrls = (
   content: string,
   dedupeMode: ReferencePluginConfig['urlDedupeMode'] = 'normalized'
 ): string[] => {
-  const matches = content.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
   const result: string[] = [];
   const seen = new Set<string>();
 
-  for (const raw of matches) {
-    const trimmed = trimTrailingPunctuation(raw);
-    if (!trimmed) continue;
+  for (const trimmed of urlsInText(content)) {
     const normalized = normalizeExternalUrl(trimmed);
     const key = dedupeMode === 'exact' ? trimmed : urlDedupeKey(normalized, dedupeMode);
     if (seen.has(key)) continue;
@@ -124,7 +110,7 @@ const nostrTag = (id: string): [string, string] | undefined => {
     if (decoded.type === 'note') return ['q', decoded.data];
     if (decoded.type === 'nevent') return ['q', decoded.data.id];
     if (decoded.type === 'naddr') {
-      return ['a', `${decoded.data.kind}:${decoded.data.pubkey}:${decoded.data.identifier}`];
+      return ['a', formatAddress({ ...decoded.data, d: decoded.data.identifier })];
     }
   } catch {
     // a malformed identifier
@@ -134,7 +120,7 @@ const nostrTag = (id: string): [string, string] | undefined => {
 
 /** The tag of one item: `r` for a URL, `p`/`q`/`a` for a Nostr URI; undefined for anything else */
 export const referenceTag = (item: string): [string, string] | undefined => {
-  if (/^https?:\/\//i.test(item)) return ['r', item];
+  if (webUrl(item)) return ['r', item];
   return item.toLowerCase().startsWith('nostr:')
     ? nostrTag(item.slice(6).toLowerCase())
     : undefined;
@@ -192,7 +178,7 @@ export const urlToAdd = (draft: string, items: string[]): string | undefined => 
   const raw = draft.trim();
   if (!raw) return undefined;
   const url = normalizeExternalUrl(raw);
-  return /^https?:\/\//i.test(url) && !items.includes(url) ? url : undefined;
+  return isWebUrl(url) && !items.includes(url) ? url : undefined;
 };
 
 /** What makes two items the same reference: the URL's key, else the tag it stands for */

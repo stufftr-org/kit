@@ -4,6 +4,30 @@ Guidance for AI coding agents (and humans) working in this repo.
 Claude Code reads it through CLAUDE.md.
 Nested AGENTS.md files (e.g. tools/manifest-creator/AGENTS.md, written by `next dev`) add rules for their directory.
 
+## Reuse before you write: code, manifests and text
+
+The kit is there so that a short manifest gives a running app, a page on nsite or an embedded component, which others and their AI can copy.
+Code written beside it can't be copied like that, and isn't safe to copy.
+These rules come before all others here, and hold for apps, sites, examples and tools in every repo built on the kit.
+
+1. **Search first,** by what it does, not by name: the open issues and PRs (somebody may have it), the components (`docs/components/examples`, MANIFEST.md), the packages, the docs and READMEs, the text in `*Messages.ts`.
+2. **Use what you find,** in this order: as it is; extended; moved to where both can use it.
+   Something new comes last.
+   What replaces an old path deletes it in the same PR.
+3. **Text has one source,** like code.
+   Don't copy or retell what a README or guide says: link to it, or include its part (`<!--@include: …-->` in the docs site).
+4. **Ask before you write something new** for what the kit or a manifest does, or is planned to do.
+   Say what you would write, what exists, and how to do it with that, also when that way is more work.
+   Start only after the user has chosen; also when something seems to need its own code (e.g. a poster creator).
+5. **A component works in a manifest.**
+   An element that people use by itself is registered with `registerComponent` in the PR that adds it; then it also works on a page made for nsite.
+6. **The PR says** what you searched, what you reused, and for each new file why nothing existing fits.
+
+Checked on every PR: no new copies of code or text (`pnpm check:copies`).
+The check doesn't see the same thing said in other words: that is up to you.
+
+Code by design: the PWA (service worker, install, offline, notifications) and the signer.
+
 ## Technical Standards
 
 From DEVELOPMENT_GUIDE.md ("Technical Standards (CRITICAL)" and "Key Design Decisions").
@@ -61,6 +85,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   A main entry may use a browser API only if it checks for it and also works without it.
   Code from before this rule is listed in #524: move it when you touch it.
 - The same goes for docs: a package README documents its main entry first (what works without any UI), and `/web` and `/react` in their own sections.
+  Every package has a README, a new one from its first commit: one line what it is, how to install it, the main entry, then the others, with at least one example that runs.
 - pnpm workspaces: depend on sibling packages with `workspace:*`.
 - Signer independent: packages work with any signer (a NIP-07 extension, a bunker, any sign-in widget).
   nostr-shard-signer is one of them, never required: don't add code that needs it or checks for its `window.NostrBridge` outside `@stufftr/signer`'s sign-in providers (#616), and don't hard-code its URLs.
@@ -71,33 +96,27 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   Its classes and RxJS are its code; wrap them in functions where our API needs it.
   Don't add another Nostr library (NDK, Nostrify, …).
 
-### Reuse
-
-- Before adding a function, module, component or flow, search the packages for one that does the same job (by behaviour, not name), and extend it instead.
-  One job, one path.
-- When a new format or element replaces an old path, move or adapt the old module and delete what it replaced in the same PR; don't keep both running (a feature then lives in only one).
-- Do it in the main session while making the change: you know what is new.
-  For an occasional repo-wide audit (a large PR, before a release), run the read-only `duplicate-sweep` agent (`.claude/agents/duplicateSweep.md`, Sonnet).
-  It reports candidates; deciding and moving stays with the main session.
-
 ### Types
 
 - TypeScript strict mode (`strict: true` in the root tsconfig).
   No `any`; type-check exhaustively.
-- `noUncheckedIndexedAccess` and `noImplicitOverride` are listed in the guide but not enabled yet.
-  Write code that would pass them: guard indexed access, mark overrides with `override`.
+- `noUncheckedIndexedAccess` and `noImplicitOverride` are on: guard indexed access, mark overrides with `override`.
 
 ### Tooling
 
 - Biome for linting and formatting: `pnpm lint`, `pnpm lint:fix`, `pnpm format`.
   The pre-commit hook (lefthook) formats staged files.
+- No unused files, exports or dependencies: `pnpm check:unused` (knip, set up in `knip.json`), in CI too.
+  Something only its own file uses isn't exported; public API is what a package's entries export.
+- For an occasional repo-wide audit of duplicates (before a release), run the read-only `duplicate-sweep` agent (`.claude/agents/duplicateSweep.md`).
+  It reports candidates; deciding and moving stays with the main session.
 
 ## Package tiers
 
 - `@stufftr/ui`: the design system, below everything else: tokens, shared primitives, part names and style overrides.
-  `web`, `react`, `outbox`, domains and plugins' `/web` entries depend on it; it depends on nothing of ours.
-  Main entry framework-free (tokens as data, generated CSS, names); `/web` for Lit; later `/react`, `/react-native` or other UI libraries on the same tokens.
-  `@stufftr/react` wraps the Lit components.
+  `web`, `react`, `outbox`, domains and plugins' `/web` entries depend on it; it depends on nothing of ours but `json-render-lit` (how properties are given to an element).
+  Main entry framework-free (tokens as data, generated CSS, names); `/web` for Lit; `/react` makes a React component of an element (`strComponent`, `fieldInput`); later `/react-native` or other UI libraries on the same tokens.
+  Every element people place has a React component (`packages/react/src/everyElement.test.ts`): `ui`'s and `web`'s in `@stufftr/react`, the others' in their package's `/react`.
 - `@stufftr/core`: the base every package builds on, no dependencies (ADR-0011): Nostr events and standard NIP helpers under `/nostr/*` (`nip19`, `comments`, `imeta`, …), plain helpers under `/helpers/*` (`result`, `textNormalize`, …).
 - `@stufftr/manifest`: everything about manifests: the format, merging, mappings, storing (`nip78`), finding a post's manifest (`lookup`), validation, the coordinator, update comments.
   Framework-free; built on `core` and `signer` (for fetching).
@@ -105,9 +124,12 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   `posts` is the UI-free logic of posts (kind 1 and manifest-made events, NIP-78 included): publishing, replies, threads, reactions, feeds, update comments; `web` (Lit) and `react` build their components on it and keep only components, templates and styles.
   `web` knows posts, the outbox (a post whose files upload later is queued there) and the registries; it never depends on a domain package.
   A field's `/web` entry loads by its `uiPlugin` id from the stub its package registers (`/stub`, `registerField` with `load`; #650), also from a domain package that provides the field (`list`), so `web` never imports a domain's code.
+- `@stufftr/json-render-lit`: draws json-render specs with custom elements: state and actions (main entry, no UI framework), the drawing and `<json-render>` (`/web`).
+  Not tied to Nostr, to be offered to json-render: it depends on `lit` and `@json-render/core` only, never on a `@stufftr/*` package.
+  What is ours (posts, `/host`, publishing, relays) comes in through its options, from `render` and `web`'s `renderDrawing.ts`; its element is `<json-render>`, without our prefix.
 - `@stufftr/render`: renders manifests and dashboards (the json-render spec of an envelope's body) with the registered components: the catalog built from their contracts, checking a spec, the runtime (state scopes, the read-only `/host`, actions), loading a manifest to draw.
   No UI framework; built on `core`, `manifest`, `plugins`, `posts` and `signer`.
-  json-render and Zod are its dependencies only.
+  Zod is its dependency only, json-render its and `json-render-lit`'s (ADR-0027).
   Its elements (`<str-render>`, `StrPost`'s `<str-post>`, the field frame, `<str-dashboard>`) are `web`'s (`@stufftr/web/render`), so the tiers run `core` → `manifest` → `render` → `web` → domains, `embed`, `cdn` (Q15 on #698).
   Publishing a post (`publishPost`) is `posts`'s: publishing needs neither json-render nor Zod.
 - `@stufftr/local`: events on the device beside the relays: the outbox, posts published later (drafts, timed posts, upload later), private spaces, and keeping values (the keepers and their consent).
@@ -115,6 +137,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   The other packages use it through its small API.
 - `@stufftr/map`: places on a map (ADR-0026): sources (Nostr, OpenStreetMap, lists), search, the map's state, with Lit and native React components.
   Below the field plugins (`plugin-geo` and `plugin-venue` build on it) and never depending on them or `web`; everything that asks Nominatim, Overpass or Google Places goes through it.
+- `@stufftr/place-review`: other apps' place reviews (kind 30360), read only (#473). Registers itself as a kind reader, so neither `map` nor `plugin-venue` knows the format.
 - `@stufftr/chat`: chats of one account over transports (NIP-17, 28, 29; `chat-marmot` adds Marmot's MLS groups and `chat-concord` Concord's communities, so apps without them don't load that code).
   A domain: it uses `web`'s field plugins in messages; `web` never depends on it.
 - `@stufftr/nsite`: deploys files as a site on Nostr (NIP-5A); knows nothing of what they are.
@@ -147,7 +170,7 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
   Keep a component's own class next to the primitive's when code or tests use it (`class="preview-btn str-icon-button"`).
 - **Shared components in `@stufftr/ui/web`**: a Lit component (or a template part) that two places need, or that would repeat markup another component already has (a dialog with a title and Close, a lightbox), becomes a generic component in `packages/ui/src/web` with its own `*Messages.ts` and `*Styles.ts` and a subpath export (`@stufftr/ui/web/dialog`); the places use it instead of copying the markup.
   Domain or Nostr logic stays out of it: the component takes plain data (`.slides`, `heading`), the caller maps its events to it.
-  - Before adding a component or markup like a dialog, overlay, menu, picker or lightbox, apply **Reuse** (Technical Standards): search `packages/ui/src/web` (`<str-dialog>`, `<str-lightbox>`, …) and the other packages for the same pattern (`<dialog`, `showModal`, `role="dialog"`, `popover`, the same `str-*` structure).
+  - Before adding a component or markup like a dialog, overlay, menu, picker or lightbox, search `packages/ui/src/web` (`<str-dialog>`, `<str-lightbox>`, …) and the other packages for the same pattern (`<dialog`, `showModal`, `role="dialog"`, `popover`, the same `str-*` structure).
 - **Tokens only**: colors, font sizes, radii, spacing and shadows come from `--str-*` tokens; no hex/rgb values or px font sizes in component or app styles (no colors in React style objects).
   A new token goes into the token data in `packages/ui/src/tokens.ts` and its README.
 - **Dark theme from the tokens**: the `dark` class on an ancestor swaps token values.
@@ -165,17 +188,37 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
 
 ## Keep docs in sync
 
-- When a change adds or changes public API (exports, component properties/events, plugin hooks), update the package README in the same commit; for the CDN bundle also packages/cdn/README.md's export list.
+- When a change adds or changes public API (exports, component properties/events, plugin hooks), update the package README in the same commit; for the CDN bundle also packages/cdn/README.md's export list (a test of `@stufftr/cdn` fails for an export it doesn't name).
+  Keep what the README already explains: correct or extend it, and shorten it only when the text moves to another doc that it links.
+  Run an example you add or change.
   Plugin hooks are documented in PLUGINS.md.
+- A component's contract is its reference: the manifest JSON Schema, editors, AI agents and the docs show its texts.
+  Give the component and every prop a `description` (`strictInput`, PLUGINS.md "Components"), one line for someone writing a page; a test of `@stufftr/cdn` fails without one.
+  A new component also gets an example, `docs/components/examples/<Type>.json` (a spec whose root is the component, or a `StrPost` around a field); its page on the docs site shows it live, and a test fails for a component without one.
+- `llms.txt` and `llms-full.txt` (for AI agents) are made by the docs build from the guide, the components' contracts and the docs `docs/.vitepress/llms.mjs` names: don't write them by hand.
+  A new guide page goes into `docs/.vitepress/guidePages.mjs` (the sidebar and both files list it), in the group whose question it answers; a root doc agents should read gets a page in `docs/reference` (`REFERENCE_PAGES`).
 - Manifest keys (manifest, field, plugin `input`, `wikiConfig`) are documented in MANIFEST.md.
   What a specific manifest's fields mean belongs in the manifest itself: `metadata.description` of the manifest and of each field, not in a README.
 - When a change alters behaviour a doc describes, fix that doc.
   Don't add new docs for it; extend the existing one.
+- The landing page (https://stufftr.org, repo `stufftr-org/stufftr-org.github.io`) says what the kit is
+  made of, which examples and tools there are and where the docs live. When a change makes that wrong
+  or incomplete (a new or removed example, the app opens manifests, machines join the framework, the
+  docs move), open a PR there too and link it from yours. Without access to that repo, say in your PR
+  what has to change.
 - Docs describe what exists.
   Planned work goes to GitHub Issues.
 - Decisions that are costly to reverse go to `adr/` (one file each, see `adr/README.md`), with the reason, even before their code exists; the ADR says so.
   Issues link the ADR instead of repeating the decision, and a changed decision gets a new ADR that supersedes the old one.
   Don't record a proposal as accepted: until the user agrees, it is `Proposed`.
+
+## Versions
+
+- All packages have one version (Changesets, `fixed`).
+  A PR that changes what a published package does adds a changeset: a file `.changeset/<name>.md` as `pnpm changeset` writes it, naming the changed packages and, in a sentence for people who use them, what changed.
+  Docs, tests and tooling need none.
+- While the version is 0.x: `minor` for a change an app must adapt to (say how), `patch` for everything else.
+- Never set a version by hand; `pnpm version:packages` does, in a release PR (DEVELOPMENT_GUIDE.md, "Releasing to npm").
 
 ## Look ahead with GitHub Issues
 

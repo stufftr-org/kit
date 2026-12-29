@@ -1,6 +1,6 @@
 # ADR-0026: One map: `@stufftr/map` on Leaflet, vector tiles by MapLibre, clusters by supercluster
 
-- **Status:** Proposed
+- **Status:** Accepted (Jan, 2026-12-25)
 - **Date:** 2026-12-22
 - **Issues:** #187, #508, #530, #681
 

@@ -1,5 +1,5 @@
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import { describe, expect, it } from 'vitest';
-import { manifestOfEvent } from './manifestEditor';
 
 const manifest = { $schema: 'stufftr:manifest@0.1.0', id: 'gigs', version: '1.0.0', body: [] };
 
@@ -11,5 +11,17 @@ describe('manifestOfEvent (Q40.2 on #560)', () => {
     expect(manifestOfEvent({ ...event, tags: [['d', 'settings']] })).toBeUndefined();
     expect(manifestOfEvent({ ...event, kind: 1 })).toBeUndefined();
     expect(manifestOfEvent({ ...event, content: '{' })).toBeUndefined();
+  });
+
+  it("doesn't take a post kept as app data for a manifest (#751)", () => {
+    const review = {
+      kind: 30078,
+      tags: [
+        ['d', 'stufftr:venue-review-v1:0b5e'],
+        ['l', 'venue-review-v1', 'stufftr'],
+      ],
+      content: JSON.stringify({ review: 'Good', ratings: { overall: 4 } }),
+    };
+    expect(manifestOfEvent(review)).toBeUndefined();
   });
 });

@@ -5,9 +5,9 @@ import {
   LAST_PRESET_SETTING,
   newPreset,
   PRESET_PREFIX,
+  PRESET_STORES,
   presetFormData,
   presetFromForm,
-  presetSyncPart,
   settingsPresetStore,
   sharedFormData,
   validatePreset,
@@ -82,9 +82,9 @@ describe('presets', () => {
     expect((await store.last())?.name).toBe('B');
     await store.remove(saved.data.id);
     expect((await store.list()).map((p) => p.name)).toEqual(['A']);
-    const part = presetSyncPart();
-    expect(part.settings?.(`${PRESET_PREFIX}x`)).toBe(true);
-    expect(part.settings?.(LAST_PRESET_SETTING)).toBe(true);
-    expect(part.settings?.('theme')).toBe(false);
+    const { setting } = PRESET_STORES;
+    expect(setting?.(`${PRESET_PREFIX}x`)).toEqual({ path: 'presets', data: 'presets' });
+    expect(setting?.(LAST_PRESET_SETTING)).toBeDefined();
+    expect(setting?.('theme')).toBeUndefined();
   });
 });

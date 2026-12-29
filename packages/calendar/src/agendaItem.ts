@@ -6,6 +6,7 @@
  * opens on demand). No DOM dependencies.
  */
 
+import { formatAddress } from '@stufftr/core/nostr/address';
 import { defaultTimeZone, unixToWall } from '@stufftr/plugin-date';
 import { type CalendarEventLike, eventTiming } from './agenda';
 
@@ -40,7 +41,7 @@ export const agendaItem = (
   const continued = startDate !== undefined && startDate < date;
   const places = tagValues(event.tags, 'location');
   return {
-    address: `${event.kind}:${event.pubkey}:${d}`,
+    address: formatAddress({ ...event, d }),
     title: tagValues(event.tags, 'title')[0] ?? tagValues(event.tags, 'name')[0] ?? d,
     allDay: timing?.allDay ?? false,
     ...(startWall && !continued ? { time: startWall.slice(11, 16) } : {}),

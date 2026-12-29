@@ -36,8 +36,8 @@ export interface GroupFiles extends FileProtection {
 }
 
 /**
- * Old keys are only kept for a few changes of the group, so a file the user sent or opened is kept
- * in `opened`: it can still be shown later.
+ * A file the user sent or opened is kept decrypted in `opened`, which also goes to a device that
+ * takes over the chats.
  */
 export const groupFiles = (
   groupOf: (conversation: Conversation) => Promise<MarmotGroup>,

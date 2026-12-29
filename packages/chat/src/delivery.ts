@@ -5,7 +5,8 @@
  * the id others know.
  */
 
-import { ok, type Result } from '@stufftr/core/helpers/result';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
+import { isDryRun } from '@stufftr/signer';
 import { makeRumor } from './rumor';
 import type { ChatMessage, Conversation, Rumor, TransportSession } from './types';
 
@@ -58,6 +59,10 @@ export function createDelivery({ open, add, remove }: DeliveryOptions): Delivery
   const run = async (id: string, message: ChatMessage): Promise<Result<ChatMessage>> => {
     const at = open(id);
     if (!at.success) return at;
+    if (isDryRun()) {
+      add({ ...message, state: 'failed' });
+      return fail('Test mode is on: messages are not sent');
+    }
     add({ ...message, state: 'sending' });
     const final = await settled(message);
     if (final !== message) replace(message, { ...final, state: 'sending' });

@@ -131,17 +131,17 @@ describe('editable slug', () => {
 
 describe('isSameVenueByName', () => {
   // A hub page from another source in `venue`'s cell (its lat/lon; its geohash is a cell away)
-  const page = (title: string, geohash = 'u2fkbh', id = 'gplace:abc') =>
-    entity([
-      ['title', title],
-      ['i', id],
-      ['g', geohash],
-      ['g', geohash.slice(0, 5)],
-    ]);
+  const page = (title: string, geohash = 'u2fkbh', id = 'gplace:abc', more: string[][] = []) =>
+    entity([['title', title], ['i', id], ['g', geohash], ['g', geohash.slice(0, 5)], ...more]);
 
   it('ignores case, accents, spaces and the qualifier', () => {
     expect(placeNameKey('Speaker box')).toBe(placeNameKey('Speakerbox'));
     expect(isSameVenueByName(page('cafe louvre (Prague)'), venue)).toBe(true);
+  });
+
+  it('finds the place by its geohash, not by text in a `g` tag (#766)', () => {
+    const event = page('Café Louvre', 'u2fkbh', 'gplace:abc', [['g', 'Praha, Česko']]);
+    expect(isSameVenueByName(event, venue)).toBe(true);
   });
 
   it('needs the same name, nearby, on a venue hub', () => {

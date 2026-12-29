@@ -10,10 +10,16 @@ import '@stufftr/ui/web/lightbox';
 import type { StrLightbox } from '@stufftr/ui/web/lightbox';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
-import { fileUrl } from '../browser/sendFile';
+import { fileUrl, loadFile } from '../browser/sendFile';
 import type { Chat } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
+import { manifestInJson, type SentManifest } from '../manifestIn';
 import type { Attachment, ChatMessage } from '../types';
+import './manifestCard';
+
+/** A file that may be a manifest (#848) */
+const isJson = ({ type, name }: Attachment): boolean =>
+  type === 'application/json' || !!name?.toLowerCase().endsWith('.json');
 
 @customElement('str-chat-file')
 export class StrChatFile extends StrElement {
@@ -46,6 +52,8 @@ export class StrChatFile extends StrElement {
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
 
   @state() _url?: string;
+  /** The manifest a loaded JSON file holds */
+  @state() _sent?: SentManifest;
   @state() _state: 'idle' | 'loading' | 'failed' = 'idle';
   @query('str-lightbox') _lightbox?: StrLightbox;
 
@@ -66,6 +74,10 @@ export class StrChatFile extends StrElement {
     if (!chat || !message || !attachment || this._state === 'loading') return;
     this._state = 'loading';
     const url = await fileUrl(chat, message, attachment);
+    // The file is kept, so this doesn't load it again
+    const json = url.success && isJson(attachment) && (await loadFile(chat, message, attachment));
+    const manifest = json && json.success ? manifestInJson(await json.data.text()) : undefined;
+    if (manifest) this._sent = { manifest };
     // The URL is kept for the page, so it isn't revoked here when the row goes away
     if (url.success) this._url = url.data;
     this._state = url.success ? 'idle' : 'failed';
@@ -104,9 +116,14 @@ export class StrChatFile extends StrElement {
     if (attachment.type.startsWith('audio/')) {
       return html`<audio part="media" src=${url} controls></audio>`;
     }
-    return html`<a class="str-button str-tonal" part="button" href=${url} download=${name}
+    const file = html`<a class="str-button str-tonal" part="button" href=${url} download=${name}
       >${m.download(name)}</a
     >`;
+    return this._sent
+      ? html`<str-chat-manifest exportparts="card, button" .sent=${this._sent} .message=${this.message} .messages=${m}
+          >${file}</str-chat-manifest
+        >`
+      : file;
   }
 }
 

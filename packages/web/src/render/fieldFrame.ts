@@ -16,18 +16,20 @@
  *
  * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13);
  * nor a field a post around it lists in `hideFields` (Q12). Either sets the attribute `omitted`.
- * A field that fills the event's content is shown without its label, as a post's text is (#698).
+ * A field that fills the event's content is shown without its label, as a post's text is (#698);
+ * one that is only a part of JSON content (`path`) keeps it (#473).
  *
  * In its post (`fieldPost`): a plugin's input gets the post type (`.manifest`), the values around
  * it (`.formData`), the kinds the chosen format writes (`.activeKinds`) and the author
  * (`.pubkey`). The fields attached to a text field (`attachTo`) show as a toolbar above it (their
  * plugins' buttons), with their completions and paste or drop handling; an attached field draws
  * no input of its own while composing, unless its plugin has its own buttons and it has a value
- * (the photos added) or it sits in a disclosure (`StrDisclosure`). Part `toolbar` too.
+ * (the photos added). Part `toolbar` too.
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
-import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
+import { fieldOptionLabel, fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import { requiredFieldText } from '@stufftr/manifest/schemaMessages';
 import type { PostField } from '@stufftr/manifest/types';
@@ -36,19 +38,24 @@ import { getField } from '@stufftr/plugins/fields';
 import type { RenderMode } from '@stufftr/render/components';
 import { hidesEmptyField, hidesField } from '@stufftr/render/hideEmpty';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import { takeDroppedFiles } from '@stufftr/ui/web/file-drop';
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { renderEnumInput } from '../composerEnum';
+import { fileTakerOf } from '../composerFiles';
 import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import {
   attachedFields,
+  belowText,
+  canEncryptFiles,
   type FieldPost,
   fieldPostOf,
   framesOf,
   hasOwnActions,
   isAttachedField,
+  offersDrafts,
   textCompleters,
   textEventHandler,
   toolbarActions,
@@ -57,6 +64,7 @@ import { fieldToolbar } from './fieldToolbar';
 import { FIELD_HOSTS, inPublicPost, postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
+import { renderFieldFormatPicker } from './formatPickerPart';
 import { renderFieldConsentOf } from './postConsent';
 
 /** What a field frame reads of the posts around it */
@@ -80,7 +88,8 @@ const customTag = (tag: string | undefined): string | undefined =>
 const shown = (value: unknown): string =>
   value === undefined || value === null ? '' : String(value);
 
-export { FIELD_ISSUES_EVENT } from './fieldIssues';
+/** Example input shown in an empty text or number input */
+const placeholder = (field: PostField) => field.metadata?.placeholder ?? nothing;
 
 /** Short code text after the label while composing (`metadata.hint`, Q39 on #691) */
 const labelHint = (field: PostField) => {
@@ -91,7 +100,8 @@ const labelHint = (field: PostField) => {
 };
 
 /** A text that is a web address and nothing else: shown as a link */
-const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/i;
+const isAddressOnly = (value: unknown): value is string =>
+  isWebUrl(value) && !/[\s<>"]/.test(value);
 
 /** Whether an input's value is the one the frame has: both empty, or equal as JSON */
 const sameValue = (a: unknown, b: unknown): boolean =>
@@ -128,6 +138,11 @@ export class StrFieldFrame extends StrElement {
 
   constructor() {
     super();
+    // Anywhere on the field, not only on its text or its drop zone
+    takeDroppedFiles(this, () => {
+      const taker = this.mode === 'view' ? undefined : fileTakerOf(this);
+      return taker && ((files) => void taker.addFiles(files));
+    });
     // A plugin's input changed it: touched, unless it only said the value it has (drawn first)
     this.addEventListener('str-value-changed', (e) => {
       if (e.composedPath()[0] === this) return;
@@ -256,7 +271,7 @@ export class StrFieldFrame extends StrElement {
       const at = this._at;
       const uploadLater = at?.uploadLater ?? this._posts().some((post) => post.uploadLater);
       // The post too, for inputs that use other fields (the list field's `saveField`)
-      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater}
+      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater} .encryptFiles=${at?.encryptFiles ?? canEncryptFiles(this)} .drafts=${at?.drafts ?? offersDrafts(this)}
         .manifest=${at?.post} .formData=${at?.values() ?? {}} .activeKinds=${at?.activeKinds ?? []} .pubkey=${at?.pubkey}></${tag}>`;
     }
     const id = `input-${field.id}`;
@@ -280,13 +295,16 @@ export class StrFieldFrame extends StrElement {
       case 'enum[]':
         return this._choices(field);
       default:
-        return html`<input id=${id} class="str-input" part="input" type="text" .value=${live(shown(this.value))} @change=${(
+        return html`<input id=${id} class="str-input" part="input" type="text" placeholder=${placeholder(field)} .value=${live(shown(this.value))} @input=${(
           e: Event
         ) => this._changed((e.target as HTMLInputElement).value)} />`;
     }
   }
 
-  /** A text: with the completions and paste or drop handling of the fields attached to it */
+  /**
+   * A text: with the completions and paste or drop handling of the fields attached to it. Kept as
+   * it's typed, not on leaving it: a pasted photo adds to the value, and a redraw shows the value
+   */
   _textarea(field: PostField, id: string): TemplateResult {
     const at = this._at;
     const completers = at ? textCompleters(at, field) : [];
@@ -295,11 +313,11 @@ export class StrFieldFrame extends StrElement {
     if (completers.length > 0) {
       // Loaded on first use: the element upgrades and takes the properties set before
       void import('../composerCompletion');
-      return html`<str-completing-textarea field-id=${id} part="input" .value=${shown(this.value)} .completers=${completers}
+      return html`<str-completing-textarea field-id=${id} part="input" placeholder=${placeholder(field)} .value=${shown(this.value)} .completers=${completers}
         .onInput=${(text: string) => this._changed(text)} .onPaste=${paste} .onDrop=${drop}></str-completing-textarea>`;
     }
-    return html`<textarea id=${id} class="str-input" part="input" .value=${live(shown(this.value))}
-      @change=${(e: Event) => this._changed((e.target as HTMLTextAreaElement).value)}
+    return html`<textarea id=${id} class="str-input" part="input" placeholder=${placeholder(field)} .value=${live(shown(this.value))}
+      @input=${(e: Event) => this._changed((e.target as HTMLTextAreaElement).value)}
       @paste=${(e: ClipboardEvent) => paste?.(e)}
       @drop=${(e: DragEvent) => drop?.(e)}
       @dragover=${(e: DragEvent) => (drop ? e.preventDefault() : undefined)}></textarea>`;
@@ -308,7 +326,7 @@ export class StrFieldFrame extends StrElement {
   /** A number's input: within the field's `minimum`, `maximum` and `step` */
   _number(field: PostField, id: string): TemplateResult {
     const { min, max, step } = numberLimits(field);
-    return html`<input id=${id} class="str-input" part="input" type="number" min=${min ?? nothing} max=${max ?? nothing} step=${step ?? nothing} .value=${live(shown(this.value))} @change=${(
+    return html`<input id=${id} class="str-input" part="input" type="number" placeholder=${placeholder(field)} min=${min ?? nothing} max=${max ?? nothing} step=${step ?? nothing} .value=${live(shown(this.value))} @change=${(
       e: Event
     ) => {
       const text = (e.target as HTMLInputElement).value.trim();
@@ -341,9 +359,10 @@ export class StrFieldFrame extends StrElement {
       const name = unsafeStatic(tag);
       return staticHtml`<${name} .value=${this.value} .field=${field} .isPublic=${inPublicPost(this)}></${name}>`;
     }
-    if (typeof this.value === 'string' && WEB_ADDRESS.test(this.value))
+    if (isAddressOnly(this.value))
       return html`<a class="value" href=${this.value} target="_blank" rel="noopener noreferrer nofollow">${this.value}</a>`;
-    return html`<span class="value">${Array.isArray(this.value) ? this.value.join(', ') : shown(this.value)}</span>`;
+    const text = (value: unknown) => fieldOptionLabel(field, shown(value));
+    return html`<span class="value">${Array.isArray(this.value) ? this.value.map(text).join(', ') : text(this.value)}</span>`;
   }
 
   /** A post around it fixes the field: shown, not editable */
@@ -354,7 +373,11 @@ export class StrFieldFrame extends StrElement {
   /** Its label; none in view mode for a post's text or a plugin that shows its own */
   _label(field: PostField, view: boolean): TemplateResult | typeof nothing {
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-    const isText = field.mapTo.some((target) => target.target === 'content');
+    // A venue in a role only writes a line there: its label says which one it is
+    const isText =
+      field.input?.linkOnly !== true &&
+      field.mapTo.some((target) => target.target === 'content') &&
+      !field.mapTo.every((target) => target.target === 'content' && target.path);
     if (view && (plugin?.viewWithoutLabel || isText)) return nothing;
     // A built-in checkbox carries its label beside the box
     if (!view && !plugin?.inputTagName && field.type === 'boolean' && field.uiPlugin !== 'textarea')
@@ -362,12 +385,24 @@ export class StrFieldFrame extends StrElement {
     return html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}${view ? nothing : labelHint(field)}</label>`;
   }
 
+  /** What an attached field shows under the text, e.g. the photos linked in it */
+  _below({ tagName, field }: { tagName: string; field: PostField }, text: string) {
+    const tag = customTag(tagName);
+    if (!tag) return nothing;
+    const name = unsafeStatic(tag);
+    return staticHtml`<${name} exportparts="button" .text=${text} .field=${field} @str-text=${(
+      e: CustomEvent<string>
+    ) => this._changed(e.detail)}></${name}>`;
+  }
+
   /** While composing: the toolbar of the fields attached to it, its input and its consent */
   _editing(field: PostField): TemplateResult {
     const at = this._at;
     const attached = at ? attachedFields(at, field).map((f) => f.id) : [];
     return html`${at ? fieldToolbar(toolbarActions(at, field)) : nothing}
+      ${renderFieldFormatPicker(this, field.id)}
       ${this._input(field)}
+      ${at && typeof this.value === 'string' ? belowText(at, field).map((below) => this._below(below, String(this.value))) : nothing}
       ${renderFieldConsentOf(this, field.id, attached)}`;
   }
 

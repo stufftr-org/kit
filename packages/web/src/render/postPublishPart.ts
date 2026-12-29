@@ -5,8 +5,8 @@
  */
 
 import { html, nothing, type TemplateResult } from 'lit';
+import { renderFormatPicker } from './formatPickerPart';
 import type { StrPost } from './postElement';
-import { renderFormatPicker } from './postFormParts';
 import { renderPublishNotes, renderWarningsDialog } from './postWarnings';
 
 /** The area under a post being composed or edited; `outbox` and `consent` once loaded */
@@ -24,8 +24,8 @@ export function renderPublishPart(
     // Where it goes: an edited post stays where it is
     where: post.mode !== 'edit',
     submit: () => void post._submit(),
-    onSaved: (message) => {
-      post._status = { state: 'saved', message };
+    onSaved: (status) => {
+      post._status = status;
     },
   });
   return html`<div class="actions">
@@ -38,12 +38,21 @@ export function renderPublishPart(
             role="status"
           >
             ${said}
+            ${
+              status?.state === 'saved' && outbox
+                ? html`<button type="button" class="str-button str-text str-small" part="button" @click=${() => {
+                    outbox.writeAnother(post);
+                    post._status = undefined;
+                  }}>${post._m.writeAnother}</button>`
+                : nothing
+            }
           </p>`
           : nothing
       }
       ${renderFormatPicker(post, post._m)}
       ${consent?.renderPostConsent(post) ?? nothing}
       ${parts?.sendAt ?? nothing}
+      ${parts?.warning ?? nothing}
       <div class="str-toolbar" part="actions">
         ${
           parts?.button ??

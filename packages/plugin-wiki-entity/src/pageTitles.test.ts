@@ -45,37 +45,27 @@ describe('pageTitles', () => {
 });
 
 describe('entityRows', () => {
-  it("lists pages, names with links, and the event's other links without the pages' (#274)", () => {
-    const doomPage = {
-      kind: 30818,
-      pubkey: 'pk',
-      created_at: 1,
-      content: '',
-      tags: [
-        ['d', 'doom'],
-        ['i', 'https://doom.example'],
-      ],
-    } as never;
+  it('lists pages, and names with their links', () => {
     const value = [
       page('doom'),
-      { ...unlinked, displayName: 'Not Proven', externalIds: ['https://np.example', 'isrc:x'] },
-      { ...unlinked, externalIds: ['https://doom.example', 'https://named-in-text.example'] },
+      {
+        ...unlinked,
+        displayName: 'Not Proven',
+        externalIds: ['isrc:x'],
+        links: ['https://np.example'],
+      },
+      // The ids of picked pages, kept for editing
+      { ...unlinked, externalIds: ['https://doom.example'] },
     ];
-    expect(entityRows(value, [doomPage])).toEqual({
+    expect(entityRows(value)).toEqual({
       linked: [expect.objectContaining({ dTag: 'doom' })],
       named: [{ name: 'Not Proven', links: ['https://np.example'] }],
-      links: ['https://named-in-text.example'],
     });
-    // Before the pages load, the event's links all show
-    expect(entityRows(value).links).toEqual([
-      'https://doom.example',
-      'https://named-in-text.example',
-    ]);
   });
 });
 
 describe('entityRows with pages created later', () => {
-  const later = (dTag: string, link: string, created_at = 5) =>
+  const later = (dTag: string, tag: 'i' | 'r', value: string, created_at = 5) =>
     ({
       kind: 30818,
       pubkey: 'pk2',
@@ -83,37 +73,38 @@ describe('entityRows with pages created later', () => {
       content: '',
       tags: [
         ['d', dTag],
-        ['i', link],
+        [tag, value],
       ],
     }) as never;
   const musician = { prefix: '', suffix: '-musician' };
 
-  it('shows an entity without a page as the page of its type with one of its links', () => {
+  it('shows an entity without a page as the page of its type with one of its ids or links', () => {
     const value = [
-      { ...unlinked, displayName: 'Not Proven', externalIds: ['https://np.example'] },
-      { ...unlinked, externalIds: ['https://doom.example', 'https://none.example'] },
+      { ...unlinked, displayName: 'Not Proven', externalIds: [], links: ['https://np.example'] },
+      { ...unlinked, displayName: 'Doom', externalIds: ['isni:1'] },
+      { ...unlinked, displayName: 'Nobody', externalIds: ['isni:2'] },
     ];
     const pages = [
-      later('not-proven-musician', 'https://np.example'),
-      later('doom-musician', 'https://doom.example'),
-      later('str-venue', 'https://np.example', 9),
+      later('not-proven-musician', 'r', 'https://np.example'),
+      later('doom-musician', 'i', 'isni:1'),
+      later('str-venue', 'r', 'https://np.example', 9),
     ];
     const rows = entityRows(value, pages, musician);
     expect(rows.linked).toEqual([
       {
         dTag: 'not-proven-musician',
         resolvedPubkey: 'pk2',
-        externalIds: ['https://np.example'],
+        externalIds: [],
         displayName: 'Not Proven',
       },
       {
         dTag: 'doom-musician',
         resolvedPubkey: 'pk2',
-        externalIds: ['https://doom.example'],
+        externalIds: ['isni:1'],
+        displayName: 'Doom',
       },
     ]);
-    expect(rows.named).toEqual([]);
-    expect(rows.links).toEqual(['https://none.example']);
+    expect(rows.named).toEqual([{ name: 'Nobody', links: [] }]);
   });
 });
 
@@ -132,17 +123,24 @@ describe('entityFromPageForm', () => {
         event: {
           tags: [
             ['title', 'Doom (musician)'],
-            ['i', 'https://doom.bandcamp.com'],
+            ['i', 'isni:1'],
+            ['r', 'https://doom.bandcamp.com'],
           ],
         },
         formData: { title: 'Doom' },
       },
-      { ...unlinked, displayName: 'Doom', externalIds: ['https://www.instagram.com/doom'] }
+      {
+        ...unlinked,
+        displayName: 'Doom',
+        externalIds: ['isni:2'],
+        links: ['https://www.instagram.com/doom'],
+      }
     );
     expect(entity).toEqual({
       dTag: '',
       resolvedPubkey: '',
-      externalIds: ['https://doom.bandcamp.com', 'https://www.instagram.com/doom'],
+      externalIds: ['isni:1', 'isni:2'],
+      links: ['https://doom.bandcamp.com', 'https://www.instagram.com/doom'],
       displayName: 'Doom',
       unlinked: true,
       prefill: { title: 'Doom' },

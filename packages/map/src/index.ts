@@ -10,10 +10,10 @@ export {
   type GooglePlace,
   googleCardUrl,
   itemCardUrl,
-  metresBetween,
   nearestGooglePlace,
   searchGooglePlaces,
 } from './google';
+export { metresBetween } from '@stufftr/core/helpers/geohash';
 export { type ListSourceOptions, listSource, recordsOf, recordToItem } from './listSource';
 export {
   configureMap,
@@ -33,7 +33,6 @@ export {
   type MapItem,
   mergeItems,
   openPlaceIds,
-  type OsmType,
   osmLink,
   osmOf,
   placeIds,
@@ -45,6 +44,9 @@ export {
 export { DEFAULT_MAP_MESSAGES, type MapMessages } from './mapMessages';
 export {
   configOfSettings,
+  MAP_STORES,
+  mapKeysNeeded,
+  splitMapKeys,
   invalidMapSettings,
   MAP_SETTING,
   readMapSettings,
@@ -71,10 +73,30 @@ export {
   WORLD_VIEW,
   zoomForRadius,
 } from './mapView';
+export { fetchOsmElement, type OsmElement, type OsmElementOptions } from './osmElement';
+export {
+  googleCidIdentifier,
+  googleMapsCidUrl,
+  googleMapsPlaceUrl,
+  googleMapsUrl,
+  googlePlaceIdentifier,
+  type IdentifiedPlace,
+  normalizePlaceId,
+  type OsmType,
+  osmElementOf,
+  osmIdentifier,
+  osmPointUrl,
+  osmUrl,
+  placeIdOf,
+  placeIdsOf,
+  placeIdUrl,
+  pointOfPlaceId,
+} from './placeLinks';
 export {
   type NominatimOptions,
   type NominatimResult,
   nominatimLookup,
+  nominatimLookupAll,
   nominatimReverse,
   nominatimSearch,
   nominatimToItem,
@@ -95,6 +117,7 @@ export {
 } from './overpassSource';
 export { type PlaceDetails, placeDetails } from './placeDetails';
 export { chooseSelected } from './pickMode';
+export { type PlaceNameStore, type PlaceToName, placeNames } from './placeNames';
 export { findPlacePage } from './placePage';
 export {
   defaultProviders,

@@ -26,6 +26,17 @@ export {
 } from './panelPlace';
 export { primitiveRules, primitivesCss, primitivesLayer } from './primitivesCss';
 export { type SeedName, seedNames } from './palette';
+export {
+  type BoxSearch,
+  exactPick,
+  isSearched,
+  NOTHING_SEARCHED,
+  type SearchPick,
+  type SearchResult,
+  type SearchState,
+  searchLookup,
+  searchRows,
+} from './searchLookup';
 export { colorTokens, mixColors, roleColors } from './roleColors';
 export {
   type ResolvedTokens,

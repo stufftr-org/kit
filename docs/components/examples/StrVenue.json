@@ -1,0 +1,29 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrVenue",
+      "props": {
+        "label": "Venue",
+        "type": "geo[]",
+        "schema": {
+          "type": "array",
+          "maxItems": 1
+        },
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "g"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

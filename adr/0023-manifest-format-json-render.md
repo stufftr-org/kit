@@ -4,6 +4,7 @@
 - **Date:** 2026-12-18
 - **Issues:** #690, #691, #692–#700
 - **Supersedes:** the syntax of [ADR-0022](0022-dashboard-syntax.md) (`root`, node keys, `slot`, `$bind`, `output`, `visible` over `state.*`), and the parts of [ADR-0019](0019-manifest-format-2-keys.md) listed under "Replaced" below
+- **Changed by:** [ADR-0027](0027-json-render-lit.md): the generic part of the renderer in a package of its own
 - **Builds on:** ADR-0008 (JSON Schema for contracts), ADR-0010 (components by registry id), ADR-0018 (namespace), ADR-0020 (declared actions)
 
 ## Context
@@ -67,4 +68,4 @@ The decisions were made on #690 and #691 and corrected after a critique on 2026-
 - **Cost:** a page that shows posts loads the renderer with its first post: about +130 KiB gz on a feed page (285 KiB gz, against 163 before), of which Zod is about 94 KiB and json-render about 25, our runtime and catalog the rest; a page without posts loads none of it (Q17).
   `@json-render/core` 0.24 creates its schemas with Zod at module level, so its runtime brings Zod; a runtime without them (asked upstream, #715) together with building our catalog only to check specs would bring a feed page to about 195 KiB gz.
 - **Specs are checked where they are written, not where they are drawn** (Q24 on #698): the creator, the dashboard composer and `checkManifest` check a spec against the catalog; drawing is tolerant and runs the safety checks without Zod, and our catalog compiles its contracts with Zod only for a check, so a feed page loads no Zod of ours (284 KiB gz, json-render's Zod included; about 194 once #715 lands).
-  How components may change under published manifests is [ADR-0024](0024-component-changes.md) (Proposed).
+  How components may change under published manifests is [ADR-0024](0024-component-changes.md).

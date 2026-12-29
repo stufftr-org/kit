@@ -9,13 +9,7 @@ import type { Signer } from '@evolustr/core';
 
 /** A request to the signer, or one of evolustr's steps */
 export type ConnectStep =
-  | 'publicKey'
-  | 'signerInfo'
-  | 'signerKey'
-  | 'signature'
-  | 'encryption'
-  | 'passkey'
-  | ProgressStep;
+  'publicKey' | 'signerInfo' | 'signerKey' | 'signature' | 'encryption' | 'passkey' | ProgressStep;
 
 export interface StepTracker {
   /** The step connect waits on now: the latest signer request still open, else evolustr's step */

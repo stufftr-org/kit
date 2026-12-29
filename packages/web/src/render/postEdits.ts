@@ -5,7 +5,8 @@
  * `shown`), which may not have them yet
  */
 
-import { isAddressableKind, isCommentKind } from '@stufftr/core/nostr/comments';
+import { isAddressableKind } from '@stufftr/core/nostr/address';
+import { isCommentKind } from '@stufftr/core/nostr/comments';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { isUpdateComment } from '@stufftr/manifest/eventUpdates';
 import type { PostPage, PostPageInput } from '@stufftr/render/postPage';

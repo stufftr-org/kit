@@ -8,6 +8,7 @@
  * relays without changes of their own.
  */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
 import type { Result } from '@stufftr/core/helpers/result';
 import {
   addReadSource,
@@ -67,7 +68,7 @@ export interface EventStore {
 
 /** Events newest first, each filter's `limit` applied, without duplicates */
 export function selectEvents(events: Iterable<SignedEvent>, filters: FetchFilter[]): SignedEvent[] {
-  const all = [...events].sort((a, b) => b.created_at - a.created_at);
+  const all = [...events].sort(newestFirst);
   const found = new Map<string, SignedEvent>();
   for (const filter of filters) {
     const matching = all.filter((event) => matchesFilter(event, filter));
@@ -75,7 +76,7 @@ export function selectEvents(events: Iterable<SignedEvent>, filters: FetchFilter
       found.set(event.id, event);
     }
   }
-  return [...found.values()].sort((a, b) => b.created_at - a.created_at);
+  return [...found.values()].sort(newestFirst);
 }
 
 export interface ReadThroughOptions {

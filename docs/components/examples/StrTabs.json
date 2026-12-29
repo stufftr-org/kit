@@ -1,0 +1,39 @@
+{
+  "root": "tabs",
+  "elements": {
+    "tabs": {
+      "type": "StrTabs",
+      "props": {},
+      "children": ["first", "second"]
+    },
+    "first": {
+      "type": "StrSection",
+      "props": {
+        "label": "First"
+      },
+      "children": ["a"]
+    },
+    "second": {
+      "type": "StrSection",
+      "props": {
+        "label": "Second"
+      },
+      "children": ["b"]
+    },
+    "a": {
+      "type": "StrButton",
+      "props": {
+        "label": "In the first tab"
+      },
+      "children": []
+    },
+    "b": {
+      "type": "StrButton",
+      "props": {
+        "label": "In the second tab",
+        "variant": "outlined"
+      },
+      "children": []
+    }
+  }
+}

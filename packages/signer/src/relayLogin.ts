@@ -20,10 +20,6 @@ export interface RelayLogin {
 
 const LOGIN_KIND = 22242;
 
-/** Whether a relay's reason for refusing says to log in first */
-export const asksForLogin = (reason: unknown): boolean =>
-  typeof reason === 'string' && reason.startsWith('auth-required');
-
 /** After so many refused or failed logins a relay isn't asked again (the user may have said no) */
 const MAX_FAILED = 2;
 

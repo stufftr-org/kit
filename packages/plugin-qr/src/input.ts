@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** A URI shown as a QR code */
 export const qrInput: JsonSchema = {
   type: 'object',
+  description: 'Links and payment URIs shown as QR codes, made on the device',
   additionalProperties: false,
   properties: {
     value: {

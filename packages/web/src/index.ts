@@ -8,7 +8,9 @@
 import './standardFields';
 
 // Components
-export { addFilesToComposer } from './composerFiles';
+export { draftOf } from './feedDrafts';
+export { addFilesToComposer, hasComposerItem, openComposerItem } from './composerFiles';
+export { type ShareIntoPostOptions, shareIntoPost } from './shareIntoPost';
 export {
   applyPreset,
   NOT_PRESET_OPTIONS,
@@ -37,7 +39,8 @@ export {
   composerDefaults,
   setComposerDefaults,
 } from './composerDefaults';
-export { openDraft, publishOrQueue, removeDraft, saveDraft } from './composerOutbox';
+export { openDraft } from '@stufftr/posts/browser';
+export { publishOrQueue, removeDraft, saveDraft } from './composerOutbox';
 export { NostrDryRunPublish } from './dryRunPublish';
 export {
   DEFAULT_DRY_RUN_PUBLISH_MESSAGES,

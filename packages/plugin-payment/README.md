@@ -5,6 +5,10 @@ Built in:
 - **Lightning**: a Lightning address (`alice@getalby.com`), an LNURL or an npub, paid as a NIP-57 zap or a plain invoice, with the browser's WebLN wallet or a QR code.
 - **On-chain Bitcoin**: an address, as a QR code, with an amount when the payer sets one.
 
+```bash
+npm install @stufftr/plugin-payment
+```
+
 Apps add methods (`registerPaymentMethod`), e.g. Czech QR payments, SEPA EPC QR or Monero.
 Fields use it as a `StrPayment` element (`uiPlugin: 'payment'` in the post).
 It works without the app registering anything.
@@ -97,3 +101,10 @@ The composer and view load it for manifests with a `StrPayment` field (`uiPlugin
 - Messages: `PaymentMessages` (defaults `DEFAULT_PAYMENT_MESSAGES`) includes Lightning's `LightningMessages`, and `methods` renames a method's name and line by id.
 
 Paying from a wallet connected with NWC (Nostr Wallet Connect) is #445.
+
+## `/react`
+
+- `StrPaymentInput` (`<str-payment-input>`, `onChange`): The input of a `StrPayment` field
+- `StrPaymentView` (`<str-payment-view>`): A `StrPayment` field’s value
+- `StrLightning` (`<str-lightning>`): Pays a Lightning address
+- `StrPaymentQr` (`<str-payment-qr>`): A payment’s QR code

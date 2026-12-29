@@ -4,7 +4,7 @@
  * NIP-52 calendar events of a date window under day headings, sorted by when they start, or a
  * month as a grid above its list (`view="month"`). Previous / Today / Next move the window.
  * The events come by their `D` day tags (narrowed by `authors` and `tagFilters`, e.g. an area
- * `#g` and a genre `#t`), or with `calendar` the events of one calendar by address.
+ * `#g` and a genre `#t`) or to what is around a place (`near`), or with `calendar` the events of one calendar by address.
  *
  * It is a <str-post-feed> with the agenda as its layout, so events keep their comments,
  * reactions and actions (RSVP, Add to calendar, .ics). Fires `str-calendar-agenda-change`
@@ -12,6 +12,7 @@
  */
 
 import { parseAddress } from '@stufftr/core/nostr/address';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   type FetchFilter,
@@ -36,7 +37,7 @@ import { StrElement } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type AgendaWindow, formatWindowRange, shiftWindow } from '../agenda';
-import { agendaFilters } from '../agendaQuery';
+import { agendaFilters, isInArea } from '../agendaQuery';
 import { CALENDAR_EVENT_MANIFEST } from '../calendarManifest';
 import { fetchCalendarItems } from '../calendars';
 import { agendaWindowFor, formatMonth, monthOf, shiftMonth } from '../month';
@@ -56,6 +57,9 @@ const QUERY_PROPERTIES = [
   'addresses',
   'tagFilters',
   'linkFilters',
+  'near',
+  'radius',
+  'nearName',
 ];
 
 /** The calendar's maintainer, whose update comments apply to its events (`naddr1…` too) */
@@ -88,6 +92,12 @@ export class NostrCalendarAgenda extends StrElement {
   @property({ converter: parsePeople }) authors?: PeopleSource;
   /** e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` */
   @property({ type: Object }) tagFilters?: Record<string, string[]>;
+  /** Only events around this place (a geohash, e.g. a city's), at most `radius` km away */
+  @property() near?: string;
+  /** Default 25 */
+  @property({ type: Number }) radius?: number;
+  /** The place's name: also events without coordinates that name it (a topic, their location) */
+  @property({ attribute: 'near-name' }) nearName?: string;
   /** Alternatives, any of which an event matches: a list's links (#698) */
   @property({ attribute: false }) linkFilters?: Record<string, string[]>[];
   /** The list's heading */
@@ -97,6 +107,8 @@ export class NostrCalendarAgenda extends StrElement {
   @property({ attribute: false }) manifestRelays?: boolean;
   /** Default CALENDAR_EVENT_MANIFEST */
   @property({ attribute: false }) manifest: NostrPostManifest = CALENDAR_EVENT_MANIFEST;
+  /** Post types as written, for events that name them (`<str-post-feed .envelope>`) */
+  @property({ attribute: false }) envelope?: Envelope | readonly Envelope[];
   @property({ type: Boolean }) editable = false;
   @property({ type: Boolean, attribute: 'comments-enabled' }) commentsEnabled = true;
   @property({ type: Boolean, attribute: 'reactions-enabled' }) reactionsEnabled = true;
@@ -106,6 +118,9 @@ export class NostrCalendarAgenda extends StrElement {
    * there. Without it a row's title opens the event under it
    */
   @property({ attribute: false }) eventHref?: (address: string) => string;
+  /** Events as previews in boxes this high (px) instead of rows, and at least this wide (#801) */
+  @property({ type: Number, attribute: 'item-height' }) itemHeight?: number;
+  @property({ type: Number, attribute: 'item-width' }) itemWidth?: number;
   /** Removable filters (#700): the bar, the manifest's lock and the host app's */
   @property({ type: Boolean, attribute: 'filter-bar' }) filterBar = false;
   @property({ attribute: false }) lockFilters?: unknown;
@@ -176,6 +191,9 @@ export class NostrCalendarAgenda extends StrElement {
       kinds: this.kinds,
       authors: this._people,
       tagFilters: tagFilters as Record<string, string[]> | undefined,
+      near: this.near,
+      radius: this.radius,
+      nearName: this.nearName,
       ...(this.linkFilters ? { linkFilters: this.linkFilters } : {}),
       calendarItems: calendar ? this._calendarItems : this.addresses,
     });
@@ -198,6 +216,11 @@ export class NostrCalendarAgenda extends StrElement {
     const load = ++this._calendarLoads;
     const items = await fetchCalendarItems(calendar, { relays: this.relays }).catch(() => []);
     if (load === this._calendarLoads) this._calendarItems = items;
+  }
+
+  /** Loads its events again, e.g. after one was published */
+  async refresh(): Promise<void> {
+    await this.shadowRoot?.querySelector('str-post-feed')?.refresh();
   }
 
   _move(from: string | undefined): void {
@@ -223,13 +246,14 @@ export class NostrCalendarAgenda extends StrElement {
     if (!loading) this._shownWindow = this._window;
     return html`<str-calendar-days
   exportparts=${strExportParts}
-      .threads=${threads}
+      .threads=${this.near ? threads.filter(({ root }) => isInArea(root, this)) : threads}
       .ctx=${ctx}
       .window=${this._shownWindow ?? this._window}
       .month=${this.view === 'month'}
       .loading=${loading}
       .messages=${this._m}
       .eventHref=${this.eventHref}
+      .itemSize=${this.itemHeight ? { height: this.itemHeight, width: this.itemWidth } : undefined}
     ></str-calendar-days>`;
   };
 
@@ -267,6 +291,7 @@ export class NostrCalendarAgenda extends StrElement {
                 .relays=${this.relays}
                 .manifestRelays=${this.manifestRelays}
                 .manifest=${this.manifest}
+                .envelope=${this.envelope}
                 .layout=${this._layout}
                 .trustedEditors=${calendarOwner(calendar)}
                 .spamFilter=${isChanged(this._override) && !this._spamOff}

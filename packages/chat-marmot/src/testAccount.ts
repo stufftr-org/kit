@@ -5,8 +5,7 @@ import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { memoryStorage } from './storage';
 
-export const testAccount = () => {
-  const key = generateSecretKey();
+export const testAccount = (key = generateSecretKey()) => {
   const signed: number[] = [];
   return {
     pubkey: getPublicKey(key),

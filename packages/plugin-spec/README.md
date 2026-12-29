@@ -2,7 +2,11 @@
 
 The `spec` field (#560): a field whose value is a manifest's body, the list of its formats and specs (`[{ "format": "json-render@0.24", "spec": { "root", "elements" } }]`).
 It is how the manifest that describes manifests writes a body, and it works in any post.
-What a body holds: [MANIFEST.md](../../MANIFEST.md).
+What a body holds: [Manifest reference](https://stufftr.org/kit/docs/reference/manifest).
+
+```bash
+npm install @stufftr/plugin-spec
+```
 
 ## Without a UI
 
@@ -51,3 +55,8 @@ It fires `str-spec-change` (`{ manifest }`, the envelope as written) after each 
 The renderer's body is edited; other bodies are kept.
 Parts: `container`, `tree`, `button`, `input`, `error`, `actions`.
 
+## `/react`
+
+- `StrSpecInput` (`<str-spec-input>`, `onChange`, `onIssues`): The input of a `StrSpec` field
+- `StrSpecView` (`<str-spec-view>`): The spec, read only
+- `StrSpecEditor` (`<str-spec-editor>`, `onSpecChange`): Edits a json-render spec

@@ -100,14 +100,14 @@ export class StrSegmented extends StrElement {
 
   /** The buttons' row as text at its own width, out of the flow, never seen: what they need */
   _measureRow(selected: string) {
-    return html`<div class="str-segmented measure" aria-hidden="true">
+    return html`<div class="measuring" aria-hidden="true"><div class="str-segmented measure">
       ${this.options.map(
         (option) =>
           html`<span class="str-segment" aria-pressed=${option.value === selected ? 'true' : 'false'}
             >${option.label}</span
           >`
       )}
-    </div>`;
+    </div></div>`;
   }
 
   override render() {

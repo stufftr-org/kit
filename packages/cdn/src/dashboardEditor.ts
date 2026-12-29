@@ -13,6 +13,7 @@ import '@stufftr/web/built-in-fields';
 import '@stufftr/plugin-spec/web';
 import '@stufftr/plugin-spec/spec-editor';
 
+export { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 export {
   DEFAULT_SPEC_EDITOR_MESSAGES,
   type SpecEditorMessages,
@@ -38,6 +39,5 @@ export { manifestPublisher } from '@stufftr/render/publishManifest';
 export {
   type EditManifestOptions,
   editManifest,
-  manifestOfEvent,
 } from '@stufftr/web/manifest-editor';
 export { DEFAULT_MANIFEST_MESSAGES, type ManifestMessages } from '@stufftr/web/manifest-messages';

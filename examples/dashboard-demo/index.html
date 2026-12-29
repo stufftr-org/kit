@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>stufftr dashboards and themes</title>
   <link rel="stylesheet" href="../../ui.css" />
+  <link rel="stylesheet" href="../shared/examplePage.css" />
   <link rel="stylesheet" href="./demo.css" />
 </head>
-<body class="str-app">
-  <header>
+<body class="str-app example">
+  <header id="example"></header>
+  <main class="example-page wide">
     <h1>Dashboards and themes</h1>
-    <p class="str-hint">Everything here is data: pages, forms and themes as JSON. Nothing on this page is published.</p>
-    <nav aria-label="Sections">
+    <p class="example-intro">Pages, forms and themes as JSON, each beside what it draws. Nothing is published: the agenda and the feed show real events from Nostr, the gig and the posts are samples.</p>
+    <nav class="str-toolbar" aria-label="Sections">
       <a href="#scene-page">Dashboard</a>
       <a href="#editor">Editor</a>
       <a href="#components">Components</a>
       <a href="#theme">Theme</a>
       <a href="#gig">Gig form</a>
     </nav>
-  </header>
 
-  <main>
     <section id="scene-page" aria-labelledby="scene-title">
       <h2 id="scene-title">1. A scene dashboard</h2>
       <p>The topics go into the dashboard's <code>state</code>; the agenda and the feed are bound to it. The feed's authors are the people on a public list on Nostr. Clear a topic to see both change.</p>
@@ -28,9 +28,9 @@
         <div class="str-card str-outlined"><str-dashboard id="dashboard"></str-dashboard></div>
         <div>
           <p class="str-label">State now</p>
-          <pre id="state"></pre>
+          <pre id="state" class="str-code"></pre>
           <p class="str-label">The dashboard</p>
-          <pre id="scene-json" class="tall"></pre>
+          <pre id="scene-json" class="str-code"></pre>
         </div>
       </div>
     </section>
@@ -41,7 +41,7 @@
       <str-post id="manifest-editor"></str-post>
       <p class="str-label">Preview</p>
       <str-dashboard id="editor-preview" anchors="false"></str-dashboard>
-      <pre id="dashboard-event" hidden></pre>
+      <pre id="dashboard-event" class="str-code" hidden></pre>
     </section>
 
     <section id="components" aria-labelledby="components-title">
@@ -63,7 +63,7 @@
         </div>
         <div class="str-card str-outlined">
           <h3>Drawer</h3>
-          <div class="row">
+          <div class="str-toolbar">
             <button type="button" class="str-button str-filled" data-drawer="start">From the side</button>
             <button type="button" class="str-button" data-drawer="bottom">From the bottom</button>
           </div>
@@ -86,7 +86,7 @@
         </div>
         <div class="str-card str-outlined">
           <h3>Last event</h3>
-          <pre id="last-event" aria-live="polite">Use a component to see what it fires.</pre>
+          <pre id="last-event" class="str-code" aria-live="polite">Use a component to see what it fires.</pre>
         </div>
       </div>
       <str-drawer id="drawer" label="Demo menu" selected="home"></str-drawer>
@@ -99,7 +99,7 @@
         <str-theme-editor id="theme-editor" class="str-card str-outlined" apply></str-theme-editor>
         <div class="stack">
           <div class="str-card str-elevated stack">
-            <div class="row">
+            <div class="str-toolbar">
               <button type="button" class="str-button str-filled">Filled</button>
               <button type="button" class="str-button str-tonal">Tonal</button>
               <button type="button" class="str-button">Outlined</button>
@@ -111,7 +111,7 @@
               <input class="str-input" placeholder="Placeholder" />
               <span class="str-hint">A hint below the field</span>
             </label>
-            <div class="row">
+            <div class="str-toolbar">
               <span class="str-chip">Chip</span>
               <span class="str-chip str-selected">Selected</span>
               <span class="str-badge str-primary">Badge</span>
@@ -146,9 +146,9 @@
         <div>
           <p id="gig-problem" class="str-message str-warning" role="status" hidden></p>
           <p class="str-label">Content</p>
-          <pre id="gig-content"></pre>
+          <pre id="gig-content" class="str-code"></pre>
           <p class="str-label">Tags</p>
-          <pre id="gig-tags"></pre>
+          <pre id="gig-tags" class="str-code"></pre>
           <p class="str-label">As readers see it</p>
           <str-post id="gig-view" mode="view" post-type="demo-gig"></str-post>
         </div>

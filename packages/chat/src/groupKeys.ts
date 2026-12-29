@@ -6,6 +6,7 @@
  * may change it; removing someone is a new conversation, which `moveTo` carries the space into.
  */
 
+import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import {
   deriveKey,
@@ -33,9 +34,6 @@ interface SharedKeys {
   /** The space's lasting id, kept when it moves to another conversation (#720) */
   space?: string;
 }
-
-const toHex = (bytes: Uint8Array): string =>
-  [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 const sharedIn = (message: ChatMessage): SharedKeys | undefined => {
   const content = typedContent(message);
@@ -99,6 +97,15 @@ export function groupKeys(chat: Chat, conversation: string): GroupKeys {
       entry.keys.stop();
     },
   };
+}
+
+/** Makes the first keys (an admin; any member without admins), or asks for them */
+export async function startKeysOf(keys: GroupKeys): Promise<Result<unknown>> {
+  if (keys.ring().length > 0) return ok(undefined);
+  if (!keys.canRotate()) return keys.request();
+  const made = await keys.rotate();
+  // There may be older keys, from before this device was in the chat
+  return made.success ? keys.request() : made;
 }
 
 const sortedMessages = (chat: Chat, conversation: string): ChatMessage[] =>
@@ -186,10 +193,10 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
    * members share none (NIP-17: not from their npubs, which anyone could read)
    */
   const newSecret = async (id: string): Promise<Result<string>> => {
-    if (noAdmins()) return ok(toHex(crypto.getRandomValues(new Uint8Array(32))));
+    if (noAdmins()) return ok(bytesToHex(crypto.getRandomValues(new Uint8Array(32))));
     const exported = await chat.exportSecret(conversation, EXPORT_LABEL);
     if (!exported.success) return exported;
-    return ok(toHex(await deriveKey(Uint8Array.from(exported.data), `space/${id}`)));
+    return ok(bytesToHex(await deriveKey(Uint8Array.from(exported.data), `space/${id}`)));
   };
 
   /**
@@ -202,7 +209,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     const numbers = allShares()
       .flatMap((s) => s.secrets)
       .filter((s) => s.generation <= top + MAX_AHEAD);
-    const id = toHex(crypto.getRandomValues(new Uint8Array(16)));
+    const id = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
     const secret = await newSecret(id);
     if (!secret.success) return secret;
     const made: GenerationSecret = {
@@ -249,7 +256,19 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
   /** An admin's part: new keys when someone left, the keys again for who asked */
   const maintain = async (): Promise<void> => {
     const last = shares().at(-1);
-    if (!mayManage() || allShares().length === 0) return;
+    if (!mayManage()) return;
+    const isAsked = messages().some(
+      (m) =>
+        m.kind === APP_DATA_KIND &&
+        typedContent(m)?.type === REQUEST &&
+        m.created_at >= (last?.message.created_at ?? 0) &&
+        !answered.has(m.id)
+    );
+    if (allShares().length === 0) {
+      // A member wants the first keys, which only an admin makes
+      if (isAsked && isAdmin()) await rotate();
+      return;
+    }
     // Without admins, the member who shared last answers, so not every member does
     const answers = !noAdmins() || last?.message.pubkey === chat.pubkey;
     const here = members();
@@ -262,13 +281,6 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
       await share(sharedRing());
       return;
     }
-    const isAsked = messages().some(
-      (m) =>
-        m.kind === APP_DATA_KIND &&
-        typedContent(m)?.type === REQUEST &&
-        m.created_at >= last.message.created_at &&
-        !answered.has(m.id)
-    );
     if (!isAsked || !answers) return;
     for (const m of messages()) answered.add(m.id);
     await share(sharedRing());

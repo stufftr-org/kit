@@ -4,6 +4,7 @@
  * interface, so this works without Evolu too.
  */
 
+import { newestPerAddress } from '@stufftr/core/helpers/compare';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { withoutDeleted } from '../deletions';
@@ -56,16 +57,9 @@ interface Opened {
   rows: GroupRows;
 }
 
-/** The newest version of each event */
-export function newestVersions(events: readonly SignedEvent[]): Map<string, SignedEvent> {
-  const newest = new Map<string, SignedEvent>();
-  for (const event of events) {
-    const key = versionKey(event);
-    const current = newest.get(key);
-    if (!current || isNewerVersion(event, current)) newest.set(key, event);
-  }
-  return newest;
-}
+/** The newest version of each event, by its version key */
+const newestVersions = (events: readonly SignedEvent[]): Map<string, SignedEvent> =>
+  new Map(newestPerAddress(events).map((event) => [versionKey(event), event]));
 
 export function groupStore(options: GroupStoreOptions): GroupStore {
   const { name, keys: provider } = options;
@@ -92,13 +86,14 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
   };
   const openAll = (): Promise<Opened[]> => Promise.all(provider.ring().map(open));
 
-  const eventsIn = async ({ keys, rows }: Opened): Promise<SignedEvent[]> =>
-    (await rows.all()).flatMap((wrapper) => {
-      if (!unwrapped.has(wrapper.id)) {
-        const inner = unwrapEvent(wrapper, [keys]);
-        unwrapped.set(wrapper.id, inner.success ? inner.data : undefined);
-        if (inner.success) known.add(inner.data.id);
-      }
+  const eventsIn = async ({ keys, rows }: Opened): Promise<SignedEvent[]> => {
+    const wrappers = await rows.all();
+    for (const wrapper of wrappers.filter(({ id }) => !unwrapped.has(id))) {
+      const inner = await unwrapEvent(wrapper, [keys]);
+      unwrapped.set(wrapper.id, inner.success ? inner.data : undefined);
+      if (inner.success) known.add(inner.data.id);
+    }
+    return wrappers.flatMap((wrapper) => {
       const event = unwrapped.get(wrapper.id);
       // What someone removed wrote with an old generation's key after the change doesn't count
       return event &&
@@ -106,6 +101,7 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
         ? [event]
         : [];
     });
+  };
   /**
    * What the space holds, every generation's: the newest versions, without what their own authors
    * asked to delete (the requests stay, so every member's reader leaves it out; #691)

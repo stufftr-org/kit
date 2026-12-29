@@ -3,9 +3,10 @@
 import type { MarkdownFormat } from '@stufftr/plugin-markdown';
 import { type CommunityMessages, DEFAULT_COMMUNITY_MESSAGES } from './communityMessages';
 import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
+import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
 import type { SecurityLevel } from './types';
 
-export interface ChatMessages extends DetailsMessages, CommunityMessages {
+export interface ChatMessages extends DetailsMessages, CommunityMessages, FileMessages {
   signIn: string;
   signInHint: string;
   loading: string;
@@ -22,7 +23,11 @@ export interface ChatMessages extends DetailsMessages, CommunityMessages {
   edited: string;
   sending: string;
   sent: string;
+  /** On an own message, by who shares what they read */
+  readBy: (names: readonly string[]) => string;
   notSent: string;
+  /** Instead of `notSent` while test mode is on */
+  notSentTesting: string;
   retry: string;
   you: string;
   today: string;
@@ -47,8 +52,6 @@ export interface ChatMessages extends DetailsMessages, CommunityMessages {
   formats: Partial<Record<MarkdownFormat, string>>;
   file: string;
   /** Files left out for their size (each up to the media field's `maxSize`) */
-  tooLarge: (names: readonly string[]) => string;
-  removeFile: (name: string) => string;
   uploading: string;
   waiting: (count: number) => string;
   sendNow: string;
@@ -125,6 +128,7 @@ export interface ChatMessages extends DetailsMessages, CommunityMessages {
   upgradeText: string;
   upgrade: string;
   switchDown: string;
+  switchUp: string;
   // Chat menu
   chatMenu: string;
   /** The "⋯" menu of a community or channel in the list */
@@ -175,8 +179,6 @@ export interface ChatMessages extends DetailsMessages, CommunityMessages {
   historyShare: string;
   historyStop: string;
   historyAdmins: string;
-  historyOwn: string;
-  historyDevice: string;
   syncWaits: string;
   syncOpen: string;
   /** The chat list offers notifications of new messages (the app shows them) */
@@ -197,6 +199,7 @@ export interface ChatMessages extends DetailsMessages, CommunityMessages {
   newChannel: string;
   people: string;
   peopleHint: string;
+  newOther: string;
   notPeople: string;
   /** Starting a chat with nobody picked */
   noPeople: string;
@@ -229,6 +232,7 @@ export interface ChatMessages extends DetailsMessages, CommunityMessages {
 export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_DETAILS_MESSAGES,
   ...DEFAULT_COMMUNITY_MESSAGES,
+  ...DEFAULT_FILE_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
   loading: 'Loading…',
@@ -244,7 +248,9 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   edited: 'edited',
   sending: 'Sending',
   sent: 'Sent',
+  readBy: (names) => `Read by ${names.join(', ')}`,
   notSent: 'Not sent',
+  notSentTesting: 'Not sent, test mode is on',
   retry: 'Try again',
   you: 'You',
   today: 'Today',
@@ -273,8 +279,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   hideFormatting: 'Hide formatting',
   formats: {},
   file: 'Photo or file',
-  tooLarge: (names) => `Too large to send: ${names.join(', ')}`,
-  removeFile: (name) => `Remove ${name}`,
   uploading: 'Uploading…',
   waiting: (count) =>
     count === 1 ? '1 file waits for a connection' : `${count} files wait for a connection`,
@@ -346,7 +350,8 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   details: 'details',
   download: (name) => `Download ${name}`,
   missingTitle: 'Not everyone can use the most secure chat yet',
-  missingText: (names) => `Their app doesn't support it yet: ${names}`,
+  missingText: (names) =>
+    `Their app doesn't support it yet, or their keys for it are too old (opening that app renews them): ${names}`,
   invite: 'Copy an invitation',
   inviteText: "Let's chat with better encryption: open a Nostr chat app that supports Marmot.",
   invited: 'Invitation copied',
@@ -356,6 +361,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   upgradeText: 'Everyone here can use a more secure chat now.',
   upgrade: 'Switch',
   switchDown: 'Use a less secure chat…',
+  switchUp: 'Use a more secure chat…',
   chatMenu: 'Chat options',
   optionsFor: (name) => `Options for ${name}`,
   mute: 'Mute',
@@ -401,7 +407,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   disappearOffOwn: 'Messages you send here stay. Everyone chooses for their own messages.',
   disappearPublic: 'This chat is public: relays and readers may keep messages anyway.',
   disappearKept: "Apps that don't support it may keep them, and anyone can take a screenshot.",
-  history: 'Message history',
+  history: 'Where this chat is kept',
   posts: 'Private posts',
   postsAbout: 'Posts only the members of this group can read.',
   postsAboutTwo: 'Posts only the two of you can read.',
@@ -417,11 +423,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   historyShare: 'Keep a shared history from now on',
   historyStop: 'Stop the shared history',
   historyAdmins: "Only the chat's admins can change this.",
-  historyOwn:
-    'Your copy is in your own sync too: it is on your other devices, and comes back when you sign in again.',
-  historyDevice:
-    'Your copy is only in this browser. Turn sync on under "On this device" to keep it there too.',
-  syncWaits: 'Your private chats are in your sync. Unlock it to have them here.',
+  syncWaits: 'Your sync is locked. Unlock it to get the chats it keeps from your other devices.',
   syncOpen: 'Unlock',
   notifyOffer: 'Get notified of new messages?',
   syncOffer: 'Keep your chats on your other devices too?',
@@ -438,6 +440,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   newChannel: 'New public channel',
   people: 'People',
   peopleHint: 'Search by name, or paste an npub',
+  newOther: 'Group, community or invite link',
   notPeople: 'This is not a Nostr account',
   noPeople: 'Pick at least one person',
   removePerson: (name) => `Remove ${name}`,

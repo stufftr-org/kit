@@ -6,6 +6,10 @@ Events that live on the device beside the relays ([#460](https://github.com/stuf
 - **Timed posts:** signed now, sent at a set time.
 - **Upload later:** photos uploaded on wifi or on request, and the post published after.
 
+```bash
+npm install @stufftr/local
+```
+
 It depends only on `@stufftr/signer` (and nostr-tools, loaded only to check signatures of events it caches).
 The main entry has no browser dependencies: it works against a storage interface; `/web` keeps it in the browser and shows the queue.
 
@@ -73,7 +77,7 @@ Pure functions for reading and writing several relays carefully ([#469](https://
   Its own subpath, `@stufftr/local/quorum`, loads only these (the wiki's slug check and a manifest's "new or replaces" use it).
   Built from `firstAnswers(tasks, quorum, maxMs, found?)`, `readAnswers`, `queryEach` (with your own per-relay answer) and `queryOne(relay, filters)`, which rejects when a relay refuses or fails, so a refusal never counts as "nothing there".
 - **Republish rule:** before sending a signed copy again, read every relay and skip anything with a newer version anywhere, so an old copy never rolls back a replaceable event.
-  `republishItems(events, appRelays)` (newest per address, with the author's NIP-65 write relays), `checkItems(items, query)` → `'none' | 'newer' | 'unknown'` per item, `tickedByDefault(kind, state)` (only `'none'`, and never profiles, follow lists and relay lists: the user ticks those), `newestPerAddress`, `addressFilter`, `newerState`, `writeRelaysOf`.
+  `republishItems(events, appRelays)` (newest per address, with the author's NIP-65 write relays), `checkItems(items, query)` → `'none' | 'newer' | 'unknown'` per item, `tickedByDefault(kind, state)` (only `'none'`, and never profiles, follow lists and relay lists: the user ticks those), `newestPerAddress`, `addressFilter`, `newerState`, `writeRelaysOf(events, { own? })` (public `wss://` relays; `own`: the user's list, their network's relays too).
   Pass verified events (the offline cache keeps only those).
 - **Spaced publishing:** `publishSpaced(events, relays, { publishOne?, spacingMs?, retries? })`: relays in parallel, events to one relay spaced out (1.5 s), retried with backoff after a rate limit; `duplicate:` counts as sent and "have newer" as `newer`.
   One result per event and relay, never throws; `publishedEnough(results, id, atLeast = 2)`.
@@ -110,16 +114,16 @@ It never picks or pays for a relay.
   `answered: false` means the relay refused or failed: nothing is known, so nothing counts as missing.
   A newer version on the relay isn't missing.
 - `healthCheckDue(lastCheckedAt, now, every?)`: once a day by default (`HEALTH_INTERVAL_SECONDS`).
-- `checkable(events)`: settled events (10 minutes), newest version per address, no deletions, ephemeral or NIP-70 protected events.
+- `checkable(events)`: settled events (10 minutes), newest version per address, no deletion requests, ephemeral or NIP-70 protected events, and none the user's own deletion requests among `events` name (relays honouring them dropped them).
   `checkRelayHealth(events, relays, { answerOf?, batch? })`: reads each relay by ids (100 per read, one read at a time per relay), then by address for those not found.
-- `planReupload(report, { relays? })`: the events to send again, back to the relays that dropped them or to `relays` the user chose.
+- `planReupload(report, { relays? })`: the events to send again, back to the relays that dropped them or to `relays` the user chose; not those the user's deletion request on any of the relays names.
   Every relay is read first (the republish rule): anything with a newer version anywhere is left out, and profiles, follow lists and relay lists aren't ticked unless the user ticks them (`ticked`).
   `reupload(plan)` sends the ticked ones, spaced out (`publishSpaced`).
 
 ## Sync between the user's devices
 
 Drafts and settings can follow the user to their other devices ([#466](https://github.com/stufftr-org/kit/issues/466)).
-The app decides what syncs and what stays on the device; files never sync.
+The user decides what syncs and what stays on the device; files never sync.
 The synced side is any store (`/evolustr`: an Evolu database through evolustr).
 
 - `splitItemStore(local, synced, { device, syncs? })`: one outbox item store over a local and a synced one.
@@ -130,21 +134,56 @@ The synced side is any store (`/evolustr`: an Evolu database through evolustr).
   `mergeItems` lists each item once, the newest.
 - `filesElsewhere(item, device)`: its photos are on another device (listed, not uploadable here); `changedElsewhere(item, device)`: another device changed it last.
 - Conflicts: the last write wins, per item.
-- **Parts** (`SyncParts`): what syncs, named, so the user can switch parts off (or on) instead of all or nothing.
-  Each `SyncPart` is `{ label, items?, settings?, secrets?, on? }`: the outbox items and settings it covers, on unless `on: false`.
-  `secrets`: its secret settings (API keys, passwords) by name with their label: they sync like the others, with a warning, and the user can keep each on this device.
-  `DEFAULT_SYNC_PARTS` is drafts only.
-  `syncRules(parts, choices, localOnly?)` gives the item and setting rules from the parts on (without the settings kept on this device); `partList(parts, choices)`, `isPartOn`, `secretLabel(parts, name)` (a secret's label, also for one named like a secret).
+- What goes there is the user's choice, [by path](#where-the-user-keeps-what).
 - `SettingsStore` (`get`, `all`, `set`, `remove`, `subscribe`), `memorySettings()`, and `splitSettings(local, synced, syncs)`: settings the app names (`syncs(name)`) go to the synced store, the others stay local.
 - `localStorageSettings(prefix = 'stufftr:setting:', storage?)`: a `SettingsStore` in this browser's `localStorage` (or `storage`, a `KeepStorage`), each value as JSON; without storage, or when it refuses a value (full: "This device’s storage for the page is full"), the value lasts for the page and `set` fails with why, so a caller can tell the user (#705); `all()` includes those values and `remove` takes them out too; works without a browser.
   `moveLocalSettings(from, to, move)` moves the settings `move` names from one prefix to another, once.
   A Nostr secret key never syncs: `set` fails for a value holding `nsec1…` or `ncryptsec1…` (`isSafeSetting`; the signer keeps it).
-  Settings named like a key, token or password (`looksSecret`) sync, encrypted, and count as secrets.
+  Settings named like a key, token or password (`looksSecret`) sync encrypted, and aren't in this device's copy of what's synced.
+
+## Where the user keeps what
+
+What is stored has a path and sorts of data, each with a place ([ADR-0033](../../adr/0033-where-data-is-kept.md)): `device` (this one), `private` (all the user's devices), `community` (shared with a group) or `nostr` (everyone).
+A package registers its data once; sync, the settings (`<str-store-settings>`) and components ask here where a value goes:
+
+```ts
+import { chooseStore, goesToDevices, placesOf, registerStores } from '@stufftr/local';
+
+registerStores({
+  id: 'recipes',
+  label: 'Recipes',
+  stores: {
+    path: 'recipes/${book}',
+    data: {
+      // `default`: where it starts; `max`: how far it may go; `merge`: newest, highest or all
+      notes: { label: 'Your notes', default: 'private', max: 'private', merge: 'newest', text: true },
+    },
+  },
+  // Which of it a setting is, by the setting's name (`item`: the same for an outbox item)
+  setting: (name) => (name.startsWith('recipe-note:') ? { path: 'recipes', data: 'notes' } : undefined),
+});
+
+const notes = { path: 'recipes', data: 'notes' };
+placesOf(notes); // { write: ['private'], read: ['private'] }
+chooseStore(notes, { write: ['device'], read: ['device'] });
+goesToDevices(notes); // false
+```
+
+- A key or password (`secret`) says what uses it; `readerLabels` gives its `readers` names for the user (`{ 'ai-fill': 'Fill with AI' }`).
+- The user's choice comes first, then the app's preset (`setStorePresets`, or `presets` of `startEvolustrSync`), then the contract's `default`; the most specific path wins, so `chats/nip17` goes before `chats`. Nothing passes `max`; a preset may only lower it.
+- Data nobody registered stays on this device.
+- Choices (`readStoreChoices`, `saveStoreChoices`, `chooseStore`, `onStoreChoicesChange`) are one list per account and device. Sync shows it to the user's other devices, which keep their own and ask "Use the same here?" (`choices()` and `joinChoices()` of the sync). So "this device only" on the phone changes nothing on the desktop.
+- `presetChoices(preset, registeredStores())` makes the choices for everything at once (`STORE_PRESETS`): `nothing`, `exceptTexts` (all but data marked `text`), `everything`. Sharing with a group is always a choice of its own.
+- What a package keeps outside settings and the outbox it says with functions: `applies` (is there such data at this path), `sharing` (may it be shared there), `shared` (a group's admin turned sharing on, so it is unless the user chooses otherwise), `removeSynced` (takes the synced copy away).
+- For your own UI: `storeGroups(path?)` lists what the user can choose, `chooseOwnPlace(ref, 'device' | 'private')`, `chooseSharing(ref, 'write' | 'read', on)` and `followAbove(ref)` change it.
+- `secret` marks keys and passwords; `readers` names the components and functions that may read a value (`components`: every one; `manifest`: a manifest too), else only its own component does.
+- `merge: 'all'` merges deletions too: a deleted item leaves a mark, so another device's copy doesn't bring it back (`mergeAll` of `@stufftr/core/helpers/stores`).
+- Registered here: `drafts` (`DRAFT_STORES`) and `pages/${page}/${value}`, what [pages keep](#keeping-values). Others: `presets` (`@stufftr/posts`), `services/ai/${service}` (`@stufftr/ai`), `services/map/${service}` (`@stufftr/map`), `chats/${protocol}/${chat}` (`@stufftr/chat`).
 
 ## Keeping values
 
-Where a value is kept (a reader's theme, a dashboard's state, #713) is proposed by the manifest (`persist`, see [MANIFEST.md](../../MANIFEST.md)) or chosen by the app, by a target's name; a component that keeps something only names it.
-The user has the final say: nothing leaves this device before they agreed.
+Where a value is kept (a reader's theme, a dashboard's state, #713) is proposed by the manifest (`persist`, see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest)) or chosen by the app, by a target's name; a component that keeps something only names it.
+The user has the final say: nothing leaves their own devices before they agreed, and what goes to their devices they choose like the rest of their data (`pages`, [above](#where-the-user-keeps-what)).
 Framework-free, in the main entry (#691: moved from `@stufftr/ui`, whose elements take plain data and are wired by [`/web/keep`](#webkeep)).
 Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
 
@@ -162,7 +201,7 @@ registerKeeper('my-server', {
 ```
 
 - A keeper is `{ read(key), write(key, value) }`, async, with results (`Result` of `@stufftr/core/helpers/result`: `{ success, data }` or `{ success: false, error }`); values are JSON.
-  Optional: `remove(key)` (`removeKept(target, key)` takes a value out; `settingsKeeper`, so `device`, has it), `watch(key, onChange)` (tells when the value changes there, also by someone else, e.g. a group's member: the community keeper does, from its space's events; returns the stop), `writeAll(values)` (several keys in one write, e.g. one signed event; `writeKeptAll(target, values)` uses it, else one `write` each), `explicit` (written only on the user's explicit action, e.g. "Use for all apps": each write may sign, encrypt and prompt), `shared` (its keys are the settings all the user's apps share: evolustr's `theme`, `language`, `fontScale`, `density`, …, and new keys as `x-<vendor>-<name>`), `reach` (who can read it, `KeepReach`), `group` (a community's name, for the question: "Members of <group> will see this").
+  Optional: `remove(key)` (`removeKept(target, key)` takes a value out; `settingsKeeper`, so `device`, has it), `watch(key, onChange)` (tells when the value changes there, also by someone else, e.g. a group's member: the community keeper does, from its space's events; or on the user's other device, and when sync becomes ready: `private` does; returns the stop), `writeAll(values)` (several keys in one write, e.g. one signed event; `writeKeptAll(target, values)` uses it, else one `write` each), `explicit` (written only on the user's explicit action, e.g. "Use for all apps": each write may sign, encrypt and prompt), `shared` (its keys are the settings all the user's apps share: evolustr's `theme`, `language`, `fontScale`, `density`, …, and new keys as `x-<vendor>-<name>`), `reach` (who can read it, `KeepReach`), `group` (a community's name, for the question: "Members of <group> will see this").
   `readKept` and `writeKept` fail as a result when no keeper has the target, or when it throws.
 - `device`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`LOCAL_KEEP_PREFIX`): a `settingsKeeper` over `localStorageSettings`, the one store for settings and values on this device (`localKeeper(storage?, prefix?)` makes another); without storage they last for the page.
 - `private` and `nostr`: `startEvolustrSync()` registers `private`, `registerNostrKeeper()` of [`/browser`](#browser) `nostr`.
@@ -185,23 +224,33 @@ Components keep values through the user's choices, not with `writeKept` directly
 import { readKeptValue, writeKeptValue } from '@stufftr/local';
 
 // Asked the first time (through the registered prompt); resolves to where it went
-await writeKeptValue('private', 'genres#/genre', 'jazz', { label: 'Genres: genre' }); // { success: true, data: 'private' } or 'device'
-await readKeptValue('private', 'genres#/genre');
+await writeKeptValue('my-server', 'genres#/genre', 'jazz', { label: 'Genres: genre' }); // { success: true, data: 'my-server' } or 'device'
+await readKeptValue('my-server', 'genres#/genre');
 ```
 
+- `keepState(state, { persist, page, keeping, label?, delayMs?, onUnsaved? })` keeps the values at `persist`'s pointers of any state (`KeptState`: a drawn manifest's runtime, a component's own): read back at the start and written half a second (`PERSIST_DELAY_MS`) after it last changed, and when the page goes, which the stop it returns does.
+  `keeping` is `{ read(target, key), write(target, key, value, label), agree?, watch? }` (`PersistKeeping`): `choiceKeeping(label, beforeAsking?)`, the keepers through the user's choices, or an app's own; `agree(values, all)`, when given, comes before writing changed values, with every value of the page (`KeptEntry`: target, key, label), so the user is asked once per page; a value the user changed before the kept one came isn't replaced, and what was read back isn't written again.
+  Each value is written as it stands when its write runs (after the user's answer), one write at a time per value, so the newest is written last; when the page goes, `write` gets `{ quiet: true }` and nothing is asked (a value the user hasn't placed yet stays on this device).
+  A write that resolves to `{ success: false, error }` or rejects wasn't kept: `onUnsaved(entry, error)` is told once, until a write of that value works again (`onUnsaved(entry)`), since the value is gone when the page closes (#705).
+  Community values follow their place (ADR-0025): when `/host/space` changes, each value whose place changed is read again from the new group (a group that keeps none shows the page's own value), nothing is written for it, and a change still waiting goes to the group it was made in; values kept elsewhere stay. `watch(target, key, onChange)`, when given, tells of another member's change: it is read and shown, unless the reader's own change is still waiting, asked about (`agree`) or being written (then it is read once that settles), and isn't written back; the stop ends every watch.
+  Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
+  A private value (`isPrivate`) is kept under a key of its own (`privatePersistKey`), read only while its path is private, never for a group.
+  It never goes to `nostr` (the settings all the user's apps share, Q30 on #713): `keepState` skips such an entry too.
+  `community` is kept in the group space the state names (`/host/space`): `pageKeepTarget(target, space)` makes it `community:<id>`, read when the page starts and at each write.
+  A target nothing keeps in is `keeping`'s to resolve (`availableKeepTarget`: `community` without a space, or one not open here, falls back to the private space or this device).
 - `keepPlaces(values, { label?, alongside?, ask? })`: where each value (`{ target, key, label?, settings? }`, `KeepRequest`) goes, by key; the first time, **one question per page**: the values that need it, together with `alongside`'s (the page's other values, e.g. all its `persist` entries) not asked yet, so a page asks once and a value or place added later asks only about that one (#713).
-  `device` never asks, nor a target written only on the user's action (`explicit`) or holding the shared settings, unless `ask` (their own press).
+  `device` and `private` never ask, nor a target written only on the user's action (`explicit`) or holding the shared settings, unless `ask` (their own press).
   `keepPlace(target, key, options?)` is it for one value.
-- `writeKeptValue(target, key, value, { label?, explicit? })`: `device` at once; another target the first time asks the user (`keepPlace`, unless the page asked already) where it goes and who can read it (`KeepReach`: `devices`, only them on their devices; `community`, the members of the keeper's `group`, named in the question; `apps`, any app they let decrypt; `app`, the app's own handler), and they may keep it on this device instead.
-  Their answer is kept on this device (`stufftr:keep-choices`) and holds for that key and target; a question closed without an answer (`<str-keep-prompt>` closed with Close or Escape) keeps the value on this device for the page and is asked again later.
+- `writeKeptValue(target, key, value, { label?, explicit? })`: `device` and `private` (the user's own devices, unless they chose this one) at once; another target the first time asks the user (`keepPlace`, unless the page asked already) where it goes and who can read it (`KeepReach`: `devices`, only them on their devices; `community`, the members of the keeper's `group`, named in the question; `apps`, any app they let decrypt; `app`, the app's own handler), and they may keep it on this device instead.
+  Their answer is a choice at `pages/<page>/<value>` and holds for that key and target; a question closed without an answer (`<str-keep-prompt>` closed with Close or Escape) keeps the value on this device for the page and is asked again later.
   An `explicit` target is written only with `explicit: true`; otherwise the value stays on this device.
   A `shared` target (the settings all the user's apps share) is never written here, not even with `explicit`.
   Without a keeper for the target, or without a prompt (`setKeepPrompt`), the value stays on this device: nothing leaves it unannounced.
 - `readKeptValue(target, key)`: from where the user keeps it, never asking: an explicit target's copy on this device first, then the target; another target first, then this device (kept here before they agreed).
 - `shareKept(target, key, values, { label? })`: "Use for all apps", the user's action that writes `values` in one go to an explicit target after they agreed; to a `shared` one only registered keys (`isSharedSetting`), else it fails as a result before the user is asked, with nothing written; the question then carries the keys' descriptions (`settings`).
-- `keepChoices()`, `keepChoiceOf(key)`, `onKeepChoicesChange(listener)`: the user's choices (`{ key, target, keep: 'target' | 'device', label?, group?, at }`; when the storage refuses them, full or missing, they count for the page, so nothing is asked twice); `setKeepChoice(key, keep)` changes one and moves the value with it (an explicit target gets it on the next "Use for all apps"); `clearKeepChoices()`.
+- `keepChoices()`, `keepChoiceOf(key)`, `onKeepChoicesChange(listener)`: the user's choices (`{ key, target, keep: 'target' | 'device', label?, group?, at }`, `keep` from the one list of choices; when the storage refuses them, full or missing, they count for the page, so nothing is asked twice); `setKeepChoice(key, keep)` changes one and moves the value with it (an explicit target gets it on the next "Use for all apps"); `clearKeepChoices()`.
 - `setKeepPrompt(prompt)` registers the UI that asks (`/web/keep`'s `ensureKeepPrompt()` does, with a `<str-keep-prompt>`); `askKeep(question)`, `hasKeepPrompt()`.
-  A question is `{ kind: 'consent', label?, values }` (`label`: the page's name; each value `{ key, target, reach, group?, label?, settings? }`, `KeepValueQuestion`, `settings`: the shared settings "Use for all apps" writes, `{ key, description }[]`), answered per value by key (`{ [key]: 'target' | 'device' }`; a value left out stays on this device; `answerFor(reply, key)`), or `{ kind: 'move', target, reach, count }` when values kept on this device could move (sync became active), answered `'target'` or `'device'`; undefined: no answer.
+  A question is `{ kind: 'consent', label?, values }` (`label`: the page's name; each value `{ key, target, reach, group?, label?, settings? }`, `KeepValueQuestion`, `settings`: the shared settings "Use for all apps" writes, `{ key, description }[]`), answered per value by key (`{ [key]: 'target' | 'device' }`; a value left out stays on this device; `answerFor(reply, key)`); undefined: no answer.
 - A theme (`themeKeep`), as JSON (`KeptTheme`: `@stufftr/ui`'s `StrTheme`, parsed by the caller): `readKeptTheme(target, key)` and `shareKeptTheme(target, key, theme)`; in shared settings it is two keys, the standard `theme` (`light`, `dark`, `system`; `auto` is `system`) and the full theme as `x-stufftr-theme` (`themeSettings(theme)`, `themeFromSettings(full, scheme)`), read from the full one first. Once "Use for all apps" succeeds, this device's own copy goes (`removeKept`), so changes from other devices arrive; a change made here afterwards is this device's own again until it is shared.
 
 ## Keepers
@@ -209,10 +258,10 @@ await readKeptValue('private', 'genres#/genre');
 Where components keep a value (`@stufftr/ui`'s `<str-theme-editor keep="…">`, a dashboard's `persist` but never in `nostr`, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper (`Keeper`, [above](#keeping-values)).
 This package makes the ones it can reach; `/browser` registers them (`registerKeeper`).
 The keeper of a group space (`community`) is in [`/private`](#private-spaces).
-Components write through the user's choices (`writeKeptValue`): nothing goes to either before the user agreed.
+Components write through the user's choices (`writeKeptValue`).
 
 - `settingsKeeper(store, prefix = '')`: each key the setting `prefix + key` of a `SettingsStore`, the value as JSON (`reach: 'devices'`).
-  Over `startEvolustrSync()`'s `settings` (prefix `kept:`, `KEPT_SETTING_PREFIX`) it is the user's private space (`private`): on this device while sync isn't active, synced between their devices while it is and the part "Kept settings" is on (see [`/evolustr`](#evolustr)).
+  Over `startEvolustrSync()`'s `settings` (prefix `kept:`, `KEPT_SETTING_PREFIX`) it is the user's private space (`private`): on this device while sync isn't active, synced between their devices while it is, unless they chose this device for `pages`.
 - `nostrKeeper({ signer, fetch, publish, allowed?, now? })`: the settings all the user's apps share, in evolustr's settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]` (`SETTINGS_D_TAG`), its content the document `{ v: 1, values: { <key>: { value, at } } }` encrypted to themselves with NIP-44.
   A key is a setting: evolustr's standard ones as they are (`theme`: `light`, `dark` or `system`; `language`, `locale`, `timeZone`, `reducedMotion`, `fontScale` 0.75–2, `density`: `compact` or `comfortable`; a value they don't take fails), any other in our namespace, `x-stufftr-<key>` (`settingsKey`; `x-` keys as they are).
   Reading decrypts the newest event (once per event) and takes the key's value.
@@ -228,33 +277,39 @@ Components write through the user's choices (`writeKeptValue`): nothing goes to 
 ## `/evolustr`
 
 Needs `@evolustr/client`, `@evolustr/core`, `@evolu/common` and `@evolu/web` (optional peer dependencies, installed by apps that sync).
-They load only when the user turns sync on.
+They load only while sync is on.
 
-- `startEvolustrSync({ parts?, autoStart?, appSchema?, appId?, gateways?, relayUrls?, passkeyName?, outbox?, keepSettings?, keptLabel?, signer?, relays?, cache?, evolu? })`: call it at app start, before the outbox is first used.
-  - `autoStart`: sync from the start, without the user turning it on (once signed in, the signer is asked to open the synced data, or the first time anywhere to create it); default off until the user turns it on (`turnOn()`, `<str-post-sync>`).
+- `startEvolustrSync({ presets?, autoStart?, appSchema?, appId?, gateways?, relayUrls?, passkeyName?, outbox?, keepSettings?, signer?, relays?, cache?, evolu? })`: call it at app start, before the outbox is first used.
+  - `autoStart` (default true): sync from the start (once signed in, the signer is asked to open the synced data, or the first time anywhere to create it); `false`: off until the user turns it on (`turnOn()`, `<str-post-sync>`).
+    Another device opens the synced data by itself too, with what the signer decrypts; it waits for the user (`needsUserAction`) where the signer refuses, or where only a passkey or the recovery phrase opens it, and when the key on the relays changed (`vaultChanged`).
+    In test mode (`setDryRun(true)`) it doesn't start by itself, as the first start publishes the key of the synced data; it does once test mode ends.
     The user's choice, on or off, is remembered on the device and wins over `autoStart`; once unlocked, later starts don't prompt (the database secret is cached there).
     Sync follows who is signed in (`watchSignIn`): the key the app reports (`setKnownPublicKey` of `@stufftr/signer`), else the nostr-shard-signer widget's own state (`NostrBridge`: its `window.nostr` exists before anyone signs in, so it alone doesn't count), else any `window.nostr` (an extension); nostr-login's `nlAuth` is heard too.
     It starts once someone is signed in, pauses when they sign out (`signedOut`: the session closes and its key leaves this device's cache, the synced data stays here encrypted, and settings and drafts are this device's until someone signs in), and connects again for another user; a late answer to an earlier connect is dropped.
     The user's NIP-07 signer isn't asked for the public key when the app knows it (`withKnownPublicKey`): the first device ever then asks it twice (create and publish the synced data's key), another device once (open it).
     A capable signer (`window.nostr.evolustr`) that doesn't say what it can within 10 s is used as a standard one (`withCapabilitiesTimeout`).
-  - `parts`: what syncs (default `DEFAULT_SYNC_PARTS`, drafts).
-    `parts()` lists them with whether each is on, and `setPart(name, on)` switches one (remembered): what it covers moves to the synced database or back to the device.
-    A part the app adds takes the settings it names that the device kept before, when sync starts.
-    `secrets()` lists the secret settings there are, with their label and whether they sync; `setSynced(name, false)` keeps one on this device (remembered), `true` syncs it again.
+  - `presets`: the app's defaults and limits [by path](#where-the-user-keeps-what), e.g. `{ chats: { draft: { default: 'device' } } }`.
+    When a choice changes, what it covers moves to the synced database or back to this device (`settled()` resolves then).
+    What synced before stays on the user's other devices until they have it removed there: `removeSynced({ path, data })`.
+    A secret one account keeps on this device stays here for the next account too, unless that one chooses otherwise.
   - `appSchema`: the app's own Evolu tables, so an app that keeps its data in evolustr has one database with the sync tables (`localSyncSchema`: `strOutboxItem`, `strSetting`).
-  - `keepSettings` (default true): registers `settings` as the `private` [keeper](#keepers), each value the setting `kept:<key>`, with the built-in part "Kept settings" (`KEPT_SYNC_PART` `kept`, label `keptLabel` or `KEPT_SYNC_LABEL`; `keptSyncPart`, `withKeptPart`, `isKeptSetting`), on by default and listed in `<str-post-sync>` so the user can turn it off.
-    While sync isn't active, kept settings stay on this device.
-    When it becomes active and some wait here, the user is asked once (`askKeep`, a `move` question, shown by `<str-keep-prompt>`) whether they move to the private space: yes turns the part on, "Only on this device" off (remembered, changeable in the sync settings); without an answer they stay here for the page and the question comes again next time.
-    `false`: no keeper is registered (the app may register its own, `registerSettingsKeeper`) and there is no such part.
+  - `keepSettings` (default true): registers `settings` as the `private` [keeper](#keepers), each value the setting `kept:<key>`; while sync isn't active, they stay on this device.
+    `false`: no keeper is registered (the app may register its own, `registerSettingsKeeper`).
   - The signer is the user's NIP-07 one by default; `signer`, `relays`, `cache` and `evolu` (Evolu's config, e.g. `transports`) are for other signers (NIP-46) and tests.
 
-  Returns `{ state(), subscribe(listener), turnOn(), parts(), setPart(name, on), secrets(), setSynced(name, synced), unlock(recoveryPhrase?), resolveVaultChange(choice, recoveryPhrase?), turnOff(deleteLocalData?), items, settings, client(), evolu() }`.
-  `state()` is `off`, `signedOut` (on, waiting for a sign-in), `connecting` (`step`: what it waits on, a request to the signer (`publicKey`, `signerInfo`, `signerKey`, `signature`, `encryption`, `passkey`: each may wait for the user to approve it there) or evolustr's step (`lookingUpVault`, `creatingVault`, `publishingVault`, `openingDatabase`), type `ConnectStep`, shown by `<str-post-sync>`; `slow`: still connecting after 20 s, the signer may be waiting for the user; `otherTab`: waiting while sync runs in another tab of the app that doesn't share its worker, from the CDN; it takes over when that closes), `ready` (with evolustr's `status`), `needsUserAction` (`confirmWeak`, `signerUnlock`, `passkey`, `recoveryPhrase`, `setupStrong`), `vaultChanged` (its `reason`, the user's `options`, `advice`, and `relays`: how many relays answered the lookup, of how many; type `VaultChange`. evolustr reports "not found" and "not every relay answered" alike as `missing`: sync tells them apart from the relays' answers (#677). `unreachable`: a relay didn't answer and none that did had the vault, so it may be safe there: no choices, try again (`turnOn()`); never start over or republish then. `missing`: every relay answered without it; the recovery phrase isn't offered (it opens a vault the relays have: once the vault is found, evolustr asks for it if needed), and with no copy on this device `advice` is `useAnotherDevice`) or `error` (its `message`; also when the database can't start here, e.g. its SQLite file didn't load, instead of waiting at Unlock, and when sync couldn't start at all, e.g. its code didn't load, instead of waiting at Connecting; Retry turns it on again).
+  Returns `{ state(), subscribe(listener), details(), onDetails(listener), turnOn(), settled(), choices(), joinChoices(joins), removeSynced(ref), unlock(recoveryPhrase?), resolveVaultChange(choice, recoveryPhrase?), turnOff(deleteLocalData?), forget(pubkey), items, settings, client(), evolu() }`.
+  `state()` is `off`, `signedOut` (on, waiting for a sign-in), `connecting` (`step`: what it waits on, a request to the signer (`publicKey`, `signerInfo`, `signerKey`, `signature`, `encryption`, `passkey`: each may wait for the user to approve it there) or evolustr's step (`lookingUpVault`, `creatingVault`, `publishingVault`, `openingDatabase`), type `ConnectStep`, shown by `<str-post-sync>`; `slow`: still connecting after 20 s, the signer may be waiting for the user; `otherTab`: waiting while sync runs in another tab of the app that doesn't share its worker (a browser without `SharedWorker`, or another build); it takes over when that closes), `ready` (with evolustr's `status`), `needsUserAction` (`signerUnlock`, `passkey`, `recoveryPhrase`, `setupStrong`), `vaultChanged` (its `reason`, the user's `options`, `advice`, and `relays`: how many relays answered the lookup, of how many; type `VaultChange`. evolustr reports "not found" and "not every relay answered" alike as `missing`: sync tells them apart from the relays' answers (#677). `unreachable`: a relay didn't answer and none that did had the vault, so it may be safe there: no choices, try again (`turnOn()`); never start over or republish then. `missing`: every relay answered without it; the recovery phrase isn't offered (it opens a vault the relays have: once the vault is found, evolustr asks for it if needed), and with no copy on this device `advice` is `useAnotherDevice`) or `error` (its `message`; also when the database can't start here, e.g. its SQLite file didn't load, instead of waiting at Unlock, and when sync couldn't start at all, e.g. its code didn't load, instead of waiting at Connecting; Retry turns it on again).
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer or passkey answers, and `error` when they fail or throw.
+  `details()` is, once ready, what sync uses: `code` (the same on every device that shares the storage; a hash of the database's public id, it opens nothing), Evolu's `relays` (each `url`, `status`, with `Error` its `error`, `upToDateSince`), `bytes` (the size a relay counts) and `keyRelays`, the Nostr relays with the encrypted key; `onDetails` tells when a relay's status changes. `<str-post-sync>` shows them under "Details".
   `items` is the outbox's item store (set as the browser outbox's, unless `outbox: false`); `settings` the app's settings, synced and local.
   `settings` is also the `private` [keeper](#keepers) (registered when sync starts, unless `keepSettings: false`), so components keep values there.
-  What was kept here while sync was off moves over when it's ready; turning it off keeps the synced items on the device, local only.
-- `evoluItemStore(evolu)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`.
+  What was kept here while sync was off moves over when it's ready: the signed-in account's items only (the database is that account's; another account's on a shared device stay here), and the synced settings that waited here, which then leave the device, so the next account to sign in doesn't get them too; turning it off, at any moment, keeps the synced items and settings on the device, local only.
+  This device also keeps a copy of what's synced (the settings without those named like a secret), so it shows, and can be changed and removed, while sync connects; the changes move over when it's ready, unless another device changed the same later.
+  Each account has its own copy. Signing out deletes the drafts in it; `forget(pubkey)` deletes all of it.
+  A changed draft or setting is on this device at once and is sent when nothing changed for `settleMs` (default 5000), or when the page goes to the background; one that didn't change isn't sent.
+  Evolu's relay counts every change it ever got and takes nothing back, so what syncs lives in epochs, storages derived from the user's key by a number. When the relay refuses more, the next one starts with what the relay didn't take, and the user's other devices follow by themselves, also one that was offline. All epochs are read together, nothing is dropped, and the code in `details()` stays the same.
+  A synced item is written on this device first and leaves it once the database has it. When the browser ends Evolu's worker (Android does in the background), sync opens again by itself.
+- `evoluItemStore(evolu, owner?)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`; with `owner` (the database's account) the item store refuses another account's items.
   Settings follow the shard signer's model: a row per setting, its name and JSON value.
 
 ### `/build`: SQLite's wasm with a fallback
@@ -284,6 +339,13 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 - `publishToSpace(space, publish)` runs any publish.
   Everything it signs, plugins' events included, gets the `-` tag (NIP-70) and goes to the space, nothing to relays.
   Not in test mode.
+- A space keeps events, not files: a photo goes to the user's file server, which anyone with its address can ask for it ([#790](https://github.com/stufftr-org/kit/issues/790)).
+  With "Encrypt, for a private space" on (`prefersEncryptedFiles()`, `rememberEncryptedFiles(on)` of `@stufftr/local/browser`), files wait until the post is published and are uploaded encrypted (`uploadWaitingNow(files, { encrypt: true })`); the key is in the post only.
+  A private post whose files wait for Wi-Fi waits in the outbox: unsigned, until its space is open here (and test mode off), then its files upload encrypted and it goes to the space.
+  `openSpaceIds()`: the spaces a post can be sent to now; `spaceSender(id)`: what sends signed events there (the outbox's `space` job, there by default in the browser's).
+  A post for a private space can't be published at a set time yet.
+  `<str-post>` warns when a private post links files that aren't encrypted.
+  Whoever has the post has the key, also after leaving the group, and removing the post doesn't remove the file from its server.
 - `publishBeside(event, publish)` publishes a reaction or comment where the event is.
   If that space isn't open, it refuses.
 - `makePublic(event, relays?)`: the author signs it again without the `-` tag and publishes it.
@@ -295,7 +357,8 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
   `size()` and `remove()` are for storage managers.
   Rows may have `synced()`: whether a relay has everything.
   `readonly` is a setting of this device: whoever has the keys could write.
-- `wrapEvent(event, keys)`, `unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)).
+- `wrapEvent(event, keys)`, `await unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](https://stufftr.org/kit/docs/reference/nostr-conventions#private-spaces)); `unwrapEvent` refuses a wrapper whose `d` isn't the event's own, so a row holds only its own event.
+- Limits: every member holds the space's keys, so a member (or an app they run) can store junk the others ignore, and can empty another member's row or put back an older version of it they saw: what others wrote can be removed or rolled back, not replaced by another event ([#778](https://github.com/stufftr-org/kit/issues/778)).
 - `communityKeeper({ store, sign, group?, now? })`: a [keeper](#keepers) in a group space, for a page's `community` values ([#713](https://github.com/stufftr-org/kit/issues/713), [ADR-0025](../../adr/0025-keeping-values.md)).
   Each key (`<page>#<pointer>`) is one row of the space: a kind 30078 event (`KEPT_VALUE_KIND`) with the `-` tag, `["d", "stufftr:kept:<key>"]` (`keptValueTag`) and the type label `["l", "kept", "stufftr.type"]` (`keptValueLabels`), the value as JSON, wrapped like everything in the space.
   Reading takes the newest; a write is dated after it, also within one second, so the newest write wins, whoever wrote it, as Evolu merges rows.
@@ -329,11 +392,11 @@ An `OutboxItem` holds signed events (`events`, the post first, then the events i
 Its `state`:
 
 `draft` → `waiting` → `uploading` → `publishing` → `published` (it leaves the outbox), or `failed` with the reason in `error` (`attempts` counts them).
-An item still `uploading` or `publishing` after `INTERRUPTED_AFTER_SECONDS` (10 minutes) was interrupted (the page closed or was suspended while it ran, or the signer never answered): `isInterrupted(item)`; it runs again from where it stopped, files already uploaded stay uploaded.
-Also in the same page: a run hanging that long is taken over by the next one, and stops without saving or sending if it ever goes on.
+An item still `uploading` or `publishing` after `INTERRUPTED_AFTER_SECONDS` (10 minutes) without progress (each uploaded file counts) was interrupted (the page closed or was suspended while it ran, or the signer never answered): `isInterrupted(item)`; it runs again from where it stopped, files already uploaded stay uploaded.
+Also in the same page: a run hanging that long is taken over by the next one (its upload aborts), and stops without saving or sending if it ever goes on.
 
 - `signedItem({ pubkey, events, uploads?, title?, sendAt?, wifiOnly? })`, `draftItem({ pubkey, draft, title? })`
-- `nextStep(item, { now?, wifi?, force? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, or its files wait for wifi) or `'none'` (a draft, running, failed).
+- `nextStep(item, { now?, wifi?, force?, device?, spaces? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, its files wait for wifi, or its private space isn't among the open ones, `spaces`) or `'none'` (a draft, running, failed, or its files on another device than `device`: `filesElsewhere(item, device)`).
   `force` is the user asking: upload now, retry, send now.
 - `withState(item, state, { error? })`, `isLate(item)` (a timed post past its time), `waitingFor(item)` (seconds), `titleOf(event)`
 
@@ -356,15 +419,20 @@ await outbox.runAll(pubkey);
 
 ## The outbox
 
-`createOutbox(storage, jobs?)` returns:
+`createOutbox(storage, jobs?, { lock? })` returns:
 
-- `list(pubkey?)`, `add(item, files?)` (files by `fileKey`), `update(item)`, `remove(id)` (with its files)
+- `list(pubkey?)`, `add(item, files?)` (files by `fileKey`), `update(item)`, `remove(id)` (with its files; a run of it stops, as `cancel`)
 - `run(id, conditions?)`: uploads the item's files (`jobs.upload(upload, file, { signal })`, with the authorization signed at capture), then sends its events (`jobs.publish`, default the signer's `publishSignedEvents`; in test mode only logged).
+  An item for a private space (`draft.space`; `itemSpace(item)`, `isSpaceOpen(item, spaces)`) goes there instead, through `jobs.space(id)` (`spaceSender`), its files uploaded with `encrypt`; never to relays.
   A published item is removed.
   A failed one keeps the reason and only the events not sent yet, for a retry (`force: true`).
 - `cancel(id)`: stops an item uploading or publishing (a hanging upload or signer): the upload's `signal` aborts, and the item fails with `CANCELLED` as its error, to retry (files uploaded so far stay) or remove
 - `runAll(pubkey, conditions?)`: every item with a step to take now
 - `subscribe(listener)`: `{ type: 'added' | 'updated' | 'removed', item }` on every change
+
+`lock` (an `OutboxLock`) keeps outboxes over the same storage, e.g. a browser's tabs, from running one item at once: `lock(id, { takeOver, onLost }, run)` runs `run` holding the item's lock, or nothing when another holds it.
+`takeOver` (the item is interrupted) takes the lock from its holder, whose `onLost` stops its run.
+The browser outbox uses `webLock()` of `/browser`.
 
 ## Storage
 
@@ -388,7 +456,9 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `requestPersistentStorage()` asks the browser to keep the site's data.
 - `browserOutbox()`: the page's one outbox, in IndexedDB, with the jobs packages register (`registerOutboxJobs({ upload })`, e.g. plugin-media's upload; a later job of the same name wins, and it returns the function that removes them).
   `setBrowserOutboxItems(store)`, before it's first used, keeps its items in another store (e.g. synced); files stay in IndexedDB.
-- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now, every 30 s (timed posts), when the browser comes online and when the connection changes; returns `stop()`.
+  Its tabs run an item one at a time (`webLock()`: a Web Lock per item, undefined where the browser has none).
+- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now (not uploading those whose files are on another device), every 30 s (timed posts), when the browser comes online, when the connection changes and when a private space opens; returns `stop()`.
+  `outboxConditions()`: the conditions it runs items with (the connection, this device, the private spaces open here), for running one yourself.
   `ensureOutboxRunner()` starts it once for the browser outbox: the queue element and the composer call it; call it at app start so timed posts and waiting uploads go before either is shown.
 - `mayDownload()`: whether work that costs a download may run now (not on mobile data or with data saving on; yes where the browser can't tell).
   `connectionConditions()`: `{ wifi }` from the Network Information API: true on wifi or ethernet, false on mobile data or with data saving on, unknown elsewhere (Safari, Firefox, desktop Chrome).
@@ -405,6 +475,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `keptData()`, `onKeptDataChange(listener)`.
   `indexedDbUsage(prefixes, counted?)`: the records and about the size of the IndexedDB databases whose name starts with one of `prefixes` (with `counted`, only those object stores' records are counted).
 - `storageEstimate()`: how much this site stores here, and how much it may.
+- `registerAddressKeeper()`: the target `address`, the page's own address (`#<name>=<value>`, the name after the last `/` of the pointer), for what is open in an app: Back, a reload and links work. Texts only; only the app names it (`persist` of `<str-dashboard>`), and nothing is asked, as it doesn't leave the browser.
 - [Keepers](#keepers) in the registry (`registerKeeper`): `registerSettingsKeeper(store, target = 'private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`; it always writes only keys registered with `registerSharedSetting`, passing `isSharedSetting` as `allowed`).
   Each returns the function that takes it out again.
   `PRIVATE_SPACE_KEEPER`, `NOSTR_KEEPER`: the targets' names.
@@ -414,8 +485,10 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 ## `/web`
 
 - `<str-post-outbox>`: the queue.
+  `setDraftPreview((item) => ({ about, view }))` of `/web` says what a draft is and draws its preview in place of its title; on pages made of manifests `@stufftr/web` does.
   Each item with its thumbnail, title, state, size to upload, how long it has waited, a timed post's time (and "late" when the app was closed then), the reason it failed, and its actions; "Send all now".
   Edit fires `outbox-edit` with the item.
+  A post for a private space says which, or that it waits until it is open here; until then it has no "Upload now".
   Synced items say "photos on another device" and "changed on another device".
   It reloads on `OUTBOX_CHANGED_EVENT` (sync starting, another device's change).
   Properties: `outbox` (default `browserOutbox()`), `pubkey` (default the signer's), `messages` (`DEFAULT_OUTBOX_MESSAGES`).
@@ -423,7 +496,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 
 ## `/web/local`
 
-- `<str-post-local>`: everything kept on this device: the queue and storage, sync and relay health if the app started them, where values are kept (`<str-kept-settings>`), and "Relays named by pages" (#705: Allow all / Ask, the default, and the answered relays as a `<str-tick-list>`, ticked: connect; `relaysMessages`, `ManifestRelaysMessages`).
+- `<str-post-local>`: everything kept on this device, or only its `parts` (`outbox`, `sync`, `relays`, `storage`, `kept`), e.g. each on a tab: the queue and storage, sync and relay health if the app started them, where values are kept (`<str-kept-settings>`), and "Relays named by pages" (#705: Allow all / Ask, the default, and the answered relays as a `<str-tick-list>`, ticked: connect; `relaysMessages`, `ManifestRelaysMessages`).
   Posts' and the composer's "⋯" menu opens it as "On this device", with how many posts wait (`no-local` leaves it out).
   `no-edit` hides drafts' Edit, where no composer opens them.
   Text: `DEFAULT_LOCAL_MESSAGES`.
@@ -432,11 +505,17 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 
 - `<str-post-sync>` (`@stufftr/local/web/sync`): syncing drafts and settings between the user's devices.
   Give it `.sync` from `startEvolustrSync()`.
-  It shows where sync is and asks what evolustr needs: "Turn sync on", the first-time confirmation on a device, Unlock (signer, passkey, or the recovery phrase it asks for), the choices when the vault on the relays changed or wasn't found (how many relays answered; "Try again", first when a relay didn't answer; restore this device's copy, use the relays' version, recovery phrase, start over: starting over only after a warning of what it leaves behind is confirmed), "Turn sync off on this device", and, when the app has more than one part (or one is off), "What syncs" with a checkbox per part ("Kept settings" among them).
-  It makes sure the page has a keep prompt (`ensureKeepPrompt` of [`/web/keep`](#webkeep)), for the question whether kept settings move when sync becomes active.
-  Secret settings (API keys, passwords) are listed under "Keys and passwords" with what syncing them means (in strict mode only the user can read them; otherwise anything with their signer could), each with "This device" / "All devices".
+  It shows where sync is and asks what evolustr needs: "Turn sync on", Unlock (signer, passkey, or the recovery phrase it asks for), the choices when the vault on the relays changed or wasn't found (how many relays answered; "Try again", first when a relay didn't answer; restore this device's copy, use the relays' version, recovery phrase, start over: starting over only after a warning of what it leaves behind is confirmed), "Turn sync off on this device", and what goes to the user's devices (`<str-store-settings>`).
   Properties: `sync`, `messages` (`DEFAULT_SYNC_MESSAGES`).
   Parts: `container`, `title`, `label`, `input`, `hint`, `error`, `actions`, `button`, `primary`.
+
+- `<str-store-settings>` (`@stufftr/local/web/storeSettings`): [where the user's data is kept](#where-the-user-keeps-what), for them to change.
+  `of`: only what is under a path (`services/ai`, one chat); without it all of it, with the choices "Nothing", "Everything except texts" and "Everything".
+  Each sort of data is on this device or on all of theirs; what a group may share has "Share mine with the group" and "See the others'" apart.
+  A secret says what syncing it means and who reads it; one path set differently says so, with "Same for all".
+  It asks "Use the same here?" when the user chose differently on another device, and whether to remove what synced before when something stays only here.
+  Properties: `of`, `no-heading`, `sync` (default the page's), `messages` (`DEFAULT_STORE_SETTINGS_MESSAGES`). Fires `str-store-change` (`{ path, data }`).
+  Parts: `container`, `title`, `label`, `hint`, `button`, `input`.
 
 ## `/web/keep`
 
@@ -444,7 +523,7 @@ Keeping wired to `@stufftr/ui`'s elements, which take plain data and fire events
 Loading it connects the theme editor's keeping (`setThemeKeeping`: `<str-theme-editor keep>` reads back, writes and shares through the user's choices, the theme parsed with `parseTheme`) and registers the theme's shared settings (`registerThemeSettings`).
 
 - `ensureKeepPrompt()`: the page's prompt (`setKeepPrompt`), shown in a `<str-keep-prompt>` one question at a time: the one on the page, else one added to `document.body`; a prompt the app registered itself stays.
-  `<str-dashboard>`'s keeping, the theme editor's and `<str-post-sync>` call it.
+  `<str-dashboard>`'s keeping and the theme editor's call it.
   `keepPromptIn(element)` makes a given `<str-keep-prompt>` the prompt and returns the function that takes it out.
 - `<str-kept-settings>`: `<str-kept-data>` with the user's choices (`keepChoices`, as `keptDataItem(choice)`), following their changes; a switch moves the value (`setKeepChoice`) and shows why it failed.
 - `<str-kept-place>` (`@stufftr/local/web/kept-place`): where a page's community values go, like a post's "Publish to" ([#713](https://github.com/stufftr-org/kit/issues/713)): "Shared with: <group>", a picker of the group spaces open here with a keeper (`keptPlaces()`), else where they stay ("Your private space" while a `private` keeper is registered, else "Only on this device"; `keptFallback()`).
@@ -457,7 +536,7 @@ Loading it connects the theme editor's keeping (`setThemeKeeping`: `<str-theme-e
 Each element on its own subpath, so an app loads only what it shows.
 Both build only on the main entry: an app can make its own UI from the same functions.
 
-- `<str-post-relay-health>` (`@stufftr/local/web/relay-health`): the notice when relays dropped some of the user's events.
+- `<str-post-relay-health>` (`@stufftr/local/web/relay-health`): the notice when relays dropped some of the user's events; with `show-status` also the user's relays and "Check now".
   With `.store` (the offline cache, `startOfflineCache().store`) it checks when a check is due (once a day, `every` seconds) and `mayDownload()` allows it, or when the user asks (`check()`, or "Check now" with `show-status`, which also shows the last check); or it shows a given `.report`.
   Per relay: "Send them again" (asks before sending a profile, follow list or relay list), "Use another relay" (fires `relay-health-other` with `{ relay, missing }`: the app picks a relay, then `planReupload(report, { relays })`), "Find a relay" linking to `relay-page` (e.g. a paid relay's page), Dismiss (remembered until something else goes missing) and "Stop checking this relay" (remembered).
   Remembered per user in localStorage.
@@ -486,14 +565,17 @@ The reader's choice is one setting on the device, wherever it is offered (a post
 
 ## Drafts
 
-The composer's `drafts` attribute adds "Save draft": `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, draftId? })` (`@stufftr/posts`; `@stufftr/web`'s `saveDraft` with the browser outbox) stores a `draft` item with the form data, unsigned, and the manifest (or a published manifest's address), with its photos to upload later (their files kept with it).
-`<str-post-outbox>` fires `outbox-edit` for a draft; `openDraft(item)` (`@stufftr/web`; `draftForComposer(outbox, item)` in posts) gives what a composer needs (`manifest` or `manifestRef`, `prefill`, `dTag`, `draftId`) and defers its photos again, so publishing it queues them:
+The composer's `drafts` attribute adds "Save draft": `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, draftId? })` (`@stufftr/posts`; `@stufftr/web`'s `saveDraft` with the browser outbox) stores a `draft` item with the form data, unsigned, and the manifest (or a published manifest's address), with its photos to upload later (their files kept with it).
+<!-- #region open-draft -->
+`<str-post-outbox>` fires `outbox-edit` for a draft; `openDraft(item)` (`@stufftr/web`; `draftForComposer(outbox, item)` in posts) gives what a composer needs (`manifest` or `manifestRef`, `prefill`, `dTag`, `space`, `draftId`) and defers its photos again, so publishing it queues them.
+A draft keeps the private space it goes to (`draft.space`): reopened, it goes there again, and where that space isn't open (another device) publishing refuses it instead of sending it to everyone:
 
 ```js
 outboxElement.addEventListener('outbox-edit', async (e) => {
   Object.assign(composer, await openDraft(e.detail));
 });
 ```
+<!-- #endregion open-draft -->
 
 Publishing the draft from the composer removes it.
 A draft and the post queued from it share their photos: removing an item keeps the files another item uses.
@@ -514,3 +596,15 @@ Without a Blossom server (e.g. nostr.build, which chooses the file's URL), the p
 When it runs, the outbox uploads the files (the upload job returns each URL, kept as `uploadedUrl`), then the `sign` job (`signQueuedPost` of `@stufftr/posts`, registered by `@stufftr/web` with its plugin autoload) puts the URLs in the form (`withUploadedUrls`), builds the post as the composer would, plugins' publish hooks included, and signs it: the signer is asked then, and must be the item's author.
 Then the events are sent.
 If signing fails, the uploaded files stay uploaded and a retry signs again.
+
+## `/react`
+
+- `StrPostLocal` (`<str-post-local>`): Drafts, storage, relays and sync in one panel
+- `StrPostSync` (`<str-post-sync>`): Turns on sync between the user’s devices
+- `StrPostStorage` (`<str-post-storage>`): How much is kept on the device, and clearing it
+- `StrPostRelayHealth` (`<str-post-relay-health>`, `onOther`): Which relays answer
+- `StrPostDestination` (`<str-post-destination>`, `onChange`): Where a post goes: public, or a private space
+- `StrPostPrivate` (`<str-post-private>`, `onMadePublic`): Who sees a private post, and making it public
+- `StrKeptPlace` (`<str-kept-place>`, `onChange`): Where a page's community values go: "Shared with: <group> ▾" (`value`)
+- `StrStoreSettings` (`<str-store-settings>`, `onChange`): Where each sort of the user's data is kept, for them to change (`of`: only under a path)
+- `StrKeptSettings` (`<str-kept-settings>`): `StrKeptData` with the user's choices; a switch moves the value (`setKeepChoice`)

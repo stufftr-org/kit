@@ -2,21 +2,22 @@
  * @stufftr/local/web/sync - <str-post-sync>: syncing drafts and settings between the user's
  * devices (#466). Shows where sync is and asks what evolustr needs from the user: turn it on,
  * confirm the first time on a device, unlock (signer, passkey or recovery phrase), and the
- * choices when the vault on the relays changed. Lists the parts of what syncs (with "Kept
- * settings", what components keep in `private`), each switchable, and adds a
- * `<str-keep-prompt>` to the page if there is none, for the question whether kept settings move
- * when sync becomes active (#713). Give it `.sync` from `startEvolustrSync()`
+ * choices when the vault on the relays changed. `<str-store-settings>` in it is where the user
+ * chooses what goes to their devices. Give it `.sync` from `startEvolustrSync()`
  * (`@stufftr/local/evolustr`).
  */
 
+import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import '@stufftr/ui/web/segmented';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { EvolustrSync, SyncState, VaultChoice } from '../evolustr/evolustrSync';
-import { ensureKeepPrompt } from './keep';
+import type { EvolustrSync, SyncDetails, SyncState, VaultChoice } from '../evolustr/syncTypes';
+import { bytesText } from './storageMessages';
+import './storeSettings';
 import { DEFAULT_SYNC_MESSAGES, type SyncMessages } from './syncMessages';
 import { syncStyles } from './syncStyles';
+
+const relayHost = (url: string): string => url.replace(/^wss?:\/\//, '').replace(/\/$/, '');
 
 @customElement('str-post-sync')
 export class NostrPostSync extends StrElement {
@@ -29,9 +30,9 @@ export class NostrPostSync extends StrElement {
 
   @state() _state: SyncState = { state: 'off' };
   @state() _phrase = '';
-  @state() _secrets: Array<{ name: string; label: string; synced: boolean }> = [];
   /** "Start over" was pressed: its warning and confirmation show */
   @state() _confirmStartNew = false;
+  @state() _details?: SyncDetails;
   _unsubscribe?: () => void;
 
   get _m(): SyncMessages {
@@ -40,8 +41,6 @@ export class NostrPostSync extends StrElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    // When sync becomes active, the user is asked whether kept settings move (#713)
-    ensureKeepPrompt();
     this._listen();
   }
 
@@ -58,12 +57,17 @@ export class NostrPostSync extends StrElement {
     this._unsubscribe?.();
     if (!this.sync) return;
     this._state = this.sync.state();
-    this._unsubscribe = this.sync.subscribe((next) => {
+    const stopState = this.sync.subscribe((next) => {
       this._state = next;
       this._confirmStartNew = false;
-      void this._loadSecrets();
+      void this._loadDetails();
     });
-    void this._loadSecrets();
+    const stopDetails = this.sync.onDetails(() => void this._loadDetails());
+    this._unsubscribe = () => {
+      stopState();
+      stopDetails();
+    };
+    void this._loadDetails();
   }
 
   _button(label: string, onClick: () => unknown, primary = false) {
@@ -92,59 +96,47 @@ export class NostrPostSync extends StrElement {
     /></label>`;
   }
 
-  /** The parts of what syncs, each switchable, when the app has more than one or any is off */
-  _renderParts() {
-    const parts = this.sync?.parts() ?? [];
-    if (parts.length < 2 && parts.every((p) => p.on)) return nothing;
-    return html`<fieldset class="parts" part="content">
-      <legend class="note" part="hint">${this._m.partsHeading}</legend>
-      ${parts.map(
-        (p) => html`<label class="str-checkbox" part="label"
-          ><input
-            type="checkbox"
-            .checked=${p.on}
-            @change=${async (e: Event) => {
-              await this.sync?.setPart(p.name, (e.target as HTMLInputElement).checked);
-              await this._loadSecrets();
-              this.requestUpdate();
-            }}
-          />${p.label}</label
-        >`
-      )}
-    </fieldset>`;
+  async _loadDetails(): Promise<void> {
+    this._details = await this.sync?.details().catch(() => undefined);
   }
 
-  async _loadSecrets(): Promise<void> {
-    this._secrets = this.sync ? await this.sync.secrets().catch(() => []) : [];
-  }
-
-  /** Secret settings (API keys, passwords): each synced or kept on this device, with a warning */
-  _renderSecrets(strong: boolean) {
-    if (this._secrets.length === 0) return nothing;
+  /** Whether the devices share one storage, and the relays between them */
+  _renderDetails() {
     const m = this._m;
-    const options = [
-      { value: 'device', label: m.thisDevice },
-      { value: 'all', label: m.allDevices },
-    ];
-    return html`<fieldset class="parts" part="content">
-      <legend class="note" part="hint">${m.secretsHeading}</legend>
-      <span class="str-message str-warning" part="hint">${m.secretsWarning(strong)}</span>
-      ${this._secrets.map(
-        (s) => html`<div class="secret">
-          <span>${s.label}</span>
-          <str-segmented
-            exportparts="button"
-            label=${s.label}
-            .options=${options}
-            value=${s.synced ? 'all' : 'device'}
-            @str-segmented-change=${async (e: CustomEvent<{ value: string }>) => {
-              await this.sync?.setSynced(s.name, e.detail.value === 'all');
-              await this._loadSecrets();
-            }}
-          ></str-segmented>
-        </div>`
-      )}
-    </fieldset>`;
+    const details = this._details;
+    if (!details) return nothing;
+    return html`<details part="content">
+      <summary part="label">${m.details}</summary>
+      <dl class="details">
+        <dt>${m.storage}</dt>
+        <dd><code>${details.code}</code><span class="note" part="hint">${m.storageHint}</span>${
+          details.bytes === undefined
+            ? nothing
+            : html`<span class="note" part="hint">${m.size(bytesText(details.bytes))}</span>`
+        }</dd>
+        <dt>${m.relays}</dt>
+        ${details.relays.length === 0 ? html`<dd>${m.noRelays}</dd>` : nothing}
+        ${details.relays.map(
+          ({ url, status, error, upToDateSince: since }) => html`<dd>
+            ${relayHost(url)}
+            <span class="note" part="hint"
+              >${m.relayStatus(status, since === undefined ? undefined : new Date(since * 1000), error)}</span
+            >
+          </dd>`
+        )}
+        <dt>${m.keyRelays}</dt>
+        ${details.keyRelays.map((url) => html`<dd>${relayHost(url)}</dd>`)}
+      </dl>
+    </details>`;
+  }
+
+  /** Where each sort of data goes (`<str-store-settings>`) */
+  _renderStores() {
+    return html`<str-store-settings
+      exportparts=${strExportParts}
+      no-heading
+      .sync=${this.sync}
+    ></str-store-settings>`;
   }
 
   _choose(choice: VaultChoice): void {
@@ -202,19 +194,34 @@ export class NostrPostSync extends StrElement {
       </div>`;
   }
 
+  /** Synced, or that the devices don't get the data: every relay refuses it (#1016) */
+  _renderReady(strong: boolean) {
+    const relays = this._details?.relays ?? [];
+    if (relays.length === 0 || relays.some((r) => r.status !== 'Error')) {
+      return html`<span>${this._m.ready(strong)}</span>`;
+    }
+    const isFull = relays.every((r) => r.error === 'ProtocolQuotaError');
+    return html`<span class="str-message str-error" part="error">${this._m.notPassed(isFull)}</span>`;
+  }
+
   _renderState() {
     const m = this._m;
     const s = this._state;
     const sync = this.sync;
     if (s.state === 'off') {
       return html`<span>${m.off}</span>
+        <span class="note" part="hint">${m.notBackup}</span>
         <div class="str-toolbar" part="actions">${this._button(m.turnOn, () => sync?.turnOn(), true)}</div>`;
     }
     if (s.state === 'connecting') return this._renderConnecting(s);
-    if (s.state === 'signedOut') return html`<span class="note" part="hint">${m.signedOut}</span>`;
+    if (s.state === 'signedOut')
+      return html`<span class="note" part="hint">${m.signedOut}</span>
+        ${this._renderStores()}
+        <div class="str-toolbar" part="actions">${this._button(m.turnOff, () => sync?.turnOff())}</div>`;
     if (s.state === 'ready') {
-      return html`<span>${m.ready(s.status?.level === 'strong')}</span>
-        ${this._renderParts()} ${this._renderSecrets(s.status?.level === 'strong')}
+      return html`${this._renderReady(s.status?.level === 'strong')}
+        <span class="note" part="hint">${m.notBackup}</span>
+        ${this._renderStores()} ${this._renderDetails()}
         <div class="str-toolbar" part="actions">${this._button(m.turnOff, () => sync?.turnOff())}</div>`;
     }
     if (s.state === 'needsUserAction') {
@@ -223,7 +230,9 @@ export class NostrPostSync extends StrElement {
         ${phrase ? this._phraseInput() : nothing}
         <div class="str-toolbar" part="actions">
           ${this._button(m.unlock, () => sync?.unlock(phrase ? this._phrase : undefined), true)}
-        </div>`;
+          ${this._button(m.turnOff, () => sync?.turnOff())}
+        </div>
+        ${this._renderStores()}`;
     }
     if (s.state === 'vaultChanged') return this._renderVaultChanged(s);
     return html`<span class="str-message str-error" part="error">${s.message}</span>

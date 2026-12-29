@@ -1,9 +1,10 @@
 /**
  * <str-chat-forward>: the chats a message can be forwarded to; a chat that protects less than the
- * message's own asks first. Fires `close` once it's sent. Parts: `card`, `error`, `input`.
+ * message's own asks first. Fires `close` once it's sent. With `pick`, only chooses one: fires
+ * `chat-pick` with its id. Parts: `card`, `error`, `input`.
  */
 
-import { StrElement, strStyles } from '@stufftr/ui/web';
+import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -16,7 +17,6 @@ import { isAtLeast } from '../security';
 import type { ConversationSummary } from '../summary';
 import type { TimelineEntry } from '../timeline';
 import type { SecurityLevel } from '../types';
-import { avatar } from './parts';
 
 @customElement('str-chat-forward')
 export class StrChatForward extends StrElement {
@@ -26,6 +26,8 @@ export class StrChatForward extends StrElement {
   @property({ attribute: false }) entry?: TimelineEntry;
   /** Multiple messages to forward in order (#549) */
   @property({ attribute: false }) entries?: readonly TimelineEntry[];
+  /** Only choosing a chat: nothing is forwarded */
+  @property({ type: Boolean }) pick = false;
   /** How well the message's own chat protects it */
   @property({ attribute: false }) level: SecurityLevel = 'public';
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
@@ -46,7 +48,9 @@ export class StrChatForward extends StrElement {
 
   /** Forwards to `summary`'s chat; one that protects less asks first */
   _choose(summary: ConversationSummary): void {
-    if (isAtLeast(summary.level, this.level)) void this._forward(summary);
+    if (this.pick)
+      this.dispatchEvent(new CustomEvent('chat-pick', { detail: summary.conversation.id }));
+    else if (isAtLeast(summary.level, this.level)) void this._forward(summary);
     else this._asking = summary;
   }
 
@@ -106,7 +110,7 @@ export class StrChatForward extends StrElement {
           type="button"
           class="str-list-item"
           part="card"
-          aria-label=${m.forwardTo(name)}
+          aria-label=${this.pick ? name : m.forwardTo(name)}
           ?disabled=${this._busy}
           @click=${() => this._choose(summary)}
         >

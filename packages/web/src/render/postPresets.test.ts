@@ -4,11 +4,28 @@ import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import { newPreset } from '@stufftr/posts';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setComposerDefaults } from '../composerDefaults';
 import type { StrPost } from './postElement';
 import { lastingPostType } from './postManifest';
 import * as presets from './postPresets';
+
+const SLOW = `30078:${'a'.repeat(64)}:stufftr:slow`;
+/** Lets the load of `SLOW` finish: the test decides when, not a relay */
+let finishSlow = () => {};
+vi.mock('@stufftr/render/byAddress', async (original) => {
+  const real = await original<typeof import('@stufftr/render/byAddress')>();
+  return {
+    ...real,
+    loadManifestAt: async (address: string, relays?: string[]) => {
+      if (address !== SLOW) return real.loadManifestAt(address, relays);
+      await new Promise<void>((resolve) => {
+        finishSlow = resolve;
+      });
+      return real.loadManifestAt('venue-review-page');
+    },
+  };
+});
 
 describe('post presets on StrPost (Q19 on #698)', () => {
   it('make a form of StrPost’s own properties, without per-post ones', () => {
@@ -114,10 +131,7 @@ describe('post presets on StrPost (Q19 on #698)', () => {
   it('lets the preset applied last win over one still loading', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     const post = document.createElement('str-post') as StrPost;
-    const slow = presets.applyPreset(
-      post,
-      newPreset('Slow', { manifest: { address: `30078:${'a'.repeat(64)}:stufftr:slow` } })
-    );
+    const slow = presets.applyPreset(post, newPreset('Slow', { manifest: { address: SLOW } }));
     await presets.applyPreset(
       post,
       newPreset('Local', {
@@ -125,6 +139,7 @@ describe('post presets on StrPost (Q19 on #698)', () => {
         composer: { prefill: { rating: 2 } },
       })
     );
+    finishSlow();
     await slow;
     expect(post.postType).toBe('venue-review-page');
     expect(post.values).toEqual({ rating: 2 });

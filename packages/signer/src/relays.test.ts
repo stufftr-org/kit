@@ -1,13 +1,7 @@
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  clearRelayListCache,
-  fetchUserRelays,
-  getPublishRelays,
-  publishRelayListUrls,
-  relayListUrls,
-} from './relays';
+import { fetchUserRelays, getPublishRelays, publishRelayListUrls, relayListUrls } from './relays';
 
 vi.mock('./fetch', () => ({
   DEFAULT_RELAYS: ['wss://default.example'],
@@ -16,6 +10,8 @@ vi.mock('./fetch', () => ({
 
 import { fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
+import { setKnownPublicKey } from './knownPubkey';
+import { clearListCache } from './newestList';
 
 const relayList = (created_at: number, tags: NostrTag[], pubkey = 'pk'): SignedEvent => ({
   id: `${pubkey}${created_at}`,
@@ -56,7 +52,7 @@ describe('relayListUrls', () => {
 
 describe('fetchUserRelays', () => {
   beforeEach(() => {
-    clearRelayListCache();
+    clearListCache();
     (fetchEvents as Mock).mockReset();
   });
 
@@ -75,12 +71,51 @@ describe('fetchUserRelays', () => {
     expect(fetchEvents).toHaveBeenCalledTimes(1);
   });
 
+  it('waits for every relay, so an old list from the first one doesn’t stand (#767)', async () => {
+    const old = relayList(1, [['r', 'wss://old.example']]);
+    const current = relayList(2, [['r', 'wss://current.example']]);
+    // As fetchEvents answers: the first relay's events, or with waitForAll everyone's
+    (fetchEvents as Mock).mockImplementation(async (_filter, _relays, options) =>
+      options?.waitForAll ? [old, current] : [old]
+    );
+    expect(await fetchUserRelays('pk', [])).toEqual(['wss://current.example']);
+    expect(await getPublishRelays('pk', [])).toEqual(['wss://current.example']);
+  });
+
   it('looks up again after a lookup that found no list (relays down or slow)', async () => {
     (fetchEvents as Mock).mockResolvedValueOnce([]);
     expect(await fetchUserRelays('pk')).toEqual(['wss://default.example']);
     (fetchEvents as Mock).mockResolvedValueOnce([relayList(1, [['r', 'wss://mine.example']])]);
     expect(await fetchUserRelays('pk')).toEqual(['wss://mine.example', 'wss://default.example']);
     expect(fetchEvents).toHaveBeenCalledTimes(2);
+  });
+
+  // Showing someone's posts must not reach the reader's device or network (#758)
+  it("leaves out others' private relays, and keeps the user's own", async () => {
+    (fetchEvents as Mock).mockImplementation(async ({ authors: [pubkey] }) => [
+      relayList(
+        1,
+        [
+          ['r', 'ws://127.0.0.1:8080'],
+          ['r', 'wss://192.168.1.1'],
+          ['r', `wss://${pubkey}.example/`],
+        ],
+        pubkey
+      ),
+    ]);
+    setKnownPublicKey('me');
+    try {
+      expect(await fetchUserRelays('other')).toEqual([
+        'wss://other.example',
+        'wss://default.example',
+      ]);
+      expect(await getPublishRelays('other')).not.toContain('ws://127.0.0.1:8080');
+      const own = ['ws://127.0.0.1:8080', 'wss://192.168.1.1', 'wss://me.example'];
+      expect(await fetchUserRelays('me')).toEqual([...own, 'wss://default.example']);
+      expect(await getPublishRelays('me')).toEqual([...own, 'wss://default.example']);
+    } finally {
+      setKnownPublicKey(undefined);
+    }
   });
 
   it('falls back to the given relays on error', async () => {
@@ -114,7 +149,7 @@ describe('publishRelayListUrls', () => {
 
 describe('getPublishRelays', () => {
   beforeEach(() => {
-    clearRelayListCache();
+    clearListCache();
     (fetchEvents as Mock).mockReset();
   });
 

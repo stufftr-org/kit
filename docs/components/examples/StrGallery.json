@@ -1,0 +1,14 @@
+{
+  "root": "gallery",
+  "elements": {
+    "gallery": {
+      "type": "StrGallery",
+      "props": {
+        "label": "Photos",
+        "kinds": [20],
+        "limit": 30
+      },
+      "children": []
+    }
+  }
+}

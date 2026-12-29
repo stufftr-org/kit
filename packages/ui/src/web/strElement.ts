@@ -6,8 +6,8 @@
  */
 
 import { LitElement } from 'lit';
+import { applyOverrides, type RootStyles, withOwnSheets } from '../browser/applyOverrides';
 import { onStylesChange, stylesFor } from '../styleOverrides';
-import { applyOverrides, type RootStyles, withOwnSheets } from './applyOverrides';
 import { installTokens } from './styles';
 
 const connected = new Set<StrElement>();

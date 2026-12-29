@@ -67,6 +67,11 @@ export interface Action {
    * the publish button (`.field`, `.value`, `.input`, `.enabled` in; `str-value-changed` out)
    */
   tagName?: string;
+  /**
+   * At `event-header`: its element also takes a thing that has no event, by its `i` value as
+   * `.target` (a place without a page, `osm:node:1`; `.url` the page about it, `.others` its other ids), e.g. Save to lists. Else it isn't offered there
+   */
+  takesIds?: boolean;
   /** Attributes set on the element */
   attributes?: Readonly<Record<string, string>>;
   /** A number shown after the label when it isn't 0, e.g. how many posts wait */
@@ -146,6 +151,16 @@ export interface TextEventAction extends Action {
 export interface ToolbarAction extends Action {
   place: 'field-toolbar';
   buttons: (field: PostField) => FieldAction[];
+}
+
+/**
+ * `place: 'field-below'`: an element under the text the field is attached to, while it is written,
+ * e.g. the photos linked in it. It gets the text (`.text`) and the attached field (`.field`), and
+ * changes the text with `str-text` (detail: the new text)
+ */
+export interface BelowTextAction extends Action {
+  place: 'field-below';
+  tagName: string;
 }
 
 // Module state: the actions registered on this page

@@ -6,7 +6,8 @@
 
 import { getLocale } from '@stufftr/ui';
 import { mapConfig } from './mapConfig';
-import type { MapItem, OsmType } from './mapItem';
+import type { MapItem } from './mapItem';
+import { type OsmType, osmIdentifier } from './placeLinks';
 
 /** A place as Nominatim gives it */
 export interface NominatimResult {
@@ -60,15 +61,29 @@ export const nominatimSearch = (
 ): Promise<NominatimResult[]> =>
   ask('search', { extratags: '1', limit: '8', ...params, q: query }, options);
 
+/** Nominatim's most elements per lookup */
+const LOOKUP_MAX = 50;
+
+/** OpenStreetMap elements with their addresses, the first 50 in one request; none for unknown ones */
+export const nominatimLookupAll = async (
+  elements: readonly { type: OsmType; id: string | number }[],
+  options: NominatimOptions = {}
+): Promise<NominatimResult[]> => {
+  if (elements.length === 0) return [];
+  const osmIds = elements
+    .slice(0, LOOKUP_MAX)
+    .map(({ type, id }) => `${type.charAt(0).toUpperCase()}${id}`)
+    .join(',');
+  return ask<NominatimResult[]>('lookup', { extratags: '1', osm_ids: osmIds }, options);
+};
+
 /** An OpenStreetMap element with its address; null when there's none */
 export const nominatimLookup = async (
   type: OsmType,
   id: string | number,
   options: NominatimOptions = {}
-): Promise<NominatimResult | null> => {
-  const params = { extratags: '1', osm_ids: `${type.charAt(0).toUpperCase()}${id}` };
-  return (await ask<NominatimResult[]>('lookup', params, options))[0] ?? null;
-};
+): Promise<NominatimResult | null> =>
+  (await nominatimLookupAll([{ type, id }], options))[0] ?? null;
 
 /** The address at a point */
 export const nominatimReverse = (
@@ -80,7 +95,7 @@ export const nominatimReverse = (
 
 /** A Nominatim result as a place on the map */
 export function nominatimToItem(result: NominatimResult): MapItem {
-  const id = `osm:${result.osm_type}:${result.osm_id}`;
+  const id = osmIdentifier(result.osm_type, result.osm_id);
   const all = result.display_name;
   const name = result.name || all.split(',')[0]?.trim() || all;
   return {
