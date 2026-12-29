@@ -1,6 +1,6 @@
 # ADR-0034: Lists take Nostr's filters, a place, and values from Nostr lists
 
-- **Status:** Accepted (Jan, 2026-12-29, on #1028)
+- **Status:** Proposed (only `filters`, `$list` and `place` were agreed, on #1028 and #1031)
 - **Date:** 2026-12-29
 - **Issues:** #1031, #1028, #1038, #710
 
