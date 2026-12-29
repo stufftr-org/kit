@@ -84,7 +84,7 @@
     "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",
     "lit": "^3.3.3",
-    "nostr-tools": "^2.26.1"
+    "nostr-tools": "^2.27.0"
   },
   "devDependencies": {
     "typescript": "^7.1.2"

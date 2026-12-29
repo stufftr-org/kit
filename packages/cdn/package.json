@@ -59,6 +59,6 @@
     "@stufftr/test-fixtures": "workspace:*",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "rolldown": "1.5.1"
+    "rolldown": "1.6.0"
   }
 }
