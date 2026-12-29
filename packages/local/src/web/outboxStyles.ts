@@ -54,6 +54,15 @@ export const outboxStyles = css`
   .late {
     color: var(--str-color-error);
   }
+  .preview {
+    margin-top: var(--str-space-2);
+  }
+  .preview > summary {
+    width: max-content;
+    cursor: pointer;
+    color: var(--str-color-primary);
+    font-size: var(--str-text-sm);
+  }
   .actions {
     margin-top: var(--str-space-2);
   }

@@ -317,3 +317,25 @@ describe('<str-app-nav>', () => {
     });
   });
 });
+
+describe('a page known only later (#1034)', () => {
+  it('gets its name once its manifest is, and a changed one', async () => {
+    const src = `30078:${'a'.repeat(64)}:stufftr:own-draft`;
+    vi.stubGlobal('WebSocket', undefined);
+    stops.push(() => vi.unstubAllGlobals());
+    const nav = Object.assign(document.createElement('str-app-nav') as StrAppNav, {
+      pages: [{ id: src, src }],
+      relays: [],
+    });
+    document.body.append(nav);
+    await nav.updateComplete;
+    const name = () => nav._menus.get(src)?.name;
+    expect(name()).toBeUndefined();
+    const { registerManifestAt } = await import('@stufftr/manifest/lookup');
+    const own = page('My draft', { list: 'List' }).manifest as object;
+    stops.push(registerManifestAt(src, own));
+    await expect.poll(name).toBe('My draft');
+    stops.push(registerManifestAt(src, { ...own, metadata: { name: 'Renamed' } }));
+    await expect.poll(name).toBe('Renamed');
+  });
+});
