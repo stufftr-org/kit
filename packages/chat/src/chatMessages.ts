@@ -3,9 +3,10 @@
 import type { MarkdownFormat } from '@stufftr/plugin-markdown';
 import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
 import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
+import { DEFAULT_JOIN_MESSAGES, type JoinMessages } from './joinMessages';
 import type { SecurityLevel } from './types';
 
-export interface ChatMessages extends DetailsMessages, FileMessages {
+export interface ChatMessages extends DetailsMessages, FileMessages, JoinMessages {
   signIn: string;
   signInHint: string;
   loading: string;
@@ -220,11 +221,6 @@ export interface ChatMessages extends DetailsMessages, FileMessages {
   about: string;
   create: string;
   community: string;
-  join: string;
-  joining: string;
-  joinCommunity: (title: string) => string;
-  openInvite: string;
-  openInviteHint: string;
   openChannel: string;
   channelHint: string;
   locked: (count: number) => string;
@@ -246,6 +242,7 @@ export interface ChatMessages extends DetailsMessages, FileMessages {
 export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_DETAILS_MESSAGES,
   ...DEFAULT_FILE_MESSAGES,
+  ...DEFAULT_JOIN_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
   loading: 'Loading…',
@@ -472,11 +469,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   about: 'About',
   create: 'Start',
   community: 'Community',
-  join: 'Join',
-  joining: 'Joining…',
-  joinCommunity: (title) => `Join ${title}?`,
-  openInvite: 'Open an invite link',
-  openInviteHint: 'You see where it leads before you join',
   openChannel: 'Open a channel or group',
   channelHint: "A channel's id, or a group's address (relay'group)",
   locked: (count) =>

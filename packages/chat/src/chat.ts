@@ -105,6 +105,8 @@ export interface Chat {
   /** A secret the chat's current members share (Marmot), e.g. for a private store's key */
   exportSecret: (id: string, label: string) => Promise<Result<Uint8Array>>;
   invite: (id: string, pubkey: string) => Promise<Result<void>>;
+  /** Whether others can add the user to a private group now; does what is missing for it */
+  canBeAdded: () => Promise<boolean>;
   leave: (id: string) => Promise<Result<void>>;
   /**
    * Deletes a `closed` chat from this device: a deleted channel alone; when the user was removed
@@ -377,6 +379,10 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     invite: async (id, member) => {
       const at = of(id);
       return (await at?.session.invite?.(at.conversation, member)) ?? fail("Can't add people here");
+    },
+    canBeAdded: async () => {
+      const ready = [...sessions.values()].map((s) => s.canBeAdded?.().catch(() => false) ?? false);
+      return (await Promise.all(ready)).includes(true);
     },
     leave: async (id) => {
       const at = of(id);

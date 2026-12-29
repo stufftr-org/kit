@@ -221,6 +221,8 @@ Version 1:
 - **Typed messages** carry `["stufftr-type", <type>]` and `["stufftr-data", <JSON>]`; `content` is the text for other clients.
   Shared again for people who joined later: `["stufftr-reshared", <id>, <pubkey>, <created_at>]`.
   Messages from before the rename have `nostr-post-type`, `nostr-post-data` and `nostr-post-reshared`, still read.
+- **Asking to join a group** (#803) is a typed message to an admin, `stufftr/join-request`: `{ group, page?, list?, ready }`, the group's name on the page, the page's address, its public list of people (`30000:<pubkey>:<name>`), and whether the asker can be added now (has a key package).
+  An admin who added them answers with `stufftr/join-answer`: `{ request: <the request's id> }`.
 - Messages carry `["ms", <0-999>]`, the milliseconds of their time: it orders those of the same second.
 - **Kind 78** inside a private chat is data for apps and never shown: a space's keys (`stufftr/space-keys`) and the request for them (`stufftr/space-keys-request`).
   The keys' data is `{ secrets, members, history?, space? }`: the ring, who was in the group, since when history is shared, and the space's lasting id.
