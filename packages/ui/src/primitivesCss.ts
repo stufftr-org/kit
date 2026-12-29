@@ -240,8 +240,9 @@ ${dialogRules()}
 .${c.segment}[aria-pressed='true'],
 .${c.segment}[aria-selected='true'],
 .${c.segment}.str-selected {
-  background: var(--str-color-secondary-container);
-  color: var(--str-color-on-secondary-container);
+  background: var(--str-color-primary-container);
+  color: var(--str-color-on-primary-container);
+  font-weight: 700;
 }
 .${c.tabs} {
   display: flex;
