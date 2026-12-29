@@ -176,7 +176,7 @@ export class StrListFilters extends StrElement {
     )}${
       place
         ? html`<div class=${lines.length > 1 ? 'line' : 'only'}>
-            ${lines.length > 0 ? this._word(m.and) : nothing}
+            ${lines.length > 0 ? this._word(lines.length > 1 ? m.andAll : m.and) : nothing}
             ${this._chip({ name: 'area', key: 'place', values: [place] }, place, () =>
               this._change(removePlace(scope))
             )}

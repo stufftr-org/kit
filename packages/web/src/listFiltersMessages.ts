@@ -14,6 +14,8 @@ export interface ListFiltersMessages {
   /** Between a filter's conditions, and between filters */
   and: string;
   or: string;
+  /** Before the place, which holds for each of several filters */
+  andAll: string;
   /** The choice of the two when adding one (screen readers) */
   join: string;
   remove: (what: string) => string;
@@ -47,6 +49,7 @@ export const DEFAULT_LIST_FILTERS_MESSAGES: ListFiltersMessages = {
   },
   and: 'and',
   or: 'or',
+  andAll: 'and, for all of them,',
   join: 'Shows more (or) or less (and)',
   remove: (what) => `Remove ${what}`,
   add: 'Add',

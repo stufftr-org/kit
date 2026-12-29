@@ -1,6 +1,6 @@
 # @stufftr/list
 
-Bookmark lists ([NIP-51](https://github.com/nostr-protocol/nips/blob/master/51.md)) for `@stufftr`: save wiki entities (a venue, a beer), posts and other events to the user's lists, like saved places in a map app ("Want to go", "Favourite pubs").
+Lists ([NIP-51](https://github.com/nostr-protocol/nips/blob/master/51.md)) for `@stufftr`: save wiki entities (a venue, a beer), posts and other events to the user's lists, like saved places in a map app ("Want to go", "Favourite pubs").
 
 The package has two entry points:
 
@@ -13,7 +13,8 @@ Using only the logic, you never import `/web`.
 ## What it does
 
 - **Lists**: the user's bookmarks list (kind 10003, the one other clients show as "Bookmarks") and bookmark sets (kind 30003, named, as many as they like)
-- **Items**: `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`), `e` tags (event ids) and something outside Nostr: `i` tags (NIP-73) and `r` tags (a link)
+- **Lists of people** (30000), **calendars** (31924), and bookmark sets that say what they hold: calendars and venues ([list types](#list-types)). A list may name other lists of its type: a list of lists, e.g. of each admin's own, as only its author can change a list
+- **Items**: `p` tags (people, on lists of people), `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`), `e` tags (event ids) and something outside Nostr: `i` tags (NIP-73) and `r` tags (a link)
 - **Without a wiki page**, a thing is saved by the id its field plugin keeps it by ([`ids`](../../PLUGINS.md#field-plugin-reference)), e.g. a venue by its OpenStreetMap id, Google id or exact point, a picked beer by the ids filled in for it (`["i", "osm:node:1", "https://www.openstreetmap.org/node/1"]`, [ADR-0031](../../adr/0031-places-in-lists.md)).
   Items that a wiki page says are one thing (its `i` tags) show once, aren't added twice and are removed together
 - **Wiki entities** are one item whichever author's version was saved: the list stores the address of the version the user saw (like reviews cite entities) and shows the entity by its d-tag, so it shows the current page, and saving another version of it doesn't add it twice
@@ -55,13 +56,30 @@ await createList({ title: "Want to go", items: [item] });
 ```
 
 They take `{ relays?, listKind? }` and return a `Result` instead of throwing.
-`listKind` picks the kind of list: `BOOKMARK_LISTS` (default: the bookmarks list 10003 and bookmark sets 30003) or `CALENDAR_LISTS` (NIP-52 calendars, 31924: sets only, no standard list), or your own `{ set, standard? }`.
+`listKind` picks the kind of list: `BOOKMARK_LISTS` (default: the bookmarks list 10003 and bookmark sets 30003) `CALENDAR_LISTS` (NIP-52 calendars, 31924) or `PEOPLE_LISTS` (30000; both sets only, no standard list), or your own `{ set, standard? }`.
 
 - `fetchLists(pubkey, options)`, `fetchMyLists(options)`: the bookmarks list first (empty, `createdAt` 0, until first used), then sets by title; deleted sets left out
 - `addToList(list, item, options)`, `addItemsToList(list, items, options)`, `removeFromList(list, item, options)`
-- `createList({ title, description?, items? }, options)`: a set with the d-tag `stufftr:<slug of the title>`; when the user has it already, the items are added to it
+- `createList({ title, description?, items?, type? }, options)`: a set with the d-tag `stufftr:<slug of the title>`, with a `type` `stufftr:<type>:<slug>`; when the user has it already, the items are added to it
 - With `pages` in `options` (`await fetchItemPages([item], relays)`), something already in the list by its page or another id isn't added again, and removing it removes all of them
+- `renameList(list, title, options)`: another title for a set; its address stays, so pages that name it still find it
 - `deleteList(list, options)`: sets only (a calendar is a set too)
+
+### List types
+
+`LIST_TYPES` says what the lists people keep hold, for an editor like `<str-list-view>`:
+
+| Type        | Kind  | Holds | NIP-51 |
+| ----------- | ----- | ----- | ------ |
+| `people`    | 30000 | People, lists of people | yes, but for the lists on it |
+| `events`    | 31924 | Calendar events (a calendar) | yes (NIP-52) |
+| `calendars` | 30003, `stufftr:calendar:…` | Calendars | no |
+| `venues`    | 30003, `stufftr:venue:…` | Places, by page or id | no |
+| `bookmarks` | 10003, 30003 | Anything | posts and articles |
+
+What is ours in them: [NOSTR_CONVENTIONS.md](../../NOSTR_CONVENTIONS.md#lists-nip-51).
+`typeOfList(list)` tells a list's type, `itemFromText(text, type)` reads a pasted address, id or link as an item (undefined for one the type doesn't take), and `createdTypes("standard" | "all")` names those a reader may create.
+A page shows posts from one with `{ "$list": "<address>" }` in its [filters](../../MANIFEST.md#filters).
 
 ### The list field
 
@@ -228,10 +246,20 @@ Fires `str-list-change` (`{ list }`) after a list was published.
 | Property / attribute | Type                    | Description                                                    |
 | -------------------- | ----------------------- | -------------------------------------------------------------- |
 | `address`            | `string`                | The list to show (`kind:pubkey:d` or `naddr1…`; the signer isn't asked, the reader is known only if already signed in); empty: the signed-in user's lists |
+| `types`              | `ListTypeName[]`        | Which of the user's lists ([list types](#list-types)); default bookmarks, calendars and venues, with `create` all |
+| `create`             | `"standard" \| "all"`   | The user can make lists: only of the types NIP-51 has, or also those only apps of this kit understand (calendars, venues) |
 | `relays`             | `string[]`              | Relays besides the list owner's own                            |
 | `messages`           | `Partial<ListMessages>` | Overrides for the user-facing text                             |
 
-Registered as the kind view of lists (10003, 30003): a post linking a list (`nostr:naddr…`) shows it.
+The list's owner adds and removes items, renames sets and deletes them.
+"+ Add" finds people and places by name with the inputs of the `profile` and `venue` fields, where those are registered (`@stufftr/plugin-profile/stub`, `@stufftr/plugin-venue/stub`; the CDN bundle has them), and takes a pasted address, id or link.
+
+```html
+<!-- The user's lists of people and venues, and new ones -->
+<str-list-view create="all" types='["people", "venues"]'></str-list-view>
+```
+
+Registered as the kind view of lists (10003, 30003, 30000): a post linking a list (`nostr:naddr…`) shows it.
 Items show the title of their event (a wiki entity's newest version, by d-tag).
 The owner can remove items and delete sets; deleting asks first, in a `<str-confirm-dialog>`.
 An id without a wiki page links to the page its field plugin gives (a place's map) in a new tab.

@@ -1,4 +1,5 @@
 import type { ListTitleNames } from '../listTitles';
+import type { ListTypeName } from '../listTypes';
 import type { MyListsMessages } from '../myLists';
 
 /**
@@ -26,6 +27,19 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
   /** Number of items in a list */
   itemCount: (count: number) => string;
   newListPlaceholder: string;
+  /** What a list holds, by its type */
+  typeNames: Record<ListTypeName, string>;
+  /** What a new list holds: the choice's label */
+  listHolds: string;
+  /** Opens the form that puts things on a list */
+  addItems: string;
+  addItem: string;
+  /** What can be pasted, by the list's type */
+  pasteItem: Record<ListTypeName, string>;
+  /** What was pasted isn't something such a list takes */
+  notForList: string;
+  rename: string;
+  saveTitle: string;
   createList: string;
   creating: string;
   close: string;
@@ -66,6 +80,26 @@ export const DEFAULT_LIST_MESSAGES: ListMessages = {
   noSigner: 'Sign in with a Nostr signer to use lists.',
   itemCount: (count) => (count === 1 ? '1 item' : `${count} items`),
   newListPlaceholder: 'New list',
+  typeNames: {
+    people: 'People',
+    events: 'Events (a calendar)',
+    calendars: 'Calendars',
+    venues: 'Places',
+    bookmarks: 'Bookmarks',
+  },
+  listHolds: 'What the list holds',
+  addItems: '+ Add',
+  addItem: 'Add',
+  pasteItem: {
+    people: 'Or paste the address of another list of people',
+    events: 'Paste the address of an event (naddr1…)',
+    calendars: 'Paste the address of a calendar (naddr1…)',
+    venues: 'Or paste the address of a page, or an id (osm:node:1)',
+    bookmarks: 'Paste an address, an event id or a link',
+  },
+  notForList: "This isn't something this list takes",
+  rename: 'Rename',
+  saveTitle: 'Save',
   createList: 'Create',
   creating: 'Creating…',
   close: 'Close',

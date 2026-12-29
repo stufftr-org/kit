@@ -12,7 +12,7 @@ import { parseAddress } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { loadFieldOfId } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
-import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
+import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, fetchProfiles } from '@stufftr/signer';
 import { isOutside, pageFilters, pagesOfItem } from './itemPages';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
 
@@ -78,6 +78,19 @@ async function describeIds(items: readonly ListItem[]) {
   return new Map(found.flatMap((described) => [...(described ?? [])]));
 }
 
+/** The names of the people among `items` */
+async function peopleNames(items: ListItem[], relays: string[]): Promise<Map<string, string>> {
+  const people = items.flatMap(({ tag, value }) => (tag === 'p' ? [value] : []));
+  if (people.length === 0) return new Map();
+  const profiles = await fetchProfiles(people, { relays }).catch(() => new Map());
+  return new Map(
+    [...profiles].flatMap(([pubkey, { display_name, name }]) => {
+      const called = display_name || name;
+      return called ? [[pubkey, called] as const] : [];
+    })
+  );
+}
+
 /** What `items` are called, and the wiki pages about them */
 export async function fetchItemInfo(
   items: ListItem[],
@@ -85,7 +98,7 @@ export async function fetchItemInfo(
 ): Promise<ItemInfo> {
   const filters = itemFilters(items);
   const events = filters.length > 0 ? await fetchEvents(filters, relays, { waitForAll: true }) : [];
-  const titles = new Map<string, string>();
+  const titles = await peopleNames(items, relays);
   const urls = new Map<string, string>();
   const unnamed: ListItem[] = [];
   for (const item of items) {

@@ -59,6 +59,19 @@ export const listStyles = css`
     min-height: 2.25em;
   }
 
+  .add-items,
+  .create {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--str-space-2);
+    margin-top: var(--str-space-2);
+  }
+
+  .add-items > *,
+  .create > .new-list {
+    flex: 1 1 100%;
+  }
+
   .actions {
     display: flex;
     justify-content: flex-end;

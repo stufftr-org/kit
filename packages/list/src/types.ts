@@ -8,6 +8,8 @@ export const BOOKMARKS_KIND = 10003;
 export const BOOKMARK_SET_KIND = 30003;
 /** Calendars (NIP-52): named lists of calendar events, many per user */
 export const CALENDAR_KIND = 31924;
+/** People sets (NIP-51), many per user: a scene's people, the venues' keys */
+export const PEOPLE_SET_KIND = 30000;
 export { WIKI_KIND };
 
 /** A Nostr event as lists read and write it */
@@ -27,9 +29,10 @@ export interface ListEvent {
  * Private (encrypted) items aren't read yet; see issue #34.
  */
 export interface ListItem {
-  tag: 'a' | 'e' | 'i' | 'r';
+  /** `p`: a person, on a list of people (30000) */
+  tag: 'a' | 'e' | 'i' | 'r' | 'p';
   value: string;
-  /** Relay hint (`a`, `e`) */
+  /** Relay hint (`a`, `e`, `p`) */
   relay?: string;
   /** The page about it that the `i` tag names */
   url?: string;
@@ -37,9 +40,9 @@ export interface ListItem {
   others?: ThingId[];
 }
 
-/** A bookmarks list, bookmark set or calendar */
+/** A bookmarks list, bookmark set, calendar or list of people */
 export interface BookmarkList {
-  /** `10003:<pubkey>:` or `30003:<pubkey>:<d-tag>` */
+  /** `10003:<pubkey>:`, or `30003:<pubkey>:<d-tag>` and the like */
   address: string;
   kind: number;
   pubkey: string;
@@ -68,6 +71,9 @@ export const BOOKMARK_LISTS: ListKind = { set: BOOKMARK_SET_KIND, standard: BOOK
 
 /** NIP-52 calendars (31924): sets only */
 export const CALENDAR_LISTS: ListKind = { set: CALENDAR_KIND };
+
+/** NIP-51 people sets (30000), which may also name other lists of people */
+export const PEOPLE_LISTS: ListKind = { set: PEOPLE_SET_KIND };
 
 /** Where lists are read from and published to, and which kind of list */
 export interface ListRelayOptions {

@@ -178,6 +178,37 @@ async function valuesOf(key: string, value: unknown, options: ListOptions): Prom
   return [...new Set([...strings(value), ...listed])];
 }
 
+/** The keys of a filter that name no lists; undefined when one of them can't match anything */
+function plainKeys(filter: PostFilter): ResolvedFilter | undefined {
+  const { postType, manifests, place, search, since, until, limit, kinds } = filter;
+  const given = !isUnset(postType) || !isUnset(manifests);
+  const ids = given ? listManifests({ postType, manifests }) : undefined;
+  const wanted = isUnset(kinds) ? undefined : numbers(kinds);
+  if (ids?.length === 0 || wanted?.length === 0) return undefined;
+  const times = Object.entries({ since, until, limit }).filter(([, v]) => typeof v === 'number');
+  return {
+    ...(ids ? { manifests: ids } : {}),
+    ...(wanted ? { kinds: wanted } : {}),
+    ...(place ? { place } : {}),
+    ...(search?.trim() ? { search } : {}),
+    ...Object.fromEntries(times),
+  };
+}
+
+/** `filter` with a key's values; undefined for a key nobody knows: more would show than was asked for */
+function withValues(
+  filter: ResolvedFilter,
+  key: string,
+  found: string[],
+  isAddresses: boolean
+): ResolvedFilter | undefined {
+  if (key.startsWith('#')) return { ...filter, tags: { ...filter.tags, [key]: found } };
+  if (isAddresses) return { ...filter, addresses: both(filter.addresses, found) };
+  return ['ids', 'authors', 'links'].includes(key) ? { ...filter, [key]: found } : undefined;
+}
+
+const PLAIN = new Set('postType manifests place search since until limit kinds'.split(' '));
+
 /** One filter with its lists read; undefined when a key of it can't match anything */
 async function resolved(
   filter: PostFilter,
@@ -187,35 +218,17 @@ async function resolved(
     ...(relays ? { relays } : {}),
     ...(onChange ? { onChange: () => onChange() } : {}),
   };
-  const { postType, manifests, place, search, since, until, limit, kinds, ...rest } = filter;
-  const result: ResolvedFilter = {};
-  if (!isUnset(postType) || !isUnset(manifests)) {
-    result.manifests = listManifests({ postType, manifests });
-    if (result.manifests.length === 0) return undefined;
-  }
-  if (!isUnset(kinds)) {
-    result.kinds = numbers(kinds);
-    if (result.kinds.length === 0) return undefined;
-  }
-  if (place) result.place = place;
-  if (search?.trim()) result.search = search;
-  for (const [key, value] of Object.entries({ since, until, limit }))
-    if (typeof value === 'number') result[key as 'since'] = value;
-
-  const keys = Object.entries(rest).filter(([, value]) => value !== undefined);
+  const plain = plainKeys(filter);
+  if (!plain) return undefined;
+  const keys = Object.entries(filter).filter(([key, v]) => !PLAIN.has(key) && v !== undefined);
   const values = await Promise.all(
     keys.map(([key, value]) => readers[key]?.(value, options) ?? valuesOf(key, value, options))
   );
-  for (const [index, [key]] of keys.entries()) {
+  return keys.reduce<ResolvedFilter | undefined>((result, [key], index) => {
     const found = values[index] ?? [];
-    if (found.length === 0) return undefined;
-    if (key.startsWith('#')) result.tags = { ...result.tags, [key]: found };
-    else if (key === 'addresses' || readers[key]) result.addresses = both(result.addresses, found);
-    else if (key === 'ids' || key === 'authors' || key === 'links') result[key] = found;
-    // A key nobody knows would otherwise be left out, and more shown than was asked for
-    else return undefined;
-  }
-  return result;
+    if (!result || found.length === 0) return undefined;
+    return withValues(result, key, found, key === 'addresses' || key in readers);
+  }, plain);
 }
 
 /** Filters with their lists read, without those that can't match anything */

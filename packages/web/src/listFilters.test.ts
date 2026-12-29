@@ -165,7 +165,7 @@ describe('removable filters of a feed (#700)', () => {
     expect(text).toEqual([
       `${A.slice(0, 12)}… and #punk`,
       'or osm:node:1 prague-venues',
-      'and Prague / Praha',
+      'and, for all of them, Prague / Praha',
     ]);
     button(el, 'Remove Topic')?.click();
     await settle(el);
