@@ -3,6 +3,9 @@ import { testAccount, unwrap } from '@stufftr/test-fixtures/account';
 import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { open, stopAll, town, WAIT } from './fixtures/town';
+import { readInvite } from './invites';
+import { memoryStorage } from './storage';
+import { until } from './streams';
 
 const { joinByBundle } = ConcordClient.prototype;
 
@@ -38,7 +41,7 @@ describe('joining a community', () => {
         await new Promise((resolve) => setTimeout(resolve, 200));
         throw new Error('No relay took it');
       });
-    expect((await reader.chat.open('concord', t.url)).success).toBe(true);
+    unwrap(await reader.chat.open('concord', t.url));
     await vi.waitFor(() => expect(join).toHaveBeenCalledTimes(2), WAIT);
   });
 
@@ -48,5 +51,38 @@ describe('joining a community', () => {
     vi.spyOn(ConcordClient.prototype, 'joinByBundle').mockRejectedValue(new Error('No'));
     const joined = await reader.chat.open('concord', t.url);
     expect(joined).toMatchObject({ success: false });
+  });
+
+  it("doesn't let anybody in with a withdrawn invite that one relay still has", async () => {
+    const relays = ['wss://behind.example.com', 'wss://current.example.com'];
+    const behind = installTestRelay();
+    const Behind = WebSocket;
+    const current = installTestRelay();
+    const Current = WebSocket;
+    const client = new ConcordClient({
+      signer: testAccount().signer,
+      relays,
+      storage: memoryStorage(),
+      autoUnlock: true,
+      watchDirectInvites: false,
+    });
+    await client.start();
+    const made = await client.createNewCommunity('Bakers', 'Bread', relays);
+    await until(made.authoritative$, (is) => is, WAIT.timeout);
+    const invite = await client.invites.create(made.communityId, { base: 'https://a.example' });
+    behind.push(...current);
+    await client.invites.revoke(invite);
+    client.dispose();
+    // The one that is behind answers first
+    vi.stubGlobal('WebSocket', (url: string) => {
+      if (url.includes('behind')) return new Behind(url);
+      const socket = new Current(url);
+      const { send } = socket;
+      socket.send = (data) => void setTimeout(() => send(data), 300);
+      return socket;
+    });
+    expect((await readInvite(invite.url, relays)).success).toBe(true);
+    expect((await readInvite(invite.url, relays, true)).success).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

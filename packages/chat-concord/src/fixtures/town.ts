@@ -6,19 +6,21 @@ import { expect, vi } from 'vitest';
 import { managerOf } from '../managers';
 import { concordTransport } from '../transport';
 
-const RELAYS = ['wss://relay.example.com'];
+/** Another one for each test: our connections stay open for a while, and lead to the last test's */
+let relay = 0;
 export const WAIT = { timeout: 15_000, interval: 50 };
 const stops: Array<() => void> = [];
 /** After each test */
 export const stopAll = (): void => {
   for (const stop of stops.splice(0)) stop();
+  relay += 1;
 };
 
 export const open = async (account: TestAccount) => {
   const chat = await createChat({
     store: memoryChatStore(),
     signer: account.signer,
-    transports: [concordTransport({ relays: RELAYS })],
+    transports: [concordTransport({ relays: [`wss://relay${relay}.example.com`] })],
   });
   stops.push(() => chat.stop());
   const manager = managerOf(account.pubkey);

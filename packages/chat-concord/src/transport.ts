@@ -201,7 +201,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     };
     const join = async (link: string): Promise<Result<Conversation>> => {
       try {
-        const invite = await readInvite(link, relays);
+        const invite = await readInvite(link, relays, true);
         if (!invite.success) return invite;
         const first = await firstChannel(await enter(link, invite.data));
         return first ? ok(first) : fail('Joined. Its channels will show once its relays answer.');
