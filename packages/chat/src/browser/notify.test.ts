@@ -41,7 +41,6 @@ it('opens the chat when a notification of the service worker is pressed (Android
   const onClick = vi.fn();
   const stop = showNotifications([chat], {
     onClick,
-    url: (n) => `#chat=${n.conversation.id}`,
     isShown: () => false,
   });
   const created_at = Math.floor(Date.now() / 1000);
@@ -49,7 +48,7 @@ it('opens the chat when a notification of the service worker is pressed (Android
   tell({ message: { ...message, conversation: conversation.id, state: 'sent' } } as never);
   await vi.waitFor(() => expect(showNotification).toHaveBeenCalled());
   const data = showNotification.mock.calls[0]?.[1].data;
-  expect(data?.url).toBe('#chat=nip17:a');
+  expect(data?.url).toBe('#chat=nip17%3Aa');
 
   const press = () =>
     worker.dispatchEvent(new MessageEvent('message', { data: notificationClick(data) }));

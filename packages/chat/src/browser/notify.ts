@@ -4,6 +4,7 @@ import { isNotificationClick } from '@stufftr/core/helpers/notificationClick';
 import type { Chat } from '../chat';
 import { type ChatNotification, notifyMessages } from '../notifications';
 import { nameOf, plainText } from '../people';
+import { chatHash } from './address';
 
 export interface ShowNotificationsOptions {
   /** The notification's title; default: the sender, and the account when there are several */
@@ -14,7 +15,10 @@ export interface ShowNotificationsOptions {
   /** Whether the user is looking at that chat now: no notification then */
   isShown?: (notification: ChatNotification) => boolean;
   onClick?: (notification: ChatNotification) => void;
-  /** The app's address with that chat open: where a press leads when the app was closed meanwhile */
+  /**
+   * The app's address with that chat open: where a press leads when the app was closed meanwhile;
+   * default `#chat=<id>`, as `keepChatInAddress` has it
+   */
   url?: (notification: ChatNotification) => string;
 }
 
@@ -65,7 +69,7 @@ export function showNotifications(
     const details = {
       body: (options.text ?? (() => plainText(message.content).slice(0, 200)))(notification),
       tag,
-      data: { tag, ...(options.url ? { url: options.url(notification) } : {}) },
+      data: { tag, url: options.url?.(notification) ?? chatHash(conversation.id, null) },
       ...(options.icon ? { icon: options.icon } : {}),
     };
     try {

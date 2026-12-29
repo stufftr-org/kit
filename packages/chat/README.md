@@ -242,7 +242,7 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
 - `sendFile(chat, conversation, file)`, `sendWithFiles(chat, conversation, files, text?)`, `loadFile`: through the user's media servers (Blossom), or public ones that take encrypted files when theirs don't.
   `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.
   `sendFileLater` keeps a file until the device is online.
-- `allowNotifications()`, `showNotifications(chats, { icon, isShown, onClick, url })`: while the app is open, for every account. On Android a press reaches the page through the service worker (`onNotificationClick` of `@stufftr/pwa/sw`, part of `startServiceWorker`); `url` is the app's address with that chat, opened when the app was closed meanwhile.
+- `allowNotifications()`, `showNotifications(chats, { icon, isShown, onClick, url })`: while the app is open, for every account. On Android a press reaches the page through the service worker (`onNotificationClick` of `@stufftr/pwa/sw`, part of `startServiceWorker`); When the app was closed meanwhile, it opens at `url`, by default `#chat=<id>` (`keepChatInAddress`).
   Not for messages the user read or answered on another device, once the sync brought that here.
   Reaching a closed app needs a push server: write a `PushDriver` for it.
   While an app shows them and the browser hasn't asked yet, the chat list offers them once the user has a chat ("Get notified of new messages?"
