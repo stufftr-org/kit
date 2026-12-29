@@ -3,7 +3,12 @@
  * `/web/relay-health` and `/web/storage`; the outbox without UI is `/browser`.
  */
 
-export { type DraftPreview, type PreviewDraft, setDraftPreview } from './web/draftPreview';
+export {
+  type DraftOpening,
+  type DraftPreview,
+  type PreviewDraft,
+  setDraftPreview,
+} from './web/draftPreview';
 export { DEFAULT_LOCAL_MESSAGES, type LocalMessages } from './web/localMessages';
 export { NostrPostOutbox } from './web/outboxElement';
 export { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from './web/outboxMessages';

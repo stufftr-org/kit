@@ -29,8 +29,6 @@ export interface OutboxMessages {
   /** Items waiting several days: browsers may clear them */
   oldWarning: string;
   untitled: string;
-  /** Opens what is in a draft */
-  preview: string;
   /** A post for a private space open here */
   toSpace: (name: string) => string;
   /** A post for a private space that isn't open here (its chat isn't loaded, or the group was left) */
@@ -85,7 +83,6 @@ export const DEFAULT_OUTBOX_MESSAGES: OutboxMessages = {
   filesElsewhere: 'photos on another device',
   changedElsewhere: 'changed on another device',
   untitled: 'Untitled',
-  preview: 'Show',
   toSpace: (name) => `to ${name}`,
   spaceNotOpen: 'waits until its private space is open here',
   spaceInTestMode: 'waits until test mode is off',

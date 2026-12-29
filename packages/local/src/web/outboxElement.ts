@@ -5,7 +5,7 @@
  * time (timed posts), the reason it failed, and its actions: Upload now, Send now, Retry, Cancel
  * (a running upload or publish),
  * Edit (drafts: fires `outbox-edit` with the item, for the app to open its composer), Remove;
- * and "Send all now". Drafts can be opened to see them, where the page can draw them
+ * and "Send all now". Drafts have a preview, where the page can draw them
  * (`setDraftPreview`; `@stufftr/web` does). Default: the browser outbox (`browserOutbox`) and the signer's pubkey.
  */
 
@@ -68,7 +68,7 @@ export class NostrPostOutbox extends StrElement {
   @state() _items: OutboxItem[] = [];
   /** Object URLs of thumbnails by file key */
   @state() _thumbs = new Map<string, string>();
-  /** The drafts whose preview is open, by id */
+  /** The drafts shown in full, by id */
   @state() _open: ReadonlySet<string> = new Set();
   _unsubscribe?: () => void;
   _stopSpaces?: () => void;
@@ -173,17 +173,15 @@ export class NostrPostOutbox extends StrElement {
     </div>`;
   }
 
-  _preview(id: string, { view }: DraftPreview) {
-    const toggle = (e: Event) => {
+  _title(item: OutboxItem, preview?: DraftPreview) {
+    if (!preview) return html`<div class="title">${item.title || this._m.untitled}</div>`;
+    const isOpen = this._open.has(item.id);
+    const toggle = () => {
       const open = new Set(this._open);
-      if ((e.currentTarget as HTMLDetailsElement).open) open.add(id);
-      else open.delete(id);
+      if (!open.delete(item.id)) open.add(item.id);
       this._open = open;
     };
-    return html`<details class="preview" part="content" @toggle=${toggle}>
-      <summary part="label">${this._m.preview}</summary>
-      ${this._open.has(id) ? view() : nothing}
-    </details>`;
+    return preview.view({ isOpen, toggle });
   }
 
   _row(item: OutboxItem, now: number) {
@@ -195,10 +193,9 @@ export class NostrPostOutbox extends StrElement {
     return html`<li class="str-list-item" part="card">
       ${thumb ? html`<img class="thumb" part="media" src=${thumb} alt="" />` : nothing}
       <div class="body">
-        <div class="title">${item.title || m.untitled}</div>
+        ${this._title(item, preview)}
         ${this._meta(item, now, preview?.about)}
         ${item.error ? html`<div class="str-field-error" part="error">${item.error}</div>` : nothing}
-        ${preview ? this._preview(item.id, preview) : nothing}
         <div class="actions str-toolbar" part="actions">
           ${itemActions(item, now)
             .filter((action) => !((this.noEdit || item.draft?.owner) && action === 'edit'))

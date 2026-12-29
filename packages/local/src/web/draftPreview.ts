@@ -5,11 +5,17 @@
 
 import type { OutboxItem } from '../item';
 
+/** Opens a draft in full where its preview is, or closes it again */
+export interface DraftOpening {
+  isOpen: boolean;
+  toggle: () => void;
+}
+
 export interface DraftPreview {
   /** What it is, beside its state, e.g. "Manifest" */
   about?: string;
-  /** Draws it (a Lit template); called while it is open only */
-  view: () => unknown;
+  /** Draws it in place of its title (a Lit template) */
+  view: (opening: DraftOpening) => unknown;
 }
 
 export type PreviewDraft = (item: OutboxItem) => DraftPreview | undefined;

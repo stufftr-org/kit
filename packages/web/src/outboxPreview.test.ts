@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import type { OutboxItem } from '@stufftr/local';
-import { MANIFEST_DRAFT } from '@stufftr/posts/browser';
+import { MANIFEST_DRAFT, registerManifestOpener } from '@stufftr/posts/browser';
 import { nothing, render } from 'lit';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { outboxPreview } from './outboxPreview';
 
 afterEach(() => document.body.replaceChildren());
@@ -15,16 +15,27 @@ function shown(draft: OutboxItem['draft']) {
   const preview = outboxPreview(item(draft));
   const body = document.createElement('div');
   document.body.append(body);
-  render(preview?.view() ?? nothing, body);
+  render(preview?.view({ isOpen: false, toggle: () => {} }) ?? nothing, body);
   return { about: preview?.about, body };
 }
 
 describe('drafts in the outbox (#1034)', () => {
-  it('are a manifest as a page, with its id', () => {
-    const manifest = { id: 'notes-v1', version: '1', metadata: { name: 'Notes' }, body: [] };
+  it('are a manifest by its name, as in a list, opened where the app says', async () => {
+    const open = vi.fn();
+    registerManifestOpener(open);
+    const manifest = {
+      id: 'notes-v1',
+      version: '1',
+      metadata: { name: 'My notes', description: 'For the week' },
+      body: [],
+    };
     const { about, body } = shown({ manifest: MANIFEST_DRAFT, formData: manifest });
     expect(about).toContain('notes-v1');
-    expect(body.querySelector('str-dashboard')?.manifest).toEqual(manifest);
+    const text = () => body.querySelector('str-post-preview')?.shadowRoot?.textContent;
+    await expect.poll(text).toContain('My notes');
+    expect(text()).toContain('For the week');
+    body.querySelector('str-post-preview')?.dispatchEvent(new CustomEvent('str-open'));
+    expect(open).toHaveBeenCalledWith({ address: `30078:${'a'.repeat(64)}:stufftr:notes-v1` });
   });
 
   it('are a message as its whole text', () => {

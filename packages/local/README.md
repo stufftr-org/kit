@@ -485,7 +485,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 ## `/web`
 
 - `<str-post-outbox>`: the queue.
-  `setDraftPreview((item) => ({ about, view }))` of `/web` says what a draft is and draws it when it is opened; on pages made of manifests `@stufftr/web` does.
+  `setDraftPreview((item) => ({ about, view }))` of `/web` says what a draft is and draws its preview in place of its title; on pages made of manifests `@stufftr/web` does.
   Each item with its thumbnail, title, state, size to upload, how long it has waited, a timed post's time (and "late" when the app was closed then), the reason it failed, and its actions; "Send all now".
   Edit fires `outbox-edit` with the item.
   A post for a private space says which, or that it waits until it is open here; until then it has no "Upload now".
