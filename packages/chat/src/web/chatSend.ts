@@ -103,10 +103,15 @@ export async function loadForm(
 }
 
 /** In the input's place where nothing can be written anymore */
-export const closedNote = (closed: 'removed' | 'deleted', m: ChatMessages) =>
-  html`<div class="notice str-message" role="status">
-    ${closed === 'deleted' ? m.channelDeleted : m.noLongerIn}
+export const closedNote = (
+  { closed, community }: Pick<Conversation, 'closed' | 'community'>,
+  m: ChatMessages
+) => {
+  const removed = community ? m.noLongerIn : m.noLongerInChat;
+  return html`<div class="notice str-message" role="status">
+    ${closed === 'deleted' ? m.channelDeleted : removed}
   </div>`;
+};
 
 /** Renders the waiting-files banner and <str-chat-input> for an open conversation */
 export function chatInputView(

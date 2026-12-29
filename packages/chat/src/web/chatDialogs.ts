@@ -41,21 +41,6 @@ export const questionDialog = (question: ChatQuestion, m: ChatMessages, close: (
     @str-cancel=${close}
   ></str-confirm-dialog>`;
 
-export const inviteDialog = (
-  m: ChatMessages,
-  on: { add: (people: string) => void; close: () => void }
-) => html`<str-prompt-dialog
-  open
-  required
-  heading=${m.addPerson}
-  label=${m.people}
-  hint=${m.peopleHint}
-  confirm-label=${m.add}
-  cancel-label=${m.cancel}
-  @str-submit=${(e: CustomEvent<{ value: string }>) => on.add(e.detail.value)}
-  @str-cancel=${on.close}
-></str-prompt-dialog>`;
-
 /** The chat's name for the user alone */
 export const renameDialog = (
   value: string,

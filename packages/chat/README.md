@@ -35,6 +35,8 @@ if (opened.type === 'open') {
 - `send(id, draft)`: drafts come from `textMessage`, `reaction`, `edit`, `deletion` and `typedMessage`.
   `retry` sends a failed one again.
 - `create(transport, { members, title })`, `open(transport, target)`, `invite`, `leave`.
+  `canInvite(id, pubkeys)` says whom `invite` can add now.
+  `remove(id, pubkey)` takes somebody out of a Marmot group, for its admins.
 - `prepareFile` and `openFile` encrypt and decrypt files in private chats.
 - `devices` adds another device of the account to chats that are on each device (Marmot): `ask` there, `answer` here.
   `<str-chat-list>` shows both.
@@ -285,6 +287,7 @@ Without sync they stay on the device, for the next sign-in.
 - `<str-community-preview>`: what an invite link leads to: `.community` (`{ title, picture?, about? }`), `pending`, `error`.
   Fires `str-join` and `str-cancel`.
   `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
+- `<str-chat-add-people>`: the dialog that adds people to a group (`.chat`, `.conversation`), part of a chat's Details. Fires `chat-add` (their pubkeys) and `close`.
 - `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
@@ -355,9 +358,9 @@ A chat's Details have packages' items too, as posts' menus do: "On this device",
 The "⋯" menus keep what is used often (reply, react, copy, search, mark as unread) and have "Details", a panel for everything else; the chat's name in its header opens it too.
 
 - **Community**: people, protocol and security, notifications (muting it mutes its later channels too), leaving it.
-- **Chat or channel**: people (add one), protocol and security (switching), notifications, name, disappearing messages, search, media, archive, leaving it.
+- **Chat or channel**: people (add some, found by name; who has no app for this kind of chat yet is marked), protocol and security (switching), notifications, name, disappearing messages, search, media, archive, leaving it.
 - **Message**: who sent it, when and how, reactions, raw data.
-- **Person**: as `<str-chat-person>`.
+- **Person**: as `<str-chat-person>`; an admin of a Marmot group removes them here.
 
 A package adds to a panel with `registerAction`, at the place `chat:community`, `chat:conversation`, `chat:message` or `chat:person`: a row the chat draws (`PanelRow`, with `run`), or an element of its own under its label (`PanelView`, with `tagName`, which gets `.context`).
 Its code may come later (`load`); when that fails the panel says why, and offers to try again.

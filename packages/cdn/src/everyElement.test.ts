@@ -48,6 +48,7 @@ const PARTS = [
   'str-import-entry',
   'str-import-list',
   'str-calendar-save',
+  'str-chat-add-people',
   'str-chat-details',
   'str-chat-disappearing',
   'str-chat-file',
