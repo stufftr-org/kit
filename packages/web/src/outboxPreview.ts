@@ -7,7 +7,6 @@
 import type { OutboxItem } from '@stufftr/local';
 import type { DraftOpening, DraftPreview } from '@stufftr/local/web';
 import { isEnvelope } from '@stufftr/manifest/envelope';
-import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import {
   draftPostFor,
   MANIFEST_DRAFT,
@@ -21,7 +20,7 @@ import { html } from 'lit';
 import { until } from 'lit/directives/until.js';
 import { DEFAULT_OUTBOX_PREVIEW_MESSAGES as m } from './outboxPreviewMessages';
 import './postDraft';
-import './postPreview';
+import { manifestEvent } from './postPreview';
 
 /** Without a name: they are all the user's own */
 const displayName = () => '';
@@ -43,9 +42,11 @@ async function post(item: OutboxItem, { isOpen, toggle }: DraftOpening) {
 }
 
 function manifestPreview(item: OutboxItem, { address, manifest }: ManifestDraft) {
-  const id = `draft-${item.id}-${item.updatedAt}`;
-  const { pubkey, updatedAt: created_at } = item;
-  const event = { ...envelopeToEvent(manifest, pubkey), id, pubkey, created_at, sig: '' };
+  const event = manifestEvent(manifest, {
+    id: `draft-${item.id}-${item.updatedAt}`,
+    pubkey: item.pubkey,
+    created_at: item.updatedAt,
+  });
   return preview(event, () => manifestOpener()?.({ address }));
 }
 

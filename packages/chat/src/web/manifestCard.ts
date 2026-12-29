@@ -6,11 +6,10 @@
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';
-import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { parseManifestATag, parseManifestDTag } from '@stufftr/manifest/nip78';
 import { type LinkedManifest, manifestOpener, readManifestLink } from '@stufftr/posts/browser';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import '@stufftr/web/post-preview';
+import { manifestEvent } from '@stufftr/web/post-preview';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
@@ -77,12 +76,11 @@ export class StrChatManifest extends StrElement {
     const ref = 'address' in found ? parseManifestATag(found.address) : undefined;
     const manifest = 'manifest' in found ? found.manifest : namedAt(ref?.dTag ?? '');
     const pubkey = ref?.pubkey ?? this.message?.pubkey ?? '';
-    const event = {
-      ...envelopeToEvent(manifest, pubkey),
-      created_at: this.message?.created_at ?? 0,
+    const event = manifestEvent(manifest, {
       id: `sent-${manifest.id}`,
-      sig: '',
-    };
+      pubkey,
+      created_at: this.message?.created_at ?? 0,
+    });
     const opener = manifestOpener();
     const open = () => opener?.(found);
     // A published one: when its author wrote it isn't known here
