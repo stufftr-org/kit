@@ -1,7 +1,7 @@
 import { ConcordCommunity } from '@applesauce/concord/client';
+import { unwrap } from '@stufftr/test-fixtures/account';
+import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { unwrap } from './fixtures/account';
-import { installTestRelay } from './fixtures/relay';
 import { type Opened, stopAll, town, WAIT } from './fixtures/town';
 import type { ChannelAccessChange } from './managers';
 

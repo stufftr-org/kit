@@ -1,6 +1,6 @@
+import { testAccount, unwrap } from '@stufftr/test-fixtures/account';
+import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { testAccount, unwrap } from './fixtures/account';
-import { installTestRelay } from './fixtures/relay';
 import { has, open, stopAll, town, WAIT } from './fixtures/town';
 
 describe('moderating people', () => {

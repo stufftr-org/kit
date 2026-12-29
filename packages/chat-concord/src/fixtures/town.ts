@@ -1,10 +1,10 @@
 /** Test helpers: chats with Concord on the pretend relay, and a community with people in it */
 
 import { type Chat, createChat, memoryChatStore } from '@stufftr/chat';
+import { type TestAccount, testAccount, unwrap } from '@stufftr/test-fixtures/account';
 import { expect, vi } from 'vitest';
 import { managerOf } from '../managers';
 import { concordTransport } from '../transport';
-import { type TestAccount, testAccount, unwrap } from './account';
 
 const RELAYS = ['wss://relay.example.com'];
 export const WAIT = { timeout: 15_000, interval: 50 };

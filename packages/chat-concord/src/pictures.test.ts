@@ -1,9 +1,9 @@
 import { createChat, memoryChatStore } from '@stufftr/chat';
 import { ok } from '@stufftr/core/helpers/result';
 import { sha256Hex } from '@stufftr/plugin-media';
+import { type TestAccount, testAccount, unwrap } from '@stufftr/test-fixtures/account';
+import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type TestAccount, testAccount, unwrap } from './fixtures/account';
-import { installTestRelay } from './fixtures/relay';
 import { managerOf } from './managers';
 import type { PictureTools } from './pictures';
 import { memoryStorage } from './storage';

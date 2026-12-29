@@ -1,5 +1,5 @@
+import { testAccount } from '@stufftr/test-fixtures/account';
 import { describe, expect, it } from 'vitest';
-import { testAccount } from './fixtures/account';
 import { memoryStorage, sealedStorage } from './storage';
 
 describe('sealedStorage', () => {

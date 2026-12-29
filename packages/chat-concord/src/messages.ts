@@ -7,7 +7,7 @@ import { withoutAddresses } from './files';
 export const CONCORD_TEXT_KIND = 9;
 const REACTION_KIND = 7;
 /** A message's new text, by its author */
-export const CONCORD_EDIT_KIND = 3302;
+const CONCORD_EDIT_KIND = 3302;
 
 const CHAT_EDIT_KIND = edit({ id: '' }, '').kind;
 

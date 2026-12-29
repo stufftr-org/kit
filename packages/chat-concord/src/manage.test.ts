@@ -1,7 +1,7 @@
 import { type Chat, createChat, memoryChatStore } from '@stufftr/chat';
+import { type TestAccount, testAccount, unwrap } from '@stufftr/test-fixtures/account';
+import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type TestAccount, testAccount, unwrap } from './fixtures/account';
-import { installTestRelay } from './fixtures/relay';
 import { type CommunityManager, managerOf } from './managers';
 import { memoryStorage } from './storage';
 import { concordTransport } from './transport';

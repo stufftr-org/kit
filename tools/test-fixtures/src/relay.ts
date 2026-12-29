@@ -21,8 +21,8 @@ export function installTestRelay(contacted: string[] = []): SignedEvent[] {
   };
 
   // biome-ignore lint/complexity/useArrowFunction: called with `new`
-  const FakeSocket = function (url: string) {
-    contacted.push(url);
+  const FakeSocket = function (url: string | URL) {
+    contacted.push(String(url));
     const own = new Map<string, { send: (event: SignedEvent) => void; filters: FetchFilter[] }>();
     const answer = (data: unknown) =>
       queueMicrotask(() => socket.onmessage?.({ data: JSON.stringify(data) }));
@@ -32,7 +32,12 @@ export function installTestRelay(contacted: string[] = []): SignedEvent[] {
     };
     const request = (id: string, filters: FetchFilter[]) => {
       const subscription = { filters, send: (e: SignedEvent) => answer(['EVENT', id, e]) };
-      for (const event of events) if (matches(event, filters)) subscription.send(event);
+      // As relays do: the newest first, no more than the filter asks for
+      const newest = [...events].sort((a, b) => b.created_at - a.created_at);
+      const found = filters.flatMap((f) =>
+        newest.filter((event) => matchesFilter(event, f)).slice(0, f.limit)
+      );
+      for (const event of new Set(found)) subscription.send(event);
       answer(['EOSE', id]);
       subscriptions.add(subscription);
       own.set(id, subscription);
@@ -42,21 +47,30 @@ export function installTestRelay(contacted: string[] = []): SignedEvent[] {
       if (subscription) subscriptions.delete(subscription);
     };
     const socket = {
+      /** rxjs sends only while it's 1 (open) */
+      readyState: 0,
       onopen: undefined as (() => void) | undefined,
       onmessage: undefined as ((message: { data: string }) => void) | undefined,
-      onclose: undefined as (() => void) | undefined,
+      onclose: undefined as ((event: { wasClean: boolean; code: number }) => void) | undefined,
       send: (raw: string) => {
         const [type, id, ...rest] = JSON.parse(raw) as [string, unknown, ...unknown[]];
-        if (type !== 'CLOSE') contacted.push(url);
+        if (type !== 'CLOSE') contacted.push(String(url));
         if (type === 'EVENT') publish(id as SignedEvent);
         if (type === 'REQ') request(String(id), rest as FetchFilter[]);
         if (type === 'CLOSE') end(String(id));
       },
       close: () => {
         for (const s of own.values()) subscriptions.delete(s);
+        socket.readyState = 3;
+        setTimeout(() => socket.onclose?.({ wasClean: true, code: 1000 }), 0);
       },
     };
-    setTimeout(() => socket.onopen?.(), 0);
+    // A relay that never answers
+    if (String(url).includes('silent')) return socket;
+    setTimeout(() => {
+      socket.readyState = 1;
+      socket.onopen?.();
+    }, 0);
     return socket;
   };
   (globalThis as Record<string, unknown>).WebSocket = FakeSocket;
