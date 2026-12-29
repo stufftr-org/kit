@@ -210,6 +210,20 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     return put({ state: 'vaultChanged', ...vaultChange(result, opened?.lastVaultLookup()) });
   };
 
+  /**
+   * What the signer alone can open is asked of it at once, so another device starts like the
+   * first; refused, or where only the user can go on (passkey, phrase), it waits for them
+   */
+  const openedBySigner = async (
+    by: Evolustr,
+    result: Awaited<ReturnType<Evolustr['connect']>>
+  ): Promise<typeof result> => {
+    if (!result.ok || result.value.state !== 'needsUserAction') return result;
+    if (result.value.action !== 'signerUnlock') return result;
+    const unlocked = await by.unlock().catch(() => undefined);
+    return unlocked?.ok ? { ok: true, value: { ...unlocked.value, state: 'ready' } } : result;
+  };
+
   const connect = async (): Promise<SyncState> => {
     const run = ++generation;
     const put: Put = (next) => (run === generation ? set(next) : current);
@@ -258,7 +272,11 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     const slow = setTimeout(() => {
       if (current.state === 'connecting' && !current.otherTab) set({ ...current, slow: true });
     }, SLOW_CONNECT_MS);
-    const result = await opened.client.connect().finally(() => clearTimeout(slow));
+    const by = opened.client;
+    const result = await by
+      .connect()
+      .then((first) => (run === generation ? openedBySigner(by, first) : first))
+      .finally(() => clearTimeout(slow));
     if (run !== generation) return current;
     return result.ok
       ? handle(result.value, put)

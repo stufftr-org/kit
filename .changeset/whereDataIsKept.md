@@ -13,7 +13,7 @@
 "@stufftr/cdn": minor
 ---
 
-The user chooses where each sort of their data is kept, by path: this device, all their devices, or shared with a group (`<str-store-settings>`, `StrStoreSettings`; ADR-0033). Sync is on by default once someone signs in; `autoStart: false` keeps it off until the user turns it on.
+The user chooses where each sort of their data is kept, by path: this device, all their devices, or shared with a group (`<str-store-settings>`, `StrStoreSettings`; ADR-0033). Sync is on by default once someone signs in, on their other devices too without "Unlock", as far as the signer can open it; `autoStart: false` keeps it off until the user turns it on.
 
 Sync parts are gone (`parts`, `setPart`, `secrets`, `setSynced`, `DEFAULT_SYNC_PARTS`, `aiSyncPart`, `presetSyncPart`, `chatSyncPart`, `chatHistoryPart`): packages register their data themselves, an app registers its own with `registerStores`. Users choose again; a key kept on one device stays there. `keptLabel` and the `move` question of a keep prompt are gone too.
 
