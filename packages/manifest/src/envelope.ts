@@ -91,6 +91,8 @@ export interface Envelope {
   rules?: EnvelopeRule[];
   /** Where the reader's state is kept, by JSON Pointer into the body's state (`envelopePersist`) */
   persist?: Record<string, string>;
+  /** Kept free for a manifest deployed as an app of its own (#1011): accepted, nothing reads it yet */
+  app?: Record<string, unknown>;
   /** The contract version each component type was written for; absent: `"0.1"` (ADR-0024) */
   components?: Record<string, ComponentVersion>;
   body: BodyEntry[];
@@ -196,6 +198,10 @@ export const ENVELOPE_JSON_SCHEMA: JsonSchema = {
       type: 'object',
       maxProperties: 50,
       additionalProperties: { type: 'string', minLength: 1 },
+    },
+    app: {
+      type: 'object',
+      description: 'Kept free for a manifest deployed as an app of its own; nothing reads it yet',
     },
     components: {
       type: 'object',

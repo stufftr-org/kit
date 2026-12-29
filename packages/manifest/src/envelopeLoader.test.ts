@@ -432,3 +432,26 @@ describe('relays a manifest names (#705)', () => {
     ]);
   });
 });
+
+describe('`app` (#1011)', () => {
+  const manifest = {
+    id: 'club',
+    version: '1.0.0',
+    body: [
+      {
+        format: 'json-render@0.24',
+        spec: { root: 'page', elements: { page: { type: 'StrFeed', props: {}, children: [] } } },
+      },
+    ],
+  };
+
+  it('is accepted whatever is in it, and changes nothing', () => {
+    const loaded = loadEnvelope({ ...manifest, app: { icon: 'x', later: { any: [1] } } });
+    expect(loaded.issues).toEqual([]);
+    expect(loaded.body).toEqual(loadEnvelope(manifest).body);
+  });
+
+  it('is an object', () => {
+    expect(loadEnvelope({ ...manifest, app: 'club' }).issues[0]?.severity).toBe('fatal');
+  });
+});

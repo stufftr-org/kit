@@ -89,6 +89,7 @@ A venue review (#691's first example):
 | `fields`   | Field contracts shared by several bodies, by element id, see [fields](#fields) |
 | `rules`    | JSON Logic checks by id, named by the post and its fields, see [rules](#rules) |
 | `persist`  | Where a reader's state is kept between visits, a target by JSON Pointer into the body's state, see [keeping state](#keeping-state-persist) |
+| `app`      | Kept free for a manifest deployed as an app of its own (#1011): any object is accepted, nothing reads it yet |
 | `components` | The contract version each component type was written for (`{ "StrStars": "0.2" }`); a type absent, or the whole key, is `"0.1"`, see [component versions](#component-versions) |
 | `body`     | Specs by format: `[{ "format": "json-render@0.24", "spec": { "root", "elements", "state"? } }]`. An app renders the body in its most preferred format, in the version its renderer lists first, else the next one it lists as readable (`pickBody`) |
 
