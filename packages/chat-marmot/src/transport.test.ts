@@ -68,6 +68,25 @@ describe('Marmot chats', () => {
     );
   }, 60_000);
 
+  it('aren’t offered to somebody whose keys can’t be used any more (#1036)', async () => {
+    const [alice, bob] = [testAccount(), testAccount()];
+    const [a, b] = [await start(alice), await start(bob)];
+    await vi.waitFor(
+      () => expect(relay.some((e) => e.pubkey === bob.pubkey && e.kind === 30443)).toBe(true),
+      10_000
+    );
+    expect(await a.choose([bob.pubkey])).toMatchObject({ type: 'use', transport: 'marmot' });
+    const later = Date.now() + 100 * 86_400_000;
+    const now = vi.spyOn(Date, 'now').mockReturnValue(later);
+    expect(await a.choose([bob.pubkey])).toMatchObject({
+      type: 'needsChoice',
+      missing: [bob.pubkey],
+    });
+    now.mockRestore();
+    a.stop();
+    b.stop();
+  }, 30_000);
+
   it('delete a message for everyone also where marmot-ts keeps it', async () => {
     const [alice, bob] = [testAccount(), testAccount()];
     const [a, b] = [await start(alice), await start(bob)];

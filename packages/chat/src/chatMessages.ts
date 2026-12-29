@@ -367,7 +367,8 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   details: 'details',
   download: (name) => `Download ${name}`,
   missingTitle: 'Not everyone can use the most secure chat yet',
-  missingText: (names) => `Their app doesn't support it yet: ${names}`,
+  missingText: (names) =>
+    `Their app doesn't support it yet, or their keys for it are too old (opening that app renews them): ${names}`,
   invite: 'Copy an invitation',
   inviteText: "Let's chat with better encryption: open a Nostr chat app that supports Marmot.",
   invited: 'Invitation copied',
