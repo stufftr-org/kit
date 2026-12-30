@@ -39,7 +39,6 @@ export class StrPostPin extends StrElement {
   ];
 
   @property({ attribute: false }) event?: SignedEvent;
-  @property({ type: Array, attribute: false }) relays?: string[];
   @property({ attribute: false }) messages?: Partial<PostPinMessages>;
 
   /** The name as the reader wrote it; unset: the suggested one */
@@ -62,10 +61,7 @@ export class StrPostPin extends StrElement {
     const m = this._m;
     const title = titleOf(post);
     this._suggested = title || textOf(post) || m.post;
-    const [event, type] = await Promise.all([
-      eventOf(post, this.relays),
-      title ? '' : typeNameOf(post, this.relays),
-    ]);
+    const [event, type] = await Promise.all([eventOf(post), title ? '' : typeNameOf(post)]);
     if (post !== this.event) return;
     const about = event ? titleOf(event) : '';
     const end = event && endOf(event);

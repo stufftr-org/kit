@@ -5,7 +5,7 @@ import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
 import { fetchManifestForEvent } from '@stufftr/manifest/lookup';
 import { ALL_DAY_EVENT_KIND, eventTiming, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 import { eventTitle, targetFilters } from '@stufftr/posts';
-import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
+import { fetchEvents, type SignedEvent } from '@stufftr/signer';
 
 const HALF_DAY = 12 * 60 * 60;
 
@@ -17,17 +17,14 @@ export const titleOf = ({ tags }: Pick<SignedEvent, 'tags'>): string =>
   eventTitle({ tags: tags.filter(([name]) => name === 'title' || name === 'name'), content: '' });
 
 /** The calendar event a post is about: itself, or the first one it names */
-export async function eventOf(
-  post: SignedEvent,
-  relays: string[] = DEFAULT_RELAYS
-): Promise<SignedEvent | undefined> {
+export async function eventOf(post: SignedEvent): Promise<SignedEvent | undefined> {
   if (isCalendarEvent(post.kind)) return post;
   const address = post.tags.find(
     ([name, value = '']) =>
       (name === 'a' || name === 'A') && isCalendarEvent(parseAddress(value)?.kind)
   )?.[1];
   if (!address) return undefined;
-  const found = await fetchEvents(targetFilters([address]), relays).catch(() => []);
+  const found = await fetchEvents(targetFilters([address])).catch(() => []);
   return filterLatestAddressableEvents(found)[0];
 }
 
@@ -43,8 +40,8 @@ export function endOf(event: SignedEvent): number | undefined {
 }
 
 /** The name of the post type a post was made with */
-export const typeNameOf = async (post: SignedEvent, relays?: string[]): Promise<string> => {
-  const found = await fetchManifestForEvent(post, relays ? { relays } : {}).catch(() => undefined);
+export const typeNameOf = async (post: SignedEvent): Promise<string> => {
+  const found = await fetchManifestForEvent(post).catch(() => undefined);
   return found?.manifest.metadata?.name ?? '';
 };
 
