@@ -58,8 +58,8 @@ export class StrSpecInput extends StrElement {
   @state() _parent?: Envelope;
   @state() _issues: readonly ManifestIssue[] = [];
   @state() _layout: WidthLayout = 'wide';
-  /** On a phone: the tree or the picked element's form */
-  @state() _tab: 'tree' | 'element' = 'tree';
+  /** On a phone: the tree, the page or the picked element's form; wider: the tree or the page */
+  @state() _tab: 'tree' | 'page' | 'element' = 'tree';
   @state() _busy = false;
   @state() _notice?: { text: string; tone: 'success' | 'error' };
   _extends?: string;
@@ -208,17 +208,17 @@ export class StrSpecInput extends StrElement {
   _editorLayout(): 'columns' | 'stacked' | 'tree' | 'element' {
     if (this._layout === 'wide') return 'columns';
     if (this._layout === 'notebook') return 'stacked';
-    return this._tab;
+    return this._tab === 'element' ? 'element' : 'tree';
   }
 
   _tabs(m: SpecMessages) {
     if (this._layout !== 'phone') return nothing;
     return html`<str-segmented
       exportparts="button"
-      .options=${[{ value: 'tree', label: m.treeTab }, { value: 'element', label: m.elementTab }]}
+      .options=${[{ value: 'tree', label: m.treeTab }, { value: 'page', label: m.pageTab }, { value: 'element', label: m.elementTab }]}
       value=${this._tab}
       @str-segmented-change=${(e: CustomEvent<{ value: string }>) => {
-        this._tab = e.detail.value === 'element' ? 'element' : 'tree';
+        this._tab = e.detail.value as typeof this._tab;
       }}
     ></str-segmented>`;
   }
@@ -234,8 +234,14 @@ export class StrSpecInput extends StrElement {
         .issues=${this._issues.filter((issue) => issue.path.startsWith('/body/'))}
         .issueText=${m.issue}
         layout=${this._editorLayout()}
+        view=${this._tab === 'page' ? 'page' : 'tree'}
+        @str-spec-view-change=${(e: CustomEvent<{ view: 'tree' | 'page' }>) => {
+          this._tab = e.detail.view;
+        }}
         @str-select=${(e: CustomEvent<{ selected: string }>) => {
-          if (this._layout === 'phone' && e.detail.selected) this._tab = 'element';
+          // On the page the form comes up from below it
+          if (this._layout === 'phone' && e.detail.selected && this._tab === 'tree')
+            this._tab = 'element';
         }}
         @str-spec-change=${this._changed}
       ></str-spec-editor>

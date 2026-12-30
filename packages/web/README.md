@@ -46,6 +46,7 @@ document.body.append(el);
 
 - Each element becomes the custom element of its type's component, with its resolved props set as properties, or as attributes where the component lists them.
   Its `children` go inside it, and its named `slots` too, with the `slot` attribute.
+- `drawnElements()` lists the elements it drew with their ids in the spec (`[{ id, element }]`, one id several times when it is repeated), for an editor that marks them.
 - A bound prop (a field's value in a post, or `$bindState`, `$bindItem`) is written back when the component's event for that prop comes (a field's `str-value-changed`), and the field is checked again.
 - `on` runs actions: the component declares which DOM event each of its events comes with (a button's `press` is `click`).
   `publish` and registered actions run only from `press` and `submit`.

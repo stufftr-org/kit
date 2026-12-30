@@ -121,6 +121,7 @@ const PARTS = [
   'str-render',
   'str-rsvp',
   'str-spec-editor',
+  'str-spec-page',
   'str-unencrypted-files',
   'str-venue-entity-create',
   'str-venue-page-draft',
