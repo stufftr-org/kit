@@ -4,11 +4,12 @@
  *
  * Which chat is open, and with whom, is the reader's own (`CHAT_CONTRACT`). A manifest names a
  * chat by its id only. By people it would start a chat without a click, and a NIP-29 group would
- * log the reader in at the relay the manifest names.
+ * log the reader in at the relay the manifest names. `StrAskToJoin` names people: it writes to them
+ * only when the reader presses its button, and again to send what it shows.
  */
 
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
-import { schemaObject as object, text } from '@stufftr/plugins/contractSchemas';
+import { schemaObject as object, text, texts } from '@stufftr/plugins/contractSchemas';
 import { chatEntryTarget } from './chatEntryTarget';
 import { CHAT_CONTRACT } from './chatStores';
 
@@ -83,5 +84,35 @@ registerComponent({
     ...HEIGHT,
     ...input,
     ...(Array.isArray(create) ? { create: create.join(',') || 'none' } : {}),
+  }),
+});
+
+registerComponent({
+  id: 'str-ask-to-join',
+  tagName: 'str-ask-to-join',
+  load,
+  input: strictInput(
+    {
+      admins: {
+        anyOf: [text, texts],
+        description: 'Who gets the request, each of them: an admin of the group, `npub1…` or hex',
+      },
+      group: { ...text, description: "The group's name for readers; never its id" },
+      list: {
+        ...text,
+        description:
+          "The page's public list of people, `30000:<pubkey>:<name>`: the admin it belongs to is offered to add who joined",
+      },
+    },
+    {
+      required: ['admins', 'group'],
+      description:
+        '"Ask to join": sends the admins a private message, after showing what is sent. They add the reader to the group in their chat',
+    }
+  ),
+  viewOnly: true,
+  properties: ({ admins, ...input }) => ({
+    ...input,
+    admins: Array.isArray(admins) ? admins.join(',') : admins,
   }),
 });

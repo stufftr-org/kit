@@ -11,7 +11,7 @@ import {
   registerComponent,
 } from '@stufftr/plugins/components';
 
-const WITH_CHAT = ['str-chat', 'str-chat-panel', 'str-app-nav'];
+const WITH_CHAT = ['str-chat', 'str-chat-panel', 'str-ask-to-join', 'str-app-nav'];
 const done = new Set<Component>();
 
 /** Also for one registered later: a split bundle doesn't keep the order of its imports */

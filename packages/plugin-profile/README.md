@@ -40,6 +40,7 @@ A field's value is a list of `Person`: `{ pubkey, role?, relay? }` (hex pubkey).
 | `findPeople(query, sources?)`              | People for a query: those the user knows (`nearPeople`), then found by name; each once, at most `limit` (12) |
 | `nearPeople(query, sources?)`              | Only those the user knows: `known` (e.g. the people they chat with), then their follows, each with its `relation` (`'known'`, `'follows'`); matching names first (name start, a word's start, anywhere or the NIP-05 address); nothing typed lists them all. Waits at most `waitMs` (1.5 s) for the follow list and profiles; they keep loading for the next time |
 | `fetchFollows(pubkey, relays?)`, `followsOf(list)` | Whom someone follows (their newest kind 3, read once per page; at most 500); the pubkeys of a follow list |
+| `addPersonToList(pubkey, list)` | Puts someone on a public list of the user's: `{ kind: 3 }` (whom they follow) or `{ kind: 30000, d }`. Fails when the list isn't found on the user's relays: a new one would take everybody else off it |
 | `matchRank(query, pubkey, profile?)`, `rankPeople(query, pubkeys, profiles)`, `mergePeople(...lists)` | How well a person matches; matching people best first; lists as one, each person once |
 
 `sources` (`PeopleSources`): `known` (pubkeys listed first), `self` (whose follows; default the signed-in user if the app knows them, `knownPublicKey()` of `@stufftr/signer`), `relays` (for the follow list and profiles), `searchRelays`, `limit`, `waitMs`.

@@ -104,6 +104,23 @@ After leaving one, only writing in it again joins again.
 Its "⋯" menu, the same in the open thread and in the list (`threadActions`), mutes it (its replies don't notify, the user stays in it), leaves or joins it, and shows the details of its first message.
 This is kept with the chat's settings and tells nobody.
 
+### Asking to join a group
+
+`<str-ask-to-join admins="npub1…" group="Book club" list="30000:<pubkey>:friends">` on a public page asks a group's admins to be added.
+The page gives the group's name for readers; it never has the group's id or members.
+
+- Signed out, it says to sign in first.
+- Its button makes sure that others can add the reader to a group (`chat.canBeAdded()`: with Marmot, a key package is published), then shows the message. Only Send sends it, to each of `admins`, as a NIP-17 message, which every private messages app shows.
+  When the reader can't be added yet, the message says so.
+- The message names the group and the page's address, without what follows `?` or `#`.
+- In an admin's chat it has "Add to …" and "Decline". Several groups: the admin picks one; the one called as in the request is picked first.
+  Declining tells nobody, and can be undone.
+- After Add, the admin may follow the person, and put them on `list` when that list is the admin's own. Both are public, so neither is ticked. A list that isn't found on the admin's relays isn't changed.
+- The page then says that the reader asked, and later that they were added.
+
+In code: `askToJoin(chat, admins, joinRequest(request, text))`, `joinStateOf(chat, admins, group)`, `joinRequestOf(message)`, `groupsToAddTo(chat)` and `acceptJoin(chat, message, groupId, text)`.
+A request goes where every first message of a stranger goes, today the chat list.
+
 ## Typed messages, actions and views
 
 Messages can carry data other code reads.
@@ -263,11 +280,12 @@ Without sync they stay on the device, for the next sign-in.
 <str-chat-panel layout="auto"></str-chat-panel>
 <str-chat members="npub1…" heading="Ask us"></str-chat>
 <str-chat transport="nip28" target="<channel id>" mode="read"></str-chat>
+<str-ask-to-join admins="npub1…" group="Book club"></str-ask-to-join>
 ```
 <!-- #endregion elements -->
 
-- In a manifest: `StrChatPanel` and `StrChat` (`@stufftr/chat/components`; the CDN's `dashboard` part has them).
-  A manifest names a chat by its id, never by people or a link, and never learns which chat is open.
+- In a manifest: `StrChatPanel`, `StrChat` and `StrAskToJoin` (`@stufftr/chat/components`; the CDN's `dashboard` part has them).
+  A manifest names a chat by its id, never by people or a link, and never learns which chat is open. `StrAskToJoin` names people, and writes to them only when the reader sends what it shows.
 - `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
 - `<str-chat-list>`: the list: an app's menu (`<str-app-nav>` of `@stufftr/web`) in its flat form, with the chats as its only page.
   Pinned chats are on top; a pinned channel is there too, and stays in its community.
@@ -285,6 +303,7 @@ Without sync they stay on the device, for the next sign-in.
 - `<str-community-preview>`: what an invite link leads to: `.community` (`{ title, picture?, about? }`), `pending`, `error`.
   Fires `str-join` and `str-cancel`.
   `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
+- `<str-ask-to-join>`: ["Ask to join"](#asking-to-join-a-group) a group, for a public page.
 - `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.

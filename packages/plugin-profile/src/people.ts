@@ -163,5 +163,10 @@ export async function findPeople(
   return mergePeople(near, found).slice(0, sources.limit ?? DEFAULT_LIMIT);
 }
 
+/** The follow list changed: it is read again */
+export const forgetFollows = (pubkey: string): void => {
+  follows.delete(pubkey);
+};
+
 /** @internal for tests */
 export const clearFollows = (): void => follows.clear();

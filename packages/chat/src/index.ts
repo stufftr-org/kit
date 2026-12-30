@@ -63,6 +63,16 @@ export { type ChatHistory, chatHistory, type HistoryOptions } from './history';
 export type { OpenRows } from './historyLog';
 export { type SharedReads, type SharedReadsOptions, sharedReads } from './sharedReads';
 export type { InboxOptions } from './inbox';
+export {
+  acceptJoin,
+  askToJoin,
+  groupsToAddTo,
+  type JoinRequest,
+  type JoinState,
+  joinRequest,
+  joinRequestOf,
+  joinStateOf,
+} from './joinRequests';
 export { actionForMessage, type NavCommand, navigableEntries, stepMessage } from './keyboardNav';
 export {
   type ChatFilter,

@@ -54,6 +54,7 @@ const PARTS = [
   'str-chat-forward',
   'str-chat-history',
   'str-chat-info',
+  'str-chat-join-request',
   'str-chat-lazy',
   'str-chat-leave',
   'str-chat-list-details',

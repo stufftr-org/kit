@@ -14,6 +14,7 @@ import type { Chat } from '../chat';
 import { showsPlugin } from '../chatForm';
 import type { ChatMessages } from '../chatMessages';
 import { fieldValueOf, loadsNothing } from '../fieldMessages';
+import { joinRequestOf } from '../joinRequests';
 import { manifestIn } from '../manifestIn';
 import { typedContent } from '../messages';
 import { messageViewFor } from '../messageViews';
@@ -21,6 +22,7 @@ import { nameOf } from '../people';
 import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, Conversation, HiddenReason, SecurityLevel } from '../types';
 import './fileElement';
+import './joinRequestElement';
 import './lazyElement';
 import './manifestCard';
 import { fieldView, manifestView } from './plugins';
@@ -154,6 +156,17 @@ export const messageBody = (entry: TimelineEntry, context: BodyContext): unknown
       })
     );
     return html`${shown}${resharedNote(entry, m)}`;
+  }
+  const asked = joinRequestOf(message);
+  if (asked) {
+    return html`<str-chat-join-request
+        exportparts="button, input, error"
+        .chat=${chat}
+        .conversation=${conversation}
+        .message=${message}
+        .messages=${m}
+        >${plainBody(text, context)}</str-chat-join-request
+      >${resharedNote(entry, m)}`;
   }
   const rich = richView(entry, context);
   if (rich) {
