@@ -1,6 +1,6 @@
 /**
  * <str-chat-notices>: what the user's chats need of them: messages to unlock, sync to turn on or
- * unlock, and another device to add. Shows nothing when there's nothing to do. Part of
+ * unlock, and another device to add; and which communities they were removed from. Shows nothing when there's nothing to do. Part of
  * `<str-chat-list>`, also for an app's own menu. See the README.
  */
 
@@ -58,7 +58,21 @@ export class StrChatNotices extends ChatElement {
     const { _chat: chat, _m: m } = this;
     if (!chat) return nothing;
     const locked = chat.locked();
-    return html`${
+    return html`${chat.removals.list().map(
+      ({ community, title, isBanned }) =>
+        html`<div class="top str-message str-info" role="status">
+          <span class="text">${m.removedFrom(title, isBanned)}</span>
+          <button
+            type="button"
+            class="str-button str-text str-small"
+            part="button"
+            @click=${() => chat.removals.dismiss(community)}
+          >
+            ${m.closeNotice}
+          </button>
+        </div>`
+    )}
+    ${
       locked > 0
         ? html`<div class="top str-message str-info">
               <span class="text">${m.locked(locked)}</span>

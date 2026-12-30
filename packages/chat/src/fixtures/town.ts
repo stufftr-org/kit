@@ -9,6 +9,7 @@ import type {
   Conversation,
   MessageDraft,
   NewConversation,
+  RemovedFrom,
   Rumor,
   TransportEvents,
 } from '../types';
@@ -41,6 +42,7 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
   const joined: string[] = [];
   /** The relays each invite was read from; undefined: the link's */
   const previewed: Array<readonly string[] | undefined> = [];
+  let removals: RemovedFrom[] = [];
   const transport: ChatTransport = {
     id: 'town',
     level: 'basic',
@@ -83,6 +85,13 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
           sent.push(rumor);
           return { success: true, data: undefined };
         },
+        removals: {
+          list: () => removals,
+          dismiss: (community) => {
+            removals = removals.filter((r) => r.community !== community);
+            context.onChange();
+          },
+        },
         files: { attachments: () => [] } as never,
         stop: () => {},
       };
@@ -109,6 +118,14 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
     if (!events) throw new Error('Not connected');
     return events;
   };
+  /** A moderator removes the user from a community */
+  const remove = (from: RemovedFrom): void => {
+    removals = [from];
+    for (const c of Object.values(channels)) {
+      if (c.community?.id === from.community) tell().onLeft(c.id);
+    }
+    tell().onChange();
+  };
   const says = (pubkey: string, text: string, conversation?: Conversation) =>
     arrives(pubkey, textMessage(text), conversation);
   const replies = (pubkey: string, root: Rumor, text: string, to?: Rumor) =>
@@ -125,5 +142,6 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
     says,
     replies,
     tell,
+    remove,
   };
 }

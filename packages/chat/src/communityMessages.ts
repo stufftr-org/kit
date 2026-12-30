@@ -28,6 +28,9 @@ export interface CommunityMessages {
   inviteRelaysAsk: string;
   inviteRelaysRemember: string;
   inviteUnread: string;
+  closeNotice: string;
+  /** What a removal says: `RemovedFrom`'s */
+  removedFrom: (title: string | undefined, isBanned: boolean | undefined) => string;
 }
 
 export const DEFAULT_COMMUNITY_MESSAGES: CommunityMessages = {
@@ -59,4 +62,11 @@ export const DEFAULT_COMMUNITY_MESSAGES: CommunityMessages = {
   inviteRelaysRemember: 'Remember',
   inviteUnread:
     'This page invites you to a community, but the invite’s relays aren’t read on this device. You can change that in “On this device”.',
+  closeNotice: 'Close',
+  removedFrom: (title, isBanned) =>
+    `A moderator ${isBanned ? 'banned you' : 'removed you'} from ${title || 'a community'}. It is gone from this device, with its messages. ${
+      isBanned
+        ? 'An invite link doesn’t let you in again, unless they lift the ban.'
+        : `A new invite link can let you in again${isBanned === false ? '' : ', unless they banned you'}.`
+    }`,
 };
