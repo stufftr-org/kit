@@ -62,10 +62,15 @@ export interface Component {
   /** It shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode */
   viewOnly?: boolean;
   /**
-   * The prop with which it changes the whole page (a theme editor's `apply`): with it, it is drawn
+   * The props with which it changes the whole page (a theme editor's `apply`): with one, it is drawn
    * only where the manifest is the page, not inside an app or another manifest (`/host/embedded`)
    */
-  wholePage?: string;
+  wholePage?: readonly string[];
+  /**
+   * With `wholePage`: it is drawn there too, with its `embedded` property set. It changes nothing
+   * then, and may offer the app something (a theme editor its looks)
+   */
+  offers?: boolean;
   /** It takes the mode it's drawn in (`mode`: compose, edit, view), as a post does (a disclosure shows its content open in view mode) */
   takesMode?: boolean;
   load?: () => Promise<unknown>;

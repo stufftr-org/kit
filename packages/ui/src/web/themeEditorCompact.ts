@@ -6,8 +6,8 @@
 import { html, type TemplateResult } from 'lit';
 import { parseTheme, type StrTheme } from '../theme';
 import { setThemeValue, type ThemeControls, themeIndex } from '../themeEdit';
+import { hasLook, type ThemePreset } from '../themeLooks';
 import type { ThemeEditorMessages } from './themeEditorMessages';
-import type { ThemePreset } from './themeEditorTemplates';
 
 const SCHEMES = ['auto', 'light', 'dark'] as const;
 const PRESET = 'preset:';
@@ -28,17 +28,21 @@ export function compactChoice(
   return index >= 0 ? `${PRESET}${index}` : scheme || 'auto';
 }
 
-/** The theme a choice of the switch makes of `theme`: a preset, or its light or dark set */
+/**
+ * The theme a choice of the switch makes of `theme`: a preset, or its light or dark set. A look a
+ * page brought (`looks`) is left whole: its light or dark would be half of each
+ */
 export function compactPick(
   theme: StrTheme,
   choice: string,
-  presets: readonly ThemePreset[]
+  presets: readonly ThemePreset[],
+  looks: readonly ThemePreset[] = []
 ): StrTheme {
   if (choice.startsWith(PRESET)) {
     const preset = presets[Number(choice.slice(PRESET.length))];
     return preset ? parseTheme(preset.theme) : theme;
   }
-  return setThemeValue(theme, 'scheme', choice);
+  return setThemeValue(hasLook(looks, theme) ? {} : theme, 'scheme', choice);
 }
 
 /** The switch and Customize; `full` is the full editor, in a panel while `open` */
@@ -50,10 +54,16 @@ export const compactTemplate = (
     id: string;
     /** The full editor under the switch, instead of in a panel over the page */
     below: boolean;
+    /** The look that is on, when the user added it from a page: it can be taken out */
+    added?: ThemePreset;
   },
   full: () => TemplateResult,
   m: ThemeEditorMessages,
-  on: { pick: (choice: string) => void; toggle: (open: boolean) => void }
+  on: {
+    pick: (choice: string) => void;
+    toggle: (open: boolean) => void;
+    remove: (look: ThemePreset) => void;
+  }
 ): TemplateResult => html`<div class="compact" part="container">
   <str-segmented
     label=${m.theme}
@@ -78,6 +88,18 @@ export const compactTemplate = (
   >
     ${m.customize}
   </button>
+  ${
+    view.added
+      ? html`<button
+          type="button"
+          class="str-button str-text str-small"
+          part="button"
+          @click=${() => view.added && on.remove(view.added)}
+        >
+          ${m.removeLook(view.added.label)}
+        </button>`
+      : ''
+  }
   ${view.below ? '' : panelTemplate(view, full, on.toggle)}
 </div>${view.below && view.open ? html`<div id=${`${view.id}-panel`} class="below">${full()}</div>` : ''}`;
 

@@ -8,13 +8,8 @@ import { live } from 'lit/directives/live.js';
 import { type SeedName, seedNames } from '../palette';
 import { designSystems, type StrTheme, themeSizes } from '../theme';
 import type { ThemeControls, ThemeValueKey } from '../themeEdit';
+import type { ThemePreset } from '../themeLooks';
 import type { ThemeEditorMessages } from './themeEditorMessages';
-
-/** A theme to start from, offered as a button */
-export interface ThemePreset {
-  label: string;
-  theme: StrTheme;
-}
 
 export interface ThemeEditorHandlers {
   value: (key: ThemeValueKey, value: string | number | undefined) => void;

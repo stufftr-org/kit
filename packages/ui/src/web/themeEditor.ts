@@ -12,7 +12,11 @@
  * (`setThemeKeeping`, e.g. by loading `@stufftr/local/web/keep`); without one it keeps nothing. A
  * target written only on request (`nostr`) shows "Use for all apps". Fires `str-theme-change`
  * (`{ theme }`) on each change and when the kept theme was read back; `str-theme-keep-error`
- * (`{ error }`) when keeping failed. Parts: `container`, `actions`, `button`, `label`, `input`,
+ * (`{ error }`) when keeping failed.
+ *
+ * With `looks` it is the app's theme picker: a page in the app offers its presets there
+ * (`embedded`: the editor changes nothing itself), and the ones the user adds stand beside the
+ * presets (`str-looks-change`, `{ looks }`) until taken out. Parts: `container`, `actions`, `button`, `label`, `input`,
  * `hint`, `error`, `content`, `card` (the compact form's panel).
  */
 
@@ -29,8 +33,10 @@ import {
   themeFonts,
   themeJson,
 } from '../themeEdit';
+import { addLook, hasLook, parseLooks, type ThemePreset } from '../themeLooks';
 import { applyPageTheme, applyTheme } from './applyTheme';
 import './copy';
+import { lookPicker, onLookPickerChange, registerLookPicker } from './lookPicker';
 import './popoverPanel';
 import './segmented';
 import { StrElement } from './strElement';
@@ -45,17 +51,21 @@ import {
   presetsTemplate,
   shareTemplate,
   type ThemeEditorHandlers,
-  type ThemePreset,
 } from './themeEditorTemplates';
 import { onThemeKeepingChange, themeKeeping } from './themeKeeping';
+import { drawPreviews, offersTemplate } from './themeOffers';
 
+export type { ThemePreset } from '../themeLooks';
 export { DEFAULT_THEME_EDITOR_MESSAGES, type ThemeEditorMessages } from './themeEditorMessages';
-
-export type { ThemePreset } from './themeEditorTemplates';
 
 /** `detail` of `str-theme-change` */
 export interface ThemeChangeDetail {
   theme: StrTheme;
+}
+
+/** `detail` of `str-looks-change` */
+export interface LooksChangeDetail {
+  looks: ThemePreset[];
 }
 
 /** `detail` of `str-theme-keep-error` */
@@ -87,6 +97,13 @@ export class StrThemeEditor extends StrElement {
   @property({ attribute: false }) theme: StrTheme = {};
   /** Themes to start from, each a button */
   @property({ attribute: false }) presets: readonly ThemePreset[] = [];
+  /**
+   * The looks the user added from pages. Given (also empty), the pages in the app can offer theirs;
+   * the app keeps them (`str-looks-change`)
+   */
+  @property({ attribute: false }) looks?: readonly ThemePreset[];
+  /** In a page inside an app: only offers the presets to the app's picker, and changes nothing */
+  @property({ type: Boolean }) embedded = false;
   /** Font family lists the font field suggests */
   @property({ attribute: false }) fonts: readonly string[] = themeFonts;
   /** `full` (default): everything; `compact`: the switch and Customize */
@@ -126,6 +143,9 @@ export class StrThemeEditor extends StrElement {
   _keepTimer?: ReturnType<typeof setTimeout>;
   /** Waiting for a keeping driver to be connected */
   _stopWaiting?: () => void;
+  _stopOffering?: () => void;
+  _stopPicking?: () => void;
+  _removePreviews?: () => void;
 
   readonly _on: ThemeEditorHandlers = {
     value: (key: ThemeValueKey, value: string | number | undefined) =>
@@ -136,6 +156,49 @@ export class StrThemeEditor extends StrElement {
 
   get _m(): ThemeEditorMessages {
     return { ...DEFAULT_THEME_EDITOR_MESSAGES, ...this.messages };
+  }
+
+  /** The presets and the looks the user added */
+  get _choices(): readonly ThemePreset[] {
+    return this.looks ? [...this.presets, ...parseLooks(this.looks)] : this.presets;
+  }
+
+  _setLooks(looks: ThemePreset[]): void {
+    this.looks = looks;
+    this.dispatchEvent(
+      new CustomEvent<LooksChangeDetail>('str-looks-change', {
+        detail: { looks },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  /** The look isn't to pick anymore, nor on: light or dark is the system's again */
+  _removeLook(look: ThemePreset): void {
+    this._change(parseTheme({ scheme: 'auto' }));
+    this._setLooks(parseLooks(this.looks).filter((other) => other.label !== look.label));
+  }
+
+  /** The app's picker while it is in the document with `looks`; in a page, it follows that one */
+  _followLooks(): void {
+    this._stopPicking?.();
+    this._stopOffering?.();
+    this._stopPicking = undefined;
+    this._stopOffering = undefined;
+    if (!this.isConnected) return;
+    if (this.embedded) {
+      this._stopOffering = onLookPickerChange(() => this.requestUpdate());
+    } else if (this.looks) {
+      const { schemeAuto, schemeLight, schemeDark } = this._m;
+      this._stopPicking = registerLookPicker({
+        has: (theme) => hasLook(this._choices, theme),
+        add: (look) => {
+          const taken = [schemeAuto, schemeLight, schemeDark, ...this.presets.map((p) => p.label)];
+          this._setLooks(addLook(parseLooks(this.looks), look, taken));
+        },
+      });
+    }
   }
 
   _change(theme: StrTheme, fromJson = false): void {
@@ -171,6 +234,7 @@ export class StrThemeEditor extends StrElement {
   }
 
   get _applyMode(): ThemeApply | undefined {
+    if (this.embedded) return undefined;
     if (this.apply === 'page') return 'page';
     return this.apply ? 'preview' : undefined;
   }
@@ -203,7 +267,7 @@ export class StrThemeEditor extends StrElement {
     const read = ++this._reads;
     this._reading = !!keep;
     this._kept = undefined;
-    if (!keep || !this.isConnected) return;
+    if (!keep || !this.isConnected || this.embedded) return;
     const keeping = themeKeeping();
     if (!keeping) {
       this._stopWaiting = onThemeKeepingChange(() => {
@@ -268,6 +332,7 @@ export class StrThemeEditor extends StrElement {
     super.connectedCallback();
     if (!this.hasUpdated) return;
     this._applyTheme();
+    this._followLooks();
     void this._readKept();
   }
 
@@ -279,6 +344,7 @@ export class StrThemeEditor extends StrElement {
     this._reads++;
     this._remove?.();
     this._remove = undefined;
+    this._followLooks();
   }
 
   override willUpdate(changed: PropertyValues<this>): void {
@@ -286,19 +352,34 @@ export class StrThemeEditor extends StrElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has('theme') || changed.has('apply')) this._applyTheme();
+    if (changed.has('theme') || changed.has('apply') || changed.has('embedded')) this._applyTheme();
+    if (changed.has('looks') || changed.has('embedded')) this._followLooks();
+    this._removePreviews?.();
+    this._removePreviews = this.embedded
+      ? drawPreviews(
+          this.renderRoot,
+          parseLooks(this.presets).map((look) => look.theme)
+        )
+      : undefined;
     if (changed.has('keep') || changed.has('keepKey')) void this._readKept();
     else if (changed.has('theme')) this._keepSoon();
   }
 
   override render() {
+    if (this.embedded) {
+      const picker = lookPicker();
+      const looks = parseLooks(this.presets);
+      return picker && looks.length > 0 ? offersTemplate(looks, picker, this._m) : nothing;
+    }
     if (this.mode !== 'compact') {
       return html`<div class="str-theme-editor" part="container">${this._full()}</div>`;
     }
+    const added = parseLooks(this.looks);
     return compactTemplate(
       {
-        choice: compactChoice(this.theme, themeControls(this.theme).scheme, this.presets),
-        presets: this.presets,
+        choice: compactChoice(this.theme, themeControls(this.theme).scheme, this._choices),
+        presets: this._choices,
+        added: added.find((look) => hasLook([look], this.theme)),
         open: this._open,
         id: `${this._listId}-customize`,
         below: this.customizeBelow,
@@ -306,7 +387,8 @@ export class StrThemeEditor extends StrElement {
       () => html`<div class="str-theme-editor">${this._full()}</div>`,
       this._m,
       {
-        pick: (choice) => this._change(compactPick(this.theme, choice, this.presets)),
+        pick: (choice) => this._change(compactPick(this.theme, choice, this._choices, added)),
+        remove: (look) => this._removeLook(look),
         toggle: (open) => {
           this._open = open;
         },
@@ -319,7 +401,7 @@ export class StrThemeEditor extends StrElement {
     const m = this._m;
     const values = themeControls(this.theme);
     return html`
-      ${presetsTemplate(this.presets, m, this._on)}
+      ${presetsTemplate(this._choices, m, this._on)}
       ${controlsTemplate(values, this.fonts, this._listId, m, this._on)}
       ${colorsTemplate(values.seeds, m, this._on)}
       ${
@@ -351,6 +433,7 @@ declare global {
   }
   interface HTMLElementEventMap {
     'str-theme-change': CustomEvent<ThemeChangeDetail>;
+    'str-looks-change': CustomEvent<LooksChangeDetail>;
     'str-theme-keep-error': CustomEvent<ThemeKeepErrorDetail>;
   }
 }

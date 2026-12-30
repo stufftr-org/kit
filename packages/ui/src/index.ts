@@ -81,6 +81,13 @@ export {
   themeJson,
 } from './themeEdit';
 export {
+  addLook,
+  hasLook,
+  isHardToRead,
+  parseLooks,
+  type ThemePreset,
+} from './themeLooks';
+export {
   type AccentRole,
   accentRoles,
   type BaseColorRole,

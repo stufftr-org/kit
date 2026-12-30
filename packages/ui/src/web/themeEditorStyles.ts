@@ -86,6 +86,46 @@ export const themeEditorStyles = css`
     margin: 0;
   }
 
+  /* A page's looks, offered to the app around it */
+  .offers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--str-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .offer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--str-space-3);
+  }
+
+  .preview {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--str-space-2);
+    padding: var(--str-space-2);
+    border: 1px solid var(--str-color-outline);
+    border-radius: var(--str-radius);
+    background: var(--str-color-surface);
+    color: var(--str-color-on-surface);
+    font-family: var(--str-font-family);
+  }
+
+  .sample {
+    padding: var(--str-space-1) var(--str-space-2);
+    border-radius: var(--str-radius);
+    background: var(--str-color-primary);
+    color: var(--str-color-on-primary);
+  }
+
+  .offer .str-hint {
+    margin: 0;
+  }
+
   /* "Use for all apps" and what it did */
   .share {
     display: flex;
