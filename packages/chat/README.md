@@ -37,6 +37,7 @@ if (opened.type === 'open') {
 - `create(transport, { members, title })`, `open(transport, target)`, `invite`, `leave`.
   `canInvite(id, pubkeys)` says whom `invite` can add now.
   `remove(id, pubkey)` takes somebody out of a Marmot group, for its admins.
+  `removeFromGroup(chat, id, pubkey, text)` also does so in a NIP-17 group, for any member: such a group is its members, so it goes on as a new chat of the others, and returns that. They read `text` there, the group's private space moves along (`keys.moveTo`), and the person removed isn't told. `movedTo(chat, conversation)` finds the new chat from the old one.
 - `prepareFile` and `openFile` encrypt and decrypt files in private chats.
 - `devices` adds another device of the account to chats that are on each device (Marmot): `ask` there, `answer` here.
   `<str-chat-list>` shows both.
@@ -208,7 +209,7 @@ A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr
 If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
 The member who shared the keys last answers requests from members who joined later.
 A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
-Removing someone from a NIP-17 group makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
+Removing someone from a NIP-17 group (`removeFromGroup`) makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
 The space keeps its lasting id (`keys.spaceId()`, the first conversation's), so its posts and kept values stay the same space, and older generations stay readable.
 The keys carry that id. A device uses it (`space.id()`) only when it sees the move: it is in the conversation the id names, and these keys hold a secret shared there. Until then, and for a member who wasn't in the old group, the space has the new conversation's id there; `space.onIdChange` tells when it changes.
 What someone removed writes with an old key after the change is ignored ([#719](https://github.com/stufftr-org/kit/issues/719)).
@@ -401,7 +402,7 @@ The "⋯" menus keep what is used often (reply, react, copy, search, mark as unr
 - **Community**: people, protocol and security, notifications (muting it mutes its later channels too), leaving it.
 - **Chat or channel**: people (add some, found by name; who has no app for this kind of chat yet is marked), protocol and security (switching), notifications, name, disappearing messages, search, media, archive, leaving it.
 - **Message**: who sent it, when and how, reactions, raw data.
-- **Person**: as `<str-chat-person>`; an admin of a Marmot group removes them here.
+- **Person**: as `<str-chat-person>`; an admin of a Marmot group, or any member of a NIP-17 one, removes them here.
 
 A package adds to a panel with `registerAction`, at the place `chat:community`, `chat:conversation`, `chat:message` or `chat:person`: a row the chat draws (`PanelRow`, with `run`), or an element of its own under its label (`PanelView`, with `tagName`, which gets `.context`).
 Its code may come later (`load`); when that fails the panel says why, and offers to try again.
