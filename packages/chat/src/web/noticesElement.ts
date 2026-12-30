@@ -12,6 +12,7 @@ import type { DeviceState, Result } from '../types';
 import { ChatElement } from './chatBase';
 import { deviceNotices } from './deviceNotices';
 import { noticesStyles } from './listStyles';
+import { tabNotices } from './tabNotice';
 import './offers';
 import './syncNotice';
 
@@ -87,6 +88,7 @@ export class StrChatNotices extends ChatElement {
             </div>`
         : nothing
     }
+      ${tabNotices(chat, m)}
       <str-chat-sync .pubkey=${chat.pubkey} .messages=${m}></str-chat-sync>
       <str-chat-offers
         @chat-sync-show=${() => void this.renderRoot.querySelector('str-chat-sync')?.show()}
