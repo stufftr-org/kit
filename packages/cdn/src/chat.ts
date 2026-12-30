@@ -8,6 +8,7 @@
 import '@stufftr/chat-marmot/register';
 import '@stufftr/chat/web';
 import '@stufftr/chat/menu';
+import '@stufftr/local/web/backup';
 import '@stufftr/ui/web/account-switcher';
 import '@stufftr/ui/web/notice';
 

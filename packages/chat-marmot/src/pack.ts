@@ -1,5 +1,6 @@
 /** A device's groups and keys as text, so another browser can take them over */
 
+import { fromBase64, toBase64 } from '@stufftr/core/helpers/base64';
 import { addToDatabase, type DatabaseRows, readDatabase } from './database';
 import type { MarmotStorage } from './storage';
 
@@ -11,14 +12,6 @@ import type { MarmotStorage } from './storage';
 const FORMAT = 'marmot-ts-0.10:';
 
 type Packed = { $bytes: string } | { $int: string };
-
-const toBase64 = (data: Uint8Array): string => {
-  let text = '';
-  for (const byte of data) text += String.fromCharCode(byte);
-  return btoa(text);
-};
-const fromBase64 = (text: string): Uint8Array =>
-  Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
 
 /** Stores hold bytes and bigints, which JSON doesn't */
 const replace = (value: unknown): unknown => {

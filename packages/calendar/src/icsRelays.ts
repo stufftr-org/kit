@@ -9,7 +9,7 @@ import { formatAddress } from '@stufftr/core/nostr/address';
 import { addressFilters } from '@stufftr/manifest/listFilters';
 import { DEFAULT_RELAYS, fetchEvents } from '@stufftr/signer';
 import { latestByAddress } from './agenda';
-import { eventsToIcs } from './ics';
+import { eventsToIcs, type IcsOptions } from './ics';
 import { type IcsRef, pageName, roleAddresses } from './icsText';
 
 /**
@@ -36,13 +36,13 @@ export async function fetchIcsRefs(
 
 /**
  * The `.ics` of the calendar events at `addresses` (their newest versions), with the pages
- * their role lines link as names (`fetchIcsRefs`)
+ * their role lines link as names (`fetchIcsRefs`); the other options are `eventsToIcs`'s
  */
 export async function fetchEventsAsIcs(
   addresses: string[],
-  options: { relays?: string[]; name?: string } = {}
+  options: Omit<IcsOptions, 'refs'> & { relays?: string[] } = {}
 ): Promise<string> {
-  const relays = options.relays ?? DEFAULT_RELAYS;
+  const { relays = DEFAULT_RELAYS, ...file } = options;
   const events = latestByAddress(
     await fetchEvents(addressFilters(addresses), relays, { waitForAll: true })
   );
@@ -50,5 +50,5 @@ export async function fetchEventsAsIcs(
     events.flatMap((e) => roleAddresses(e.content ?? '')),
     relays
   );
-  return eventsToIcs(events, options.name, refs);
+  return eventsToIcs(events, { ...file, refs });
 }

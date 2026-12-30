@@ -65,12 +65,27 @@ A window is `{ from?, days?, tzid? }`: `days` days from `from` (`YYYY-MM-DD`, de
 
 | Export                                   | Does                                                                     |
 | ---------------------------------------- | ------------------------------------------------------------------------ |
-| `eventsToIcs(events, name?, refs?)`      | An `.ics` file (RFC 5545) of calendar events: UID = the event's address, all-day dates or UTC times, title, description, location, link. Role lines (`Performers: nostr:naddr1…`) are written as the names in `refs` (by address, `{ name, links }`) with the first link, one line per role (`icsDescription`); pages without a name are left out |
+| `eventsToIcs(events, options?)`          | An `.ics` file (RFC 5545) of calendar events: UID = the event's address, all-day dates or UTC times, title, description, location, link. Role lines (`Performers: nostr:naddr1…`) are written as the names in `refs` (by address, `{ name, links }`) with the first link, one line per role (`icsDescription`); pages without a name are left out. Options: `name` (the calendar's), `refs`, and for a file others [subscribe to](#a-calendar-to-subscribe-to) `rsvp`, `deletions`, `refreshHours` |
 | `icsToDrafts(text, viewerZone?)`         | The entries of an `.ics` file (e.g. a Facebook events export) as drafts: `{ uid, dTag, allDay, formData, private }`, `formData` for CALENDAR_EVENT_MANIFEST (title, when, place, description; the entry's `URL` as `source`, NIP-48, which links it too, so not again as `link` or at the end of the description). `CLASS:PRIVATE` entries are flagged, not left out. UTC times and unknown zones are read in the calendar's `X-WR-TIMEZONE`, else in `viewerZone` |
 | `icsDTag(uid)`                           | `ics:<UID>`: publishing a draft with it replaces the event on a later import instead of adding a copy |
 | `draftFormatId(draft)`, `draftKind(draft)` | The publish format (`all-day` / `timed`) and kind of a draft            |
-| `fetchEventsAsIcs(addresses, options?)`  | The `.ics` of events loaded from relays by address, with the pages their role lines link as names |
+| `fetchEventsAsIcs(addresses, options?)`  | The `.ics` of events loaded from relays by address, with the pages their role lines link as names; `options`: `relays` and those of `eventsToIcs` |
 | `fetchIcsRefs(addresses, relays?)`       | Names (titles without the type in brackets) and `r` links of pages, for `eventsToIcs` |
+
+#### A calendar to subscribe to
+
+`eventsToIcs` needs no browser, so a server or a scheduled job can write the file that Google, Apple or Outlook read by its URL:
+
+```ts
+import { eventsToIcs } from '@stufftr/calendar/ics';
+
+const file = eventsToIcs(events, { name: 'My gigs', rsvp, deletions, refreshHours: 6 });
+```
+
+- Every entry has `LAST-MODIFIED` and a `SEQUENCE` that grows with each change (seconds since 2020), so a moved event moves in the subscriber's calendar.
+- `rsvp`: one person's answers (kind 31925). "Going" is `STATUS:CONFIRMED`, "Maybe" `TENTATIVE`; what they declined or didn't answer is left out. Without `rsvp` every event is in, as confirmed.
+- `deletions`: deletion requests (kind 5). NIP-52 has no "cancelled", so an event its author deleted is written as `CANCELLED`; relays drop deleted events, so the job has to keep the events it wrote before.
+- `refreshHours`: `REFRESH-INTERVAL` and `X-PUBLISHED-TTL`. Apps may ignore it; Google has a schedule of its own.
 
 ### Duplicates
 

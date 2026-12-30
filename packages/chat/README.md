@@ -283,6 +283,9 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
 - `leaveChat(pubkey)`: after signing out, asks what happens to the account's chats here (`<str-chat-leave>`): move them to the user's sync, keep them for the next sign-in, or remove them.
   It doesn't ask when the user already keeps all messages that can be read once in their sync: they move there (`saveChat(pubkey)`, if `canSaveChat(pubkey)`; when it fails they stay in this browser).
   `pageChat` calls it by itself when there are messages that would be lost. `setLeavePrompt(ask)`: your own question instead of `/web`'s.
+  The question also offers a backup file.
+- Backup file: an account's chats (messages, names, settings) go into the one `@stufftr/local` saves ([`/web/backup`](../local/README.md#webbackup)), and come back from it without doubles.
+  Not in it: disappearing messages, and the keys of Marmot groups and communities. Those can be read after loading, and written in once the device is added to the group again or the community joined.
 - `shareIntoChat(chat, { text?, files? }, messages?, into?)` (`/web`): asks which chat, unless `into` is its id, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page. With `search: chatSearch(chat)` (main entry) that asks for the chat itself, and `run(shared, found)` gets it: `into` is `found.id`.
 - `addDraftFiles(chat, conversation, files, { thread?, config?, max? })`: adds photos and files to a chat's draft; returns the names of those too large.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
