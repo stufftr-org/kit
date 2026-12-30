@@ -15,6 +15,7 @@ import { BOOKMARK_SET_KIND, BOOKMARKS_KIND, PEOPLE_SET_KIND } from './types';
 import './web/listInput';
 import './web/listSave';
 import './web/listView';
+import './listMenuItem';
 // What a dashboard can place
 import './components';
 import { registerField } from '@stufftr/plugins/fields';
