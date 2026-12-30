@@ -31,20 +31,26 @@ import { nameOf } from '../people';
 import { transportName } from '../security';
 import type { ChatSettings } from '../settings';
 import type { Result, SecurityLevel, TransportId } from '../types';
-import './addPeopleElement';
-import { type ChatQuestion, leaveQuestion, questionDialog, renameDialog } from './chatDialogs';
+import {
+  addPeopleDialog,
+  type ChatQuestion,
+  leaveQuestion,
+  questionDialog,
+  renameDialog,
+} from './chatDialogs';
 import { menuItems, menuItemView } from './chatMenu';
 import type { DetailsTarget } from './details';
 import { ownDetails, type Subject } from './detailsPanels';
 import { detailsRow } from './detailsParts';
 import { detailsStyles } from './detailsStyles';
+import { formStyles } from './listStyles';
 
 /** What the panel shows: details, or an element a row leads to */
 type Step = DetailsTarget | { label: string; view: HTMLElement };
 
 @customElement('str-chat-details')
 export class StrChatDetails extends StrElement {
-  static override styles = [...strStyles, detailsStyles];
+  static override styles = [...strStyles, formStyles, detailsStyles];
 
   @property({ attribute: false }) chat?: Chat;
   @property({ attribute: false }) target?: DetailsTarget;
@@ -59,6 +65,8 @@ export class StrChatDetails extends StrElement {
   @state() _community: ChatSettings = {};
   @state() _asking?: ChatQuestion;
   @state() _typing?: 'name' | 'people';
+  /** Those to add, picked in "Add people" */
+  @state() _people: readonly string[] = [];
   @state() _busy = false;
   @state() _error = '';
   @state() _allPeople = false;
@@ -237,6 +245,7 @@ export class StrChatDetails extends StrElement {
   /** One who can't be added doesn't keep the others out */
   _add({ chat, conversation }: Subject, people: readonly string[]): void {
     this._typing = undefined;
+    this._people = [];
     void this._do(async () => {
       const errors: string[] = [];
       for (const person of people) {
@@ -384,6 +393,7 @@ export class StrChatDetails extends StrElement {
     const m = this.messages;
     const close = () => {
       this._typing = undefined;
+      this._people = [];
     };
     if (this._asking) {
       return questionDialog(this._asking, m, () => {
@@ -391,14 +401,13 @@ export class StrChatDetails extends StrElement {
       });
     }
     if (this._typing === 'people') {
-      return html`<str-chat-add-people
-        exportparts="button, input, menu, avatar"
-        .chat=${subject.chat}
-        .conversation=${subject.conversation}
-        .messages=${m}
-        @chat-add=${(e: CustomEvent<string[]>) => this._add(subject, e.detail)}
-        @close=${close}
-      ></str-chat-add-people>`;
+      return addPeopleDialog(subject, this._people, m, {
+        people: (pubkeys) => {
+          this._people = pubkeys;
+        },
+        add: () => this._add(subject, this._people),
+        close,
+      });
     }
     if (this._typing === 'name') {
       return renameDialog(this._settings.title ?? '', m, {

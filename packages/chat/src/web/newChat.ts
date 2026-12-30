@@ -1,20 +1,27 @@
 /** Starting a chat: with people, a public channel, or a community */
 
 import '@stufftr/ui/web/dialog';
+import type { PersonResult } from '@stufftr/plugin-profile';
 import { html, nothing } from 'lit';
+import type { Chat } from '../chat';
+import type { ChatMessages } from '../chatMessages';
 import { startsWithPeople, transportName } from '../security';
 import type { ChatTransport, TransportId } from '../types';
-import { type PeopleContext, peopleField } from './peopleField';
+import './peopleElement';
 
-export interface NewChatContext extends Omit<PeopleContext, 'on'> {
+export interface NewChatContext {
+  chat: Chat;
+  messages: ChatMessages;
+  /** Who it starts with */
+  picked: readonly PersonResult[];
   create: readonly string[];
   transports: readonly ChatTransport[];
   defaultTransport: TransportId | 'auto';
   error: string;
-  self: string;
   /** Out of the way while the chat starts: the signer may ask, and a dialog would cover it */
   hidden: boolean;
-  on: PeopleContext['on'] & {
+  on: {
+    people: (pubkeys: string[]) => void;
     start: (title: string) => void;
     channel: (title: string, about: string) => void;
     community: (title: string, about: string) => void;
@@ -43,7 +50,13 @@ const button = (label: string) =>
 const people = (context: NewChatContext) => {
   const { messages: m, create, transports, defaultTransport, on } = context;
   return html`<form class="form" @submit=${submit((v) => on.start(v('title')))}>
-    ${peopleField(context)}
+    <str-chat-people
+      exportparts="input, menu, avatar"
+      .chat=${context.chat}
+      .messages=${m}
+      .picked=${context.picked}
+      @chat-people=${(e: CustomEvent<string[]>) => on.people(e.detail)}
+    ></str-chat-people>
     ${create.includes('group') ? field('title', m.groupTitle) : nothing}
     <label class="str-field">
       <span class="str-label">${m.defaultTransport}</span>

@@ -5,14 +5,30 @@ import { DEFAULT_CHAT_MESSAGES as m } from '../chatMessages';
 import { detailsOf } from '../fixtures/details';
 import { ann, ben, me, town } from '../fixtures/town';
 import type { Conversation } from '../types';
-import type { StrChatAddPeople } from './addPeopleElement';
 import type { NostrChat } from './chatElement';
 import { showDetails } from './details';
+import type { StrChatNew } from './newElement';
+import type { StrChatPeople } from './peopleElement';
 import './chatElement';
+import './newElement';
 
 const [carl, dora] = ['4', '5'].map((c) => c.repeat(64)) as [string, string];
 
 afterEach(() => document.body.replaceChildren());
+
+/** The dialog's part that picks people, in `host` */
+async function peopleIn(host: ParentNode) {
+  const people = () => host.querySelector<StrChatPeople>('str-chat-people');
+  await expect.poll(() => people()?.shadowRoot?.querySelector('str-search-box')).toBeTruthy();
+  const root = people()?.shadowRoot as ShadowRoot;
+  const pick = (id: string) =>
+    root
+      .querySelector('str-search-box')
+      ?.dispatchEvent(
+        new CustomEvent('str-search-pick', { detail: { result: { id, label: id, profile: {} } } })
+      );
+  return { people, root, pick };
+}
 
 /** The details of a group of three with `admins`, in its chat */
 async function group(admins: string[]) {
@@ -77,17 +93,9 @@ describe("a group's people", () => {
     const { details, invite } = await group([me]);
     const panel = await details();
     panel.click(m.addPerson);
-    const dialog = () => panel.root.querySelector<StrChatAddPeople>('str-chat-add-people');
-    await expect.poll(() => dialog()?.shadowRoot?.querySelector('str-search-box')).toBeTruthy();
-    const root = dialog()?.shadowRoot as ShadowRoot;
-    const button = root.querySelector('button[type=submit]') as HTMLButtonElement;
+    const { people, root, pick } = await peopleIn(panel.root);
+    const button = panel.root.querySelector('.form button[type=submit]') as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    const pick = (id: string) =>
-      root
-        .querySelector('str-search-box')
-        ?.dispatchEvent(
-          new CustomEvent('str-search-pick', { detail: { result: { id, label: id, profile: {} } } })
-        );
     pick(dora);
     await expect.poll(() => root.querySelector('str-removable-chip')?.value).toBe(m.notYet);
     expect(root.textContent).toContain(m.notYetHint);
@@ -96,13 +104,28 @@ describe("a group's people", () => {
     pick(carl);
     pick(erin);
     await expect.poll(() => button.disabled).toBe(false);
-    root.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    panel.root.querySelector('.form')?.dispatchEvent(new Event('submit', { cancelable: true }));
     // Carl's keys don't work: Erin is added all the same, and the panel says who wasn't
     await expect.poll(() => invite.mock.calls.map((c) => c[1])).toEqual([carl, erin]);
     await expect
       .poll(() => panel.root.querySelector('[role=alert]')?.textContent)
       .toContain('No keys');
-    expect(dialog()).toBeNull();
+    expect(people()).toBeNull();
+  });
+
+  it('are picked the same way in a new chat, nobody marked', async () => {
+    const { chat } = await group([me]);
+    const element = Object.assign(document.createElement('str-chat-new') as StrChatNew, { chat });
+    document.body.append(element);
+    await element.updateComplete;
+    element.show({ id: ann, label: 'Ann' });
+    const { root, pick } = await peopleIn(element.shadowRoot as ShadowRoot);
+    pick(dora);
+    await expect.poll(() => root.querySelectorAll('str-removable-chip').length).toBe(2);
+    expect(element._members).toEqual([ann, dora]);
+    expect(root.textContent).not.toContain(m.notYetHint);
+    root.querySelector('str-removable-chip')?.dispatchEvent(new Event('str-remove'));
+    expect(element._members).toEqual([dora]);
   });
 
   it('says that the user is no longer in the chat, not in a community', async () => {

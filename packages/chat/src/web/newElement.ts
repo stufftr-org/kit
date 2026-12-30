@@ -14,19 +14,18 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat } from '../chat';
 import { NOT_SECURE, type OpenedConversation, openConversation } from '../openConversation';
-import { chatPeople } from '../people';
 import { isAtLeast } from '../security';
 import type { Conversation, Result, SecurityLevel, TransportId } from '../types';
 import { ChatElement } from './chatBase';
 import { securityChoice } from './chatHeader';
 import { type Invite, inviteView, isInvite, joinInvite, lookUpInvite } from './invites';
-import { newChatStyles } from './listStyles';
+import { formStyles, newChatStyles } from './listStyles';
 import { communityTransport, newChatDialog } from './newChat';
 import { selectChat } from './selectChat';
 
 @customElement('str-chat-new')
 export class StrChatNew extends ChatElement {
-  static override styles = [...strStyles, newChatStyles];
+  static override styles = [...strStyles, formStyles, newChatStyles];
 
   /** What can be started: some of `dm,group,channel,community`; `none` shows nothing */
   @property() create = 'dm,group,community';
@@ -37,10 +36,9 @@ export class StrChatNew extends ChatElement {
   @property({ type: Boolean, attribute: 'no-button' }) noButton = false;
 
   @state() _new = false;
-  /** Who a new chat is with, picked in its dialog */
+  /** Who a new chat starts with; `_members`: those picked in its dialog */
   @state() _picked: readonly PersonResult[] = [];
-  /** The user's chats: their people are offered first */
-  @state() _known: readonly Conversation[] = [];
+  _members: readonly string[] = [];
   @state() _error = '';
   /** A chat is being started: its dialog is hidden, so the signer's questions can be answered */
   @state() _starting = false;
@@ -60,12 +58,10 @@ export class StrChatNew extends ChatElement {
     const chat = this._chat;
     if (!chat) return;
     this._picked = person ? [person] : [];
+    this._members = this._picked.map((p) => p.id);
     this._new = true;
     void chat.defaultTransport().then((transport) => {
       this._default = transport ?? 'auto';
-    });
-    void chat.list().then((list) => {
-      this._known = list.map((s) => s.conversation);
     });
   }
 
@@ -100,6 +96,7 @@ export class StrChatNew extends ChatElement {
   _close(): void {
     this._new = false;
     this._picked = [];
+    this._members = [];
     this._choice = undefined;
     this._invite = undefined;
     this._error = '';
@@ -141,7 +138,7 @@ export class StrChatNew extends ChatElement {
 
   async _start(title: string): Promise<void> {
     const chat = this._chat;
-    const members = this._picked.map((p) => p.id);
+    const members = this._members;
     if (!chat) return;
     if (members.length === 0) {
       this._error = this._m.noPeople;
@@ -192,25 +189,19 @@ export class StrChatNew extends ChatElement {
     }
     if (!this._new || !chat) return nothing;
     return newChatDialog({
+      chat,
       messages: m,
       create: this.create.split(','),
       transports: chat.transports,
       defaultTransport: this._default,
       error: this._error,
       picked: this._picked,
-      known: chatPeople(this._known, chat.pubkey),
-      self: chat.pubkey,
       hidden: this._starting,
       on: {
         start: (title) => void this._startWith(() => this._start(title)),
-        pick: (person) => {
-          this._picked = [...this._picked, person];
+        people: (pubkeys) => {
+          this._members = pubkeys;
           this._error = '';
-          // A pasted key comes without its profile: its name once it's loaded
-          if (!person.profile) void fetchProfiles([person.id]).then(() => this.requestUpdate());
-        },
-        unpick: (pubkey) => {
-          this._picked = this._picked.filter((p) => p.id !== pubkey);
         },
         channel: (title, about) =>
           void this._startWith(async () =>
