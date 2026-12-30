@@ -25,6 +25,11 @@ if (svg.success) container.innerHTML = svg.data;
 
 Encoding uses [`uqr`](https://github.com/unjs/uqr) (MIT, no dependencies).
 
+## `/browser`
+
+`readQr(image)` of `@stufftr/plugin-qr/browser`: the text of a QR code in an image (a file, a canvas, a playing video), read on the device; undefined without one.
+It uses the browser's `BarcodeDetector`; where there is none (Firefox, Safari), [`qr`](https://github.com/paulmillr/qr) (MIT, no dependencies) loads.
+
 ## `/web`
 
 ```ts
@@ -40,6 +45,7 @@ The composer and view load it for manifests with a `StrQr` field (`uiPlugin: 'qr
   Properties: `text`, `caption` (shown and copied instead of the text, e.g. the address of a `bitcoin:` URI), `show-text`, `show-link` (default true), `messages`.
   The image is a quarter rem a module, at least 12rem, so long invoices stay scannable, and never wider than its container (it shrinks to fit a card).
   Parts: `image`, `text`, `button`, `link`.
+- `<str-qr-scan>` (`/web/scan`, not in `/web`): reads a code with the camera, from a chosen or dropped image, or takes its pasted text, and fires `str-qr-scan` (`detail`: the text). It opens nothing itself. In a cross-origin iframe the page has to grant `allow="camera"`. Texts: `messages` (`QrScanMessages`). Parts: `video`, `button`, `input`, `error`.
 - `<str-qr-view>`, `<str-qr-input>`: the `qr` field (`.value`, `.field`; `string[]`, several codes unless `maxItems` is 1).
   The input shows each code under its text box.
 - Messages (`QrMessages`, defaults `DEFAULT_QR_MESSAGES`): `qrCode`, `fullScreen`, `openInApp`, `openLink`, `tooLong`, `placeholder`, `add`, `remove`.
