@@ -3,9 +3,10 @@
 import { clock } from '@stufftr/core/helpers/dayTime';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { isDryRun } from '@stufftr/signer';
-import { avatar } from '@stufftr/ui/web';
+import { avatar, icon } from '@stufftr/ui/web';
 import { copyText } from '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
+import type { EmojiPick } from '@stufftr/ui/web/emoji-picker';
 import { html, nothing } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
 import { type MessageAction, messageActionsFor } from '../actions';
@@ -72,8 +73,20 @@ const item = (label: string, run: () => void, danger = false) =>
     ${label}
   </button>`;
 
-const quickReactions = (message: ChatMessage, { messages: m, on }: RowContext) =>
-  html`<div class="quick">
+/** All emoji, in the chat's dialog: the menu closes with a choice, so it can't hold them */
+const pickReaction = (message: ChatMessage, { messages: m, on }: RowContext) => {
+  void import('@stufftr/ui/web/emoji-picker');
+  const picker = document.createElement('str-emoji-picker');
+  picker.addEventListener('str-emoji', (e) => {
+    on.react(message, (e as CustomEvent<EmojiPick>).detail.emoji);
+    picker.dispatchEvent(new Event('close'));
+  });
+  on.show(m.reactMore, picker);
+};
+
+const quickReactions = (message: ChatMessage, context: RowContext) => {
+  const { messages: m, on } = context;
+  return html`<div class="quick">
     ${QUICK_REACTIONS.map(
       (emoji) =>
         html`<button
@@ -85,7 +98,17 @@ const quickReactions = (message: ChatMessage, { messages: m, on }: RowContext) =
           ${emoji}
         </button>`
     )}
+    <button
+      type="button"
+      class="str-icon-button"
+      aria-label=${m.reactMore}
+      title=${m.reactMore}
+      @click=${() => pickReaction(message, context)}
+    >
+      ${icon('add')}
+    </button>
   </div>`;
+};
 
 const replyItems = (entry: TimelineEntry, { messages: m, on, canWrite }: RowContext) => {
   if (!canWrite) return nothing;

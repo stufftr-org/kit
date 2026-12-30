@@ -73,6 +73,8 @@ export interface ChatMessages
   // Message menu
   messageMenu: string;
   react: (emoji: string) => string;
+  /** Opens the picker with all emoji */
+  reactMore: string;
   reply: string;
   replyInThread: string;
   thread: string;
@@ -315,6 +317,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   },
   messageMenu: 'Message options',
   react: (emoji) => `React with ${emoji}`,
+  reactMore: 'React with another emoji',
   reply: 'Reply',
   replyInThread: 'Reply in thread',
   thread: 'Thread',

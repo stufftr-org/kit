@@ -394,6 +394,8 @@ The chat list's last line and notifications show it as plain text.
 
 Typing `@` and a name in the text box lists the chat's people who match (`<str-search-list>`, in either text box).
 While the list shows, ↑/↓ move through it, Enter (or a click) puts the mention in and Esc closes it until the text changes.
+A `:` and the start of a name (`:beer`) lists emoji the same way; 🙂 beside the text box has all of them (not on touch screens, whose keyboards do).
+A message's menu has six reactions, and + for any other emoji.
 With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
 Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 

@@ -179,6 +179,18 @@
     "./web/grid": {
       "types": "./dist/web/grid.d.ts",
       "import": "./dist/web/grid.js"
+    },
+    "./emoji": {
+      "types": "./dist/emoji.d.ts",
+      "import": "./dist/emoji.js"
+    },
+    "./web/emoji-picker": {
+      "types": "./dist/web/emojiPicker.d.ts",
+      "import": "./dist/web/emojiPicker.js"
+    },
+    "./web/emoji-button": {
+      "types": "./dist/web/emojiButton.d.ts",
+      "import": "./dist/web/emojiButton.js"
     }
   },
   "files": [
@@ -191,7 +203,7 @@
     "*.css"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs && node scripts/writeCss.mjs",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs && node scripts/writeCss.mjs && node scripts/writeEmojiData.mjs",
     "icons": "node scripts/icons.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
@@ -223,6 +235,7 @@
   "dependencies": {
     "@panzoom/panzoom": "4.6.2",
     "@stufftr/json-render-lit": "workspace:*",
+    "emoji-picker-element": "1.30.2",
     "igniteui-webcomponents": "7.5.0",
     "lit": "^3.3.3"
   },
@@ -237,6 +250,7 @@
   "devDependencies": {
     "@material-symbols/svg-400": "0.51.0",
     "@types/react": "^19.3.4",
+    "emoji-picker-element-data": "1.9.0",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "typescript": "^7.1.2"

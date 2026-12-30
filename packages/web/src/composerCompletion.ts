@@ -1,6 +1,6 @@
 /**
- * <str-completing-textarea>: the composer's text field when attached plugins offer completions
- * while typing (`textareaCompletion`, e.g. `@name` mentions). Typing after a trigger shows
+ * <str-completing-textarea>: the composer's text field, with what attached plugins offer
+ * while typing (`textareaCompletion`, e.g. `@name` mentions), and for emoji (`:thumbsup`). Typing after a trigger shows
  * what the plugin finds (`<str-search-list>` of `@stufftr/ui`); ↑/↓ choose, Enter or Tab inserts,
  * Esc closes.
  *
@@ -37,6 +37,8 @@ export interface Completer {
   trigger: string;
   search: (query: string, field: PostField) => Promise<TextCompletion[]>;
   field: PostField;
+  /** The list says nothing while searching or when nothing is found: the text may mean no search */
+  quiet?: boolean;
 }
 
 /** Wait this long after typing before searching; shorter queries aren't searched */
@@ -137,7 +139,7 @@ export class StrCompletingTextarea extends StrElement {
       if (this._mentions.some((m) => from.startsWith(m.shown))) continue;
       this._match = match;
       this._query = match.query;
-      this._status = 'searching';
+      this._status = completer.quiet ? undefined : 'searching';
       this._items = [];
       this._searchSoon(completer, match.query);
       return;
@@ -150,7 +152,7 @@ export class StrCompletingTextarea extends StrElement {
     const items = await completer.search(query, completer.field).catch(() => []);
     if (search !== this._searches) return;
     this._items = items.slice(0, 8);
-    this._status = items.length ? undefined : 'none';
+    this._status = items.length || completer.quiet ? undefined : 'none';
   }
 
   _pick(item: TextCompletion): void {
@@ -190,13 +192,18 @@ export class StrCompletingTextarea extends StrElement {
     if (item) this._pick(item);
   }
 
+  /** In place of a missing picture, where others have one */
+  _space() {
+    return this._items.some((item) => item.image) ? html`<span class="no-image"></span>` : nothing;
+  }
+
   /** A completion as the list's option: its picture, label and detail */
   _option(item: TextCompletion, index: number) {
     return {
       // A new search's options: the first is active again
       id: `${this._searches}:${index}`,
       label: item.label,
-      content: html`${item.image ? html`<img src=${item.image} alt="" />` : html`<span class="no-image"></span>`}
+      content: html`${item.image ? html`<img src=${item.image} alt="" />` : this._space()}
         <span class="label">${item.label}</span>
         ${item.detail ? html`<span class="detail">${item.detail}</span>` : nothing}`,
     };

@@ -42,9 +42,9 @@ Object.assign(view, { value: '# Hello\n\nThis is **Markdown**.' });
 document.body.append(view);
 ```
 
-- `<str-markdown-input>`: the whole field: formatted editor, toolbar, switch to plain Markdown. `.value`, `.field`, `.messages`; dispatches `str-value-changed`.
+- `<str-markdown-input>`: the whole field: formatted editor, toolbar with all emoji, switch to plain Markdown. `.value`, `.field`, `.messages`; dispatches `str-value-changed`.
 - `<str-markdown-view>`: the text formatted. `.value`, `.field`.
-- Its parts, also on their own: `<str-markdown-wysiwyg>` (`/web/wysiwyg`), `<str-markdown-live>` (`/web/live`: a text box that shows the formatting and keeps the Markdown signs) and `<str-markdown-toolbar>` (`/web/toolbar`).
+- Its parts, also on their own: `<str-markdown-wysiwyg>` (`/web/wysiwyg`), `<str-markdown-live>` (`/web/live`: a text box that shows the formatting and keeps the Markdown signs) and `<str-markdown-toolbar>` (`/web/toolbar`). Both editors have `insert(text)`: puts text where the caret is, or was.
 
 The composer and view load it for post types with a `StrMarkdown` field once its stub is registered: `import '@stufftr/plugin-markdown/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 

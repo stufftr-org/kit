@@ -30,6 +30,8 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/reorder` | `<str-reorder>`: ↑ ↓ ✕ for one item of a list; fires `str-move` (`{ by }`) and `str-remove`. |
 | `@stufftr/ui/web/popover-panel` | `<str-popover-panel>`: a panel beside its button in the page's top layer (`anchor`, `open`, `align`, `light-dismiss`); fires `str-popover-panel-close`. |
 | `@stufftr/ui/web/search-list` | `<str-search-list>`: the results of a search as you type under a text field (`for`), with one keyboard behaviour (↑/↓, Enter, Escape); fires `str-search-list-pick` and `str-search-list-close`. |
+| `@stufftr/ui/web/emoji-picker`, `/web/emoji-button` | `<str-emoji-picker>`: all emoji with a search; `<str-emoji-button>`: a button that opens it. |
+| `@stufftr/ui/emoji` | `findEmoji(query)`, `typedShortcode(text)`: emoji by their shortcodes (`:thumbsup:`), without UI. |
 | `@stufftr/ui/web/search-box` | `<str-search-box>`: a field that finds things as you type with the searches it is given (`searches`: people, manifests, your own); fires `str-search-pick`. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
@@ -595,6 +597,22 @@ html`<input id="q" class="str-input" .value=${query} @input=${search} />
 - It draws into the light DOM, so its options are in the same tree as the field (as `aria-activedescendant` needs) and the caller's styles reach them: the caller's classes and `part` on the element stay its own, `option-class` is added to each option, the active one has `str-active`.
   Its own few rules (`str-search-option`, `str-search-detail`) are added once to the document or shadow root it is in, in the primitives' layer, so the caller's rules win.
 - No text of its own: the labels come from the caller.
+
+### Emoji (`@stufftr/ui/web/emoji-button`, `/web/emoji-picker`, `@stufftr/ui/emoji`)
+
+```js
+import '@stufftr/ui/web/emoji-button';
+import { findEmoji } from '@stufftr/ui/emoji';
+
+html`<str-emoji-button label="Other reaction" @str-emoji=${(e) => react(e.detail.emoji)}></str-emoji-button>`;
+
+await findEmoji('beer'); // [{ emoji: '🍺', shortcode: 'beer' }, { emoji: '🍻', shortcode: 'beers' }]
+```
+
+- `<str-emoji-button>` opens the picker beside it and closes with a choice. `label` names it (default `messages.emoji`), its children are what it shows (default 🙂). Parts: `button`, `menu`.
+- `<str-emoji-picker>` is the picker alone, e.g. for a dialog. Both fire `str-emoji` (`{ emoji }`).
+- `typedShortcode('Thanks :thu')` gives `thu`: what to search for while someone types.
+- The picker is [emoji-picker-element](https://github.com/nolanlawson/emoji-picker-element). It and the emoji (75 KB compressed, English names) load with the first use, from the package and not from another host. It keeps them and the ones used most in the browser (IndexedDB).
 
 ### `<str-segmented>` (`@stufftr/ui/web/segmented`)
 

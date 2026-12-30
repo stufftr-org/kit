@@ -151,7 +151,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     requests.length = 0;
     const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
     const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
-    const input = frame.shadowRoot?.querySelector('textarea') as HTMLElement;
+    const input = frame.shadowRoot?.querySelector('str-completing-textarea') as HTMLElement;
     input.dispatchEvent(
       new CustomEvent('str-field-issues', {
         detail: { warnings: ['Not standard Nostr'] },
@@ -183,7 +183,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     requests.length = 0;
     const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
     const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
-    frame.shadowRoot?.querySelector('textarea')?.dispatchEvent(
+    frame.shadowRoot?.querySelector('str-completing-textarea')?.dispatchEvent(
       new CustomEvent('str-field-issues', {
         detail: { errors: ['The spec has no root'] },
         bubbles: true,

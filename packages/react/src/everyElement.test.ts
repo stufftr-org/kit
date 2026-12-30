@@ -58,6 +58,10 @@ const NONE: Record<string, readonly string[]> = {
     'str-relays-ask',
     'str-unencrypted-files',
   ],
+  'parts of a text field or a post’s reactions, which draw them': [
+    'str-emoji-button',
+    'str-emoji-picker',
+  ],
   'parts of a field’s input, an agenda or a calendar import, which draw them': [
     'str-calendar-days',
     'str-import-entry',

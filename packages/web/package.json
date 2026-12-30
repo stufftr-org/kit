@@ -138,6 +138,7 @@
     "./dist/composerOutbox.js",
     "./dist/dryRunPublish.js",
     "./dist/feed.js",
+    "./dist/feedActions.js",
     "./dist/fieldActionPanel.js",
     "./dist/fieldsElement.js",
     "./dist/gallery.js",
