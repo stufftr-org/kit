@@ -59,7 +59,9 @@ pnpm test:browser --project=webkit-phone-dark -g "Relays set to Ask"
 
 - Nothing leaves the machine: every WebSocket is answered by the tests' local relay
   (`support/localRelay.ts`, one store per relay URL), and every request to another host is
-  blocked. Signing uses a test `window.nostr` with throwaway keys made per run
+  blocked. A worker's sockets can't be answered there, so Chromium finds no host but the
+  local one, and what a group shares goes through Evolu's own relay (`@evolu/relay`), started
+  beside the pages. Signing uses a test `window.nostr` with throwaway keys made per run
   (`support/testSigner.ts`).
 - Each item of #729 is one test, named after it. An item that can't be tested in a browser is
   skipped with its reason.
@@ -67,13 +69,14 @@ pnpm test:browser --project=webkit-phone-dark -g "Relays set to Ask"
   compose, each publish format, publish, read, edit and someone else's edit, with sample values
   from the type's fields (`support/postTypes.ts`). It reads the examples from
   `tools/manifest-creator/lib/examples.ts`, so a new one is covered by itself, and runs in
-  `chromium-desktop-light` only. CI runs it on every pull request (`ci.yml`, job `browser`;
-  on failure the results page and traces are the run's `browser-test-results` artifact); the
-  other browser tests run by hand. A type that fails for a known bug is listed in its `KNOWN`, with
+  `chromium-desktop-light` only. A type that fails for a known bug is listed in its `KNOWN`, with
   the issue: expected to fail until that is fixed.
 - `docsExamples.spec.ts` (#872) opens every live example of the docs' component pages
   (`docs/components/examples`, not the code-only ones) and checks that it draws its own spec and
-  has each of its labels. CI runs it beside `postTypes.spec.ts`, in `chromium-desktop-light`.
+  has each of its labels, in `chromium-desktop-light`.
+- CI runs all of them on every pull request in `chromium-desktop-light` and `chromium-phone-light`
+  (`ci.yml`, job `browser`); on failure the results page and traces are the run's
+  `browser-test-results-<size>` artifact. Dark, Firefox and WebKit run by hand.
 - `tests/browser/results/index.html` shows every item per project, passed, failed or not
   testable, with its screenshots; failed tests keep a trace
   (`pnpm exec playwright show-trace <path>`).

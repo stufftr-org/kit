@@ -34,6 +34,14 @@
       "types": "./dist/web/relayHealth.d.ts",
       "import": "./dist/web/relayHealth.js"
     },
+    "./web/backup": {
+      "types": "./dist/web/backup.d.ts",
+      "import": "./dist/web/backup.js"
+    },
+    "./web/storage-details": {
+      "types": "./dist/web/storageDetails.d.ts",
+      "import": "./dist/web/storageDetails.js"
+    },
     "./web/storage": {
       "types": "./dist/web/storage.d.ts",
       "import": "./dist/web/storage.js"

@@ -305,6 +305,7 @@
     }
   },
   "beer-entity-v1": {
+    "note": "Recorded again in #747: only the wiki page, with the style's tag; before, an empty kind 1 note beside it had that tag",
     "values": {
       "style": "american-light-lager",
       "title": "title value",
@@ -330,20 +331,12 @@
       "description": "description value"
     },
     "events": {
-      "default": [
-        {
-          "kind": 1,
-          "tags": [
-            ["t", "american-light-lager"],
-            ["L", "stufftr"],
-            ["l", "beer-entity-v1", "stufftr"]
-          ],
-          "content": ""
-        },
+      "wiki-page": [
         {
           "kind": 30818,
           "tags": [
             ["d", "test-d"],
+            ["t", "american-light-lager"],
             [
               "a",
               "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pliny-the-elder"

@@ -43,6 +43,7 @@ export {
   resolveTokens,
   type TokenOverrides,
 } from './resolveTokens';
+export { saveFile } from './saveFile';
 export { slideIndex } from './slides';
 export {
   allComponents,

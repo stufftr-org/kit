@@ -76,6 +76,7 @@ export {
   startGroupOfPage,
 } from './joinRequests';
 export { actionForMessage, type NavCommand, navigableEntries, stepMessage } from './keyboardNav';
+export { chatSearch } from './chatSearch';
 export {
   type ChatFilter,
   matchesFilter,

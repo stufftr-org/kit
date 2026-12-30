@@ -38,7 +38,7 @@ as a classic script, `pwa-sw.js`, for plain-HTML apps.
   same whatever brought it (the share target, a native wrapper, a paste). `parseSharedForm(form)`,
   `sharedText(payload)` (title, text and the link once, as one text), `sharedLinks(payload)` (the
   link and those in the text), `isEmptyShare(payload)`.
-- Share actions: `registerShareAction({ id, label, description?, accepts?, run })` registers
+- Share actions: `registerShareAction({ id, label, description?, accepts?, search?, run })` registers
   places a share can go; `shareActionsFor(payload, lastUsedId?)` returns matching actions with
   the last-used choice first.
 - Offline shell: `precachePlan(urls, version, app?, { byContent? })` (the files kept at install,
@@ -110,7 +110,7 @@ dark):
 | `<str-post-install>` | "Install app": the browser's prompt, or on iOS how to add it to the home screen. Hidden once installed or where it can't be. `variant` (`tonal`, `filled`, `outlined`, `text`); fires `installed`. `DEFAULT_INSTALL_MESSAGES` | `button` (`dialog`, `header` in the iOS how-to) |
 | `<str-post-update>` | "A new version is available" with Later and Reload, at the bottom of the screen (`str-snackbar`). `DEFAULT_UPDATE_MESSAGES` | `container`, `button`, `primary` |
 | `<str-post-offline>` | Offline, and how many of the user's posts wait in the outbox (`@stufftr/local`). Hidden online; `.outbox` for another outbox. `DEFAULT_OFFLINE_MESSAGES` | `container` |
-| `<str-share-chooser>` | Routes incoming shares (`onShare`) to registered actions (`registerShareAction`): auto-runs if one matches, or asks in a `<str-dialog>` with the last-used choice first. `DEFAULT_SHARE_CHOOSER_MESSAGES` | `card` (`dialog`, `header`) |
+| `<str-share-chooser>` | Routes incoming shares (`onShare`) to registered actions (`registerShareAction`): auto-runs if one matches, or asks in a `<str-dialog>` with the last-used choice first; actions with a `search` (one of several chats, post types) share one search field there. `DEFAULT_SHARE_CHOOSER_MESSAGES` | `card`, `input`, `menu`, `avatar` (`dialog`, `header`) |
 
 ## `/vite`
 

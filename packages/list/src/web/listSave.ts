@@ -8,16 +8,19 @@
  * With `manifest` (the one the target was made with), its lists (`lists`) come first,
  * also those the user hasn't got yet: ticking one creates it.
  *
+ * `panel`: the lists alone, without the button, for a place that opens them itself (a dialog).
+ *
  * Dispatches 'str-list-change' with { detail: { list } } after a list was published.
  */
 
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import type { ThingId } from '@stufftr/manifest/things';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/popover-panel';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { hasItem, itemFor, listWithTitle, manifestListPresets } from '../core';
+import { hasItem, itemFor, itemForEvent, listWithTitle, manifestListPresets } from '../core';
 import { fetchItemPages, isOutside } from '../itemPages';
 import { addToList, createList, removeFromList } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
@@ -33,6 +36,10 @@ export class StrListSave extends StrElement {
 
   /** What to save: an `a` address (`30818:<pubkey>:<d-tag>`), an event id or an `i` value */
   @property() target = '';
+  /** The post to save, instead of `target`: by its address, else its id */
+  @property({ attribute: false }) event?: DisplayableEvent;
+  /** Shows the lists at once, without the button */
+  @property({ type: Boolean }) panel = false;
   /** Relay hint saved with the item */
   @property() relay?: string;
   /** The page about an `i` value, saved with it */
@@ -77,6 +84,10 @@ export class StrListSave extends StrElement {
     return shownLists(this._my, presets, this.listKind);
   }
 
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('event') && this.event) this.target = itemForEvent(this.event)?.value ?? '';
+  }
+
   override updated(changed: Map<string, unknown>): void {
     // Another target: whether it's saved is unknown until the lists are checked again
     if (changed.has('target') && changed.get('target') !== undefined) {
@@ -85,6 +96,7 @@ export class StrListSave extends StrElement {
       this._pages = [];
       if (this._open) void this._load();
     }
+    if (this.panel && this.target && !this._open) void this._toggleOpen();
   }
 
   async _toggleOpen(): Promise<void> {
@@ -164,8 +176,6 @@ export class StrListSave extends StrElement {
 
   _renderPanel() {
     const m = this._m;
-    const lists = this._lists;
-    const titles = listTitles(lists, m);
     return html`
       <str-popover-panel
         class="panel str-menu"
@@ -175,6 +185,19 @@ export class StrListSave extends StrElement {
         anchor="save"
         open
       >
+        ${this._renderLists()}
+        <div class="actions">
+          <button type="button" class="str-button str-small" part="button" @click=${this._toggleOpen}>${m.close}</button>
+        </div>
+      </str-popover-panel>
+    `;
+  }
+
+  _renderLists() {
+    const m = this._m;
+    const lists = this._lists;
+    const titles = listTitles(lists, m);
+    return html`
         ${this._error ? html`<div class="str-message str-error" part="error">${this._error}</div>` : nothing}
         ${lists.map(
           (list) => html`
@@ -210,15 +233,12 @@ export class StrListSave extends StrElement {
               </form>`
             : nothing
         }
-        <div class="actions">
-          <button type="button" class="str-button str-small" part="button" @click=${this._toggleOpen}>${m.close}</button>
-        </div>
-      </str-popover-panel>
     `;
   }
 
   override render() {
     if (!this.target) return nothing;
+    if (this.panel) return this._renderLists();
     const saved = (this._my.lists ?? []).some((list) => this._has(list));
     return html`
       <button

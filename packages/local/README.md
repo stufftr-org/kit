@@ -372,9 +372,16 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 Syncs spaces between the members through [Evolu](https://www.evolu.dev) relays, which see only encrypted changes.
 Needs `@evolu/common` and `@evolu/web`.
 
-- `evoluRows(evolu, relays)`: the `open` of `groupStore`.
-- `spaceRows(relays)`: the same with the page's own database, opened on first use.
+- `evoluRows(evolu, relays, states?)`: the `open` of `groupStore`.
+  Each generation lives in epochs, as [the user's own data](#evolustr) does: when a relay takes no more, the members go on in the next one, which each derives from the generation's secret, and what the relay didn't take goes along ([#1027](https://github.com/stufftr-org/kit/issues/1027)).
+  `states`, the `syncState` of the database's deps, says when that is; without it this device only follows the others.
+  An app from before the epochs doesn't see what is written after the first.
+- `spaceRows(relays)`: the same with the page's own database, opened on first use, and again when the browser ended its worker.
+- The rows' `details()` is what the members share: `StorageDetails` with the `code` (the same for each member, in every epoch; another one after the keys changed), `bytes`, and the relays with their status; `onDetails(listener)` tells when that changes.
+  `refusedBy(details)` of the main entry says whether no relay takes the data, `full` or `refused`.
+  `@stufftr/local/web/storage-details` shows them: `storageDetailsView(details, messages)` with `storageDetailsStyles`, as `<str-post-sync>` and the chat's `<str-chat-storage>` do.
 - `openSpaceDatabase()`: a database for it.
+  Ask for it each time: it is another one after the browser ended its worker.
   An app with its own Evolu database merges `spaceSchema` into its schema instead.
 
 ### `/web/spaces`
@@ -496,10 +503,25 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 
 ## `/web/local`
 
-- `<str-post-local>`: everything kept on this device, or only its `parts` (`outbox`, `sync`, `relays`, `storage`, `kept`), e.g. each on a tab: the queue and storage, sync and relay health if the app started them, where values are kept (`<str-kept-settings>`), and "Relays named by pages" (#705: Allow all / Ask, the default, and the answered relays as a `<str-tick-list>`, ticked: connect; `relaysMessages`, `ManifestRelaysMessages`).
+- `<str-post-local>`: everything kept on this device, or only its `parts` (`outbox`, `sync`, `relays`, `storage`, `kept`, `backup`), e.g. each on a tab: the queue and storage, sync and relay health if the app started them, where values are kept (`<str-kept-settings>`), a [backup file](#webbackup) (`<str-post-backup>`), and "Relays named by pages" (#705: Allow all / Ask, the default, and the answered relays as a `<str-tick-list>`, ticked: connect; `relaysMessages`, `ManifestRelaysMessages`).
   Posts' and the composer's "⋯" menu opens it as "On this device", with how many posts wait (`no-local` leaves it out).
   `no-edit` hides drafts' Edit, where no composer opens them.
   Text: `DEFAULT_LOCAL_MESSAGES`.
+
+## `/web/backup`
+
+- `<str-post-backup>`: "Save a backup file" and "Load a backup file", with what goes into it, who can open it and what isn't in it.
+  In `<str-post-local>`, or by itself in an app's settings.
+  Properties: `pubkey` (default the signed-in user), `signer` (what opens a file, default the page's), `messages` (`DEFAULT_BACKUP_MESSAGES`).
+  Parts: `title`, `hint`, `button`, `primary`, `error`.
+
+The same without UI: `downloadBackup(pubkey)` and `loadBackupFile(pubkey, file, signer?)` of `/browser`; `saveBackup(pubkey)` and `loadBackup(pubkey, signer, bytes)` of the main entry work without a browser.
+`local` puts in the user's own posts from the offline cache, drafts and posts not sent yet with their photos, and settings, also passwords and keys among them (never a Nostr secret key).
+A package adds what it keeps with `registerBackupPart({ id, label, save, restore })`, as `@stufftr/chat` does; `restore` adds what is missing and leaves what is there.
+Loaded posts that weren't sent wait in the outbox until the user sends them: they may have been published since.
+
+The file is a line of JSON (`format`, `version`, `pubkey`, `createdAt`, `from`, `key`), then the parts as JSON, encrypted with AES-GCM.
+`key` holds the AES key, encrypted to the user (NIP-44) from the one-time key `from`: saving asks the signer nothing and works after signing out, and only the user's signer opens it.
 
 ## `/web/sync`
 
@@ -601,6 +623,7 @@ If signing fails, the uploaded files stay uploaded and a retry signs again.
 
 - `StrPostLocal` (`<str-post-local>`): Drafts, storage, relays and sync in one panel
 - `StrPostSync` (`<str-post-sync>`): Turns on sync between the user’s devices
+- `StrPostBackup` (`<str-post-backup>`): Saves what is kept here in an encrypted file, and loads one back
 - `StrPostStorage` (`<str-post-storage>`): How much is kept on the device, and clearing it
 - `StrPostRelayHealth` (`<str-post-relay-health>`, `onOther`): Which relays answer
 - `StrPostDestination` (`<str-post-destination>`, `onChange`): Where a post goes: public, or a private space

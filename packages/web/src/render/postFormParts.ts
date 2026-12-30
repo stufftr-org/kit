@@ -40,12 +40,20 @@ function renderReplyPart(post: ReplyingPost, messages: PostMessages) {
 
 /** The post type a `StrPost` draws itself: composed, edited, or shown without a card */
 export function renderTypePart(post: StrPost) {
-  if (post._typeError)
-    return html`<p class="str-message str-error" part="error">${post._typeError}</p>
-      ${linkRelaysPart(post, [post._typeMissing], () => {
-        post._loadedType = undefined;
-        void post._loadType();
-      })}`;
+  // Without what its parent gives, a required field may be missing: shown, but not filled in
+  const parent = post.mode === 'view' ? undefined : post._typeParent;
+  const problem = parent ? post._m.parentNotFound(parent) : post._typeError;
+  if (problem) {
+    const again = () => {
+      post._loadedType = undefined;
+      void post._loadType();
+    };
+    return html`<p class="str-message str-error" part="error">${problem}</p>
+      <button type="button" class="str-button str-tonal" part="button" @click=${again}>
+        ${post._m.retry}
+      </button>
+      ${linkRelaysPart(post, [parent ?? post._typeMissing], again)}`;
+  }
   if (!post._type) return html`<p class="str-hint">${post._m.loading}</p>`;
   return html`${typeNote(post, post._typeMissing)}${renderReplyPart(post, post._m)}<str-render
       .spec=${post._type.spec}

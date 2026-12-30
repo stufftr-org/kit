@@ -24,6 +24,7 @@ const PARTS = [
   'str-chat-list',
   // In `StrPostLocal`
   'str-kept-settings',
+  'str-post-backup',
   'str-post-outbox',
   'str-post-relay-health',
   'str-post-storage',
@@ -51,6 +52,7 @@ const PARTS = [
   'str-chat-community',
   'str-chat-details',
   'str-chat-disappearing',
+  'str-chat-storage',
   'str-chat-file',
   'str-chat-forward',
   'str-chat-history',

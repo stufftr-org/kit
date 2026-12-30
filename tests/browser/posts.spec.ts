@@ -106,6 +106,32 @@ test("Send button's ▾ options (publish at, Wi-Fi, draft, where to)", async ({
   // "Where to" lists the open private spaces: checked in the groups tests, where one is open
 });
 
+test('Save to list: a post from its menu, which then says so (#974)', async ({
+  page,
+  signIn,
+  keys,
+  shot,
+}) => {
+  await signIn(keys.a);
+  const creator = await openCreator(page, { testMode: false });
+  await openExample(creator, 'Standard Kind 1 Post');
+  const text = `To keep ${Date.now()}`;
+  await publishNote(page, creator, text);
+  const post = itemOf(feed(creator), text);
+  await openMenu(post);
+  await expect(menuItem(post, 'Save to list')).not.toContainText('Saved');
+  await menuItem(post, 'Save to list').click();
+  const lists = post.locator('str-list-save');
+  await lists.getByRole('textbox', { name: 'New list' }).fill('To read');
+  await lists.getByRole('button', { name: 'Create' }).click();
+  await expect(lists.getByRole('checkbox', { name: /To read/ })).toBeChecked();
+  await shot('lists of a post');
+  await page.keyboard.press('Escape');
+  await openMenu(post);
+  await expect(menuItem(post, 'Save to list')).toContainText('Saved');
+  await shot('menu of a saved post');
+});
+
 test('Delete: a published post, a draft; only on own posts', async ({
   page,
   signIn,

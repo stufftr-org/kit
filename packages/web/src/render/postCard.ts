@@ -242,7 +242,7 @@ export class StrPostCard extends NostrPostElement {
         ${shows('private') ? html`<str-post-private .event=${event}></str-post-private>` : nothing}
         ${shows('actions') ? renderEventActions(event, this.post) : nothing}
       </div>
-      ${shows('menu') ? renderPostMenu(event, this.menuMessages, this._menuEdit(event)) : nothing}
+      ${shows('menu') ? renderPostMenu(event, this.menuMessages, this._menuEdit(event), this.post) : nothing}
     </div>`;
   }
 
