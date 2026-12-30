@@ -65,7 +65,7 @@ import { FIELD_HOSTS, inPublicPost, postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
 import { renderFieldFormatPicker } from './formatPickerPart';
-import { renderFieldConsentOf } from './postConsent';
+import { agreedPost, renderFieldConsentOf } from './postConsent';
 
 /** What a field frame reads of the posts around it */
 interface PostAround {
@@ -102,6 +102,10 @@ const labelHint = (field: PostField) => {
 /** A text that is a web address and nothing else: shown as a link */
 const isAddressOnly = (value: unknown): value is string =>
   isWebUrl(value) && !/[\s<>"]/.test(value);
+
+/** Whether the same settings are withheld (none: empty) */
+const sameWithheld = (a: FieldPost['withheld'] = new Map(), b: FieldPost['withheld'] = new Map()) =>
+  a.size === b.size && [...a].every(([id, input]) => b.get(id) === input);
 
 /** Whether an input's value is the one the frame has: both empty, or equal as JSON */
 const sameValue = (a: unknown, b: unknown): boolean =>
@@ -212,11 +216,13 @@ export class StrFieldFrame extends StrElement {
     }
     const posts = this._posts();
     const before = this._at;
-    const at = fieldPostOf(this);
-    // The same post type while its fields stay: inputs that load from it don't load again
+    const at = this.mode === 'view' ? fieldPostOf(this) : agreedPost(this);
+    // The same post type while its fields and what's withheld stay: inputs that load from it don't
+    // load again
     const same =
       before &&
       at &&
+      sameWithheld(before.withheld, at.withheld) &&
       before.post.fields.map((f) => f.id).join('\n') === at.post.fields.map((f) => f.id).join('\n');
     this._at = same && at ? { ...at, post: before.post } : at;
     const hidden =
@@ -262,7 +268,13 @@ export class StrFieldFrame extends StrElement {
   }
 
   /** A plugin's element, or a native input for a built-in field */
-  _input(field: PostField): TemplateResult {
+  _input(asked: PostField): TemplateResult {
+    const { off, withheld, post } = this._at ?? {};
+    // It can't work without a setting that isn't ticked: only the value it has
+    if (off?.has(asked.id)) return isEmptyValue(this.value) ? html`` : this._view(asked);
+    // With the settings its author agreed to (#880)
+    const agreed = withheld?.has(asked.id) && post?.fields.find((f) => f.id === asked.id);
+    const field = agreed || asked;
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
     const inputTag = customTag(plugin?.inputTagName);
     if (inputTag) {

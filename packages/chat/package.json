@@ -78,6 +78,7 @@
     "@stufftr/plugin-markdown": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",
     "@stufftr/plugin-profile": "workspace:*",
+    "@stufftr/plugin-qr": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
     "@stufftr/signer": "workspace:*",

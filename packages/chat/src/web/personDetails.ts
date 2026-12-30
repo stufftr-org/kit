@@ -1,6 +1,6 @@
 /**
  * <str-chat-person>: details of a person in chat — picture, nickname + real profile name,
- * NIP-05, about, copyable npub, inline nickname edit, shared chats, mute, block, and external profile link (#576).
+ * NIP-05, about, copyable npub and chat link, inline nickname edit, shared chats, mute, block, and external profile link (#576).
  */
 
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
@@ -9,6 +9,7 @@ import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/copy';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { personChatLink } from '../browser/address';
 import { isGuest } from '../browser/chats';
 import type { Chat } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
@@ -18,12 +19,25 @@ import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
 import { personDetailsStyles } from './personDetailsStyles';
 
+const copyChatLink = (pubkey: string, m: ChatMessages) => {
+  const link = personChatLink(pubkey);
+  if (!link) return nothing;
+  return html`<str-copy
+    variant="outlined"
+    label=${m.copyChatLink}
+    text=${link}
+    .messages=${{ copied: m.copied, failed: m.copyFailed }}
+  ></str-copy>`;
+};
+
 @customElement('str-chat-person')
 export class StrChatPerson extends StrElement {
   static override styles = [...strStyles, personDetailsStyles];
 
   @property({ attribute: false }) chat?: Chat;
   @property() pubkey = '';
+  /** Nobody is signed in: says that writing to them needs it */
+  @property({ type: Boolean, attribute: 'signed-out' }) signedOut = false;
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
 
   @state() _chats: readonly ConversationSummary[] = [];
@@ -127,6 +141,7 @@ export class StrChatPerson extends StrElement {
         </div>
       </div>
       ${profile?.about ? html`<p class="about">${profile.about}</p>` : nothing}
+      ${this.signedOut ? html`<p class="str-message" role="status">${m.signInToWrite(display)}</p>` : nothing}
       <div class="row">
         <span class="npub" title=${npub}>${npub}</span>
         <str-copy
@@ -153,6 +168,7 @@ export class StrChatPerson extends StrElement {
           : nothing
       }
       <div class="actions">
+        ${this.signedOut ? nothing : copyChatLink(pubkey, m)}
         ${this._muteButton()} ${this._blockButton(display)}
         <a
           class="str-button str-outlined str-small"
