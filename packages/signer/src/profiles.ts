@@ -17,6 +17,7 @@ export type NostrProfile = {
   display_name?: string;
   picture?: string;
   about?: string;
+  website?: string;
   nip05?: string;
   /** Lightning address (LUD-16), e.g. `alice@getalby.com` */
   lud16?: string;

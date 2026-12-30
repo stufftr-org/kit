@@ -6,6 +6,7 @@ import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
 import '@stufftr/plugin-payment/components';
+import '@stufftr/plugin-profile/components';
 import '@stufftr/plugin-venue/components';
 import '@stufftr/web/components';
 import '@stufftr/wiki/components';
@@ -114,6 +115,8 @@ const PARTS = [
   // In a post's "⋯" menu, from the app's menu
   'str-post-pin',
   'str-qr',
+  // In `StrPersonScan`
+  'str-qr-scan',
   'str-relays-ask',
   'str-render',
   'str-rsvp',
