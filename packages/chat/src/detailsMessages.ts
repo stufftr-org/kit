@@ -29,6 +29,13 @@ export interface DetailsMessages {
   groupPageRemove: string;
   /** What the search for it finds */
   groupPageSearch: string;
+  /** Where the group goes on as a new chat (NIP-17) */
+  groupMoveConfirm: (name: string) => string;
+  /** The message to the others in it; `group`: its title, if it had one */
+  groupMoved: (name: string, group: string | undefined) => string;
+  /** Above the input of the earlier one */
+  groupMovedNote: (name: string) => string;
+  openMoved: string;
   /** In the input's place, in a chat that isn't a community's */
   noLongerInChat: string;
 }
@@ -59,5 +66,10 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   groupPageDraft: 'This is a draft, which only you can open. Publish it first.',
   groupPageRemove: 'Remove the page',
   groupPageSearch: 'Pages',
+  groupMoveConfirm: (name) =>
+    `Remove ${name} from the group? It goes on as a new chat of the others. ${name} isn’t told, and keeps this one.`,
+  groupMoved: (name, group) => `${group || 'The group'} goes on here, without ${name}.`,
+  groupMovedNote: (name) => `This group goes on in a new chat, without ${name}.`,
+  openMoved: 'Open it',
   noLongerInChat: "You're no longer in this chat",
 };
