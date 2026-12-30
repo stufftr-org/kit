@@ -22,13 +22,14 @@ export interface Invite extends NotJoined {
   error?: string;
 }
 
-/** What the link leads to; the conversation itself when the user is in it already */
+/** What the link leads to, read from `relays` only when given; the conversation itself when the user is in it already */
 export async function lookUpInvite(
   chat: Chat,
   { type, transport, target }: NotJoined,
-  m: ChatMessages
+  m: ChatMessages,
+  relays?: readonly string[]
 ): Promise<Invite | Conversation> {
-  const found = await chat.preview(transport, target);
+  const found = await chat.preview(transport, target, relays);
   const invite = { type, transport, target };
   if (!found.success) return { ...invite, error: m.failed(found.error.message) };
   const joined = found.data.joined && chat.conversation(found.data.joined);
@@ -43,20 +44,22 @@ export const joinInvite = (chat: Chat, invite: Invite): Promise<Result<Conversat
 export const inviteView = (
   invite: Invite,
   m: ChatMessages,
-  on: { join: () => void; cancel: () => void }
+  /** Without `cancel` there is nothing to go back to */
+  on: { join: () => void; cancel?: () => void }
 ) => html`<str-community-preview
   exportparts="content, title, avatar, button, primary"
   .community=${invite.community}
   .messages=${m}
   .error=${invite.error ?? ''}
   ?pending=${!!invite.pending}
+  ?no-cancel=${!on.cancel}
   @str-join=${(e: Event) => {
     e.stopPropagation();
     on.join();
   }}
   @str-cancel=${(e: Event) => {
     e.stopPropagation();
-    on.cancel();
+    on.cancel?.();
   }}
 ></str-community-preview>`;
 

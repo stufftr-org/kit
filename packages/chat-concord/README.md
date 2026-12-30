@@ -53,7 +53,11 @@ const joined = await chat.open('concord', link); // joins: only after the user's
 ```
 
 The part of a link after `#` opens the community's keys. It is in no conversation id, log or error text.
-`chat.preview` tells nobody that the link was read, apart from the relays asked.
+`chat.preview` tells nobody that the link was read, apart from the relays asked: those the link names
+(`transport.inviteRelays(link)`), or only the ones given as its third argument.
+
+A page can show a community by its id or an invite link: `StrChat`'s `community`
+([README of `@stufftr/chat`](../chat/README.md#a-community-on-a-page)).
 
 ## Running a community
 

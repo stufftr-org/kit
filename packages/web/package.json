@@ -12,6 +12,10 @@
       "types": "./dist/postPreview.d.ts",
       "import": "./dist/postPreview.js"
     },
+    "./relays-ask": {
+      "types": "./dist/relaysAsk.d.ts",
+      "import": "./dist/relaysAsk.js"
+    },
     "./post-previews": {
       "types": "./dist/postPreviews.d.ts",
       "import": "./dist/postPreviews.js"

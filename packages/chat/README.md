@@ -93,6 +93,21 @@ A community the user was removed from, a channel they lost access to, and a dele
 "Delete from this device" in the menu (`chat.deleteClosed`) deletes the channel; when the user was removed, with the other channels of its community.
 When the user leaves, the transport's `onLeft` deletes each conversation at once.
 
+### A community on a page
+
+`<str-chat community="concord:<id>">`, or `StrChat`'s `community` in a manifest, shows a community to its members: its channels beside the open one, or with `channel="<id>"` only that one.
+Both are ids, as names can change. Others read that they need an invite link.
+
+`community` also takes an invite link. Who isn't in the community sees what it leads to, and Join; only their click joins.
+**Everyone who sees the page can join**, so this is for open communities ([ADR-0014](../../adr/0014-no-secrets-in-manifests.md)). Withdraw the link to end that: the page then says that the invite wasn't found or was withdrawn.
+
+- **From a manifest, the link's relays are asked about first**, as a page's other relays are ("On this device"). Until one is allowed, the page says that there is an invite, without the community's name. With `manifestRelays: false` they aren't read at all.
+  Joining uses all of the community's relays.
+  In HTML of your own, the link's relays are read at once.
+- A member sees the community at once: the public part of the link (before `#`) is kept with the community's settings.
+- Signed out, the page says to sign in.
+- A channel opens when the reader picks it, or right after joining; none is marked as read by itself.
+
 ### Threads
 
 Where the transport has them (`capabilities.threads`), a message can have a thread: replies under it that don't show in the channel (NIP-22, kind 1111).
@@ -263,12 +278,13 @@ Without sync they stay on the device, for the next sign-in.
 <str-chat-panel layout="auto"></str-chat-panel>
 <str-chat members="npub1…" heading="Ask us"></str-chat>
 <str-chat transport="nip28" target="<channel id>" mode="read"></str-chat>
+<str-chat community="concord:<id>"></str-chat>
 ```
 <!-- #endregion elements -->
 
 - In a manifest: `StrChatPanel` and `StrChat` (`@stufftr/chat/components`; the CDN's `dashboard` part has them).
-  A manifest names a chat by its id, never by people or a link, and never learns which chat is open.
-- `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
+  A manifest names a chat by its id, never by people, and never learns which chat is open. Only [a community](#a-community-on-a-page) may be named by its invite link.
+- `<str-chat-panel>`: the list and the open chat, beside each other or one at a time. Its `filter` (`ChatFilter`) also takes one `community` (`<transport>:<its id>`).
 - `<str-chat-list>`: the list: an app's menu (`<str-app-nav>` of `@stufftr/web`) in its flat form, with the chats as its only page.
   Pinned chats are on top; a pinned channel is there too, and stays in its community.
   Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread, or `chat-message` (its id) for a message found in "Details"; `chat-left` when the user left one there.
@@ -299,6 +315,7 @@ Without sync they stay on the device, for the next sign-in.
 | --- | --- | --- |
 | `conversation` | chat, panel | The open conversation's id |
 | `thread` | chat, panel | The open [thread](#threads): its first message's id |
+| `community`, `channel` | chat | A [community](#a-community-on-a-page)'s id or invite link, and the id of one channel of it |
 | `members` | chat | npubs or hex keys, separated by commas |
 | `transport`, `target`, `relays` | chat | A channel or group to open |
 | `mode` | chat, panel | `read-write` (default), `read`, `write` |

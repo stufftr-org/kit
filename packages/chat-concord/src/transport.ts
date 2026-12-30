@@ -24,7 +24,7 @@ import {
 } from './community';
 import { concordFiles } from './files';
 import { foundedHere } from './founding';
-import { isInvite, joinAgain, joinError, readInvite } from './invites';
+import { isInvite, joinAgain, joinError, readInvite, relaysOfInvite } from './invites';
 import { knownChannels } from './known';
 import { manageCommunities, PUBLIC_INVITE_APP } from './manage';
 import { addManager } from './managers';
@@ -201,7 +201,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     };
     const join = async (link: string): Promise<Result<Conversation>> => {
       try {
-        const invite = await readInvite(link, relays, true);
+        const invite = await readInvite(link, relays, { isJoining: true });
         if (!invite.success) return invite;
         const first = await firstChannel(await enter(link, invite.data));
         return first ? ok(first) : fail('Joined. Its channels will show once its relays answer.');
@@ -220,9 +220,9 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
           return found ? ok(found) : fail(NOT_JOINED);
         }),
       // Not after the start, which waits for the slowest relay of the user's list
-      preview: (link) =>
+      preview: (link, allowed) =>
         attempt(async () => {
-          const invite = await readInvite(link, relays);
+          const invite = await readInvite(link, relays, { relays: allowed });
           if (!invite.success) return invite;
           const { community_id, name, description } = invite.data;
           const [joined] = channelsIn(community_id);
@@ -265,6 +265,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     textKind: CONCORD_TEXT_KIND,
     tagsFor: () => [],
     opens: isInvite,
+    inviteRelays: relaysOfInvite,
     connect,
   };
 }

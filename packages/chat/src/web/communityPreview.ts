@@ -42,6 +42,8 @@ export class StrCommunityPreview extends StrElement {
   @property({ attribute: false }) community?: CommunityPreview;
   /** Joining: the buttons wait */
   @property({ type: Boolean }) pending = false;
+  /** On a page there is nothing to go back to */
+  @property({ type: Boolean, attribute: 'no-cancel' }) noCancel = false;
   @property() error = '';
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
 
@@ -65,9 +67,13 @@ export class StrCommunityPreview extends StrElement {
             : html`<div class="str-loading" role="status">${m.loading}</div>`
       }
       <div class="str-toolbar">
-        <button type="button" class="str-button str-text" part="button" @click=${() => this._fire('str-cancel')}>
-          ${m.cancel}
-        </button>
+        ${
+          this.noCancel
+            ? nothing
+            : html`<button type="button" class="str-button str-text" part="button" @click=${() => this._fire('str-cancel')}>
+                ${m.cancel}
+              </button>`
+        }
         <button
           type="button"
           class="str-button str-filled"

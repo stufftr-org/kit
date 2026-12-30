@@ -253,8 +253,11 @@ export interface TransportSession {
   create: (input: NewConversation) => Promise<Result<Conversation>>;
   /** The conversation at `target`: an existing group or channel, or the people of a DM */
   open: (target: string, relays?: readonly string[]) => Promise<Result<Conversation>>;
-  /** What an invite link (`opens`) leads to. It joins nothing, and tells nobody that it was read */
-  preview?: (target: string) => Promise<Result<CommunityPreview>>;
+  /**
+   * What an invite link (`opens`) leads to, read from `relays` only when given. It joins nothing, and
+   * tells nobody that it was read
+   */
+  preview?: (target: string, relays?: readonly string[]) => Promise<Result<CommunityPreview>>;
   /**
    * Returns the message as it went out when the transport changed it (Concord sets its time, so its
    * id is another one); the chat puts it in place of its own. Until then the transport keeps back
@@ -303,5 +306,7 @@ export interface ChatTransport {
    * click: `openConversation` returns `notJoined` for it.
    */
   opens?: (target: string) => boolean;
+  /** The relays an invite link names, where `preview` reads it */
+  inviteRelays?: (target: string) => readonly string[];
   connect: (context: TransportContext) => Promise<TransportSession>;
 }
