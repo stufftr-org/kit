@@ -40,4 +40,21 @@ describe('an invite link an app was opened with', () => {
     await expect.poll(() => selected.mock.calls.length).toBe(1);
     expect(joined).toEqual([]);
   });
+
+  it('takes it from the address with `invites`, and says to sign in first', async () => {
+    const t = await town();
+    history.replaceState(null, '', '/app?a=1#invite=%2Finvite%2Fnaddr1abc%23secret');
+    const element = document.createElement('str-chat-new') as StrChatNew;
+    Object.assign(element, { noButton: true, invites: true });
+    document.body.append(element);
+    expect(location.href).not.toContain('secret');
+    expect(location.search).toBe('?a=1');
+    await expect.poll(() => element.shadowRoot?.textContent).toContain('Sign in');
+
+    element.chat = t.chat;
+    const preview = () => element.shadowRoot?.querySelector('str-community-preview');
+    await expect.poll(() => preview()?.community?.title).toBe('Village');
+    preview()?.dispatchEvent(new CustomEvent('str-join'));
+    await expect.poll(() => t.joined).toEqual([`${location.origin}/invite/naddr1abc#secret`]);
+  });
 });

@@ -3,7 +3,8 @@
  * invite link. Part of `<str-chat-list>`, also for an app's own menu. Fires `chat-select` with the
  * chat started or opened, and `chat-starting` (detail: whether one is being started, while the
  * dialog is out of the way of the signer's questions).
- * `show(person?)` opens it; `openLink(link)` shows where an invite link leads, to join there.
+ * `show(person?)` opens it; `openLink(link)` shows where an invite link leads, to join there. With `invites` it does so for a link the page was opened
+ * with (`takeInvite`), once somebody is signed in.
  * See the README.
  */
 
@@ -12,6 +13,7 @@ import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { takeInvite } from '../browser/address';
 import type { Chat } from '../chat';
 import { NOT_SECURE, type OpenedConversation, openConversation } from '../openConversation';
 import { chatPeople } from '../people';
@@ -36,7 +38,12 @@ export class StrChatNew extends ChatElement {
   /** Only its dialogs: the menu's "New" opens them (`show`) */
   @property({ type: Boolean, attribute: 'no-button' }) noButton = false;
 
+  /** Opens an invite link in the page's address (`#invite=…`) */
+  @property({ type: Boolean }) invites = false;
+
   @state() _new = false;
+  /** A link from the address, until somebody is signed in: in memory only, it holds a secret */
+  @state() _link?: string;
   /** Who a new chat is with, picked in its dialog */
   @state() _picked: readonly PersonResult[] = [];
   /** The user's chats: their people are offered first */
@@ -53,6 +60,31 @@ export class StrChatNew extends ChatElement {
 
   override _started(): void {
     this._close();
+    this._follow();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    addEventListener('hashchange', this._address);
+    this._address();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    removeEventListener('hashchange', this._address);
+  }
+
+  _address = (): void => {
+    if (!this.invites) return;
+    this._link = takeInvite() ?? this._link;
+    this._follow();
+  };
+
+  _follow(): void {
+    const link = this._link;
+    if (!link || !this._chat) return;
+    this._link = undefined;
+    this.openLink(link);
   }
 
   /** Opens the dialog, with `person` picked (e.g. in a menu's "New") */
@@ -239,6 +271,8 @@ export class StrChatNew extends ChatElement {
   }
 
   override render() {
+    if (!this._chat && this._link && this._ready)
+      return html`<p class="str-message" role="status">${this._m.inviteSignIn}</p>`;
     if (!this._chat || this.create === 'none') return nothing;
     if (this.noButton) return this._dialogs();
     return html`<button

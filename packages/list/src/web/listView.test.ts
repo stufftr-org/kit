@@ -17,11 +17,16 @@ const SET: BookmarkList = {
 
 const deleteList = vi.fn(async () => ({ success: true as const, data: undefined }));
 
+const known: { pubkey?: string; listeners: Array<() => void> } = { listeners: [] };
 const getPublicKey = vi.fn(async () => ME);
 vi.mock('@stufftr/signer', () => ({
   hasNostrSigner: () => true,
   getPublicKey,
-  knownPublicKey: () => undefined,
+  knownPublicKey: () => known.pubkey,
+  onKnownPublicKeyChange: (listener: () => void) => {
+    known.listeners.push(listener);
+    return () => {};
+  },
 }));
 vi.mock('../lists', () => ({
   deleteList,
@@ -103,5 +108,28 @@ describe('<str-list-view> of someone’s list (#705 review)', () => {
     answer([{ ...SET, address: `30003:${ME}:other` }]);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(el._lists?.[0]?.address).toBe(SET.address);
+  });
+});
+
+describe('<str-list-view> of the reader’s own list that isn’t made yet (#1057)', () => {
+  it('shows it empty, to add to, once the reader is known; of somebody else’s nothing', async () => {
+    vi.mocked(fetchLists).mockResolvedValue([]);
+    const el = document.createElement('str-list-view') as InstanceType<typeof StrListView>;
+    Object.assign(el, { address: `30000:${ME}:stufftr:zine-people`, label: 'Zine people' });
+    document.body.append(el);
+    await vi.waitFor(() => expect(el._lists).toEqual([]));
+
+    known.pubkey = ME;
+    for (const listener of known.listeners) listener();
+    await vi.waitFor(() => expect(el._lists).toHaveLength(1));
+    await el.updateComplete;
+    const text = () => el.shadowRoot?.textContent ?? '';
+    expect(text()).toContain('Zine people');
+    expect(text()).toContain('Add');
+    // Nothing to rename or delete yet
+    expect(text()).not.toContain('Delete');
+
+    el.address = `30000:${'b'.repeat(64)}:stufftr:zine-people`;
+    await vi.waitFor(() => expect(el._lists).toEqual([]));
   });
 });

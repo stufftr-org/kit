@@ -4,7 +4,8 @@
  * shows its section and scrolls to it. `selected` is the shown section's id (default the first);
  * a sub-section's id shows the section it is in. Fires `str-select` (`{ selected }`) when the
  * user picked an entry. On a narrow screen the menu sits above. `.messages`
- * (`SectionMenuMessages`) names the menu. Parts: `nav`, `button`, `content`.
+ * (`SectionMenuMessages`) names the menu. With `no-nav` only the shown section is there, e.g. when
+ * an app's own menu lists the sections. Parts: `nav`, `button`, `content`.
  */
 
 import { html, nothing, type TemplateResult } from 'lit';
@@ -31,6 +32,8 @@ export class StrSectionMenu extends StrElement {
   static override styles = [...strStyles, sectionMenuStyles];
 
   @property() selected = '';
+  /** Without the menu itself: something else lists the sections and sets `selected` */
+  @property({ type: Boolean, reflect: true, attribute: 'no-nav' }) noNav = false;
   @property({ attribute: false }) messages?: Partial<SectionMenuMessages>;
 
   _observer = new MutationObserver(() => this.requestUpdate());
@@ -107,6 +110,8 @@ export class StrSectionMenu extends StrElement {
   override render() {
     const sections = navSections(this);
     const shown = this._shown(sections);
+    const content = html`<div class="content" part="content"><slot></slot></div>`;
+    if (this.noNav) return content;
     return html`<nav part="nav" aria-label=${this._m.label}>
         <ul class="str-list">
           ${sections.map((section) =>
@@ -118,7 +123,7 @@ export class StrSectionMenu extends StrElement {
           )}
         </ul>
       </nav>
-      <div class="content" part="content"><slot></slot></div>`;
+      ${content}`;
   }
 }
 

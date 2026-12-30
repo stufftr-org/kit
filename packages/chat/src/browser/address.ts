@@ -65,3 +65,19 @@ export function keepChatInAddress(
     removeEventListener('popstate', onAddress);
   };
 }
+
+const INVITE = '#invite=';
+
+/**
+ * The invite link the page was opened with (`#invite=/invite/…`, as a static site's 404 page hands
+ * it over), taken out of the address at once: behind its `#` is a secret, which the browser's
+ * history shouldn't keep
+ */
+export function takeInvite(): string | undefined {
+  const invite = location.hash.startsWith(INVITE)
+    ? new URLSearchParams(location.hash.slice(1)).get('invite')
+    : undefined;
+  if (!invite) return undefined;
+  history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+  return new URL(invite, location.origin).href;
+}

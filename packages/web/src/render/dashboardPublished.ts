@@ -17,16 +17,19 @@ function formOf(placed: ReadonlySet<EventTarget>, path: readonly EventTarget[]) 
   return from?.localName === 'str-post' && from.mode === 'compose' ? from : undefined;
 }
 
+/** The page's lists load again but for the one the event came from, which shows it itself */
+export function loadListsAgain(event: Event): void {
+  const path = event.composedPath();
+  for (const element of (event.currentTarget as StrRender)._elements.values()) {
+    if (!path.includes(element)) (element as { refresh?: () => unknown }).refresh?.();
+  }
+}
+
 /** Handles the page's `str-post-published` and `str-post-queued` (on its `<str-render>`) */
 export function showPublished(event: Event): void {
   const path = event.composedPath();
   const placed = new Set<EventTarget>((event.currentTarget as StrRender)._elements.values());
-  if (event.type === POST_PUBLISHED_EVENT) {
-    for (const element of placed) {
-      // The list a post came from shows it itself
-      if (!path.includes(element)) (element as { refresh?: () => unknown }).refresh?.();
-    }
-  }
+  if (event.type === POST_PUBLISHED_EVENT) loadListsAgain(event);
   const dialog = path.find(
     (target) => placed.has(target) && (target as Element).localName === 'str-dialog-button'
   ) as StrDialogButton | undefined;

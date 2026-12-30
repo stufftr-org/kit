@@ -249,6 +249,7 @@ Fires `str-list-change` (`{ list }`) after a list was published.
 | Property / attribute | Type                    | Description                                                    |
 | -------------------- | ----------------------- | -------------------------------------------------------------- |
 | `address`            | `string`                | The list to show (`kind:pubkey:d` or `naddr1…`; the signer isn't asked, the reader is known only if already signed in); empty: the signed-in user's lists |
+| `label`              | `string`                | What the user's own list at `address` is called while it isn't made yet: it shows empty, and adding to it makes it |
 | `types`              | `ListTypeName[]`        | Which of the user's lists ([list types](#list-types)); default bookmarks, calendars and venues, with `create` all |
 | `create`             | `"standard" \| "all"`   | The user can make lists: only of the types NIP-51 has, or also those only apps of this kit understand (calendars, venues) |
 | `relays`             | `string[]`              | Relays besides the list owner's own                            |

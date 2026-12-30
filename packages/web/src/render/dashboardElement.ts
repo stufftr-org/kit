@@ -30,7 +30,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { isDrawnByManifest, pageHost, watchPageHost } from './dashboardHost';
 import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
-import { showPublished } from './dashboardPublished';
+import { loadListsAgain, showPublished } from './dashboardPublished';
 import { type PageSection, sectionList, watchSections } from './dashboardSections';
 import './renderElement';
 import type { StrRender } from './renderElement';
@@ -97,6 +97,8 @@ export class StrDashboard extends StrElement {
   /** Anchors: `#<id>` opens a section and the URL follows the one in view; `false` turns them off */
   @property({ converter: (value: string | null) => value !== 'false' }) anchors = true;
 
+  /** The app's own menu lists the page's sections: the page's `StrMenu` is left out */
+  @property({ type: Boolean, attribute: 'no-nav' }) noNav = false;
   /** A "⋯" with the manifest's JSON to copy, and its editor */
   @property({ type: Boolean }) menu = false;
 
@@ -175,7 +177,7 @@ export class StrDashboard extends StrElement {
   override updated(changed: PropertyValues): void {
     const drawn = this.shadowRoot?.querySelector<StrRender>('str-render');
     if (drawn === this._sectionsOf) {
-      if (changed.has('section')) this._sections?.refresh();
+      if (changed.has('section') || changed.has('noNav')) this._sections?.refresh();
       return;
     }
     this._sections?.stop();
@@ -190,6 +192,7 @@ export class StrDashboard extends StrElement {
     this._sections = watchSections(root, {
       sections: () => sectionList(this.section),
       anchors: () => this.anchors,
+      noMenu: () => this.noNav,
       changed: (sections, inView) =>
         this.dispatchEvent(
           new CustomEvent<SectionsDetail>('str-sections', { detail: { sections, inView } })
@@ -286,6 +289,7 @@ export class StrDashboard extends StrElement {
       .keepPage=${this._keepPage}
       @str-post-published=${showPublished}
       @str-post-queued=${showPublished}
+      @str-list-change=${loadListsAgain}
     ></str-render>`;
   }
 }

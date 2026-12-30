@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   anchorFollows,
+  leaveOutMenu,
   pageSections,
   revealSection,
   sectionList,
@@ -59,6 +60,17 @@ describe('dashboard sections (#696, Q35)', () => {
     showOnlySections(root, []);
     expect(note.style.display).toBe('');
     expect(scene.hidden).toBe(false);
+  });
+
+  it('leaves out the page’s own menu for an app’s, not one inside a section (#1057)', () => {
+    const root = document.createElement('div');
+    root.innerHTML = `<str-section-menu id="own"><str-section id="a"><str-section-menu id="inner">
+      </str-section-menu></str-section></str-section-menu>`;
+    const without = () => [...root.querySelectorAll('[no-nav]')].map((menu) => menu.id);
+    leaveOutMenu(root, true);
+    expect(without()).toEqual(['own']);
+    leaveOutMenu(root, false);
+    expect(without()).toEqual([]);
   });
 
   it('reads `section` as one id, a list, or ids in an attribute', () => {

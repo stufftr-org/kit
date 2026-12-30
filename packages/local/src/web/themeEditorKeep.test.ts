@@ -106,6 +106,21 @@ describe('<str-theme-editor mode="compact">', () => {
     expect(root.querySelector('[name="design"]')).toBeTruthy();
     expect(root.querySelector('textarea')).toBeTruthy();
   });
+
+  it('with customize-below, Customize opens it under the switch, not over the page', async () => {
+    const { el, root } = await editor((el) => {
+      el.mode = 'compact';
+      el.customizeBelow = true;
+    });
+    const customize = root.querySelector('button[aria-expanded]') as HTMLButtonElement;
+    customize.click();
+    await el.updateComplete;
+    expect(root.querySelector('str-popover-panel')).toBeNull();
+    expect(root.querySelector('.below [name="design"]')).toBeTruthy();
+    customize.click();
+    await el.updateComplete;
+    expect(root.querySelector('.below')).toBeNull();
+  });
 });
 
 describe('<str-theme-editor apply>', () => {

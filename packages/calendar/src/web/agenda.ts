@@ -181,9 +181,9 @@ export class NostrCalendarAgenda extends StrElement {
 
   _isListed = (event: SignedEvent): boolean => !!this._source && isInAgenda(event, this._source);
 
-  /** Loads its events again, e.g. after one was published */
+  /** Loads its events again, e.g. after one was published, or one was put on a list it names */
   async refresh(): Promise<void> {
-    await this.shadowRoot?.querySelector('str-post-feed')?.refresh();
+    await this._loadSource(); // a new source is a new query: the feed loads
   }
 
   _move(from: string | undefined): void {
