@@ -8,6 +8,7 @@ import type { Relays, Signer } from '@evolustr/core';
 import type { StorePresets, StoreRef } from '@stufftr/core/helpers/stores';
 import type { SettingsStore } from '../settings';
 import type { OutboxItemStore } from '../storage';
+import type { StorageDetails } from '../storageDetails';
 import type { ChoiceSyncState } from './choiceSync';
 import type { ConnectStep } from './connectSteps';
 import type { SyncEvolu } from './evoluStores';
@@ -33,24 +34,8 @@ export type SyncState =
   | ({ state: 'vaultChanged' } & VaultChange)
   | { state: 'error'; message: string };
 
-/** One of Evolu's relays */
-export interface SyncRelay {
-  url: string;
-  status: 'Syncing' | 'Synced' | 'Disconnected' | 'Error';
-  /** With `Error`: Evolu's name of it, e.g. `ProtocolQuotaError` (the relay's limit per user) */
-  error?: string;
-  /** Unix seconds: when this device last got up to date with it */
-  upToDateSince?: number;
-}
-
 /** What sync uses, for the user to compare between devices */
-export interface SyncDetails {
-  /** The same on every device that shares the storage; opens nothing */
-  code: string;
-  /** The bytes a relay counts for it, with every change so far; undefined: not known */
-  bytes?: number;
-  /** Evolu's relays, which pass the data between the devices */
-  relays: SyncRelay[];
+export interface SyncDetails extends StorageDetails {
   /** The Nostr relays that keep the storage's encrypted key */
   keyRelays: string[];
 }

@@ -7,6 +7,7 @@
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
 import { listFieldPlugin, listSaveAction } from './listField';
+import './listMenuItem';
 
 registerField({ ...listFieldPlugin, load: () => import('./web') });
 registerAction(listSaveAction);

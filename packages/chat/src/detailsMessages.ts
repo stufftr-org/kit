@@ -1,5 +1,10 @@
 /** Text of `<str-chat-details>`, a part of `ChatMessages` */
 
+import {
+  DEFAULT_STORAGE_DETAILS_MESSAGES,
+  type StorageDetailsMessages,
+} from '@stufftr/local/web/storage-details';
+
 export interface DetailsMessages {
   /** In every ⋯ menu: its panel */
   showDetails: string;
@@ -29,6 +34,16 @@ export interface DetailsMessages {
   openMoved: string;
   /** In the input's place, in a chat that isn't a community's */
   noLongerInChat: string;
+  /** What the members share beside the messages (`<str-chat-storage>`) */
+  sharedStorage: string;
+  sharedStorageAbout: string;
+  /** Why the code isn't the one from before */
+  sharedStorageKeys: string;
+  sharedStorageNone: string;
+  sharedStorageOpening: string;
+  /** No relay takes the data; `full`: it is over the relay's limit */
+  sharedStorageRefused: (full: boolean) => string;
+  storageDetails: StorageDetailsMessages;
 }
 
 export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
@@ -55,4 +70,23 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   groupMovedNote: (name) => `This group goes on in a new chat, without ${name}.`,
   openMoved: 'Open it',
   noLongerInChat: "You're no longer in this chat",
+  sharedStorage: 'Shared storage',
+  sharedStorageAbout:
+    'Private posts, a shared history and read marks are on the members’ devices. Relays pass them on, encrypted.',
+  sharedStorageKeys:
+    'When someone is removed, the group gets new keys and with them a new code. What was there before stays readable.',
+  sharedStorageNone: 'Nothing is shared in this chat yet.',
+  sharedStorageOpening: 'Opening the shared storage…',
+  sharedStorageRefused: (full) =>
+    full
+      ? 'The members don’t get your changes: the relay between you takes no more data. Everything is still on this device.'
+      : 'The members don’t get your changes: the relay between you refuses the data. Everything is still on this device.',
+  storageDetails: {
+    ...DEFAULT_STORAGE_DETAILS_MESSAGES,
+    storage: 'Code',
+    storageHint:
+      'Members with the same code share one storage. The code is safe to show: it opens nothing.',
+    relays: 'Passed between the members by (Evolu)',
+    noRelays: 'No relay: the members get nothing from this device.',
+  },
 };

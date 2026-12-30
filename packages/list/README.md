@@ -220,7 +220,9 @@ The composer and view load it for manifests with a `StrList` field (`uiPlugin: '
 Importing it also:
 
 - gives the `list` field its input, `<str-list-input>`;
-- adds `<str-list-save>` to events made with manifests that have `lists` (an action at `event-header`, `registerAction` of `@stufftr/plugins/actions`): a post's card (`StrPost` in view mode) shows it in the header, a wiki page's `StrWikiHeader` next to the title, `<str-venue-view>` next to the venue's name.
+- adds `<str-list-save>` to events made with manifests that have `lists` (an action at `event-header`, `registerAction` of `@stufftr/plugins/actions`): a post's card (`StrPost` in view mode) shows it in the header, a wiki page's `StrWikiHeader` next to the title, `<str-venue-view>` next to the venue's name;
+- adds "Save to list" to the "⋯" menu of every published post (an action at `event-menu`, also with `/stub`), for the post itself: its address, else its id.
+  It says "Saved" when one of the reader's lists has the post, and isn't there when the post's header has Save already, nor for a private post, as anyone can read a list. `no-save-to-list` on the post or anything around it leaves it out.
 
 `<str-list-save>` and `<str-list-input>` (once someone is signed in) show what they wait for: the signer (a remote signer or a permission prompt; after 20 s "Your signer didn't answer" with "Try again", replaced by the lists if the signer still answers), then the relays (the manifest's lists show meanwhile).
 A signer that answers without a pubkey (nobody signed in) is an error with "Try again", not an empty list; the signer package forgets the pubkey when nostr-login reports a sign-in or sign-out (`nlAuth`).
@@ -232,6 +234,8 @@ A signer that answers without a pubkey (nobody signed in) is an error with "Try 
 | `target`             | `string`                | What to save: an `a` address, an event id or an `i` value (`osm:node:1`) |
 | `url`                | `string`                | The page about an `i` value, saved with it |
 | `others`             | `{ id, url?, tag? }[]`  | The other ids of an `i` value, each saved as a tag of its own: `[{ id: "gcid:123" }]`; a link (`r`) with `tag: "r"` |
+| `event`              | `DisplayableEvent`      | The post to save, instead of `target`                           |
+| `panel`              | `boolean`               | The lists alone, without the button, e.g. in a dialog          |
 | `relay`              | `string`                | Relay hint saved with the item                                  |
 | `relays`             | `string[]`              | Relays besides the user's own (default `DEFAULT_RELAYS`)        |
 | `manifest`           | `NostrPostManifest`     | The manifest the target was made with: its `lists` come first   |

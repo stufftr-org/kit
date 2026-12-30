@@ -12,6 +12,8 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
   save: string;
   /** Save button, when it's in at least one */
   saved: string;
+  /** The item in posts' "⋯" menu */
+  saveToList: string;
   /** Name of the user's bookmarks list (kind 10003), which has no title */
   bookmarks: string;
   /** A set without a title */
@@ -76,6 +78,7 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
 export const DEFAULT_LIST_MESSAGES: ListMessages = {
   save: 'Save',
   saved: 'Saved',
+  saveToList: 'Save to list',
   bookmarks: 'Bookmarks',
   untitled: 'Untitled list',
   loading: 'Loading your lists…',

@@ -42,6 +42,8 @@ export interface MenuItemsOptions {
   onItem: (item: Action) => void;
   /** Items' numbers, by id */
   counts: Readonly<Record<string, number>>;
+  /** What items say about the post after their label, by id */
+  notes: Readonly<Record<string, string>>;
   /** A composer's Form / JSON switch (#560) */
   json?: { readonly on: boolean; toggle: () => void };
   /** "Event to publish" of a composer or an unsigned post: opens the unsigned events (#560) */
@@ -62,6 +64,7 @@ export const renderMenuItems = ({
   items,
   onItem,
   counts,
+  notes,
   json,
   onUnsigned,
   onDelete,
@@ -126,7 +129,9 @@ export const renderMenuItems = ({
       (
         i
       ) => html`<button type="button" class="str-menu-item" role="menuitem" @click=${() => onItem(i)}>
-        ${counts[i.id] ? `${i.label} (${counts[i.id]})` : i.label}
+        ${counts[i.id] ? `${i.label} (${counts[i.id]})` : i.label}${
+          notes[i.id] ? html`<span class="copied str-hint">${notes[i.id]}</span>` : nothing
+        }
       </button>`
     )}${
       onDelete

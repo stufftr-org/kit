@@ -4,6 +4,7 @@
  * when several match (with the last-used choice first).
  */
 
+import type { BoxSearch, SearchResult } from '@stufftr/ui';
 import { isEmptyShare, type SharedPayload } from './share';
 
 export interface ShareAction {
@@ -12,7 +13,12 @@ export interface ShareAction {
   description?: string;
   /** Whether this action can handle `payload` (default: any non-empty share) */
   accepts?: (payload: SharedPayload) => boolean;
-  run: (payload: SharedPayload) => void | Promise<void>;
+  /**
+   * It goes to one of several, e.g. a chat: the chooser has one search field for all such actions,
+   * and `run` gets what the user picked in it
+   */
+  search?: Omit<BoxSearch, 'id'>;
+  run: (payload: SharedPayload, found?: SearchResult) => void | Promise<void>;
 }
 
 const registry = new Map<string, ShareAction>();
