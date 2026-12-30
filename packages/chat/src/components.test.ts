@@ -8,10 +8,20 @@ const given = (id: string, input: Record<string, unknown>) =>
 describe('chats in a manifest (#743)', () => {
   it('are named by their id: people, links and NIP-29 groups open nothing', () => {
     const person = 'f'.repeat(64);
-    for (const conversation of [person, "group'relay.example", "nip29:relay.example'group", 7])
+    for (const conversation of [
+      person,
+      `https://app.example/invite/naddr1abc#${person}`,
+      "group'relay.example",
+      "nip29:relay.example'group",
+      7,
+    ])
       expect(given('str-chat', { conversation })).not.toHaveProperty('conversation');
     expect(given('str-chat', { conversation: 'marmot:ab' })).toMatchObject({
       conversation: 'marmot:ab',
+    });
+    expect(given('str-chat', { conversation: `concord:ab:cd ${person}` })).toMatchObject({
+      conversation: 'concord:ab:cd',
+      thread: person,
     });
   });
 

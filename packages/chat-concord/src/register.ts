@@ -9,6 +9,16 @@ import { registerConcordSections } from './sections';
 
 registerConcordSections();
 
+let inviteBase: string | undefined;
+
+/**
+ * The app's address, if it opens `<address>/invite/…` itself: invite links made from then on lead
+ * there (`ConcordOptions.inviteBase`). Before the first chat
+ */
+export function setInviteBase(address: string): void {
+  inviteBase = address;
+}
+
 // "On this device" lists them with their size
 addKeptData({
   id: 'concord',
@@ -21,5 +31,9 @@ addChatTransport('concord', async () => {
     import('./transport'),
     import('./browser'),
   ]);
-  return concordTransport({ storage: indexedDbConcordStorage, pictures: browserPictures });
+  return concordTransport({
+    storage: indexedDbConcordStorage,
+    pictures: browserPictures,
+    ...(inviteBase ? { inviteBase } : {}),
+  });
 });

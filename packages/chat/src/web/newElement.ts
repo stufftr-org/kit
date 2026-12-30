@@ -3,7 +3,7 @@
  * invite link. Part of `<str-chat-list>`, also for an app's own menu. Fires `chat-select` with the
  * chat started or opened, and `chat-starting` (detail: whether one is being started, while the
  * dialog is out of the way of the signer's questions).
- * `show(person?)` opens it.
+ * `show(person?)` opens it; `openLink(link)` shows where an invite link leads, to join there.
  * See the README.
  */
 
@@ -67,6 +67,17 @@ export class StrChatNew extends ChatElement {
     void chat.list().then((list) => {
       this._known = list.map((s) => s.conversation);
     });
+  }
+
+  /**
+   * An invite link the app was opened with: shows where it leads; joining is the user's click. The
+   * link holds a secret: take it out of the address first
+   */
+  openLink(link: string): void {
+    const chat = this._chat;
+    if (!chat) return;
+    this._new = true; // what goes wrong shows in the dialog
+    void this._startWith(() => this._openTarget(chat, link));
   }
 
   _select(conversation: Conversation): void {

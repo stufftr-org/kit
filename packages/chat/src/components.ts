@@ -15,7 +15,7 @@ import { CHAT_CONTRACT } from './chatStores';
 const load = () => import('./web');
 
 /** Ids of chats that may be opened: private ones only when they are on the device already */
-const OPENS = '^(marmot|nip17|nip28):.+$';
+const OPENS = '^(marmot|concord|nip17|nip28):.+$';
 const opens = (id: unknown): boolean => typeof id === 'string' && new RegExp(OPENS).test(id);
 
 /** A page grows with what is in it: the chat scrolls inside instead (`StrSplit`'s `fill` gives it its pane) */
@@ -39,7 +39,7 @@ registerComponent({
         pattern: OPENS,
         stores: 'open',
         description:
-          "The chat's id: `marmot:<group>`, `nip17:<members>` or `nip28:<channel>`. A private one shows only to its members, on a device that has it",
+          "The chat's id: `marmot:<group>`, `concord:<community>:<channel>`, `nip17:<members>` or `nip28:<channel>`. A private one shows only to its members, on a device that has it",
       },
       heading: { ...text, description: "Its title, instead of the chat's own" },
       mode,
