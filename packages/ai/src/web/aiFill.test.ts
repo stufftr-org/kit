@@ -150,12 +150,13 @@ describe('<str-ai-fill> (#347)', () => {
     await drawn();
     expect((root.querySelector('str-copy') as HTMLElement & { text: string }).text).toContain(SITE);
     const pasted = root.querySelector('.pasted') as HTMLTextAreaElement;
-    pasted.value = `Here you go: {"title":"The Band","site":"${SITE}"}`;
+    pasted.value = `Here you go: {"title":"The Band","site":"${SITE}","mood":"good"}`;
     pasted.dispatchEvent(new Event('input'));
     await drawn();
     root.querySelector<HTMLButtonElement>('.any-ai > button')?.click();
     await drawn();
     expect(restart).toHaveBeenCalledWith({ title: 'The Band', site: SITE });
+    expect(root.textContent).toContain('The form has no field for: mood (good)');
   });
 
   it('keeps the chosen image as the form’s picture, and sets the format of a date it read', async () => {
@@ -179,7 +180,7 @@ describe('<str-ai-fill> (#347)', () => {
     await el.updateComplete;
     expect(root.textContent).toContain('Use it as the picture in the form too');
     await el._use(withDate, {
-      text: '{"publishFormat":"timed","when":"2027-03-05T20:00"}',
+      text: '{"publishFormat":"timed","when":{"start":"2027-03-05T20:00"}}',
       links: [],
       ticked: new Set(),
     });

@@ -15,6 +15,8 @@ import {
 } from '@evolu/common';
 import { ok } from '@stufftr/core/helpers/result';
 import type { EpochOptions } from '../evolu/epochs';
+import { changedAt, type EvoluRow, newestRows as newestOf } from '../evolu/newestRows';
+import { saved } from '../evolu/saved';
 import type { OutboxItem } from '../item';
 import type { SettingsStore, SettingValue } from '../settings';
 import type { OutboxItemStore } from '../storage';
@@ -56,18 +58,10 @@ export interface StorageOwners {
   read: readonly OwnerId[];
 }
 
-export interface StoredRow {
-  id: string;
-  ownerId: string | null;
-  isDeleted: number | null;
-  createdAt: string | null;
-  updatedAt: string | null;
+export interface StoredRow extends EvoluRow {
   /** An item's JSON */
   json?: string | null;
 }
-
-/** When a row was changed last (ms) */
-const changedAt = (row: StoredRow): number => Date.parse(row.updatedAt ?? row.createdAt ?? '') || 0;
 
 /** When its content was: an item says so itself, also after it was carried to another owner */
 const contentAt = (row: StoredRow): number => {
@@ -75,19 +69,11 @@ const contentAt = (row: StoredRow): number => {
   return item ? item.updatedAt * 1000 : changedAt(row);
 };
 
-/** Each row once, the newest where several owners have it; `owners`: later ones win a tie */
-export function newestRows<T extends StoredRow>(
+/** Each row once, an item by when it was written */
+export const newestRows = <T extends StoredRow>(
   rows: readonly T[],
   owners: readonly string[]
-): T[] {
-  const byId = new Map<string, T>();
-  const rank = (row: T) => owners.indexOf(row.ownerId ?? '');
-  for (const row of [...rows].sort((a, b) => rank(a) - rank(b))) {
-    const known = byId.get(row.id);
-    if (!known || contentAt(row) >= contentAt(known)) byId.set(row.id, row);
-  }
-  return [...byId.values()].filter((row) => row.isDeleted !== 1);
-}
+): T[] => newestOf(rows, owners, contentAt);
 
 const parse = <T>(json: string | null): T | undefined => {
   try {
@@ -96,41 +82,6 @@ const parse = <T>(json: string | null): T | undefined => {
     return undefined;
   }
 };
-
-interface Done {
-  onSuccess: () => void;
-  onError: (error: unknown) => void;
-}
-
-/** Longer than any write takes; a worker the browser ended never answers (#1009) */
-const WRITE_TIMEOUT_MS = 10_000;
-
-/**
- * Waits until Evolu stored the mutation; rejects with what Evolu refused (e.g. too big), or when
- * it doesn't answer
- */
-const saved = (mutate: (done: Done) => void): Promise<void> =>
-  new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error('The synced data did not answer')),
-      WRITE_TIMEOUT_MS
-    );
-    const done = {
-      onSuccess: () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      onError: (error: unknown) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    };
-    try {
-      mutate(done);
-    } catch (error) {
-      done.onError(error);
-    }
-  });
 
 /**
  * Outbox items in Evolu; `onChange` hears changes from any device. With `owner` (the database's

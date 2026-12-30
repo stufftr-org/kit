@@ -267,14 +267,15 @@ export class StrAiFill extends StrElement {
     const filled = await readFill(manifest, text, { ...this._source, confirmed: [...ticked] });
     if (!filled.success) throw filled.error;
     this._answer = undefined;
-    const { formData, formatId } = filled.data;
+    const { formData, formatId, refused } = filled.data;
     const better = rewritten(manifest, this.composer?.values ?? {}, formData, this._improve);
     this._better = offer(better);
     // A text the form has is replaced only once the user ticked it
     const rewrittenData = Object.fromEntries(better.map((s) => [s.id, s.suggested]));
     for (const id of this._improve) delete formData[id];
     const fields = manifest.fields.filter((f) => !isEmptyValue(formData[f.id]));
-    this._unused = unusedAnswers(manifest, text, { ...formData, ...rewrittenData }, this._source);
+    const used = { ...formData, ...rewrittenData };
+    this._unused = unusedAnswers(manifest, text, used, { ...this._source, refused });
     const { composer } = this;
     const picture = this._mayKeepImage && this._keepImage ? this.image : undefined;
     if (composer && fields.length > 0) {
