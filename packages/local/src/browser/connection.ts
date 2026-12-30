@@ -11,7 +11,7 @@ interface NetworkInformation extends EventTarget {
   saveData?: boolean;
 }
 
-export const networkInformation = (): NetworkInformation | undefined =>
+const networkInformation = (): NetworkInformation | undefined =>
   (globalThis.navigator as (Navigator & { connection?: NetworkInformation }) | undefined)
     ?.connection;
 
