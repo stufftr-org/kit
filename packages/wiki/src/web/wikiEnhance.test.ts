@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { getAction, registerAction } from '@stufftr/plugins/actions';
+import type { SignedEvent } from '@stufftr/signer';
 import { expect, it, vi } from 'vitest';
 import type { WikiPage } from '../wikiPageAt';
 import './index';
@@ -11,7 +12,7 @@ vi.mock('@stufftr/web', async (original) => ({
   openComposerItem,
 }));
 
-const event = {
+const event: SignedEvent = {
   id: 'e'.repeat(64),
   sig: 's',
   kind: 30818,

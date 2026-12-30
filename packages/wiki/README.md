@@ -303,7 +303,7 @@ export const BEER_REVIEW_ENVELOPE: Envelope = {
 So its fields show with their view elements, and its lists (see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, list the posts linking the page, with "Add" (`composeLinked`) linking it.
 The standard wiki type has no post view: its only field is the article text.
 
-The page's header (`StrWikiHeader`) has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when `@stufftr/web` is loaded; `hideMenu` leaves it out.
+The page's header (`StrWikiHeader`) has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when `@stufftr/web` is loaded; `hideMenu` leaves it out, and in a post's card, whose own menu has these items and Edit, it isn't there.
 
 The picker's props (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props); fields that reference entities in roles (e.g. a beer's breweries and where it was brewed) in [References with a role](https://stufftr.org/kit/docs/reference/manifest#references-with-a-role).
 `pickedEntities(value)` lists the picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back).
