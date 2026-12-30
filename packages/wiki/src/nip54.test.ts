@@ -289,6 +289,12 @@ describe('references with a role', () => {
     sig: 's',
   });
 
+  it("writes no row for the page's ids alone, which have no name or page (#747)", () => {
+    const ids = { dTag: '', resolvedPubkey: '', externalIds: ['x'], unlinked: true };
+    const { content } = manifestToWikiEvent(manifest, { title: 'Collab', breweries: [ids] });
+    expect(content).not.toContain('breweries');
+  });
+
   it('writes plain a tags and wikilink rows, and reads each role back', () => {
     const event = manifestToWikiEvent(manifest, {
       title: 'Collab',

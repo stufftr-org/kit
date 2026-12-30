@@ -67,8 +67,11 @@ export const entityRefs = (value: unknown): EntityRef[] =>
 
 /** An infobox cell of wikilinks to the referenced entities: `[Pivovar Z][pivovar-z-brewery]` */
 export function roleRowText(value: unknown): string {
+  // One without a name or a page only keeps the page's ids (`i` tags): it has nothing to link
   return entityRefs(value)
-    .map((ref) => `[${escapeInline(templateText(ref) || ref.dTag)}][${ref.dTag}]`)
+    .map((ref) => ({ dTag: ref.dTag, text: templateText(ref) || ref.dTag }))
+    .filter(({ text }) => text !== '')
+    .map(({ dTag, text }) => `[${escapeInline(text)}][${dTag}]`)
     .join(', ');
 }
 
