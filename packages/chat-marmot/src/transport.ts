@@ -30,7 +30,7 @@ import { clearDatabase } from './database';
 import { deviceLinks, isActive, isAdmin, leaveGroup, OTHER_TAB, removePerson } from './deviceLinks';
 import { allowSeveralDevices } from './devices';
 import { groupFiles } from './files';
-import { fetchKeyPackages } from './keyPackages';
+import { fetchKeyPackages, withOldKeyPackages } from './keyPackages';
 import { isUnreachable, marmotNetwork } from './network';
 import { packDevice, unpackDevice } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
@@ -356,6 +356,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         );
         return pubkeys.filter((p) => p === context.pubkey || packages.has(p));
       },
+      outdated: (pubkeys) => withOldKeyPackages(pubkeys, relays),
       devices: devices.links,
       forget: async (stay) => {
         if (!stay) await devices.remove();

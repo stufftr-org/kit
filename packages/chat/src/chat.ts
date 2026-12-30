@@ -20,13 +20,7 @@ import { createInbox, type InboxOptions } from './inbox';
 import { createKeptMessages } from './keptMessages';
 import { keptSettings } from './keptSettings';
 import { draftToRumor, now } from './rumor';
-import {
-  chooseTransport,
-  type SecurityPolicy,
-  startsWithPeople,
-  type TransportChoice,
-  type TransportOption,
-} from './security';
+import { chooseFor, type SecurityPolicy, startsWithPeople, type TransportChoice } from './security';
 import {
   type ChatSettings,
   clearChatSettings,
@@ -330,17 +324,9 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     conversation: (id) => conversations.get(id),
     messages: (id) => [...(messages.get(id)?.values() ?? [])],
     choose: async (members, policy) => {
-      const options = await Promise.all(
-        transports
-          .filter((t) => startsWithPeople(t) && sessions.has(t.id))
-          .map(async (t): Promise<TransportOption> => {
-            const reached = (await sessions.get(t.id)?.reaches?.(members)) ?? members;
-            const missing = members.filter((m) => !reached.includes(m));
-            return { id: t.id, level: t.level, missing };
-          })
-      );
       const preferred = policy?.preferred ?? (await defaultTransport(settings, pubkey));
-      return chooseTransport(options, { ...policy, preferred });
+      const able = transports.filter(startsWithPeople);
+      return chooseFor(able, sessions, members, { ...policy, preferred });
     },
     defaultTransport: () => defaultTransport(settings, pubkey),
     setDefaultTransport: async (transport) => {

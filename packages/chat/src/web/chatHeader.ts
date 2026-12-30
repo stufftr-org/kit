@@ -3,14 +3,15 @@
 import { avatar, icon } from '@stufftr/ui/web';
 import { chatActions } from '../chatEntries';
 import { transportName } from '../security';
-import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
+import type { Chat } from '../chat';
 import type { ChatMessages } from '../chatMessages';
 import type { OpenedConversation } from '../openConversation';
-import { conversationName, conversationPicture, nameOf } from '../people';
+import { conversationName, conversationPicture } from '../people';
 import { type ChatSettings, isMuted } from '../settings';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
+import './invitationElement';
 
 export const LEVEL_TONE: Record<SecurityLevel, string> = {
   high: 'str-success',
@@ -102,23 +103,22 @@ export const chatHeader = (context: HeaderContext) => {
  * was copied), or continue with less, knowing it
  */
 export const securityChoice = (
-  { choice }: Extract<OpenedConversation, { type: 'choose' }>,
+  { choice, members }: Extract<OpenedConversation, { type: 'choose' }>,
+  chat: Chat | undefined,
   m: ChatMessages,
-  on: { invited?: () => void; use: (transport: TransportId) => void }
+  on: { use: (transport: TransportId) => void }
 ) => html`<div class="choice" part="content">
   <h3 class="str-title">${m.missingTitle}</h3>
-  <p>${m.missingText(choice.missing.map((p) => nameOf(p)).join(', '))}</p>
-  <str-copy
-    exportparts="button, button: primary"
-    variant="filled"
-    size="medium"
-    label=${m.invite}
-    text=${m.inviteText}
-    .messages=${{ copied: m.invited, failed: m.copyFailed }}
-    @str-copied=${(e: CustomEvent<{ ok: boolean }>) => {
-      if (e.detail.ok) on.invited?.();
+  <str-chat-invitation
+    exportparts="input, button, button: primary, error"
+    .chat=${chat}
+    .choice=${choice}
+    .messages=${m}
+    @invitation-sent=${() => {
+      // With one person, it is in the chat with them, which offers the secure one when it can
+      if (members.length === 1) on.use('nip17');
     }}
-  ></str-copy>
+  ></str-chat-invitation>
   ${choice.alternatives.map(
     ({ id }) =>
       html`<button
