@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import './noteText';
 import './render/fieldFrame';
 import type { PostField } from '@stufftr/manifest/types';
@@ -16,6 +16,30 @@ describe('<str-note-text>', () => {
     const root = el.shadowRoot;
     expect(root?.querySelector('a.note-link')?.getAttribute('href')).toBe('https://example.com/a');
     expect(root?.querySelector('.note-hashtag')?.textContent).toContain('beer');
+    el.remove();
+  });
+
+  it('opens an image large, with the text’s other images and videos; a new tab stays the link’s', async () => {
+    const el = document.createElement('str-note-text') as StrNoteText;
+    const at = (name: string) => `https://example.com/${name}`;
+    el.value = `Bangkok ${at('1.jpg')} ${at('2.mp4')} and ${at('3.png')} ${at('page')}`;
+    document.body.append(el);
+    await el.updateComplete;
+    const box = () => el.shadowRoot?.querySelector('str-lightbox');
+    const click = (init?: MouseEventInit) => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+      el.shadowRoot?.querySelectorAll('a.note-media')[1]?.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(click({ ctrlKey: true })).toBe(false);
+    expect(box()).toBeNull();
+    expect(click()).toBe(true);
+    await vi.waitFor(() => expect(box()?._index).toBe(2));
+    expect(box()?.slides).toEqual([
+      { url: at('1.jpg'), media: 'image' },
+      { url: at('2.mp4'), media: 'video' },
+      { url: at('3.png'), media: 'image' },
+    ]);
     el.remove();
   });
 });
