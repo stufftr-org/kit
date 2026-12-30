@@ -4,6 +4,7 @@
  * expires (NIP-40 `expiration`), as its sender chose.
  */
 
+import type { ChatSettings } from './settings';
 import type { ChatMessage, Conversation } from './types';
 
 export const EXPIRATION_TAG = 'expiration';
@@ -27,6 +28,18 @@ export interface Disappearing {
   scope: DisappearScope;
   /** Whether the user may change it (a chat's timer: its admins) */
   canChange: boolean;
+}
+
+/** How a chat's messages disappear, where its transport has `scope` */
+export function disappearingOf(
+  scope: DisappearScope,
+  { disappearAfter, admins }: Conversation,
+  settings: ChatSettings,
+  pubkey: string
+): Disappearing {
+  const after = scope === 'message' ? settings.disappearAfter : disappearAfter;
+  const canChange = scope === 'message' || (admins?.includes(pubkey) ?? false);
+  return { ...(after ? { after } : {}), scope, canChange };
 }
 
 /** When a message disappears (s), if it does */

@@ -55,19 +55,30 @@ export function followsOf(list: { tags: readonly (readonly string[])[] } | undef
 }
 
 const follows = new Map<string, Promise<string[]>>();
+const followListeners = new Set<() => void>();
 
-/** Whom `pubkey` follows (their newest kind 3), read once per page */
-export function fetchFollows(pubkey: string, relays?: string[]): Promise<string[]> {
+/** Whom `pubkey` follows (their newest kind 3), all of them, read once per page */
+export function readFollows(pubkey: string, relays?: string[]): Promise<string[]> {
   const cached = follows.get(pubkey);
   if (cached) return cached;
   const read = fetchEvents({ kinds: [3], authors: [pubkey], limit: 1 }, relays)
-    .then((events) => followsOf(newestOf(events)).slice(0, MAX_FOLLOWS))
+    .then((events) => followsOf(newestOf(events)))
     .catch(() => {
       follows.delete(pubkey);
       return [];
     });
   follows.set(pubkey, read);
   return read;
+}
+
+/** The first ones `pubkey` follows (`MAX_FOLLOWS`), read once per page */
+export const fetchFollows = async (pubkey: string, relays?: string[]): Promise<string[]> =>
+  (await readFollows(pubkey, relays)).slice(0, MAX_FOLLOWS);
+
+/** Calls `listener` when the user followed or unfollowed somebody here; returns the stop */
+export function onFollowsChange(listener: () => void): () => void {
+  followListeners.add(listener);
+  return () => followListeners.delete(listener);
 }
 
 /**
@@ -163,9 +174,10 @@ export async function findPeople(
   return mergePeople(near, found).slice(0, sources.limit ?? DEFAULT_LIMIT);
 }
 
-/** The follow list changed: it is read again */
-export const forgetFollows = (pubkey: string): void => {
-  follows.delete(pubkey);
+/** The user's follow list is another one now */
+export const setFollows = (pubkey: string, list: readonly string[]): void => {
+  follows.set(pubkey, Promise.resolve([...list]));
+  for (const listener of followListeners) listener();
 };
 
 /** @internal for tests */

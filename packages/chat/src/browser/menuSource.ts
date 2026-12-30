@@ -14,6 +14,7 @@ import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { communityKey } from '../communities';
 import { type ChatFilter, matchesFilter, parseChatFilter } from '../listFilter';
 import { chatPeople } from '../people';
+import { REQUESTS_ID } from '../requests';
 import { now } from '../rumor';
 import type { ChatSettings } from '../settings';
 import type { ConversationSummary } from '../summary';
@@ -35,19 +36,27 @@ export interface ChatMenuProps {
 
 interface Loaded {
   summaries: readonly ConversationSummary[];
+  requests: readonly ConversationSummary[];
+  requestsSettings: ChatSettings;
   /** By `communityKey` */
   communities: ReadonlyMap<string, ChatSettings>;
 }
 
-const NOTHING: Loaded = { summaries: [], communities: new Map() };
+const NOTHING: Loaded = {
+  summaries: [],
+  requests: [],
+  requestsSettings: {},
+  communities: new Map(),
+};
 
 async function load(chat: Chat): Promise<Loaded> {
-  const summaries = await chat.list();
+  const [summaries, requests] = await Promise.all([chat.list(), chat.requests()]);
   const keys = new Set(summaries.flatMap((s) => communityKey(s.conversation) ?? []));
   const kept = await Promise.all(
     [...keys].map(async (key) => [key, await chat.settings(key)] as const)
   );
-  return { summaries, communities: new Map(kept) };
+  const requestsSettings = await chat.settings(REQUESTS_ID);
+  return { summaries, requests, requestsSettings, communities: new Map(kept) };
 }
 
 const holds = (entries: readonly MenuEntry[], id: string): boolean =>
@@ -81,6 +90,8 @@ export function chatMenuSource(): MenuSource {
             self: chat.pubkey,
             nicknames: chat.nicknames(),
             communities: loaded.communities,
+            requests: loaded.requests.filter((s) => matchesFilter(s, wanted)),
+            requestsSettings: loaded.requestsSettings,
             isFile: ({ last, lastText }) =>
               !!last && !lastText && (chat?.attachments(last).length ?? 0) > 0,
           }
@@ -121,7 +132,9 @@ export function chatMenuSource(): MenuSource {
     loaded = next;
     changed();
     void readPages();
-    const people = next.summaries.flatMap((s) => s.conversation.members.slice(0, 8));
+    const people = [...next.summaries, ...next.requests].flatMap((s) =>
+      s.conversation.members.slice(0, 8)
+    );
     if ((await fetchProfiles(people)).size > 0 && of === chat) changed();
   };
 
@@ -180,6 +193,11 @@ export function chatMenuSource(): MenuSource {
       const of = chat;
       const { conversation, thread } = chatEntryTarget(id);
       if (!of || action === 'details' || action === 'search') return false;
+      const [, time] = /^mute (\d+)$/.exec(action) ?? [];
+      if (time) {
+        void of.configure(id, { mutedUntil: now() + Number(time) });
+        return true;
+      }
       void of.settings(conversation).then((settings) => {
         if (thread) {
           const change = threadChange(action, settings.threads?.[thread] ?? {}, now());

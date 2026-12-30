@@ -2,24 +2,41 @@
  * <str-wiki-header> (`StrWikiHeader`, #698): a wiki page's heading, placed in its post type's spec:
  * its title, how many people wrote its versions (or who wrote the one shown), the controls plugins
  * add for its type (actions at `event-header`, e.g. Save to a list) and its "⋯" menu
- * (`<str-post-menu>` of `@stufftr/web`, which the app loads; without it no menu shows).
+ * (`<str-post-menu>` of `@stufftr/web`, which the app loads; without it no menu shows). In a card
+ * of the page that has the menu, it leaves its own out: only the card's can edit the page (#1006).
  * Props: `address` (`/host/event/address`), `relays`, `hideMenu`. Parts: `header`, `title`, `badge`.
  */
 
 import { isAiDraft } from '@stufftr/core/nostr/aiDraft';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { actionsFor } from '@stufftr/plugins/actions';
+import type { SignedEvent } from '@stufftr/signer';
+import { postsAround } from '@stufftr/web/posts-around';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { WIKI_KIND } from '../nip54';
-import { countContributors } from '../resolver';
+import { countContributors, type WikiEvent } from '../resolver';
 import { WikiPagePart } from './wikiPagePart';
+
+/** `<str-post-card>`, as the header reads it */
+type Card = Element & { event?: SignedEvent; hiddenParts: ReadonlySet<string> };
 
 @customElement('str-wiki-header')
 export class StrWikiHeader extends WikiPagePart {
   /** Leaves out the "⋯" menu */
   @property({ type: Boolean, attribute: 'hide-menu' }) hideMenu = false;
+
+  /** Whether the card around it, of the same page, shows the page's menu */
+  _cardHasMenu(shown: WikiEvent): boolean {
+    return postsAround<Card>(this, 'str-post-card').some(
+      ({ event, hiddenParts }) =>
+        event?.kind === WIKI_KIND &&
+        event.pubkey === shown.pubkey &&
+        dTagOf(event) === dTagOf(shown) &&
+        !hiddenParts.has('menu')
+    );
+  }
 
   _actions() {
     const shown = this._page?.shown;
@@ -50,7 +67,7 @@ export class StrWikiHeader extends WikiPagePart {
               ${this._actions()}`
           : nothing
       }
-      ${this.hideMenu || !shown.sig ? nothing : html`<str-post-menu .event=${shown}></str-post-menu>`}
+      ${this.hideMenu || !shown.sig || this._cardHasMenu(shown) ? nothing : html`<str-post-menu .event=${shown} .manifest=${this._found?.manifest}></str-post-menu>`}
     </header>`;
   }
 }

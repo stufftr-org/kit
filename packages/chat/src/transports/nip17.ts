@@ -128,6 +128,7 @@ export function nip17Transport(): ChatTransport {
       reactions: true,
       disappearing: 'message',
     },
+    fromAnyone: true,
     textKind: NIP17_TEXT_KIND,
     tagsFor: nip17Tags,
     connect,

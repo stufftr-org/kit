@@ -18,12 +18,12 @@ import {
   type NavPage,
   type NavTarget,
   navKey,
-  PIN_ACTION,
   pageItem,
   pageLabel,
   sectionItem,
 } from './items';
 import type { AppNavMessages } from './messages';
+import { isPinned, type NavPin, PIN_ACTION } from './pins';
 import { groupLine } from './rows';
 
 /** The menu, as drawing its pages needs it */
@@ -31,7 +31,7 @@ interface DrawnMenu {
   readonly _m: AppNavMessages;
   readonly _query: string;
   readonly _context: NavItemsContext;
-  readonly pinned: readonly string[];
+  readonly pinned: readonly NavPin[];
   _isFolded(key: string, fallback: boolean): boolean;
   _fold(key: string, folded: boolean): void;
   _open(target: NavTarget): void;
@@ -68,7 +68,7 @@ function groupPart(
   // An entry the page doesn't place itself comes after its sections
   const isLast = isEntryPage && !at.id;
   const isPlain = (s: PageMenuSection) => !hasEntries({ entries: s.entries, sections: s.children });
-  const pin = { id: PIN_ACTION, label: menu.pinned.includes(key) ? m.unpin : m.pin };
+  const pin = { id: PIN_ACTION, label: isPinned(menu.pinned, key) ? m.unpin : m.pin };
   return html`<section aria-label=${at.label}>
     ${groupLine({
       label: at.label,

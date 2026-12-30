@@ -208,6 +208,14 @@ describe('<str-app-nav>', () => {
     expect(pinned).toHaveBeenCalledWith({ pinned: [key] });
     await nav.updateComplete;
     expect(trees()[0]?.items).toMatchObject([{ label: 'Beers', note: 'Wiki', children: [] }]);
+    nav.setPinned([navKey('wiki')]);
+    await nav.updateComplete;
+    // A pinned page keeps its sections
+    expect(trees()[0]?.items).toMatchObject([
+      { label: 'Wiki', children: [{ label: 'Beers' }, { label: 'Maps' }] },
+    ]);
+    nav.setPinned([key]);
+    await nav.updateComplete;
     const folded = heard('str-menu-fold');
     trees()[1]?.dispatchEvent(
       new CustomEvent('str-fold', { detail: { id: navKey('wiki'), folded: false } })
@@ -253,6 +261,7 @@ describe('<str-app-nav>', () => {
       manifest: '30078:a:gigs',
       section: 'next',
       space: '',
+      post: '',
     });
     nav._open({ page: 'chats', item: 'marmot:ab' });
     expect(selected).toHaveBeenLastCalledWith({
@@ -260,6 +269,7 @@ describe('<str-app-nav>', () => {
       manifest: '',
       section: '',
       space: '',
+      post: '',
     });
   });
 
@@ -299,6 +309,7 @@ describe('<str-app-nav>', () => {
       manifest: beer.id,
       section: '',
       space: '',
+      post: '',
     });
     box?._pick({ search: 'people', result: eva });
     expect(started).toHaveBeenCalledWith(eva);

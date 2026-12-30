@@ -27,8 +27,8 @@ export interface MenuItemsOptions {
   raw?: RawEventData;
   /** The post's JSON to copy, by what it is called */
   jsonLabel?: string;
-  /** Opens the post's editor */
-  onEdit?: () => void;
+  /** Opens the post's editor, or the form to suggest changes to somebody else's */
+  onEdit?: { label: string; run: () => void };
   messages: PostMenuMessages;
   /** The copy that just ran, and how it went */
   copied?: { target: CopyTarget; ok: boolean };
@@ -42,6 +42,8 @@ export interface MenuItemsOptions {
   onItem: (item: Action) => void;
   /** Items' numbers, by id */
   counts: Readonly<Record<string, number>>;
+  /** What items say about the post after their label, by id */
+  notes: Readonly<Record<string, string>>;
   /** A composer's Form / JSON switch (#560) */
   json?: { readonly on: boolean; toggle: () => void };
   /** "Event to publish" of a composer or an unsigned post: opens the unsigned events (#560) */
@@ -62,6 +64,7 @@ export const renderMenuItems = ({
   items,
   onItem,
   counts,
+  notes,
   json,
   onUnsigned,
   onDelete,
@@ -94,8 +97,8 @@ export const renderMenuItems = ({
   </button>`;
   return html`${
     onEdit
-      ? html`<button type="button" class="str-menu-item" role="menuitem" part="edit" @click=${onEdit}>
-          ${m.edit}
+      ? html`<button type="button" class="str-menu-item" role="menuitem" part="edit" @click=${onEdit.run}>
+          ${onEdit.label}
         </button>`
       : nothing
   }${json ? html`${view(false, m.asForm)}${view(true, m.asJson)}` : nothing}${
@@ -126,7 +129,9 @@ export const renderMenuItems = ({
       (
         i
       ) => html`<button type="button" class="str-menu-item" role="menuitem" @click=${() => onItem(i)}>
-        ${counts[i.id] ? `${i.label} (${counts[i.id]})` : i.label}
+        ${counts[i.id] ? `${i.label} (${counts[i.id]})` : i.label}${
+          notes[i.id] ? html`<span class="copied str-hint">${notes[i.id]}</span>` : nothing
+        }
       </button>`
     )}${
       onDelete

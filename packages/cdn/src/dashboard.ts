@@ -10,7 +10,9 @@ import '@stufftr/article/components';
 import '@stufftr/calendar/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
+import '@stufftr/plugin-payment/components';
 import '@stufftr/place-review/components';
+import '@stufftr/plugin-profile/components';
 import '@stufftr/plugin-venue/components';
 import '@stufftr/wiki/components';
 import '@stufftr/web/components';
@@ -45,7 +47,7 @@ export {
 export { loadEventPostType, loadManifestAt } from '@stufftr/render/byAddress';
 // By subpath, not the main entry: drawing loads none of the checking (Q24 on #698)
 export { loadForRender } from '@stufftr/render/load';
-export { manifestMenuSearch } from '@stufftr/render/manifestSearch';
+export { manifestMenuSearch, ownPostTypeSearch } from '@stufftr/render/manifestSearch';
 export { mergePersist } from '@stufftr/render/persist';
 export { type AppNavMessages, type NavPage, type NavTarget, navKey } from '@stufftr/web/app-nav';
 export { DEFAULT_MANIFEST_MESSAGES, type ManifestMessages } from '@stufftr/web/manifest-messages';

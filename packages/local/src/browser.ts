@@ -7,6 +7,7 @@
  */
 
 export { ADDRESS_KEEPER, registerAddressKeeper } from './browser/addressKeeper';
+export { downloadBackup, loadBackupFile, registerLocalBackup } from './browser/backup';
 export { ensureCommunityKeepers, registerCommunityKeeper } from './browser/communityKeepers';
 export { connectionConditions, mayDownload } from './browser/connection';
 export { deviceId, notifyOutboxChanged, OUTBOX_CHANGED_EVENT } from './browser/device';
@@ -46,6 +47,7 @@ export {
   type OutboxRunnerOptions,
   outboxConditions,
   registerOutboxJobs,
+  runOutboxWhenWaiting,
   setBrowserOutboxItems,
   startOutboxRunner,
   uploadWaitingNow,

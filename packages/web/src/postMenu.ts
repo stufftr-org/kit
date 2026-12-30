@@ -15,10 +15,18 @@
  * `no-edit`).
  */
 
+import { asError } from '@stufftr/core/helpers/result';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { destinationOf } from '@stufftr/local/private';
 import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { deletePost, isOwnPost, type RawEventData, rawEventData } from '@stufftr/posts';
-import { DRY_RUN_CHANGE_EVENT, getDryRunEntries, type SignedEvent } from '@stufftr/signer';
+import {
+  DRY_RUN_CHANGE_EVENT,
+  getDryRunEntries,
+  knownPublicKey,
+  type SignedEvent,
+} from '@stufftr/signer';
 import { isWithin, StrElement, strStyles } from '@stufftr/ui/web';
 import { copyText as copyToClipboard } from '@stufftr/ui/web/copy';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -30,8 +38,9 @@ import type { StrDialog } from '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/menu-button';
 import '@stufftr/ui/web/confirm-dialog';
 import './dryRunPublish';
+import { PIN_POST_ACTION } from './appNav/pinMenus';
 import './localMenuItem';
-import { type Action, actionsAt } from '@stufftr/plugins/actions';
+import { type Action, actionsAt, actionsFor, type MenuAction } from '@stufftr/plugins/actions';
 import type { DryRunPublishMessages } from './dryRunPublishMessages';
 import { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from './postMenuMessages';
 import {
@@ -97,6 +106,10 @@ const itemProperties = (item: Action, event?: SignedEvent, composer?: MenuCompos
   return { noEdit: false, component: 'composer', initial };
 };
 
+/** Whether an item does something at once instead of opening its element */
+const isMenuAction = (item: Action): item is MenuAction =>
+  item.place === 'event-menu' && !item.tagName && !!item.run;
+
 /** An item's element, with its attributes and properties; `given`: those it only starts with */
 const renderItem = (item: Action, properties: object, given: () => object) => {
   if (!item.tagName) return nothing;
@@ -127,6 +140,8 @@ export class NostrPostMenu extends StrElement {
   @property({ attribute: false }) composer?: MenuComposer;
   /** Opens the post's editor: with it the menu has "Edit" */
   @property({ attribute: false }) edit?: () => void;
+  /** The post type the post is shown with: what its header offers isn't in the menu again */
+  @property({ attribute: false }) manifest?: NostrPostManifest;
   /** Where the event was found; default: the relays this session fetched it from */
   @property({ type: Array, attribute: false }) relays?: string[];
   /** Overrides of DEFAULT_POST_MENU_MESSAGES (e.g. translations) */
@@ -144,9 +159,13 @@ export class NostrPostMenu extends StrElement {
   @state() _rawOpen = false;
   /** The package's item whose dialog is open */
   @state() _item?: Action;
+  /** Why the item that ran couldn't do it */
+  @state() _itemProblem?: string;
   /** What `openItem` gave its element */
   _itemProperties: object = {};
   @state() _counts: Record<string, number> = {};
+  /** What the packages' items say about the post */
+  @state() _notes: Record<string, string> = {};
   /** The reader wrote the post (known when the menu opens) */
   @state() _own = false;
   /** Asking before deleting */
@@ -192,9 +211,20 @@ export class NostrPostMenu extends StrElement {
     }, 1500);
   }
 
-  /** The menu opened: the packages' items' numbers, and whether the reader wrote the post */
+  /** The menu opened: the packages' items' numbers and notes, and whether the reader wrote the post */
   _onOpen(): void {
-    this._own = !!this.event?.sig && isOwnPost(this.event);
+    // Items may have come or gone since it was drawn
+    this.requestUpdate();
+    const { event } = this;
+    this._own = !!event?.sig && isOwnPost(event);
+    this._notes = {};
+    for (const { id, note } of event ? this._items() : []) {
+      if (event)
+        void note?.(event).then(
+          (text) => text && this._addNote(event, id, text),
+          () => undefined
+        );
+    }
     for (const { id, count } of actionsAt('event-menu')) {
       void count?.().then(
         (n) => {
@@ -203,6 +233,10 @@ export class NostrPostMenu extends StrElement {
         () => undefined
       );
     }
+  }
+
+  _addNote(event: SignedEvent, id: string, text: string): void {
+    if (event === this.event) this._notes = { ...this._notes, [id]: text };
   }
 
   /** `openItem`'s properties, once: the user may change what the element started with */
@@ -220,6 +254,16 @@ export class NostrPostMenu extends StrElement {
   }
 
   async _showItem(item: Action, properties: object = {}): Promise<void> {
+    this._itemProblem = undefined;
+    const { event } = this;
+    if (event && isMenuAction(item)) {
+      try {
+        await item.run({ event, menu: this });
+        return;
+      } catch (error) {
+        this._itemProblem = asError(error).message;
+      }
+    }
     await item.load?.();
     this._itemProperties = properties;
     this._item = item;
@@ -231,10 +275,22 @@ export class NostrPostMenu extends StrElement {
       ...actionsAt('event-menu'),
       ...(this.composer ? actionsAt('composer-menu') : []),
     ];
+    const { event, manifest } = this;
     // A snippet names a post by its address or id: nothing to embed before it's published
-    const unsigned = !this.composer && !this.event?.sig;
+    const unsigned = !this.composer && !event?.sig;
+    const isPublished = !this.composer && !!event?.sig;
+    const isPublic = !!event?.sig && destinationOf(event) === '';
+    const inHeader = manifest ? actionsFor('event-header', manifest).map((a) => a.tagName) : [];
     return items.filter(
-      (item) => !isWithin(this, `no-${item.id}`) && !(unsigned && item.id === 'embed')
+      (item) =>
+        !isWithin(this, `no-${item.id}`) &&
+        !(unsigned && item.id === 'embed') &&
+        (isPublished || item.id !== PIN_POST_ACTION) &&
+        (isPublic || !item.publicOnly) &&
+        // What acts on a post isn't in a composer's menu
+        (!!event || !isMenuAction(item)) &&
+        (!event || (item.offered?.({ event, menu: this }) ?? true)) &&
+        !(item.tagName && inHeader.includes(item.tagName))
     );
   }
 
@@ -251,6 +307,15 @@ export class NostrPostMenu extends StrElement {
   _jsonLabel(m: PostMenuMessages): string | undefined {
     if (!this.event) return undefined;
     return manifestOfEvent(this.event) ? m.copyManifest : m.copyJson;
+  }
+
+  /** "Edit", or "Suggest changes" where it is known that the reader didn't write the post (#1006) */
+  _editItem(m: PostMenuMessages): { label: string; run: () => void } | undefined {
+    const { event, edit } = this;
+    if (!edit || isWithin(this, 'no-edit')) return undefined;
+    // Changing somebody else's manifest makes one of one's own (#944)
+    const isTheirs = !!event && !this._own && !!knownPublicKey() && !manifestOfEvent(event);
+    return { label: isTheirs ? m.suggest : m.edit, run: edit };
   }
 
   async _showRaw(): Promise<void> {
@@ -318,7 +383,7 @@ export class NostrPostMenu extends StrElement {
         ${renderMenuItems({
           raw,
           jsonLabel: this._jsonLabel(m),
-          onEdit: isWithin(this, 'no-edit') ? undefined : this.edit,
+          onEdit: this._editItem(m),
           messages: m,
           copied: this._copied,
           onCopy: (target) => void this._copy(target),
@@ -326,6 +391,7 @@ export class NostrPostMenu extends StrElement {
           items: this._items(),
           onItem: (item) => void this._showItem(item),
           counts: this._counts,
+          notes: this._notes,
           ...(composer?.json ? { json: composer.json } : {}),
           ...(unsigned ? { onUnsigned: () => void this._showRaw() } : {}),
           onDelete: this._deleteItem(m),
@@ -371,7 +437,15 @@ export class NostrPostMenu extends StrElement {
           this._item = undefined;
         }}
       >
-        ${this._item ? renderItem(this._item, itemProperties(this._item, event, composer), () => this._takeProperties()) : nothing}
+        ${
+          this._itemProblem
+            ? html`<p class="str-message str-error" role="alert">${this._itemProblem}</p>`
+            : this._item
+              ? renderItem(this._item, itemProperties(this._item, event, composer), () =>
+                  this._takeProperties()
+                )
+              : nothing
+        }
       </str-dialog>
       <str-confirm-dialog
         exportparts="dialog, header, button"
@@ -406,10 +480,11 @@ export class NostrPostMenu extends StrElement {
 export const renderPostMenu = (
   event: DisplayableEvent,
   messages: Partial<PostMenuMessages> = {},
-  edit?: () => void
+  edit?: () => void,
+  manifest?: NostrPostManifest
 ) =>
   typeof event.id === 'string' && typeof event.sig === 'string'
-    ? html`<str-post-menu .event=${event as SignedEvent} .messages=${messages} .edit=${edit}></str-post-menu>`
+    ? html`<str-post-menu .event=${event as SignedEvent} .messages=${messages} .edit=${edit} .manifest=${manifest}></str-post-menu>`
     : nothing;
 
 declare global {

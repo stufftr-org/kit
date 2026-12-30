@@ -135,7 +135,7 @@ describe("an entry's page in <str-app-nav> (#868)", () => {
     tree().dispatchEvent(new CustomEvent('str-select', { detail: { selected: id } }));
     const target = { page: 'entry:zine', src, space: 'space-1' };
     expect(opened).toHaveBeenLastCalledWith({ ...target, section: 'gigs' });
-    const page = { chat: '', manifest: src, section: 'gigs', space: 'space-1' };
+    const page = { chat: '', manifest: src, section: 'gigs', space: 'space-1', post: '' };
     expect(selected).toHaveBeenLastCalledWith(page);
     // An app names what is open by its address, as in a manifest
     // It isn't one the reader found, which would stay in the menu
@@ -147,7 +147,7 @@ describe("an entry's page in <str-app-nav> (#868)", () => {
     const row = () => [...root().querySelectorAll<HTMLElement>('.entry button')].pop();
     row()?.click();
     expect(opened).toHaveBeenLastCalledWith({ ...target, item: 'zine' });
-    const chat = { chat: 'zine', manifest: '', section: '', space: '' };
+    const chat = { chat: 'zine', manifest: '', section: '', space: '', post: '' };
     expect(selected).toHaveBeenLastCalledWith(chat);
     nav.selected = menuProperties(chat).selected as StrAppNav['selected'];
     await nav.updateComplete;

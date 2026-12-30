@@ -9,6 +9,7 @@
 
 import { isWebUrl } from '@stufftr/core/helpers/url';
 import { formatAddress } from '@stufftr/core/nostr/address';
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import {
   ALL_DAY_EVENT_KIND,
@@ -16,17 +17,44 @@ import {
   dateOfDayNumber,
   dayNumberOfDate,
   defaultTimeZone,
+  eventTiming,
   isValidTimeZone,
   TIMED_EVENT_KIND,
   unixToWall,
 } from '@stufftr/plugin-date';
-import { type CalendarEventLike, eventTiming } from './agenda';
+import type { CalendarEventLike } from './agenda';
 import { type IcsRef, icsDescription } from './icsText';
 import { withoutEndingLink } from './imported';
+import { answersByAddress, type RsvpLike } from './rsvp';
 
 /** A calendar event with what an `.ics` entry needs (a signed Nostr event fits) */
 export interface IcsEventSource extends CalendarEventLike {
+  id?: string;
   content?: string;
+}
+
+/** A deletion request (kind 5, NIP-09); other kinds count for nothing */
+export interface IcsDeletion {
+  kind: number;
+  pubkey: string;
+  created_at: number;
+  tags: string[][];
+}
+
+export interface IcsOptions {
+  /** The calendar's name */
+  name?: string;
+  /** The pages the events' role lines link, by address, written as their names (`icsDescription`) */
+  refs?: ReadonlyMap<string, IcsRef>;
+  /**
+   * One person's answers (kind 31925): only the events they are going to, as confirmed, or might
+   * go to, as tentative
+   */
+  rsvp?: readonly RsvpLike[];
+  /** Deletion requests: a deleted event stays in the file as cancelled, so subscribers see it */
+  deletions?: readonly IcsDeletion[];
+  /** How often a calendar app that subscribed should ask again; apps may ignore it */
+  refreshHours?: number;
 }
 
 /** A calendar event read from an `.ics` file, ready to prefill CALENDAR_EVENT_MANIFEST */
@@ -84,12 +112,58 @@ const utcStamp = (unix: number): string =>
 const eventAddress = (event: CalendarEventLike): string =>
   formatAddress({ ...event, d: tagValue(event.tags, 'd') ?? '' });
 
+/** What an event is to the file's reader, and since when */
+interface IcsState {
+  status: 'CONFIRMED' | 'TENTATIVE' | 'CANCELLED';
+  /** Unix seconds of the last change: the event's, the answer's or the deletion's */
+  changed: number;
+}
+
+/** 2020-01-01: a sequence holds 32 bits, which Unix seconds fill in 2038 */
+const SEQUENCE_START = 1577836800;
+
+/** Whether its author deleted this version of the event */
+const deletes = (deletion: IcsDeletion, event: IcsEventSource, address: string): boolean =>
+  deletion.kind === DELETION_KIND &&
+  deletion.pubkey === event.pubkey &&
+  deletion.tags.some(
+    ([name, value]) =>
+      (name === 'e' && !!event.id && value === event.id) ||
+      (name === 'a' && value === address && deletion.created_at >= event.created_at)
+  );
+
+const newest = (times: readonly { created_at: number }[]): number =>
+  Math.max(0, ...times.map(({ created_at }) => created_at));
+
+/** An event's state for these options; undefined: not in the file */
+const stateOf = (
+  event: IcsEventSource,
+  { rsvp, deletions = [] }: IcsOptions,
+  answers: ReturnType<typeof answersByAddress>
+): IcsState | undefined => {
+  const address = eventAddress(event);
+  const answer = rsvp ? answers.get(address) : 'accepted';
+  if (!answer || answer === 'declined') return undefined;
+  const answered = (rsvp ?? []).filter(({ tags }) => tagValue(tags, 'a') === address);
+  const gone = deletions.filter((deletion) => deletes(deletion, event, address));
+  const open = answer === 'tentative' ? 'TENTATIVE' : 'CONFIRMED';
+  return {
+    status: gone.length > 0 ? 'CANCELLED' : open,
+    changed: newest([event, ...answered, ...gone]),
+  };
+};
+
 /** The VEVENT lines of a calendar event; none without a valid start */
-const veventLines = (event: IcsEventSource, refs: ReadonlyMap<string, IcsRef>): string[] => {
+const veventLines = (
+  event: IcsEventSource,
+  refs: ReadonlyMap<string, IcsRef>,
+  { status, changed }: IcsState
+): string[] => {
   const timing = eventTiming(event);
   if (!timing) return [];
   const lines = ['BEGIN:VEVENT', `UID:${escapeText(eventAddress(event))}`];
-  lines.push(`DTSTAMP:${utcStamp(event.created_at)}`);
+  lines.push(`DTSTAMP:${utcStamp(changed)}`, `LAST-MODIFIED:${utcStamp(changed)}`);
+  lines.push(`SEQUENCE:${Math.max(0, changed - SEQUENCE_START)}`, `STATUS:${status}`);
   if (timing.allDay) {
     // iCalendar all-day ends are exclusive, like NIP-52's
     const lastDay = dayNumberOfDate(timing.lastDate ?? timing.start) ?? 0;
@@ -115,17 +189,22 @@ const veventLines = (event: IcsEventSource, refs: ReadonlyMap<string, IcsRef>): 
 };
 
 /**
- * An `.ics` file with the calendar events (CRLF lines, folded at 75 octets). `refs`: the pages
- * the events' role lines link, by address, written as their names (`icsDescription`)
+ * An `.ics` file with the calendar events (CRLF lines, folded at 75 octets), to download or to
+ * subscribe to: each entry says when it changed last (`SEQUENCE`, `LAST-MODIFIED`) and its status
  */
-export const eventsToIcs = (
-  events: IcsEventSource[],
-  name?: string,
-  refs: ReadonlyMap<string, IcsRef> = new Map()
-): string => {
+export const eventsToIcs = (events: IcsEventSource[], options: IcsOptions = {}): string => {
+  const { name, refs = new Map(), rsvp = [], refreshHours } = options;
+  const answers = answersByAddress([...rsvp]);
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//stufftr//plugin-date//EN'];
   if (name) lines.push(`X-WR-CALNAME:${escapeText(name)}`);
-  for (const event of events) lines.push(...veventLines(event, refs));
+  if (refreshHours) {
+    lines.push(`REFRESH-INTERVAL;VALUE=DURATION:PT${refreshHours}H`);
+    lines.push(`X-PUBLISHED-TTL:PT${refreshHours}H`);
+  }
+  for (const event of events) {
+    const state = stateOf(event, options, answers);
+    if (state) lines.push(...veventLines(event, refs, state));
+  }
   lines.push('END:VCALENDAR');
   return `${lines.map(foldLine).join('\r\n')}\r\n`;
 };

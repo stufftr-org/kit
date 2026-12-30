@@ -69,6 +69,10 @@ export interface Conversation {
    * (`noAccess`), or the channel was deleted: nothing can be written, what is on the device stays readable. `undefined` (set, not left out: what is known stays) once it's open again.
    */
   closed?: 'removed' | 'noAccess' | 'deleted' | undefined;
+  /** Somebody the user doesn't know invited them, and they haven't joined yet: who (`Chat.accept`) */
+  invitedBy?: string | undefined;
+  /** When they did (s) */
+  invitedAt?: number | undefined;
   /** The user may read and react, but only others write, e.g. in a channel for news */
   readOnly?: boolean | undefined;
 }
@@ -184,6 +188,11 @@ export interface DeviceLinks {
 }
 
 export interface TransportContext extends TransportEvents {
+  /**
+   * Whether the user is asked before a chat somebody invites them to is joined: `accepted` when they
+   * know this person or said yes, undefined while they are asked (`Conversation.invitedBy`)
+   */
+  answerTo: (conversation: string, from: string) => Promise<'accepted' | 'declined' | undefined>;
   signer: ChatSigner;
   /** The account's pubkey (hex) */
   pubkey: string;
@@ -195,6 +204,8 @@ export interface TransportContext extends TransportEvents {
    * back from the user's sync
    */
   ready?: Promise<unknown>;
+  /** Reads what the device keeps of its conversations again: another tab had them until now */
+  reread: () => Promise<void>;
 }
 
 /**
@@ -268,6 +279,19 @@ export interface Removals {
   dismiss: (community: string) => void;
 }
 
+/**
+ * Where chats that one tab at a time can use (Marmot) are in use. `failed`: they couldn't start
+ * here, and why
+ */
+export type TabState =
+  { state: 'starting' | 'here' | 'elsewhere' } | { state: 'failed'; reason: string };
+
+export interface TabUse {
+  state: () => TabState;
+  /** Uses them in this tab; the other one finishes what it sends and lets go. Again after `failed` */
+  takeOver: () => void;
+}
+
 /** A transport working for one account */
 export interface TransportSession {
   create: (input: NewConversation) => Promise<Result<Conversation>>;
@@ -292,6 +316,9 @@ export interface TransportSession {
   /** Whether others can add the user to a group now, on this device; does what is missing for it */
   canBeAdded?: () => Promise<boolean>;
   leave?: (conversation: Conversation) => Promise<Result<void>>;
+  /** Joins a chat the user is invited to (`Conversation.invitedBy`), or throws the invitation away */
+  accept?: (conversation: Conversation) => Promise<Result<void>>;
+  decline?: (conversation: Conversation) => Promise<Result<void>>;
   /** The user deletes a `closed` conversation: what the transport itself keeps of it goes too */
   deleteClosed?: (conversation: Conversation) => Promise<void>;
   /** Sets the chat's timer (`disappearing: 'chat'`); 0 turns it off */
@@ -302,6 +329,8 @@ export interface TransportSession {
   outdated?: (pubkeys: readonly string[]) => Promise<readonly string[]>;
   devices?: DeviceLinks;
   removals?: Removals;
+  /** One tab at a time runs its conversations */
+  tab?: TabUse;
   /**
    * Takes this device out of its chats (unless `stay`: its keys were saved) and deletes their keys,
    * without the signer
@@ -324,6 +353,8 @@ export interface ChatTransport {
   id: TransportId;
   level: SecurityLevel;
   capabilities: TransportCapabilities;
+  /** Anyone can write to the user: a stranger's first messages are a request (`Chat.requests`) */
+  fromAnyone?: boolean;
   /** Its messages can be read once: later they are only where they were kept */
   readOnce?: boolean;
   /** The kind of its text messages */

@@ -19,6 +19,8 @@ export interface MenuSelection {
   section: string;
   /** The space it runs in, for a group's page */
   space: string;
+  /** A pinned post's address or id */
+  post: string;
 }
 
 export const selectedValues = (target: NavTarget, pages: readonly NavPage[]): MenuSelection => ({
@@ -30,6 +32,7 @@ export const selectedValues = (target: NavTarget, pages: readonly NavPage[]): Me
       : (target.src ?? pages.find(({ id }) => id === target.page)?.src)) || '',
   section: target.section ?? '',
   space: (target.item ? '' : target.space) || '',
+  post: target.post ?? '',
 });
 
 interface ListedManifest {
@@ -39,21 +42,19 @@ interface ListedManifest {
   isFound?: boolean;
 }
 
-/** What is open, from the values of the manifest's state */
-const selectedTarget = (page: string, input: Readonly<Record<string, unknown>>): NavTarget => {
-  const { chat, manifest, section, space } = input;
-  if (!manifest) return { page, item: String(chat) };
-  return {
-    page,
-    ...(section ? { section: String(section) } : {}),
-    ...(space ? { space: String(space) } : {}),
-  };
-};
+/** The entry that is open, from the same values */
+function selectedOf(input: Readonly<Record<string, unknown>>): NavTarget | undefined {
+  const { chat, manifest, section, space, post } = input as Partial<MenuSelection>;
+  if (post) return { page: '', post };
+  if (manifest)
+    return { page: manifest, ...(section ? { section } : {}), ...(space ? { space } : {}) };
+  return chat ? { page: CHATS.id, item: chat } : undefined;
+}
 
 /** `<str-app-nav>`'s properties for the props of a `StrAppNav` */
 export function menuProperties(input: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const { chat, manifest, manifests, chats = true, create, added, ...others } = input;
-  const { section: _section, space, ...rest } = others;
+  const { chat: _chat, section: _section, manifest, space, post, ...others } = input;
+  const { manifests, chats = true, create, added, ...rest } = others;
   const listed = (Array.isArray(manifests) ? manifests : []) as ListedManifest[];
   // One that was found shows in the menu while it is open. One without an address (a link brought
   // it, the app registered it) can't be added, so it doesn't; one with a space is a group's page,
@@ -61,9 +62,9 @@ export function menuProperties(input: Readonly<Record<string, unknown>>): Record
   const isListed = listed.some(({ src }) => src === manifest);
   const isNew = !isListed && !space && !!parseAddress(String(manifest));
   const all = [...listed, ...(isNew ? [{ src: String(manifest), icon: '📄', isFound: true }] : [])];
-  const page = manifest || (chat ? CHATS.id : '');
   return {
     ...rest,
+    posts: post !== undefined,
     ...(Array.isArray(create)
       ? { entryProps: { [CHAT_LIST]: { create: create.join(',') || 'none' } } }
       : {}),
@@ -78,6 +79,6 @@ export function menuProperties(input: Readonly<Record<string, unknown>>): Record
         ...(isFound ? { isFound } : {}),
       })),
     ],
-    selected: page ? selectedTarget(String(page), input) : undefined,
+    selected: selectedOf(input),
   };
 }

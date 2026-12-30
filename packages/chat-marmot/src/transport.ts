@@ -30,10 +30,13 @@ import { clearDatabase } from './database';
 import { deviceLinks, isActive, isAdmin, leaveGroup, OTHER_TAB, removePerson } from './deviceLinks';
 import { allowSeveralDevices } from './devices';
 import { groupFiles } from './files';
+import { invitations } from './invitations';
 import { fetchKeyPackages, withOldKeyPackages } from './keyPackages';
 import { isUnreachable, marmotNetwork } from './network';
+import type { TabRun, TabTurn } from './oneTab';
 import { packDevice, unpackDevice } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
+import { pending, tabState } from './tabState';
 import { takeTurns } from './turns';
 import { moveV09Groups, V09_STORES } from './v09';
 
@@ -64,10 +67,10 @@ export interface MarmotOptions {
    */
   relays?: readonly string[];
   /**
-   * Runs `run` while no other tab does (`oneTab`): two tabs changing the same group break it.
-   * The other tabs show what is kept on the device.
+   * Lets one tab at a time run the groups (`oneTab`): two tabs changing the same group break it.
+   * The other tabs show what is kept on the device, and can take over.
    */
-  exclusive?: (name: string, run: () => Promise<void>) => (() => void) | undefined;
+  exclusive?: (name: string, run: TabRun) => TabTurn;
   /** Let others add the user to Marmot chats (publishes a key package); default true */
   reachable?: boolean;
   /** Media servers members may keep encrypted files on */
@@ -89,6 +92,7 @@ const conversationOf = (group: Group): Conversation => {
     admins: groupData ? [...groupData.adminPubkeys] : [],
     relays: group.relays ?? [],
     closed: isActive(group) ? undefined : 'removed',
+    invitedBy: undefined, // joined
     ...(groupData?.name ? { title: groupData.name } : {}),
     ...(groupData?.description ? { about: groupData.description } : {}),
     // The group's timer (MIP message retention), for every member's app
@@ -133,13 +137,30 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
 
   const connect = async (context: TransportContext): Promise<TransportSession> => {
     const storage = (options.storage ?? (() => memoryStorage()))(context.pubkey);
-    const invitations = storage<Rumor>('invitations');
     const stops: Array<() => void> = [];
+    /** Of what runs while this tab has the groups */
+    const runStops: Array<() => void> = [];
+    let isOver = false;
     const attached = new WeakSet<Group>();
     let client: Client | undefined;
+    const { tab, show, settled, hadOther } = tabState(context.onChange);
     const devices = deviceLinks({ context, storage, client: () => client });
     stops.push(devices.stop);
 
+    /** Ends the keeping of a group's first messages, and gives them */
+    const early = new WeakMap<Group, () => Uint8Array[]>();
+    /** Keeps what arrives while joining isn't finished: the chat shows after it (`attach`) */
+    const keepEarly = (group: Group): void => {
+      if (attached.has(group)) return;
+      takeTurns(group);
+      const kept: Uint8Array[] = [];
+      const keep = (data: Uint8Array) => void kept.push(data);
+      group.on('applicationMessage', keep);
+      early.set(group, () => {
+        group.off('applicationMessage', keep);
+        return kept;
+      });
+    };
     const attach = (group: Group): void => {
       const show = () => context.onConversation(conversationOf(group));
       if (attached.has(group)) {
@@ -147,36 +168,30 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         return;
       }
       attached.add(group);
-      takeTurns(group);
-      group.on('applicationMessage', (data) => {
+      if (!early.has(group)) takeTurns(group);
+      const take = (data: Uint8Array): void => {
         if (devices.take(group, data)) return;
         const conversation = conversationOf(group).id;
         const rumor = deserializeApplicationData(data) as Rumor;
         void removeDeleted(group, rumor).catch(() => undefined);
         context.onMessage({ ...rumor, conversation, state: 'sent' });
-      });
+      };
+      group.on('applicationMessage', take);
       group.on('stateChanged', show);
       group.on('removed', show);
       show();
+      for (const data of early.get(group)?.() ?? []) take(data);
     };
 
-    const joinInvitations = async (): Promise<void> => {
-      if (!client) return;
-      for (const id of await invitations.keys()) {
-        const welcomeRumor = await invitations.getItem(id);
-        if (!welcomeRumor) continue;
-        type Welcome = Parameters<Client['joinGroupFromWelcome']>[0]['welcomeRumor'];
-        await client
-          .joinGroupFromWelcome({ welcomeRumor: welcomeRumor as unknown as Welcome })
-          .then(({ group }) => {
-            attach(group);
-            return devices.joined();
-          })
-          // Made for another device, or for keys this one no longer has
-          .catch(() => undefined);
-        await invitations.removeItem(id);
-      }
-    };
+    const invited = invitations({
+      context,
+      store: storage<Rumor>('invitations'),
+      client: () => client,
+      joined: async (group) => {
+        attach(group);
+        await devices.joined();
+      },
+    });
 
     /** Every device of these people and the user's other ones; fails when someone has none */
     const devicesOf = async (c: Client, members: readonly string[]): Promise<SignedEvent[]> => {
@@ -191,19 +206,24 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
 
     const run = async (): Promise<void> => {
       const started = await createClient(context, storage, relays);
+      if (hadOther()) await context.reread();
+      if (isOver) return;
       client = started;
       for (const group of await started.groups.loadAll()) attach(group);
+      // Before it connects: what it reads right after joining can be read once
+      started.groups.on('joined', keepEarly);
       started.groups.connectAll({ fallbackRelays: [...relays] });
-      const timer = setInterval(() => void joinInvitations(), PENDING_CHECK_MS);
-      stops.push(
+      const timer = setInterval(() => void invited.look(), PENDING_CHECK_MS);
+      runStops.push(
         () => started.groups.disconnectAll(),
         () => clearInterval(timer)
       );
-      await joinInvitations();
+      await invited.look();
       context.onChange(); // what waited for the groups
       if (options.reachable !== false) {
         // The user may say no: then others can't add them yet
         void Promise.resolve(context.ready)
+          .then(() => (client === started ? undefined : Promise.reject(new Error(OTHER_TAB))))
           .then(() => started.keyPackages.ensurePublished({ relays: [...relays] }))
           .then(() => context.inbox.announce()) // where invitations (and NIP-17 messages) go
           .then(() => devices.start(async () => (await devicesOf(started, [])).length > 0))
@@ -213,28 +233,51 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
 
     stops.push(
       context.inbox.read([WELCOME_KIND], async (rumor) => {
-        await invitations.setItem(rumor.id, rumor);
-        await joinInvitations();
+        await invited.keep(rumor);
+        await invited.look();
       })
     );
-    if (options.exclusive) {
-      const release = options.exclusive(`stufftr-marmot:${context.pubkey}`, run);
-      if (release) stops.push(release);
-    } else await run();
-
-    /** Stops for good: nothing is written to the stores afterwards */
-    const end = async (): Promise<void> => {
-      for (const stop of stops.splice(0)) stop();
-      for (const group of [...(client?.groups.loaded ?? [])]) {
-        await client?.groups.unload(group.id).catch(() => undefined);
+    const inUse = pending();
+    /** Lets go of the groups, after what is being sent: nothing is written to them afterwards */
+    const halt = async (): Promise<void> => {
+      const c = client;
+      client = undefined;
+      await inUse.done();
+      for (const stop of runStops.splice(0)) stop();
+      for (const group of [...(c?.groups.loaded ?? [])]) {
+        await c?.groups.unload(group.id).catch(() => undefined);
       }
-      client?.dispose();
+      c?.dispose();
+    };
+    let turn: TabTurn | undefined;
+    if (options.exclusive) {
+      turn = options.exclusive(`stufftr-marmot:${context.pubkey}`, {
+        start: run,
+        stop: halt,
+        show,
+      });
+    } else {
+      await run();
+      show({ state: 'here' });
+    }
+
+    /** Stops for good */
+    const end = async (): Promise<void> => {
+      isOver = true;
+      for (const stop of stops.splice(0)) stop();
+      await halt();
+      turn?.end();
     };
 
-    const withClient = async <T>(use: (c: Client) => Promise<Result<T>>): Promise<Result<T>> => {
-      if (!client) return fail(OTHER_TAB);
-      return use(client).catch((error: unknown) => fail(asError(error)));
+    /** The groups, once they started here; throws why not */
+    const running = async (): Promise<Client> => {
+      if (!client) await settled();
+      if (client) return client;
+      const now = tab.state();
+      throw new Error(now.state === 'failed' ? now.reason : OTHER_TAB);
     };
+    const withClient = <T>(use: (c: Client) => Promise<Result<T>>): Promise<Result<T>> =>
+      inUse.add(running().then(use)).catch((error: unknown) => fail(asError(error)));
     const groupOf = (c: Client, conversation: Conversation): Promise<Group> =>
       c.groups.get(conversation.target);
     /** A device that can't be added (its keys are too old) doesn't keep the others out */
@@ -254,8 +297,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
     };
 
     const files = groupFiles(async (conversation) => {
-      if (!client) throw new Error('These chats are open in another tab');
-      return groupOf(client, conversation);
+      return groupOf(await running(), conversation);
     }, storage('files'));
 
     return {
@@ -324,9 +366,8 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
             : fail('Something else in the chat changed at the same time. Try again.');
         }),
       deleteClosed: async (conversation) => {
-        if (!client) throw new Error(OTHER_TAB);
-        if (await client.groups.has(conversation.target))
-          await client.groups.destroy(conversation.target);
+        const c = await running();
+        if (await c.groups.has(conversation.target)) await c.groups.destroy(conversation.target);
       },
       canBeAdded: async () => {
         if (client && options.reachable !== false) {
@@ -336,8 +377,12 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         }
         return (await fetchKeyPackages([context.pubkey], relays)).has(context.pubkey);
       },
+      accept: (conversation) => withClient((c) => invited.accept(c, conversation)),
+      decline: (conversation) => withClient((c) => invited.decline(c, conversation)),
       leave: (conversation) =>
         withClient(async (c) => {
+          // One read again from the relay would join it again at the next start
+          await invited.decline(c, conversation);
           await leaveGroup(c, await groupOf(c, conversation), context.pubkey);
           return ok(undefined);
         }),
@@ -360,6 +405,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
       },
       outdated: (pubkeys) => withOldKeyPackages(pubkeys, relays),
       devices: devices.links,
+      ...(turn ? { tab: { ...tab, takeOver: turn.takeOver } } : {}),
       forget: async (stay) => {
         if (!stay) await devices.remove();
         await end();

@@ -1,7 +1,7 @@
 /** A conversation's messages, by day */
 
 import { dayName } from '@stufftr/core/helpers/dayTime';
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { byDay, type TimelineEntry } from '../timeline';
 import { messageRow, type RowContext } from './messageRow';
@@ -23,6 +23,7 @@ export const messageList = (context: RowContext) => {
   if (days.length === 0) {
     // Read once: older messages are on the devices that received them, unless kept for this one
     const { chat, conversation } = context;
+    if (conversation.invitedBy) return nothing; // its messages come once the user joined
     const readOnce = chat.transports.find((t) => t.id === conversation.transport)?.readOnce;
     return html`<div class="str-empty">
       <p>${m.noMessages}</p>

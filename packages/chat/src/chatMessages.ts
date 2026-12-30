@@ -6,6 +6,7 @@ import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessage
 import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
 import { DEFAULT_INVITATION_MESSAGES, type InvitationMessages } from './invitationMessages';
 import { DEFAULT_JOIN_MESSAGES, type JoinMessages } from './joinMessages';
+import { DEFAULT_REQUEST_MESSAGES, type RequestMessages } from './requestMessages';
 import type { SecurityLevel } from './types';
 
 export interface ChatMessages
@@ -13,7 +14,8 @@ export interface ChatMessages
     CommunityMessages,
     FileMessages,
     InvitationMessages,
-    JoinMessages {
+    JoinMessages,
+    RequestMessages {
   signIn: string;
   signInHint: string;
   /** Signed out, at a link to a chat with this person */
@@ -73,6 +75,8 @@ export interface ChatMessages
   // Message menu
   messageMenu: string;
   react: (emoji: string) => string;
+  /** Opens the picker with all emoji */
+  reactMore: string;
   reply: string;
   replyInThread: string;
   thread: string;
@@ -90,9 +94,12 @@ export interface ChatMessages
   unpinMessage: string;
   pinnedMessage: string;
   pinnedCount: (index: number, total: number) => string;
-  /** Public channels: not showing a message, or a person's, to the user */
+  /** Public channels: not showing a message to the user */
   hide: string;
-  hidePerson: (name: string) => string;
+  /** Everything a person sends, in every chat */
+  block: (name: string) => string;
+  unblock: string;
+  blocked: string;
   copy: string;
   select: string;
   selectMessage: string;
@@ -220,6 +227,11 @@ export interface ChatMessages
   channelHint: string;
   locked: (count: number) => string;
   unlock: string;
+  // Chats one tab at a time can use (Marmot)
+  tabElsewhere: string;
+  tabHere: string;
+  tabFailed: (reason: string) => string;
+  tabRetry: string;
   // Adding a device to Marmot chats
   deviceNew: string;
   deviceAsk: string;
@@ -240,6 +252,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_FILE_MESSAGES,
   ...DEFAULT_INVITATION_MESSAGES,
   ...DEFAULT_JOIN_MESSAGES,
+  ...DEFAULT_REQUEST_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
   signInToWrite: (name) => `Sign in to write to ${name}.`,
@@ -307,6 +320,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   },
   messageMenu: 'Message options',
   react: (emoji) => `React with ${emoji}`,
+  reactMore: 'React with another emoji',
   reply: 'Reply',
   replyInThread: 'Reply in thread',
   thread: 'Thread',
@@ -326,7 +340,9 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   pinnedMessage: 'Pinned',
   pinnedCount: (index, total) => `Pinned ${index}/${total}`,
   hide: 'Hide for me',
-  hidePerson: (name) => `Hide ${name}`,
+  block: (name) => `Block ${name}`,
+  unblock: 'Unblock',
+  blocked: 'You blocked them: what they send doesn’t show, in any chat.',
   copy: 'Copy text',
   select: 'Select',
   selectMessage: 'Select message',
@@ -455,6 +471,10 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   locked: (count) =>
     count === 1 ? '1 message is still encrypted' : `${count} messages are still encrypted`,
   unlock: 'Read them',
+  tabElsewhere: 'Your Marmot chats are in use in another tab. New messages show up there.',
+  tabHere: 'Use here',
+  tabFailed: (reason) => `Your Marmot chats couldn't start: ${reason}`,
+  tabRetry: 'Try again',
   deviceNew: "Marmot chats from your other devices aren't here yet.",
   deviceAsk: 'Get them',
   deviceCompare:

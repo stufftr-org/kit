@@ -6,6 +6,7 @@
  */
 
 import { bytesToHex, hexToBytes, isEventId, isPubkey } from '../helpers/hex';
+import { utf8 } from '../helpers/utf8';
 import { addressParts } from './addressParts';
 
 const CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
@@ -47,16 +48,6 @@ const convertBits = (data: number[], from: number, to: number, pad: boolean): nu
 };
 
 const hexBytes = (hex: string): number[] => [...(hexToBytes(hex) ?? [])];
-
-/** UTF-8 bytes of a string (core has no DOM or Node types for TextEncoder) */
-const utf8 = (text: string): number[] =>
-  [...text].flatMap((char) => {
-    const c = char.codePointAt(0) as number;
-    if (c < 0x80) return [c];
-    if (c < 0x800) return [0xc0 | (c >> 6), 0x80 | (c & 63)];
-    if (c < 0x10000) return [0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)];
-    return [0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)];
-  });
 
 /** How many continuation bytes follow a UTF-8 lead byte */
 const continuationBytes = (lead: number): number => {
@@ -195,6 +186,12 @@ export type ProfilePointer = {
   /** Relays the `nprofile` suggests for finding the profile; empty for an `npub` */
   relays: string[];
 };
+
+/** A person as a NIP-19 `nprofile`, with up to three relays where their posts can be found */
+export function encodeNprofile(pubkey: string, relays?: string[]): string | undefined {
+  if (!isPubkey(pubkey)) return undefined;
+  return encodeBech32('nprofile', [...tlv(0, hexBytes(pubkey)), ...relayTlv(relays)]);
+}
 
 /** The pubkey (and relay hints) of a NIP-19 `npub` or `nprofile`; undefined for other or invalid entities */
 export function decodeProfile(entity: string): ProfilePointer | undefined {

@@ -14,6 +14,8 @@ import {
   dateOfDayNumber,
   dayNumberOfDate,
   defaultTimeZone,
+  type EventTiming,
+  eventTiming,
   guessTimeZoneOfTags,
   isValidTimeZone,
   MAX_DAY_TAGS,
@@ -23,7 +25,6 @@ import {
 } from '@stufftr/plugin-date';
 
 const SECONDS_PER_DAY = 86400;
-const UNIX_PATTERN = /^\d+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Days shown by default */
@@ -51,18 +52,6 @@ export interface CalendarEventLike {
   pubkey: string;
   created_at: number;
   tags: string[][];
-}
-
-/** When an event takes place */
-export interface EventTiming {
-  allDay: boolean;
-  /** All-day: the first date, `YYYY-MM-DD`; timed: unix seconds as a string */
-  start: string;
-  /** Unix seconds of the start (all-day: midnight UTC of the first date), for sorting */
-  startUnix: number;
-  /** All-day: the last date (inclusive); timed: unix seconds of the end (start if none) */
-  endUnix: number;
-  lastDate?: string;
 }
 
 export interface AgendaDay<T> {
@@ -132,31 +121,6 @@ export const agendaFilter = (
   window: AgendaWindow,
   kinds: number[] = [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND]
 ): { kinds: number[]; '#D': string[] } => ({ kinds, '#D': agendaDayTags(window) });
-
-/** When an event takes place, from its `start`/`end` tags; undefined without a valid start */
-export const eventTiming = (event: CalendarEventLike): EventTiming | undefined => {
-  const start = tagValue(event.tags, 'start')?.trim();
-  if (!start) return undefined;
-  const end = tagValue(event.tags, 'end')?.trim();
-  if (event.kind !== TIMED_EVENT_KIND && DATE_PATTERN.test(start)) {
-    const firstDay = dayNumberOfDate(start);
-    if (firstDay === undefined) return undefined;
-    // NIP-52 all-day ends are exclusive
-    const endDay = end && DATE_PATTERN.test(end) ? dayNumberOfDate(end) : undefined;
-    const lastDay = endDay !== undefined && endDay > firstDay ? endDay - 1 : firstDay;
-    return {
-      allDay: true,
-      start,
-      startUnix: firstDay * SECONDS_PER_DAY,
-      endUnix: (lastDay + 1) * SECONDS_PER_DAY,
-      lastDate: dateOfDayNumber(lastDay),
-    };
-  }
-  if (!UNIX_PATTERN.test(start)) return undefined;
-  const startUnix = Number(start);
-  const endUnix = end && UNIX_PATTERN.test(end) ? Math.max(Number(end), startUnix) : startUnix;
-  return { allDay: false, start, startUnix, endUnix };
-};
 
 /** The dates (`YYYY-MM-DD`, in the time zone for timed events) an event takes place on */
 export const eventDates = (timing: EventTiming, tzid = defaultTimeZone()): string[] => {

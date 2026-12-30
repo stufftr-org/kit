@@ -11,6 +11,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-chat-details',
     'str-chat-disappearing',
     'str-chat-group-page',
+    'str-chat-storage',
     'str-chat-file',
     'str-chat-forward',
     'str-chat-history',
@@ -50,12 +51,17 @@ const NONE: Record<string, readonly string[]> = {
     'str-open-manifest',
     'str-post-card',
     'str-post-draft',
+    'str-post-pin',
     // Under a text field: the photos linked in it
     'str-media-in-text',
     'str-post-preview',
     'str-post-previews',
     'str-relays-ask',
     'str-unencrypted-files',
+  ],
+  'parts of a text field or a post’s reactions, which draw them': [
+    'str-emoji-button',
+    'str-emoji-picker',
   ],
   'parts of a field’s input, an agenda or a calendar import, which draw them': [
     'str-calendar-days',
@@ -74,6 +80,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-map-search',
     'str-map-settings',
   ],
+  'a part of `StrPersonScan`, which draws it': ['str-qr-scan'],
 };
 
 const PACKAGES = new URL('../../', import.meta.url);

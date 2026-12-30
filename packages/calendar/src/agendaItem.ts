@@ -7,8 +7,8 @@
  */
 
 import { formatAddress } from '@stufftr/core/nostr/address';
-import { defaultTimeZone, unixToWall } from '@stufftr/plugin-date';
-import { type CalendarEventLike, eventTiming } from './agenda';
+import { defaultTimeZone, eventTiming, unixToWall } from '@stufftr/plugin-date';
+import type { CalendarEventLike } from './agenda';
 
 export interface AgendaItem {
   /** `kind:pubkey:d-tag` */

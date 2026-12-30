@@ -2,6 +2,7 @@
  * #729 "Publishing manifests (#701)", in the manifest creator, signed in. Test mode for all but
  * "Yours again", which publishes for real: to the local relay only.
  */
+
 import {
   editAs,
   jsonBox,
@@ -10,6 +11,7 @@ import {
   openExample,
   publishManifest,
 } from './support/creator';
+import { editInMenu } from './support/demo';
 import { expect, itemOf, notTestable, test } from './support/fixtures';
 import { exampleManifest, seedManifest } from './support/seed';
 
@@ -61,7 +63,7 @@ test('Publishing manifests: Yours again', async ({ page, signIn, keys, relay, sh
   await expect.poll(() => relay.events().filter((e) => e.kind === 30078).length).toBeGreaterThan(0);
 
   const mine = await listTab(creator, 'Mine');
-  await itemOf(mine, 'Blog Post').getByRole('button', { name: 'Edit' }).click();
+  await editInMenu(itemOf(mine, 'Blog Post'));
   await expect(creator.publishLine).toHaveText(/“Blog Post” is already published as it is/);
   // The line is drawn again as the editor settles: scroll to it once it's there to stay
   await expect(async () => creator.publishLine.scrollIntoViewIfNeeded({ timeout: 1_000 })).toPass();
@@ -81,7 +83,7 @@ test("Publishing manifests: Someone else's", async ({ page, signIn, keys, relay,
   await publishManifest(creator);
   await expect(page.locator('header').getByText(/1 test event/)).toBeVisible();
   const all = await listTab(creator, 'Everyone’s');
-  await itemOf(all, 'Cafe Review').getByRole('button', { name: 'Edit' }).click();
+  await editInMenu(itemOf(all, 'Cafe Review'));
   await expect(creator.publishLine).toHaveText(
     /Publishes your own post type that extends “Cafe Review”/
   );

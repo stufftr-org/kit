@@ -378,6 +378,16 @@ describe('extends', () => {
     const missing = await resolveEnvelope(child({}), async () => undefined);
     expect(codes(missing.issues)).toContain('parent-missing /extends');
   });
+
+  it("reports a parent's own missing parent (#748)", async () => {
+    const parent = { ...review(), id: 'b', extends: 'gone' };
+    const loaded = await resolveEnvelope({ ...child({}), extends: 'b' }, async (ref) =>
+      ref === 'b' ? (parent as Envelope) : undefined
+    );
+    expect(loaded.issues).toContainEqual(
+      expect.objectContaining({ code: 'parent-missing', detail: 'gone' })
+    );
+  });
 });
 
 describe('a manifest nesting too deep (#705)', () => {

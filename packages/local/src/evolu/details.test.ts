@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { storageCode } from './syncDetails';
+import { storageCode } from './details';
 
 describe('storageCode (#1012)', () => {
   it('is the same for one storage, another for the next, and does not hold the id', async () => {

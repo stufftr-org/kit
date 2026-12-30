@@ -1,6 +1,7 @@
 /**
- * Adding somebody to a public list of the user's: their follow list (kind 3), or a list of people
- * (kind 30000). Only to one that was found: a new one in its place would take everybody else off it.
+ * Adding somebody to a public list of the user's, or taking them off it: their follow list (kind
+ * 3), or a list of people (kind 30000). Only on one that was found: a new one in its place would
+ * take everybody else off it.
  */
 
 import { newestOf } from '@stufftr/core/helpers/compare';
@@ -14,12 +15,12 @@ import {
   getPublicKey,
   signAndPublish,
 } from '@stufftr/signer';
-import { followsOf, forgetFollows } from './people';
+import { followsOf, setFollows } from './people';
 
 /** The user's follow list, or their list of people with this name (`d`) */
 export type OwnPeopleList = { kind: 3 } | { kind: 30000; d: string };
 
-async function add(person: string, list: OwnPeopleList): Promise<Result<void>> {
+async function change(person: string, list: OwnPeopleList, isOn: boolean): Promise<Result<void>> {
   const self = await getPublicKey();
   const filter: FetchFilter = {
     kinds: [list.kind],
@@ -29,7 +30,15 @@ async function add(person: string, list: OwnPeopleList): Promise<Result<void>> {
   const relays = await fetchUserRelays(self, DEFAULT_RELAYS);
   const newest = newestOf(await fetchEvents(filter, relays, { waitForAll: true, complete: true }));
   if (!newest) return fail("The list wasn't found on your relays, so nothing was changed");
-  if (followsOf(newest).includes(person)) return ok(undefined);
+  const { tags } = newest;
+  const changed = isOn
+    ? [...tags, ['p', person]]
+    : tags.filter(([name, value]) => name !== 'p' || value !== person);
+  const settled = (now: readonly string[][]): Result<void> => {
+    if (list.kind === 3) setFollows(self, followsOf({ tags: now }));
+    return ok(undefined);
+  };
+  if (followsOf(newest).includes(person) === isOn) return settled(tags);
   const { publishResults } = await signAndPublish({
     kind: newest.kind,
     pubkey: self,
@@ -37,12 +46,15 @@ async function add(person: string, list: OwnPeopleList): Promise<Result<void>> {
     created_at: Math.max(Math.floor(Date.now() / 1000), newest.created_at + 1),
     // What else is in it stays, also private entries (its content)
     content: newest.content,
-    tags: [...newest.tags, ['p', person]] as NostrTag[],
+    tags: changed as NostrTag[],
   });
   if (publishResults.success === 0) return fail('No relay accepted the list');
-  if (list.kind === 3) forgetFollows(self);
-  return ok(undefined);
+  return settled(changed);
 }
 
 export const addPersonToList = (person: string, list: OwnPeopleList): Promise<Result<void>> =>
-  add(person, list).catch((error: unknown) => fail(error));
+  change(person, list, true).catch((error: unknown) => fail(error));
+
+/** Takes somebody off a list; an entry only its owner can read stays */
+export const removePersonFromList = (person: string, list: OwnPeopleList): Promise<Result<void>> =>
+  change(person, list, false).catch((error: unknown) => fail(error));

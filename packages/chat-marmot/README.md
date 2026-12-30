@@ -57,13 +57,19 @@ Without it groups are kept in memory, for tests.
   invitation can't make the app connect to the user's device or network. The `relays` the app lists are
   always contacted, also `ws://` or private ones: list a self-hosted relay there. A group with no other
   relays can't connect, and sending in it says so.
+- `relays` and `mediaServers` are for new groups.
+- One tab at a time runs the groups (`exclusive`), as two would break them. The others say so in the chat list, in a chat
+  and in "New chat", with "Use here": the tab in use finishes what it's sending, lets go and says so too, and the new
+  one shows what the other received. `chat.tab('marmot')` is that for an app's own UI: `state()` and `takeOver()`.
+  When the tab in use closes, another one goes on by itself. Couldn't the chats start, the same place says why.
 - What comes in and the user's own changes of a group take turns: with marmot-ts 0.10 two admins' changes at
   the same moment could split a group, whose halves then couldn't read each other's messages (#949).
-- `relays` and `mediaServers` are for new groups. One tab at a time runs the groups (`exclusive`).
 
 ## Limits
 
-- Invitations are joined automatically.
+- An invitation by somebody the user knows is joined automatically; others are
+  [requests](../chat/README.md#requests). Of those, the title and the admins are known before joining,
+  not the other members.
 - A new device reads messages from when it was added. Older ones come from the user's sync or the group's
   [history](../chat/README.md#where-messages-are-kept), if the app has them.
 - Where the user isn't an admin, an admin's app adds their later devices, once it's open. Other Marmot

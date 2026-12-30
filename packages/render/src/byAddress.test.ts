@@ -3,14 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 const relays = vi.hoisted(() => ({ events: [] as unknown[], asked: 0 }));
 vi.mock('@stufftr/signer', async (original) => ({
   ...(await original<typeof import('@stufftr/signer')>()),
-  fetchEvents: async () => {
+  fetchEvents: async (filter: { '#d'?: string[] }) => {
     relays.asked += 1;
-    return relays.events;
+    return (relays.events as { tags: string[][] }[]).filter(
+      ({ tags }) =>
+        !filter?.['#d'] || tags.some(([n, d]) => n === 'd' && filter['#d']?.includes(d ?? ''))
+    );
   },
 }));
 
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
-import { loadManifestAt } from './byAddress';
+import { loadManifestAt, missingParent } from './byAddress';
 
 const author = 'b'.repeat(64);
 const envelope = {
@@ -37,6 +40,22 @@ describe('loadManifestAt (#705)', () => {
     const asked = relays.asked;
     await loadManifestAt(address);
     expect(relays.asked).toBe(asked);
+  });
+
+  it('names a parent it didn’t find, and asks for it again next time (#748)', async () => {
+    const parent = `30078:${author}:stufftr:base`;
+    const address = `30078:${author}:stufftr:child`;
+    const event = (id: string, extend?: string) => ({
+      ...envelopeToEvent({ ...envelope, id, ...(extend ? { extends: extend } : {}) }),
+      pubkey: author,
+      created_at: 1,
+      id,
+      sig: '',
+    });
+    relays.events = [event('child', parent)];
+    expect(missingParent(await loadManifestAt(address))).toBe(parent);
+    relays.events = [event('child', parent), event('base')];
+    expect(missingParent(await loadManifestAt(address))).toBeUndefined();
   });
 
   it('reads an old nostr-post: address as its stufftr: one', async () => {

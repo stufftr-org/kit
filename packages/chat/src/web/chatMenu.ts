@@ -36,6 +36,7 @@ const OWN = [
   'str-chat-disappearing',
   'str-chat-posts',
   'str-chat-group-page',
+  'str-chat-storage',
 ];
 
 const searchItem = (m: ChatMessages): Action => ({
@@ -77,6 +78,12 @@ export const menuItems = (
           label: m.posts,
           tagName: 'str-chat-posts',
           load: () => import('./postsElement'),
+        },
+        {
+          id: 'storage',
+          label: m.sharedStorage,
+          tagName: 'str-chat-storage',
+          load: () => import('./storageElement'),
         },
       ]
     : []),

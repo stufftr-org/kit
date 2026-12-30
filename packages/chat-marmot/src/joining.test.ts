@@ -39,9 +39,8 @@ describe('asking to join a Marmot group', () => {
     unwrap(await askToJoin(b, [admin.pubkey], request));
     expect(await joinStateOf(b, [admin.pubkey], 'Book club')).toMatchObject({ isAdded: false });
     const received = async () =>
-      (await a.list())
-        .filter((s) => s.conversation.transport === 'nip17')
-        .flatMap((s) => a.messages(s.conversation.id))[0];
+      // Somebody the admin doesn't know yet
+      (await a.requests()).flatMap((s) => a.messages(s.conversation.id))[0];
     await vi.waitFor(async () => expect(await received()).toBeTruthy(), 10_000);
     const message = await received();
     if (!message) throw new Error('No request');

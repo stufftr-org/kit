@@ -71,7 +71,7 @@ export function messagePages(chat: Chat, log: HistoryLog, rules: PageRules): Mes
     save: async (conversation, saves = () => true) => {
       let isKept = true;
       const unsaved = chat
-        .messages(conversation)
+        .messages(conversation, { blocked: true })
         .filter((m) => m.state !== 'sending' && m.state !== 'failed')
         .filter((m) => !saved.has(keyOf(m)) && stays(m) && saves(m));
       for (const page of inParts(unsaved)) {

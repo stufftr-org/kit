@@ -12,6 +12,7 @@ import {
   fetchProfiles,
   followColorScheme,
   followPageSigner,
+  isMuted,
   keepChatInAddress,
   leaveChat,
   nameOf,
@@ -67,7 +68,9 @@ async function showAccounts() {
   const items = await Promise.all(
     accounts.list().map(async ({ pubkey }) => {
       const chat = chats.get(pubkey);
-      const unread = (await chat?.list())?.reduce((sum, c) => sum + c.unread, 0) ?? 0;
+      const asked = chat && !isMuted(await chat.settings('requests')) ? await chat.requests() : [];
+      const shown = [...((await chat?.list()) ?? []), ...asked];
+      const unread = shown.reduce((sum, c) => sum + c.unread, 0);
       return {
         id: pubkey,
         name: nameOf(pubkey),
@@ -110,6 +113,8 @@ async function update() {
   ];
   const active = accounts.active();
   panel.chat = active && chats.get(active.pubkey);
+  $('backup').pubkey = active?.pubkey ?? '';
+  $('backup').signer = active && accounts.signer(active.pubkey);
   // Messages that came while another account was signed in
   if (active && accounts.ready(active.pubkey)) void panel.chat?.unlock();
   await fetchProfiles(accounts.list().map((a) => a.pubkey));

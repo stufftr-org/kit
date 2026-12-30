@@ -30,9 +30,32 @@ export interface NewSearch {
   openJson?: { label: string; saved: (address: string) => void };
 }
 
+/** The components' own searches, each once: their `header` starts what is picked */
+const ownSearches = (
+  places: ReadonlyArray<{ at: NavTarget; own: MenuEntries }>,
+  sourceOf: (at: NavTarget, own: MenuEntries) => MenuSource,
+  headerOf: (at: NavTarget, own: MenuEntries) => unknown
+): NewSearch[] =>
+  places
+    .flatMap(({ at, own }) => {
+      const source = sourceOf(at, own);
+      const search = own.header ? source.search?.() : undefined;
+      if (!search) return [];
+      const starter = headerOf(at, own) as { show?: (result?: MenuResult) => void };
+      const label = source.starts?.();
+      return [
+        {
+          search,
+          pick: (result: MenuResult) => starter.show?.(result),
+          ...(label ? { other: { label, start: () => starter.show?.() } } : {}),
+        },
+      ];
+    })
+    .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
+
 /** Opens a manifest in the app, by its address */
 const opened = (tell: (name: string, detail: unknown) => void) => (address: string) =>
-  tell('str-menu-select', { chat: '', manifest: address, section: '', space: '' });
+  tell('str-menu-select', { chat: '', manifest: address, section: '', space: '', post: '' });
 
 /** The page's searches (`registerMenuSearch`): the page hears what was picked, a manifest opens */
 const pageSearches = (
@@ -60,30 +83,23 @@ interface SearchedMenu {
 
 /** What "New" finds: the components' own first, each once, then the page's searches */
 export function newSearches(menu: SearchedMenu, entries: readonly NavEntry[]): NewSearch[] {
-  const own = entries
-    .flatMap(({ page, menu: of }) => entryPlaces(page.id, of))
-    .flatMap(({ at, own: component }) => {
-      const source = menu._source(at, component);
-      const search = component.header ? source.search?.() : undefined;
-      if (!search || !component.header) return [];
-      const starter = menu._header(at, component) as HTMLElement & {
-        show?: (result?: MenuResult) => void;
-      };
-      const label = source.starts?.();
-      return [
-        {
-          search,
-          pick: (result: MenuResult) => starter.show?.(result),
-          ...(label ? { other: { label, start: () => starter.show?.() } } : {}),
-        },
-      ];
-    })
-    .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
+  const own = ownSearches(
+    entries.flatMap(({ page, menu: of }) => entryPlaces(page.id, of)),
+    (at, component) => menu._source(at, component),
+    (at, component) => menu._header(at, component)
+  );
   return [...own, ...pageSearches((name, detail) => menu._tell(name, detail), menu._m.openJson)];
 }
 
 const close = (e: Event) =>
   (e.currentTarget as HTMLElement).closest<StrDialogButton>('str-dialog-button')?.close();
+
+/** An empty composer in place of the one that has what was saved */
+const startAgain = (button: StrDialogButton): void => {
+  const old = button.querySelector('str-post');
+  // With the same attributes, but nothing it holds
+  if (old) old.replaceWith(old.cloneNode());
+};
 
 /** The composer as JSON in a dialog of its own; a manifest saved there as a draft opens (#942) */
 const jsonButton = ({ label, saved }: NonNullable<NewSearch['openJson']>): TemplateResult =>
@@ -94,6 +110,7 @@ const jsonButton = ({ label, saved }: NonNullable<NewSearch['openJson']>): Templ
       e.stopPropagation();
       const own = e.currentTarget as StrDialogButton;
       own.close();
+      startAgain(own);
       own.parentElement?.closest<StrDialogButton>('str-dialog-button')?.close();
       saved(e.detail.address);
     }}

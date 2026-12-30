@@ -8,6 +8,7 @@ import { compareText } from '@stufftr/core/helpers/compare';
 import { webUrl } from '@stufftr/core/helpers/url';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { EDIT_KIND, HIDE_KIND, isShownMessage, MUTE_KIND, REACTION_KIND } from './messages';
+import { now } from './rumor';
 import { repliesByThread, threadOf } from './threadTags';
 import type { ChatMessage, HiddenReason } from './types';
 
@@ -49,7 +50,7 @@ export const MS_TAG = 'ms';
 
 const ms = ({ tags }: ChatMessage): number => Number(tags.find((t) => t[0] === MS_TAG)?.[1]) || 0;
 
-const byTime = (a: ChatMessage, b: ChatMessage): number =>
+export const byTime = (a: ChatMessage, b: ChatMessage): number =>
   a.created_at - b.created_at || ms(a) - ms(b) || compareText(a.id, b.id);
 
 const groupByTarget = (messages: readonly ChatMessage[]): Map<string, ChatMessage[]> => {
@@ -145,6 +146,12 @@ export function searchTimeline(entries: readonly TimelineEntry[], query: string)
   const wanted = query.trim().toLowerCase();
   if (!wanted) return [];
   return entries.filter((e) => e.text.toLowerCase().includes(wanted)).reverse();
+}
+
+/** Reading a chat, or a thread of it, now reads up to its last message; a clock ahead doesn't count */
+export function readUpTo(messages: readonly ChatMessage[], thread?: string, from = 0): number {
+  const read = messages.filter((m) => threadOf(m) === thread);
+  return Math.min(Math.max(from, ...read.map((m) => m.created_at)), now());
 }
 
 /**

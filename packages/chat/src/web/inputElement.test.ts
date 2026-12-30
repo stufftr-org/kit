@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrSearchList } from '@stufftr/ui/web/search-list';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chatFormOf } from '../chatForm';
 import './inputElement';
 import type { StrChatInput } from './inputElement';
@@ -86,6 +86,16 @@ describe('<str-chat-input> mentions', () => {
     await el.updateComplete;
     await list.updateComplete;
     expect(list.hidden).toBe(false);
+  });
+
+  it('emoji match a `:shortcode`, and Enter puts the emoji in the text (#309)', async () => {
+    const { el, list, key, events, options } = await input('cheers :beer');
+    await vi.waitFor(() => expect(options().length).toBeGreaterThan(0));
+    await list.updateComplete;
+    expect(options()[0]?.textContent).toContain('🍺 :beer:');
+    await key('Enter');
+    expect(el.text).toBe('cheers 🍺 ');
+    expect(events).toEqual([]);
   });
 
   it('without matches, ↑/↓ move through the messages and Enter sends', async () => {

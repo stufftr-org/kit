@@ -148,7 +148,7 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) isPrivate = false;
   /** In view mode, after the post: its comments and reactions */
   @property({ type: Boolean }) thread = false;
-  /** In view mode, an Edit button on its card */
+  /** In view mode, it may be edited here: an Edit button where its ⋯ menu has none */
   @property({ type: Boolean }) editable = false;
   // The card's, in view mode (<str-post-card>)
   /** Replies of the event: update comments among them are applied or suggested */
@@ -210,6 +210,7 @@ export class StrPost extends StrElement {
   @state() _typeError?: string;
   /** The post type the edited event names, not found: drawn with its kind's (#691) */
   @state() _typeMissing?: string;
+  _typeParent?: string; // One the post type extends, not found: it isn't composed (#748)
   _loadedType?: string;
   /** Counts `_loadType` calls: one whose ref comes after a newer call's drops it (#872) */
   _typeCalls = 0;
@@ -373,13 +374,16 @@ export class StrPost extends StrElement {
     this._type = undefined;
     this._typeError = undefined;
     this._typeMissing = undefined;
-    const { loadEventPostType, loadManifestAt } = await import('@stufftr/render/byAddress');
+    const { loadEventPostType, loadManifestAt, missingParent } = await import(
+      '@stufftr/render/byAddress'
+    );
     const found =
       typeof ref === 'string'
         ? { loaded: await loadManifestAt(ref, this.relays).catch(() => undefined) }
         : await loadEventPostType(ref, this.relays).catch(() => undefined);
     if (this._loadedType !== wanted) return;
     const loaded = found?.loaded;
+    this._typeParent = missingParent(loaded);
     if (loaded?.spec) this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
     else this._typeError = this._m.typeNotLoaded;
     this._typeMissing = found && 'missing' in found ? found.missing : lostLink(ref, loaded);

@@ -19,6 +19,8 @@ export interface PostMenuMessages {
   /** A manifest's own: its JSON, not the event's around it (#944) */
   copyManifest: string;
   edit: string;
+  /** Edit, for somebody else's post: what is changed goes out as a suggestion */
+  suggest: string;
   rawData: string;
   /** Shown when the post is in the test-mode log: opens <str-dry-run-publish> */
   publishForReal: string;
@@ -64,6 +66,7 @@ export const DEFAULT_POST_MENU_MESSAGES: PostMenuMessages = {
   copyJson: 'Copy event JSON',
   copyManifest: 'Copy JSON',
   edit: 'Edit',
+  suggest: 'Suggest changes',
   rawData: 'Raw data',
   publishForReal: 'Publish for real…',
   copied: 'Copied',

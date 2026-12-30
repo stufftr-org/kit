@@ -311,3 +311,12 @@ describe('an item for a private space (#790)', () => {
     expect(publish).not.toHaveBeenCalled();
   });
 });
+
+it('an item whose job the page has not loaded waits on, instead of failing', async () => {
+  const storage = memoryStorage();
+  const box = createOutbox(storage, {});
+  const item = { ...signedItem({ pubkey: 'pk', events: [entry('post')] }), uploads: [photo] };
+  await box.add(item, { f1: new Blob(['a']) });
+  expect(await box.runAll('pk', { wifi: true })).toEqual([]);
+  expect((await storage.items())[0]?.state).toBe('waiting');
+});

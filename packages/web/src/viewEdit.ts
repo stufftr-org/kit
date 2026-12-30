@@ -62,6 +62,7 @@ export interface EditState {
   messages: EditMessages;
 }
 
+/** `editable`: with a button to edit, where the "⋯" menu has none; Close is there while editing */
 export function renderEditButton(
   event: DisplayableEvent,
   editable: boolean | undefined,
@@ -69,7 +70,7 @@ export function renderEditButton(
   onEditRequest: (event: DisplayableEvent) => void,
   messages: EditMessages = DEFAULT_EDIT_MESSAGES
 ): TemplateResult | typeof nothing {
-  if (!editable) return nothing;
+  if (!editable && !showInlineComposer) return nothing;
   return html`
     <button type="button" class="view-edit-button str-button str-small" part="button" @click=${() => onEditRequest(event)}>
       ${showInlineComposer ? messages.close : messages.edit}

@@ -5,6 +5,7 @@ import { registerAction, type ToolbarAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
 import { nothing } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../composerCompletion';
 import '../fieldsElement';
 import './fieldFrame';
 import type { StrFieldFrame } from './fieldFrame';

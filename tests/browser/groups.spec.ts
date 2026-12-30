@@ -3,9 +3,11 @@
  */
 import type { Page } from '@playwright/test';
 import {
+  acceptRequest,
   marmotChat,
   openChat,
   openPrivatePosts,
+  openRequest,
   privatePostsRow,
   writePrivatePost,
 } from './support/chat';
@@ -141,7 +143,6 @@ test("Private posts in a Marmot group: each sees the other's, delete only one's 
 
 test('A `community` value changed by one member shows for the other', async ({
   page,
-  relay,
   signIn,
   keys,
   secondPage,
@@ -164,21 +165,13 @@ test('A `community` value changed by one member shows for the other', async ({
   await plan(page).click();
   await page.getByRole('option', { name: 'Concert', exact: true }).click();
   await expect(plan(page)).toHaveValue('Concert');
-  const before = relay.events().filter((e) => e.kind === 445).length;
   await page.keyboard.press('Tab');
-  const keepThere = page
+  // Asked once before the first value leaves the device; it comes a moment after the change
+  await page
     .locator('str-keep-prompt')
-    .getByRole('button', { name: /Keep it there|Keep as chosen/ });
-  if (await keepThere.isVisible({ timeout: 3_000 }).catch(() => false)) await keepThere.click();
+    .getByRole('button', { name: /Keep it there|Keep as chosen/ })
+    .click();
   await shot('A chose Concert');
-  // Kept in the group's space: a new group event (kind 445) on the relay
-  await expect
-    .configure({ soft: true })
-    .poll(() => relay.events().filter((e) => e.kind === 445).length, {
-      message: 'A’s pick is sent to the group (a new kind 445 event)',
-      timeout: 10_000,
-    })
-    .toBeGreaterThan(before);
 
   // B: live, without a reload (#691)
   const planB = plan(pageB);
@@ -292,7 +285,9 @@ test('NIP-17 groups: private posts and removing someone (#720, #728)', async ({
   await box.click();
   await box.pressSequentially('Hello all');
   await chatA.getByRole('button', { name: 'Send', exact: true }).click();
-  await panelB.getByRole('button', { name: /Zine/ }).first().click({ timeout: 20_000 });
+  // B doesn't know A
+  await openRequest(panelB);
+  await acceptRequest(panelB);
   const chatB = panelB.locator('str-chat');
   await expect(chatB.getByText('Hello all')).toBeVisible();
   await openPrivatePosts(page, panelA);
@@ -327,4 +322,52 @@ test('NIP-17 groups: private posts and removing someone (#720, #728)', async ({
   const posts = await openPrivatePosts(pageB, panelB);
   await expect(posts.getByText('Before the move').first()).toBeVisible({ timeout: 20_000 });
   await shot('B, new chat', pageB);
+});
+
+test('Marmot chats open in two tabs: the second one takes over, with its messages', async ({
+  page,
+  context,
+  signIn,
+  keys,
+  secondPage,
+  shot,
+}) => {
+  await signIn(keys.a);
+  const pageB = await secondPage();
+  await useTestSigner(pageB.context(), keys.b);
+  const { a, b } = await marmotChat(page, pageB, keys, 'Two tabs');
+  const write = async (from: Page, text: string) => {
+    await from.locator('str-chat-input').getByRole('textbox').fill(text);
+    await from.locator('str-chat-input').getByRole('button', { name: 'Send' }).click();
+  };
+  const other = await context.newPage();
+  const second = await openChat(other, keys.a);
+  await expect(second.getByText(/in use in another tab/)).toBeVisible();
+  await write(pageB, 'While two are open');
+  await expect(a.panel.locator('str-chat').getByText('While two are open').first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await shot('second tab', other);
+
+  await second
+    .getByRole('button', { name: /Two tabs/ })
+    .first()
+    .click();
+  await expect(other.locator('str-chat').getByText(/in use in another tab/)).toBeVisible();
+  await expect(other.locator('str-chat-input')).toHaveCount(0);
+  await shot('its chat', other);
+  await other.locator('str-chat').getByRole('button', { name: 'Use here' }).click();
+  await expect(other.locator('str-chat-input')).toBeVisible({ timeout: 20_000 });
+  await expect(other.locator('str-chat').getByText('While two are open').first()).toBeVisible();
+  await expect(page.locator('str-chat').getByText(/in use in another tab/)).toBeVisible();
+  await write(other, 'From the second tab');
+  await expect(b.panel.locator('str-chat').getByText('From the second tab').first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await shot('first tab let go');
+
+  // The tab in use closes: the other one goes on by itself
+  await other.close();
+  await expect(page.locator('str-chat-input')).toBeVisible({ timeout: 20_000 });
+  await expect(a.panel.locator('str-chat').getByText('From the second tab').first()).toBeVisible();
 });

@@ -9,7 +9,8 @@ vi.mock('@stufftr/signer', async (original) => ({
   fetchUserRelays: async () => ['wss://relay.example'],
 }));
 
-import { addPersonToList } from './addPerson';
+import { addPersonToList, removePersonFromList } from './ownPeople';
+import { onFollowsChange, readFollows } from './people';
 
 const list = (created_at: number, tags: string[][]) => ({
   id: `${created_at}`,
@@ -49,6 +50,30 @@ describe('adding somebody to a public list', () => {
     expect((await addPersonToList(ben, { kind: 3 })).success).toBe(false);
     signer.fetchEvents.mockResolvedValue([list(1, [['p', ben]])]);
     expect((await addPersonToList(ben, { kind: 3 })).success).toBe(true);
+    expect(signer.signAndPublish).not.toHaveBeenCalled();
+  });
+
+  it('takes one off, keeps the rest, and says so on the page (#617)', async () => {
+    const changed = vi.fn();
+    const stop = onFollowsChange(changed);
+    const tags = [
+      ['p', ann, 'wss://a.example', 'Annie'],
+      ['p', ben],
+      ['t', ben],
+    ];
+    signer.fetchEvents.mockResolvedValue([list(1, tags)]);
+    expect((await removePersonFromList(ben, { kind: 3 })).success).toBe(true);
+    expect(signer.signAndPublish.mock.calls[0]?.[0]).toMatchObject({
+      content: 'kept',
+      tags: [tags[0], tags[2]],
+    });
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(await readFollows(me)).toEqual([ann]);
+    stop();
+
+    signer.signAndPublish.mockClear();
+    signer.fetchEvents.mockResolvedValue([]);
+    expect((await removePersonFromList(ann, { kind: 3 })).success).toBe(false);
     expect(signer.signAndPublish).not.toHaveBeenCalled();
   });
 

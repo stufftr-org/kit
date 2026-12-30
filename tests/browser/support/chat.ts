@@ -29,10 +29,11 @@ export interface TwoInAChat {
 }
 
 /**
- * A Marmot chat of A and B, opened by A: a group with a title, or one-to-one without. B opens
- * the chat first, which publishes its key package (on the local relay).
+ * A Marmot chat with B, opened by A: a group with a title, or one-to-one without. B opens the chat
+ * first, which publishes its key package (on the local relay). B doesn't know A, so the invitation
+ * is a request: B has it open, to accept or decline.
  */
-export async function marmotChat(
+export async function marmotRequest(
   pageA: Page,
   pageB: Page,
   keys: { a: TestKey; b: TestKey },
@@ -42,24 +43,48 @@ export async function marmotChat(
   const panelA = await openChat(pageA, keys.a);
   await panelA.getByRole('button', { name: 'New chat' }).click();
   await pageA.getByRole('searchbox', { name: /paste an npub/ }).fill(keys.b.npub);
-  await pageA.keyboard.press('Escape');
+  await expect(pageA.locator('str-chat-people str-removable-chip')).toBeVisible();
   if (title) await pageA.getByRole('textbox', { name: 'Title (for groups)' }).fill(title);
   await pageA
     .getByRole('combobox', { name: 'New private chats use' })
     .selectOption({ label: 'Marmot (experimental)' });
-  await pageA.getByRole('button', { name: 'Start' }).click();
-  await expect(
-    panelA.locator('str-chat').getByRole('button', { name: 'Chat options' })
-  ).toBeVisible();
+  const start = pageA.getByRole('button', { name: 'Start' });
+  await start.click();
+  // B's key package may not be out yet: the dialog says so, and A tries again
+  const opened = panelA.locator('str-chat').getByRole('button', { name: 'Chat options' });
+  await expect(async () => {
+    if (await start.isVisible()) await start.click();
+    await expect(opened).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   const name = title ?? '';
-  // B gets the invitation
-  const rowB = panelB.getByRole('button', { name: /Marmot/ }).first();
-  await expect(rowB).toBeVisible({ timeout: 20_000 });
-  await rowB.click();
-  await expect(
-    panelB.locator('str-chat').getByRole('button', { name: 'Chat options' })
-  ).toBeVisible();
+  // B doesn't know A: the invitation is a request
+  await openRequest(panelB);
   return { a: { page: pageA, panel: panelA }, b: { page: pageB, panel: panelB }, name };
+}
+
+/** Opens the first chat under "Requests": of somebody the user doesn't know */
+export async function openRequest(panel: Locator): Promise<void> {
+  const requests = panel.getByRole('treeitem', { name: /Requests/ }).first();
+  await expect(requests).toBeVisible({ timeout: 20_000 });
+  await requests.click();
+  await requests.getByRole('treeitem').first().click();
+  await expect(
+    panel.locator('str-chat').getByRole('button', { name: 'Chat options' })
+  ).toBeVisible();
+}
+
+/** Accepts the open request */
+export async function acceptRequest(panel: Locator): Promise<void> {
+  const accept = panel.locator('str-chat').getByRole('button', { name: 'Accept' });
+  await accept.click();
+  await expect(accept).toBeHidden({ timeout: 20_000 });
+}
+
+/** `marmotRequest`, accepted by B */
+export async function marmotChat(...args: Parameters<typeof marmotRequest>): Promise<TwoInAChat> {
+  const two = await marmotRequest(...args);
+  await acceptRequest(two.b.panel);
+  return two;
 }
 
 /** The open chat's ⋯ → Details: its "Private posts" row (#737 moved it there from the menu) */

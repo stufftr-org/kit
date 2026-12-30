@@ -75,13 +75,27 @@ registerComponent({
       manifest: shown("The open manifest: a `StrDashboard`'s `src`", 'manifest'),
       section: shown("The open manifest's section: its `section`", 'manifest'),
       space: shown("The space a group's page runs in: its `space`", 'manifest'),
+      post: shown(
+        'The open post, a pinned one: the `address` of a `StrPost`; bind it, and posts\' "⋯" menus offer "Pin to the menu"',
+        'post'
+      ),
       added: {
         ...texts,
         stores: 'arranged',
         description:
           'Addresses of the manifests the reader added; a list of their own to bind, and to keep with `persist`',
       },
-      pinned: { ...texts, stores: 'arranged', description: 'What the reader pinned' },
+      pinned: {
+        type: 'array',
+        items: {
+          anyOf: [
+            text,
+            object({ post: text, label: text, until: { type: 'number' } }, ['post', 'label']),
+          ],
+        },
+        stores: 'arranged',
+        description: 'What the reader pinned; a post until a time (Unix seconds) with `until`',
+      },
       folded: {
         type: 'object',
         stores: 'arranged',
@@ -98,6 +112,7 @@ registerComponent({
     data: {
       chat: own('The open chat', 'device', ['StrChat']),
       manifest: own('The open page', 'device', ['StrDashboard']),
+      post: own('The open post', 'device', ['StrPost']),
       arranged: own('What you added, pinned and folded', 'private'),
     },
   },
@@ -107,7 +122,8 @@ registerComponent({
     section: text,
     space: text,
     added: texts,
-    pinned: texts,
+    pinned: { type: 'array' },
+    post: text,
     folded: { type: 'object' },
   }),
   events: {
@@ -115,6 +131,7 @@ registerComponent({
     manifest: 'str-menu-select',
     section: 'str-menu-select',
     space: 'str-menu-select',
+    post: 'str-menu-select',
     added: 'str-menu-added',
     pinned: 'str-menu-pin',
     folded: 'str-menu-fold',

@@ -9,6 +9,10 @@ import { isObject, sameValue } from '@stufftr/core/helpers/json';
 import type { SettingsStore, SettingValue } from '@stufftr/local';
 import type { TransportId } from './types';
 
+/** No more secure transport is offered: the user stays here, or hasn't accepted the chat yet */
+export const staysHere = ({ acceptedDowngrade, request }: ChatSettings): boolean =>
+  !!acceptedDowngrade || request === 'pending';
+
 export const CHAT_PREFIX = 'chat:';
 
 /** A photo or file of a draft; `url`: its address until it is sent (`OutboxUpload`) */
@@ -62,6 +66,11 @@ export interface ChatSettings {
   hiddenMessages?: string[];
   /** Message IDs pinned in this chat by this user (synced across their devices) */
   pinnedMessages?: string[];
+  /**
+   * What the user answered to a request (`requests.ts`). `pending`: they are still asked; this is
+   * worked out when read, never kept
+   */
+  request?: 'pending' | 'accepted' | 'declined';
   /** Requests to join a group (their messages' ids) the user declined */
   declinedRequests?: string[];
   /** Messages the user sends here disappear this long after (s), where each message says it */
