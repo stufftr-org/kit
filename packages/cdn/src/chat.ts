@@ -18,6 +18,7 @@ export {
   chatEntryId,
   chatEntryTarget,
   chatRef,
+  chatSearch,
   createChat,
   groupSpace,
   type MessageAction,

@@ -12,16 +12,15 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { EvolustrSync, SyncDetails, SyncState, VaultChoice } from '../evolustr/syncTypes';
-import { bytesText } from './storageMessages';
+import { refusedBy } from '../storageDetails';
+import { storageDetailsStyles, storageDetailsView } from './storageDetailsView';
 import './storeSettings';
 import { DEFAULT_SYNC_MESSAGES, type SyncMessages } from './syncMessages';
 import { syncStyles } from './syncStyles';
 
-const relayHost = (url: string): string => url.replace(/^wss?:\/\//, '').replace(/\/$/, '');
-
 @customElement('str-post-sync')
 export class NostrPostSync extends StrElement {
-  static override styles = [...strStyles, syncStyles];
+  static override styles = [...strStyles, storageDetailsStyles, syncStyles];
 
   /** The sync from `startEvolustrSync()` */
   @property({ attribute: false }) sync?: EvolustrSync;
@@ -100,36 +99,6 @@ export class NostrPostSync extends StrElement {
     this._details = await this.sync?.details().catch(() => undefined);
   }
 
-  /** Whether the devices share one storage, and the relays between them */
-  _renderDetails() {
-    const m = this._m;
-    const details = this._details;
-    if (!details) return nothing;
-    return html`<details part="content">
-      <summary part="label">${m.details}</summary>
-      <dl class="details">
-        <dt>${m.storage}</dt>
-        <dd><code>${details.code}</code><span class="note" part="hint">${m.storageHint}</span>${
-          details.bytes === undefined
-            ? nothing
-            : html`<span class="note" part="hint">${m.size(bytesText(details.bytes))}</span>`
-        }</dd>
-        <dt>${m.relays}</dt>
-        ${details.relays.length === 0 ? html`<dd>${m.noRelays}</dd>` : nothing}
-        ${details.relays.map(
-          ({ url, status, error, upToDateSince: since }) => html`<dd>
-            ${relayHost(url)}
-            <span class="note" part="hint"
-              >${m.relayStatus(status, since === undefined ? undefined : new Date(since * 1000), error)}</span
-            >
-          </dd>`
-        )}
-        <dt>${m.keyRelays}</dt>
-        ${details.keyRelays.map((url) => html`<dd>${relayHost(url)}</dd>`)}
-      </dl>
-    </details>`;
-  }
-
   /** Where each sort of data goes (`<str-store-settings>`) */
   _renderStores() {
     return html`<str-store-settings
@@ -196,12 +165,10 @@ export class NostrPostSync extends StrElement {
 
   /** Synced, or that the devices don't get the data: every relay refuses it (#1016) */
   _renderReady(strong: boolean) {
-    const relays = this._details?.relays ?? [];
-    if (relays.length === 0 || relays.some((r) => r.status !== 'Error')) {
-      return html`<span>${this._m.ready(strong)}</span>`;
-    }
-    const isFull = relays.every((r) => r.error === 'ProtocolQuotaError');
-    return html`<span class="str-message str-error" part="error">${this._m.notPassed(isFull)}</span>`;
+    const refused = this._details && refusedBy(this._details);
+    return refused
+      ? html`<span class="str-message str-error" part="error">${this._m.notPassed(refused === 'full')}</span>`
+      : html`<span>${this._m.ready(strong)}</span>`;
   }
 
   _renderState() {
@@ -221,7 +188,14 @@ export class NostrPostSync extends StrElement {
     if (s.state === 'ready') {
       return html`${this._renderReady(s.status?.level === 'strong')}
         <span class="note" part="hint">${m.notBackup}</span>
-        ${this._renderStores()} ${this._renderDetails()}
+        ${this._renderStores()} ${
+          this._details
+            ? html`<details part="content">
+                <summary part="label">${m.details}</summary>
+                ${storageDetailsView(this._details, m)}
+              </details>`
+            : nothing
+        }
         <div class="str-toolbar" part="actions">${this._button(m.turnOff, () => sync?.turnOff())}</div>`;
     }
     if (s.state === 'needsUserAction') {
