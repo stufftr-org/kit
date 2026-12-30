@@ -11,7 +11,7 @@ const SETTLE_MS = 500;
 export async function isSynced(
   evolu: { name: Name },
   owner: Pick<Owner, 'id'>,
-  states: ReadonlyStore<SyncState | null>,
+  states: Pick<ReadonlyStore<SyncState | null>, 'get' | 'subscribe'>,
   timeoutMs = SYNC_TIMEOUT_MS
 ): Promise<boolean> {
   const status = () => syncStateToOwnerSyncStatus(states.get(), evolu.name, owner.id).type;

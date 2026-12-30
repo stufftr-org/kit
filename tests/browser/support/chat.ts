@@ -42,15 +42,19 @@ export async function marmotChat(
   const panelA = await openChat(pageA, keys.a);
   await panelA.getByRole('button', { name: 'New chat' }).click();
   await pageA.getByRole('searchbox', { name: /paste an npub/ }).fill(keys.b.npub);
-  await pageA.keyboard.press('Escape');
+  await expect(pageA.locator('str-chat-people str-removable-chip')).toBeVisible();
   if (title) await pageA.getByRole('textbox', { name: 'Title (for groups)' }).fill(title);
   await pageA
     .getByRole('combobox', { name: 'New private chats use' })
     .selectOption({ label: 'Marmot (experimental)' });
-  await pageA.getByRole('button', { name: 'Start' }).click();
-  await expect(
-    panelA.locator('str-chat').getByRole('button', { name: 'Chat options' })
-  ).toBeVisible();
+  const start = pageA.getByRole('button', { name: 'Start' });
+  await start.click();
+  // B's key package may not be out yet: the dialog says so, and A tries again
+  const opened = panelA.locator('str-chat').getByRole('button', { name: 'Chat options' });
+  await expect(async () => {
+    if (await start.isVisible()) await start.click();
+    await expect(opened).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   const name = title ?? '';
   // B gets the invitation
   const rowB = panelB.getByRole('button', { name: /Marmot/ }).first();

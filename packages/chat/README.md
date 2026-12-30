@@ -394,6 +394,7 @@ With `startChatHistory`, a chat's Details have "Message history", and the list s
 Its Unlock asks the signer (or passkey) at once and shows the sync's progress in place; a recovery phrase or another choice is asked there.
 While the sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the same way.
 Such a chat's Details also have "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.id()`, the same after a group moved) and starts again after publishing.
+"Shared storage" (`<str-chat-storage>`) shows what the members share beside the messages: a code that is the same for each member, the size, and [Evolu's relays](../local/README.md#evolu) with how they do, also when they refuse the data.
 A post its author deletes leaves the open list at once, on every member's device.
 While the group isn't open on this device yet it says so, with Try again.
 
