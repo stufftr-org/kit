@@ -187,6 +187,8 @@ export type {
   RemovedFrom,
   DeviceRequest,
   DeviceState,
+  TabState,
+  TabUse,
   EventTemplate,
   FileProtection,
   Inbox,

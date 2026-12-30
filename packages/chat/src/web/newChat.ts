@@ -7,6 +7,7 @@ import type { Chat } from '../chat';
 import type { ChatMessages } from '../chatMessages';
 import { startsWithPeople, transportName } from '../security';
 import type { ChatTransport, TransportId } from '../types';
+import { tabNotices } from './tabNotice';
 import './peopleElement';
 
 export interface NewChatContext {
@@ -114,6 +115,7 @@ export const newChatDialog = (context: NewChatContext) => {
     ...(create.includes('channel') ? [channels(context)] : []),
   ];
   return html`<str-dialog .open=${!hidden} heading=${m.newChat} @close=${on.close}>
+    ${tabNotices(context.chat, m)}
     ${error ? html`<div class="str-message str-error" role="alert">${error}</div>` : nothing}
     ${parts.map((part, i) => html`${i > 0 ? html`<hr class="str-divider" />` : nothing}${part}`)}
   </str-dialog>`;

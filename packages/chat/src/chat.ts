@@ -13,12 +13,13 @@ import {
 } from '@stufftr/local';
 import { mayRemove } from './chatDetails';
 import { communityKey } from './communities';
-import { createDelivery } from './delivery';
+import { CLOSED, createDelivery } from './delivery';
 import { type Disappearing, expirationTags, isExpired } from './disappearing';
 import { type ChatDrafts, chatDrafts } from './drafts';
 import { createInbox, type InboxOptions } from './inbox';
 import { createKeptMessages } from './keptMessages';
 import { keptSettings } from './keptSettings';
+import { rereadStore } from './rereadStore';
 import { draftToRumor, now } from './rumor';
 import {
   chooseTransport,
@@ -51,6 +52,7 @@ import type {
   NewConversation,
   PreparedFile,
   Removals,
+  TabUse,
   TransportId,
   TransportSession,
 } from './types';
@@ -141,6 +143,8 @@ export interface Chat {
   unlock: () => Promise<void>;
   /** Adding the account's devices to chats that are on each device (Marmot) */
   readonly devices: DeviceLinks | undefined;
+  /** Whether this tab or another one uses a transport's chats; undefined: each tab can */
+  tab: (transport: TransportId) => TabUse | undefined;
   /** Communities a moderator removed the user from, until they close the notice */
   readonly removals: Removals;
   /** Adds messages kept elsewhere (a shared history, the user's sync), without notifying */
@@ -221,11 +225,6 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     return conversation && session && transport ? { conversation, session, transport } : undefined;
   };
   const NOT_FOUND = 'This chat is not open';
-  const CLOSED = {
-    removed: "You're no longer in this chat",
-    noAccess: 'You no longer have access to this channel',
-    deleted: 'This channel was deleted',
-  };
 
   type Open = NonNullable<ReturnType<typeof of>>;
   const attempt = async <T>(id: string, run: (at: Open) => Promise<T>): Promise<Result<T>> => {
@@ -270,6 +269,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         onHidden: (...which) => hidden(...which).forEach(addMessage),
         onLeft: (id) => void drop(id),
         onChange: () => notify({}),
+        reread: () =>
+          rereadStore(store, transport.id, { conversations, addConversation, keep, drop, notify }),
       });
       sessions.set(transport.id, session);
     })
@@ -465,6 +466,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         listeners.delete(listener);
       };
     },
+    tab: (transport) => sessions.get(transport)?.tab,
     devices: [...sessions.values()].find((session) => session.devices)?.devices,
     removals: {
       list: () => [...sessions.values()].flatMap((s) => s.removals?.list() ?? []),

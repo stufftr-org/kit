@@ -6,7 +6,7 @@
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import { type MediaPluginConfig, maxFiles } from '@stufftr/plugin-media';
 import { toPubkey } from '@stufftr/signer';
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { addDraftFiles, draftFilesIn, loadDraftFiles, setDraftFiles } from '../browser/draftFiles';
 import { sendWithFiles } from '../browser/sendFile';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
@@ -18,6 +18,7 @@ import { nameOf } from '../people';
 import { transportName } from '../security';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
+import { tabNotice } from './tabNotice';
 
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   const { _editing: editing, _replyTo: to } = chat;
@@ -123,6 +124,10 @@ export function chatInputView(
   level: SecurityLevel
 ) {
   const m = element._m;
+  const chat = element._chat;
+  // What was written stays: it's back once this tab has the chat
+  const elsewhere = chat ? tabNotice(chat, conversation.transport, m) : nothing;
+  if (elsewhere !== nothing) return elsewhere;
   const { _replyTo: to, _editing: editing } = element;
   const context = editing
     ? m.editing

@@ -10,6 +10,13 @@ import { isDryRun } from '@stufftr/signer';
 import { makeRumor } from './rumor';
 import type { ChatMessage, Conversation, Rumor, TransportSession } from './types';
 
+/** Why nothing can be sent to a chat that is `closed` */
+export const CLOSED = {
+  removed: "You're no longer in this chat",
+  noAccess: 'You no longer have access to this channel',
+  deleted: 'This channel was deleted',
+};
+
 interface DeliveryOptions {
   open: (id: string) => Result<{ conversation: Conversation; session: TransportSession }>;
   add: (message: ChatMessage) => void;

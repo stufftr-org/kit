@@ -219,6 +219,11 @@ export interface ChatMessages
   channelHint: string;
   locked: (count: number) => string;
   unlock: string;
+  // Chats one tab at a time can use (Marmot)
+  tabElsewhere: string;
+  tabHere: string;
+  tabFailed: (reason: string) => string;
+  tabRetry: string;
   // Adding a device to Marmot chats
   deviceNew: string;
   deviceAsk: string;
@@ -458,6 +463,10 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   locked: (count) =>
     count === 1 ? '1 message is still encrypted' : `${count} messages are still encrypted`,
   unlock: 'Read them',
+  tabElsewhere: 'Your Marmot chats are in use in another tab. New messages show up there.',
+  tabHere: 'Use here',
+  tabFailed: (reason) => `Your Marmot chats couldn't start: ${reason}`,
+  tabRetry: 'Try again',
   deviceNew: "Marmot chats from your other devices aren't here yet.",
   deviceAsk: 'Get them',
   deviceCompare:
