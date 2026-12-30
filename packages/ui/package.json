@@ -221,6 +221,7 @@
     "url": "https://github.com/stufftr-org/kit/issues"
   },
   "dependencies": {
+    "@panzoom/panzoom": "4.6.2",
     "@stufftr/json-render-lit": "workspace:*",
     "igniteui-webcomponents": "7.5.0",
     "lit": "^3.3.3"

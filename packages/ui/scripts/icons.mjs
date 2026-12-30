@@ -43,6 +43,9 @@ const ICONS = {
   unfolded: 'keyboard_arrow_down',
   lock: 'lock',
   shield: 'shield_lock',
+  zoomIn: 'zoom_in',
+  zoomOut: 'zoom_out',
+  fullScreen: 'fullscreen',
 };
 
 const STYLE = 'outlined';
