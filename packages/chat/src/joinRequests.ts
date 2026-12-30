@@ -9,8 +9,8 @@ import { isWebUrl } from '@stufftr/core/helpers/url';
 import type { Chat } from './chat';
 import { typedContent, typedMessage } from './messages';
 import { openConversation } from './openConversation';
-import { isAtLeast, isOneToOne, isWithPeople } from './security';
-import type { ChatMessage, Conversation, MessageDraft } from './types';
+import { isAtLeast, isOneToOne, isWithPeople, startsWithPeople } from './security';
+import type { ChatMessage, ChatTransport, Conversation, MessageDraft } from './types';
 
 const REQUEST = 'stufftr/join-request';
 const ANSWER = 'stufftr/join-answer';
@@ -123,15 +123,51 @@ export const isAccepted = (chat: Chat, message: ChatMessage): boolean =>
     .messages(message.conversation)
     .some((m) => m.pubkey === chat.pubkey && answeredBy(m) === message.id);
 
-/** The groups the user may add somebody to; not their chats with one person, nor their notes */
-export async function groupsToAddTo(chat: Chat): Promise<Conversation[]> {
+/** The user's open groups that people are added to; not their chats with one person, nor their notes */
+async function openGroups(chat: Chat): Promise<Conversation[]> {
   return (await chat.list()).flatMap(({ conversation: c }) => {
     const transport = chat.transports.find((t) => t.id === c.transport);
     const isGroup = isWithPeople(c) && (!!c.title || c.members.length > 2);
-    const mayAdd = !!transport?.capabilities.invite && c.admins?.includes(chat.pubkey);
-    return isGroup && mayAdd && !c.closed ? [c] : [];
+    return isGroup && transport?.capabilities.invite && !c.closed ? [c] : [];
   });
 }
+
+/** The groups the user may add somebody to */
+export const groupsToAddTo = async (chat: Chat): Promise<Conversation[]> =>
+  (await openGroups(chat)).filter((c) => c.admins?.includes(chat.pubkey));
+
+/**
+ * The user's group a page means with its name and admins (#1058): the first of the user's list that
+ * is called so and has one of the page's admins as its admin. Anybody can give a group a name, so
+ * the name alone isn't enough. Looked for on this device only, nobody is told
+ */
+export const groupOfPage = async (
+  chat: Chat,
+  admins: readonly string[],
+  group: string
+): Promise<Conversation | undefined> =>
+  (await openGroups(chat)).find(
+    (c) =>
+      c.title?.trim() === group.trim() &&
+      c.admins?.some((admin) => admins.includes(admin) && c.members.includes(admin))
+  );
+
+/** Starts it with the user alone in it (`groupTransport`) */
+export async function startGroupOfPage(chat: Chat, group: string): Promise<Result<Conversation>> {
+  const transport = groupTransport(chat);
+  return transport
+    ? chat.create(transport.id, { members: [], title: group.trim() })
+    : fail('This app has no groups people can be added to');
+}
+
+/** The most secure transport of groups that people are added to later */
+export const groupTransport = (chat: Chat): ChatTransport | undefined =>
+  chat.transports
+    .filter((t) => startsWithPeople(t) && t.capabilities.invite)
+    .reduce<ChatTransport | undefined>(
+      (best, t) => (best && isAtLeast(best.level, t.level) ? best : t),
+      undefined
+    );
 
 /** Adds who asked to the group, and tells them */
 export async function acceptJoin(

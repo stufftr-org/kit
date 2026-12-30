@@ -3,11 +3,11 @@ import type { SignedEvent } from '@stufftr/signer';
 import type { StrTickList } from '@stufftr/ui/web/tick-list';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Chat, createChat } from '../chat';
-import { joinRequestOf } from '../joinRequests';
+import { groupOfPage, joinRequestOf } from '../joinRequests';
 import { textMessage, typedMessage } from '../messages';
 import { memoryRelays, type TestAccount, testAccount } from '../testing';
 import { nip17Transport } from '../transports/nip17';
-import type { ChatTransport, Conversation } from '../types';
+import type { ChatTransport } from '../types';
 import type { StrAskToJoin } from './askToJoinElement';
 import './chatElement';
 import './askToJoinElement';
@@ -34,15 +34,16 @@ vi.mock('@stufftr/plugin-profile', async (original) => ({
 
 const [admin, asker] = [testAccount(), testAccount()];
 const invited = vi.fn();
+const created = vi.fn();
 
 /** Groups of `account`, an admin of each; `ready`: whether it can be added to one */
 function groups(account: TestAccount, titles: readonly string[], ready = true): ChatTransport {
-  const of = (title: string, members = [account.pubkey]): Conversation => ({
+  const of = (title: string, members = [account.pubkey], admins = [account.pubkey]) => ({
     id: `mls:${title}`,
     transport: 'mls',
     target: title,
     members,
-    admins: [account.pubkey],
+    admins,
     ...(title === 'notes' ? {} : { title }),
   });
   return {
@@ -54,7 +55,11 @@ function groups(account: TestAccount, titles: readonly string[], ready = true): 
     connect: async (context) => {
       for (const title of titles) context.onConversation(of(title));
       return {
-        create: async () => ({ success: false, error: new Error('no') }),
+        create: async ({ members, title = '' }) => {
+          created(title, members);
+          context.onConversation(of(title));
+          return { success: true, data: of(title) };
+        },
         open: async () => ({ success: false, error: new Error('no') }),
         send: async () => ({ success: true, data: undefined }),
         invite: async ({ target }, pubkey) => {
@@ -229,6 +234,59 @@ describe('a request to join, in the admin’s chat', () => {
     await expect.poll(mine).toBeTruthy();
     await new Promise((done) => setTimeout(done, 50));
     expect(mine()?.shadowRoot?.querySelector('button')).toBeNull();
+  });
+});
+
+describe('the group of the page, for who is in it (#1058)', () => {
+  const chatIn = (element: Element) => element.shadowRoot?.querySelector('str-chat');
+
+  it('shows its chat to an admin who has it, and nothing to start or ask', async () => {
+    const element = askOn(await start(admin, ['Family', 'Book club']));
+    await expect.poll(() => chatIn(element)?.conversation).toBe('mls:Book club');
+    expect(textOf(element)).not.toContain('Start');
+  });
+
+  it('is started by its admin, once, with the page’s name', async () => {
+    const element = askOn(await start(admin, ['Family']), { group: ' Book club ' });
+    await has(element, 'Start the group');
+    expect(created).not.toHaveBeenCalled();
+    element.shadowRoot?.querySelector('button')?.click();
+    element.shadowRoot?.querySelector('button')?.click();
+    await expect.poll(() => chatIn(element)?.conversation).toBe('mls:Book club');
+    expect(created).toHaveBeenCalledExactlyOnceWith('Book club', []);
+  });
+
+  it('follows the page when it names another group', async () => {
+    const element = askOn(await start(admin, ['Family', 'Book club']));
+    await expect.poll(() => chatIn(element)?.conversation).toBe('mls:Book club');
+    element.group = 'Family';
+    await expect.poll(() => chatIn(element)?.conversation).toBe('mls:Family');
+  });
+
+  it('isn’t another group with its name, whose admin the page doesn’t name', async () => {
+    // The asker's own group of that name
+    const element = askOn(await start(asker, ['Book club']));
+    await has(element, 'Ask to join Book club');
+    expect(chatIn(element)).toBeNull();
+  });
+
+  it('needs the named admin in it, not only on its list of admins', async () => {
+    const group = (members: string[]) => ({
+      id: 'mls:x',
+      transport: 'mls',
+      target: 'x',
+      title: 'Book club',
+      members,
+      admins: [admin.pubkey],
+    });
+    const chat = await start(asker);
+    const list = (members: string[]) => ({
+      ...chat,
+      list: async () => [{ conversation: group(members) }] as never,
+    });
+    const find = (members: string[]) => groupOfPage(list(members), [admin.pubkey], 'Book club');
+    expect(await find([asker.pubkey])).toBeUndefined();
+    expect((await find([asker.pubkey, admin.pubkey]))?.id).toBe('mls:x');
   });
 });
 
