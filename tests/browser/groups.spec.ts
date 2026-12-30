@@ -3,9 +3,11 @@
  */
 import type { Page } from '@playwright/test';
 import {
+  acceptRequest,
   marmotChat,
   openChat,
   openPrivatePosts,
+  openRequest,
   privatePostsRow,
   writePrivatePost,
 } from './support/chat';
@@ -292,7 +294,9 @@ test('NIP-17 groups: private posts and removing someone (#720, #728)', async ({
   await box.click();
   await box.pressSequentially('Hello all');
   await chatA.getByRole('button', { name: 'Send', exact: true }).click();
-  await panelB.getByRole('button', { name: /Zine/ }).first().click({ timeout: 20_000 });
+  // B doesn't know A
+  await openRequest(panelB);
+  await acceptRequest(panelB);
   const chatB = panelB.locator('str-chat');
   await expect(chatB.getByText('Hello all')).toBeVisible();
   await openPrivatePosts(page, panelA);

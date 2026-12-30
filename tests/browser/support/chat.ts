@@ -58,23 +58,32 @@ export async function marmotRequest(
   }).toPass({ timeout: 30_000 });
   const name = title ?? '';
   // B doesn't know A: the invitation is a request
-  const requests = panelB.getByRole('treeitem', { name: /Requests/ }).first();
+  await openRequest(panelB);
+  return { a: { page: pageA, panel: panelA }, b: { page: pageB, panel: panelB }, name };
+}
+
+/** Opens the first chat under "Requests": of somebody the user doesn't know */
+export async function openRequest(panel: Locator): Promise<void> {
+  const requests = panel.getByRole('treeitem', { name: /Requests/ }).first();
   await expect(requests).toBeVisible({ timeout: 20_000 });
   await requests.click();
-  const rowB = requests.getByRole('treeitem').first();
-  await rowB.click();
+  await requests.getByRole('treeitem').first().click();
   await expect(
-    panelB.locator('str-chat').getByRole('button', { name: 'Chat options' })
+    panel.locator('str-chat').getByRole('button', { name: 'Chat options' })
   ).toBeVisible();
-  return { a: { page: pageA, panel: panelA }, b: { page: pageB, panel: panelB }, name };
+}
+
+/** Accepts the open request */
+export async function acceptRequest(panel: Locator): Promise<void> {
+  const accept = panel.locator('str-chat').getByRole('button', { name: 'Accept' });
+  await accept.click();
+  await expect(accept).toBeHidden({ timeout: 20_000 });
 }
 
 /** `marmotRequest`, accepted by B */
 export async function marmotChat(...args: Parameters<typeof marmotRequest>): Promise<TwoInAChat> {
   const two = await marmotRequest(...args);
-  const accept = two.b.panel.locator('str-chat').getByRole('button', { name: 'Accept' });
-  await accept.click();
-  await expect(accept).toBeHidden({ timeout: 20_000 });
+  await acceptRequest(two.b.panel);
   return two;
 }
 
