@@ -57,6 +57,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-post-previews',
     'str-relays-ask',
     'str-unencrypted-files',
+    'str-waiting-note',
   ],
   'parts of a text field or a post’s reactions, which draw them': [
     'str-emoji-button',

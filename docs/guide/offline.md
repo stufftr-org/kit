@@ -20,6 +20,8 @@ A form offers them with attributes, or every form of the page with `setComposerD
 
 <!--@include: ../../packages/local/README.md#open-draft-->
 
+Beside the send button of a form with either of the last two, a line says how many posts wait and why, e.g. "Waiting: 1 post for Wi-Fi", and opens the queue.
+
 In React: `<NostrPostOutbox onEdit={…} />`.
 
 ## Offline

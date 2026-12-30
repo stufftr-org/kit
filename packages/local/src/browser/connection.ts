@@ -15,6 +15,13 @@ export const networkInformation = (): NetworkInformation | undefined =>
   (globalThis.navigator as (Navigator & { connection?: NetworkInformation }) | undefined)
     ?.connection;
 
+/** Calls `listener` when the kind of connection changes, where the browser tells it */
+export function onConnectionChange(listener: () => void): () => void {
+  const connection = networkInformation();
+  connection?.addEventListener('change', listener);
+  return () => connection?.removeEventListener('change', listener);
+}
+
 /**
  * What the browser says about the connection: `wifi` true on wifi or ethernet, false on
  * mobile data or with data saving on (`saveData`), undefined when it can't tell

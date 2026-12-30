@@ -123,6 +123,7 @@ const PARTS = [
   'str-venue-page-draft',
   'str-venue-list',
   'str-venue-wiki-publish',
+  'str-waiting-note',
   'str-wiki-article',
   'str-wiki-enhance',
   'str-wiki-entity-publish',

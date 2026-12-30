@@ -65,6 +65,7 @@ export function renderPublishPart(
             ${label}
           </button>`
         }
+        ${parts?.waiting ?? nothing}
       </div>
       ${renderWarningsDialog(post)}
     </div>`;
