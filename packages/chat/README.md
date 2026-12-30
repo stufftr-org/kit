@@ -68,6 +68,10 @@ The chat removes what's due from the store and its history.
 <!-- #region security -->
 **Security.** A private chat uses the most secure transport everyone has.
 When someone lacks it, the user decides (`choose` returns `needsChoice`): it never gets weaker silently.
+`missing` says who, and `outdated` who of them only has to open their app again.
+The elements then offer an invitation, whose text the user can change: sent as a private message (`sendPrivately(chat, people, draft)`), copied or shared.
+It has a link to a chat with the user where [the app's address](#browser) is known (`personChatLink`).
+Sent to one person, it stands in the NIP-17 chat with them, which offers to switch once they can use the secure one, each time it is opened.
 `minSecurity` and `allowDowngrade` limit the choice, `setDefaultTransport` is the user's own default.
 With the same people, a chat is continued on its transport; asking for another one (`openConversation` with `transport`, or picking it in New chat) starts that one beside it.
 

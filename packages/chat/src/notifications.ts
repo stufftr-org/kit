@@ -12,7 +12,7 @@ import { now } from './rumor';
 import { type ChatSettings, isMuted } from './settings';
 import { joinedThreads } from './threads';
 import { threadOf } from './threadTags';
-import { timeline, unreadCount } from './timeline';
+import { byTime, timeline, unreadCount } from './timeline';
 import type { ChatMessage, Conversation } from './types';
 
 export interface ChatNotification {
@@ -87,7 +87,7 @@ const isWantedRequest = async (
   settings: ChatSettings
 ): Promise<boolean> =>
   isNewRequest(conversation, settings) &&
-  !(message && chat.messages(conversation.id).some((m) => m.created_at < message.created_at)) &&
+  !(message && chat.messages(conversation.id).some((m) => byTime(m, message) < 0)) &&
   !isMuted(await chat.settings(REQUESTS_ID));
 
 /**

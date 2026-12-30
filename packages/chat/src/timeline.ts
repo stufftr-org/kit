@@ -50,7 +50,7 @@ export const MS_TAG = 'ms';
 
 const ms = ({ tags }: ChatMessage): number => Number(tags.find((t) => t[0] === MS_TAG)?.[1]) || 0;
 
-const byTime = (a: ChatMessage, b: ChatMessage): number =>
+export const byTime = (a: ChatMessage, b: ChatMessage): number =>
   a.created_at - b.created_at || ms(a) - ms(b) || compareText(a.id, b.id);
 
 const groupByTarget = (messages: readonly ChatMessage[]): Map<string, ChatMessage[]> => {

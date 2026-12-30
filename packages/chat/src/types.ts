@@ -307,6 +307,8 @@ export interface TransportSession {
   setDisappearing?: (conversation: Conversation, seconds: number) => Promise<Result<void>>;
   /** Which of the pubkeys it can write to privately */
   reaches?: (pubkeys: readonly string[]) => Promise<readonly string[]>;
+  /** Which of those it can't write to used it before: their keys are too old, their app renews them */
+  outdated?: (pubkeys: readonly string[]) => Promise<readonly string[]>;
   devices?: DeviceLinks;
   removals?: Removals;
   /**

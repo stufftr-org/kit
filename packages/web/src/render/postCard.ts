@@ -242,8 +242,14 @@ export class StrPostCard extends NostrPostElement {
         ${shows('private') ? html`<str-post-private .event=${event}></str-post-private>` : nothing}
         ${shows('actions') ? renderEventActions(event, this.post) : nothing}
       </div>
-      ${shows('menu') ? renderPostMenu(event, this.menuMessages) : nothing}
+      ${shows('menu') ? renderPostMenu(event, this.menuMessages, this._menuEdit(event)) : nothing}
     </div>`;
+  }
+
+  /** "Edit" in the ⋯ menu, for every post it knows the post type of (#944) */
+  _menuEdit(event: DisplayableEvent): (() => void) | undefined {
+    if (!this.post || this.hiddenParts.has('edit')) return undefined;
+    return () => this._editRequest(event);
   }
 
   override render() {

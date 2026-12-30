@@ -84,6 +84,7 @@ describe('Marmot chats', () => {
     expect(await a.choose([bob.pubkey])).toMatchObject({
       type: 'needsChoice',
       missing: [bob.pubkey],
+      outdated: [bob.pubkey],
     });
     now.mockRestore();
     a.stop();
@@ -254,5 +255,6 @@ describe('Marmot chats', () => {
       missing: [carol.pubkey],
       alternatives: [{ id: 'nip17' }],
     });
+    expect(choice).not.toHaveProperty('outdated'); // she never had it
   }, 30_000);
 });
