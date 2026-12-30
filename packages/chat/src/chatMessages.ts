@@ -250,7 +250,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   failed: (reason) => `This didn't work: ${reason}`,
   noMessages: 'No messages yet',
   olderElsewhere:
-    "On a new device, older messages come from your own sync or the chat's shared history.",
+    "This device gets the messages sent since it was added. Older ones come from your own sync or the chat's shared history.",
   nothingOpen: 'Choose a chat',
   deleted: 'Message deleted',
   removedByModerator: 'Removed by a moderator',
@@ -470,7 +470,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   deviceNew: "Marmot chats from your other devices aren't here yet.",
   deviceAsk: 'Get them',
   deviceCompare:
-    'Open your chats on another device and add this one there. It must show the same code:',
+    'Open your chats on another device and add this one there. It must show the same code. If you have no other device anymore, ask an admin of each chat to add you again. The code:',
   deviceAsks:
     'A new device wants your Marmot chats. Add it only if it is yours and shows this code now:',
   deviceAdd: 'Add it',

@@ -36,6 +36,7 @@ import type { TabRun, TabTurn } from './oneTab';
 import { packDevice, unpackDevice } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
 import { pending, tabState } from './tabState';
+import { takeTurns } from './turns';
 import { moveV09Groups, V09_STORES } from './v09';
 
 const MARMOT_TEXT_KIND = 9;
@@ -152,6 +153,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         return;
       }
       attached.add(group);
+      takeTurns(group);
       group.on('applicationMessage', (data) => {
         if (devices.take(group, data)) return;
         const conversation = conversationOf(group).id;

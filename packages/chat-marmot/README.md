@@ -38,6 +38,8 @@ Without it groups are kept in memory, for tests.
   others (`chat.devices`), and the user compares a code there. Any site that can sign as the user could
   ask, so it's never added without that. The request expires after a day (NIP-40), so relays drop it
   and the other devices don't decrypt it once it's old.
+- Is none of a person's other devices left, an admin adds them again (`chat.invite` with their pubkey,
+  "Add a person" in the chat's Details): their new devices join, those still in the chat stay as they are.
 - `chat.forget()` takes this device out of its chats and deletes their keys. `chat.forget(save)` gives them
   to `save` first, for one other device to take over (`chat.unpack`); the device stays in its chats.
   An app still on marmot-ts 0.9 can't take over chats given up with 0.10: they wait for a newer one.
@@ -60,6 +62,8 @@ Without it groups are kept in memory, for tests.
   and in "New chat", with "Use here": the tab in use finishes what it's sending, lets go and says so too, and the new
   one shows what the other received. `chat.tab('marmot')` is that for an app's own UI: `state()` and `takeOver()`.
   When the tab in use closes, another one goes on by itself. Couldn't the chats start, the same place says why.
+- What comes in and the user's own changes of a group take turns: with marmot-ts 0.10 two admins' changes at
+  the same moment could split a group, whose halves then couldn't read each other's messages (#949).
 
 ## Limits
 
@@ -68,5 +72,7 @@ Without it groups are kept in memory, for tests.
   [history](../chat/README.md#where-messages-are-kept), if the app has them.
 - Where the user isn't an admin, an admin's app adds their later devices, once it's open. Other Marmot
   apps don't do that.
+- After two admins changed a group at the same moment, each may see the other's change, e.g. another timer for
+  disappearing messages, until the next one. Messages arrive on both sides.
 - Apps on marmot-ts without this package refuse a second device of the same account.
 - Groups of more than about 150 people are too big for relays.
