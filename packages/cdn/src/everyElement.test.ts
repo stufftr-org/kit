@@ -140,7 +140,6 @@ const PARTS = [
   'str-reorder',
   'str-search-box',
   'str-search-list',
-  'str-segmented',
   'str-snackbar',
   'str-split-button',
   'str-tick-list',
