@@ -114,6 +114,16 @@ export interface ReceiptCheck {
 export const isZapReceiptFor = (receipt: NostrEventLike, check: ReceiptCheck): boolean =>
   checkedZap(receipt, check) !== undefined;
 
+/** The zap request a receipt carries in its `description` */
+const requestIn = (receipt: NostrEventLike): NostrEventLike | undefined => {
+  try {
+    const request = JSON.parse(tagValue(receipt.tags, 'description') ?? '');
+    return request?.kind === ZAP_REQUEST_KIND ? request : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /** A receipt's zap request and what was paid, if it passes the checks */
 export const checkedZap = (
   receipt: NostrEventLike,
@@ -123,14 +133,8 @@ export const checkedZap = (
   if (tagValue(receipt.tags, 'p') !== check.recipient) return undefined;
   const bolt11 = tagValue(receipt.tags, 'bolt11');
   if (check.invoice && bolt11?.toLowerCase() !== check.invoice.toLowerCase()) return undefined;
-  let request: NostrEventLike;
-  try {
-    request = JSON.parse(tagValue(receipt.tags, 'description') ?? '');
-  } catch {
-    return undefined;
-  }
-  if (request?.kind !== ZAP_REQUEST_KIND) return undefined;
-  if (check.zapRequestId && request.id !== check.zapRequestId) return undefined;
+  const request = requestIn(receipt);
+  if (!request || (check.zapRequestId && request.id !== check.zapRequestId)) return undefined;
   const requested = tagValue(request.tags, 'amount');
   const paid = bolt11 ? bolt11AmountMsat(bolt11) : undefined;
   if (requested && paid !== undefined && Number(requested) !== paid) return undefined;

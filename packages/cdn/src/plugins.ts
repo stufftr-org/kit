@@ -90,6 +90,7 @@ export {
   buildZapRequest,
   canZap,
   type DetectedPayment,
+  defaultPayDeps,
   detectPayment,
   fetchPayParams,
   fetchZaps,

@@ -5,8 +5,8 @@
  * One's own posts have the zaps only. Parts: `button`, `card`, `input`, `list`, `avatar`.
  */
 
-import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { pictureUrl } from '@stufftr/core/helpers/url';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { profileName } from '@stufftr/plugin-profile';
 import type { Result } from '@stufftr/plugins/types';
