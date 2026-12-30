@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { afterEach, expect, it } from 'vitest';
-import { keepChatInAddress } from './address';
+import { keepChatInAddress, personChatLink, setChatAddress } from './address';
 
 afterEach(() => history.replaceState(null, '', '/'));
 
@@ -38,4 +40,33 @@ it("keeps an invite link's secret out of the address, or what the app says", asy
   element.setAttribute('conversation', 'private');
   await expect.poll(() => location.hash).toBe('');
   stopOwn();
+});
+
+it('links to a chat with a person, where a page opens such links (#712)', async () => {
+  const pubkey = 'a'.repeat(64);
+  const npub = encodeNpub(pubkey);
+  setChatAddress(undefined);
+  expect(personChatLink(pubkey)).toBeUndefined();
+  setChatAddress('https://app.example/?lang=en');
+  expect(personChatLink(pubkey)).toBe(`https://app.example/?lang=en#chat=${npub}`);
+  const stop = keepChatInAddress(panel());
+  expect(personChatLink(pubkey)).toBe(`${location.origin}/#chat=${npub}`);
+  stop();
+});
+
+it('puts the opened chat in place of the link to the person, so Back leaves it (#712)', async () => {
+  const npub = encodeNpub('a'.repeat(64));
+  history.replaceState(null, '', `/#chat=${npub}`);
+  const element = panel();
+  document.body.append(element);
+  const stop = keepChatInAddress(element);
+  expect(element.conversation).toBe(npub);
+  const before = history.length;
+  element.setAttribute('conversation', 'nip17:abc');
+  await expect.poll(() => location.hash).toBe('#chat=nip17%3Aabc');
+  expect(history.length).toBe(before);
+  element.setAttribute('conversation', 'nip17:def');
+  await expect.poll(() => location.hash).toBe('#chat=nip17%3Adef');
+  expect(history.length).toBe(before + 1);
+  stop();
 });

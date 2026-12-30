@@ -1,6 +1,6 @@
 /**
  * <str-chat-person>: details of a person in chat — picture, nickname + real profile name,
- * NIP-05, about, copyable npub, inline nickname edit, shared chats, mute, and external profile link (#576).
+ * NIP-05, about, copyable npub and chat link, inline nickname edit, shared chats, mute, and external profile link (#576).
  */
 
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
@@ -9,6 +9,7 @@ import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/copy';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { personChatLink } from '../browser/address';
 import type { Chat } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { conversationName, nameOf, pictureOf, profileNameOf } from '../people';
@@ -23,6 +24,8 @@ export class StrChatPerson extends StrElement {
 
   @property({ attribute: false }) chat?: Chat;
   @property() pubkey = '';
+  /** Nobody is signed in: says that writing to them needs it */
+  @property({ type: Boolean, attribute: 'signed-out' }) signedOut = false;
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
 
   @state() _chats: readonly ConversationSummary[] = [];
@@ -69,6 +72,7 @@ export class StrChatPerson extends StrElement {
     const real = profileNameOf(pubkey);
     const hasNickname = !!names?.[pubkey]?.trim() && real !== display;
     const npub = encodeNpub(pubkey) ?? pubkey;
+    const link = personChatLink(pubkey);
     const dm = this._chats.find(
       ({ conversation: c }) => isOneToOne(c) && c.members.includes(pubkey)
     );
@@ -81,6 +85,7 @@ export class StrChatPerson extends StrElement {
         </div>
       </div>
       ${profile?.about ? html`<p class="about">${profile.about}</p>` : nothing}
+      ${this.signedOut ? html`<p class="str-message" role="status">${m.signInToWrite(display)}</p>` : nothing}
       <div class="row">
         <span class="npub" title=${npub}>${npub}</span>
         <str-copy
@@ -107,6 +112,16 @@ export class StrChatPerson extends StrElement {
           : nothing
       }
       <div class="actions">
+        ${
+          link && !this.signedOut
+            ? html`<str-copy
+                variant="outlined"
+                label=${m.copyChatLink}
+                text=${link}
+                .messages=${{ copied: m.copied, failed: m.copyFailed }}
+              ></str-copy>`
+            : nothing
+        }
         ${
           dm
             ? html`<button
