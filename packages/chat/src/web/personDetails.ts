@@ -18,6 +18,17 @@ import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
 import { personDetailsStyles } from './personDetailsStyles';
 
+const copyChatLink = (pubkey: string, m: ChatMessages) => {
+  const link = personChatLink(pubkey);
+  if (!link) return nothing;
+  return html`<str-copy
+    variant="outlined"
+    label=${m.copyChatLink}
+    text=${link}
+    .messages=${{ copied: m.copied, failed: m.copyFailed }}
+  ></str-copy>`;
+};
+
 @customElement('str-chat-person')
 export class StrChatPerson extends StrElement {
   static override styles = [...strStyles, personDetailsStyles];
@@ -72,7 +83,6 @@ export class StrChatPerson extends StrElement {
     const real = profileNameOf(pubkey);
     const hasNickname = !!names?.[pubkey]?.trim() && real !== display;
     const npub = encodeNpub(pubkey) ?? pubkey;
-    const link = personChatLink(pubkey);
     const dm = this._chats.find(
       ({ conversation: c }) => isOneToOne(c) && c.members.includes(pubkey)
     );
@@ -112,16 +122,7 @@ export class StrChatPerson extends StrElement {
           : nothing
       }
       <div class="actions">
-        ${
-          link && !this.signedOut
-            ? html`<str-copy
-                variant="outlined"
-                label=${m.copyChatLink}
-                text=${link}
-                .messages=${{ copied: m.copied, failed: m.copyFailed }}
-              ></str-copy>`
-            : nothing
-        }
+        ${this.signedOut ? nothing : copyChatLink(pubkey, m)}
         ${
           dm
             ? html`<button
