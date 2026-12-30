@@ -9,10 +9,14 @@
  * own post gets "Delete…" (NIP-09, where it is: `deletePost` of `@stufftr/posts`; fires
  * `str-post-deleted` with `{ event, deletion }`), a composer's open draft "Delete draft…" (from the
  * outbox: `MenuComposer.deleteDraft`), each after a confirmation (Q40.4 on #560).
- * `no-<id>` on the menu or anything around it leaves an item out (`no-embed`, `no-local`).
+ * `edit` adds "Edit", which calls it. A manifest's event has the manifest's JSON to copy, and may be
+ * one that isn't published yet (no `sig`): then what needs a published post is left out (#944).
+ * `no-<id>` on the menu or anything around it leaves an item out (`no-embed`, `no-local`,
+ * `no-edit`).
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import { deletePost, isOwnPost, type RawEventData, rawEventData } from '@stufftr/posts';
 import { DRY_RUN_CHANGE_EVENT, getDryRunEntries, type SignedEvent } from '@stufftr/signer';
 import { isWithin, StrElement, strStyles } from '@stufftr/ui/web';
@@ -121,6 +125,8 @@ export class NostrPostMenu extends StrElement {
   @property({ attribute: false }) event?: SignedEvent;
   /** The composer whose menu this is, instead of a post's */
   @property({ attribute: false }) composer?: MenuComposer;
+  /** Opens the post's editor: with it the menu has "Edit" */
+  @property({ attribute: false }) edit?: () => void;
   /** Where the event was found; default: the relays this session fetched it from */
   @property({ type: Array, attribute: false }) relays?: string[];
   /** Overrides of DEFAULT_POST_MENU_MESSAGES (e.g. translations) */
@@ -179,7 +185,7 @@ export class NostrPostMenu extends StrElement {
 
   async _copy(target: CopyTarget): Promise<void> {
     if (!this.event) return;
-    const ok = await copyToClipboard(copyText(this._raw(this.event), target));
+    const ok = await copyToClipboard(copyText(this.event, this._raw(this.event), target));
     this._copied = { target, ok };
     setTimeout(() => {
       if (this._copied?.target === target) this._copied = undefined;
@@ -188,7 +194,7 @@ export class NostrPostMenu extends StrElement {
 
   /** The menu opened: the packages' items' numbers, and whether the reader wrote the post */
   _onOpen(): void {
-    this._own = !!this.event && isOwnPost(this.event);
+    this._own = !!this.event?.sig && isOwnPost(this.event);
     for (const { id, count } of actionsAt('event-menu')) {
       void count?.().then(
         (n) => {
@@ -225,7 +231,26 @@ export class NostrPostMenu extends StrElement {
       ...actionsAt('event-menu'),
       ...(this.composer ? actionsAt('composer-menu') : []),
     ];
-    return items.filter((item) => !isWithin(this, `no-${item.id}`));
+    // A snippet names a post by its address or id: nothing to embed before it's published
+    const unsigned = !this.composer && !this.event?.sig;
+    return items.filter(
+      (item) => !isWithin(this, `no-${item.id}`) && !(unsigned && item.id === 'embed')
+    );
+  }
+
+  /** The events a composer, or a post that isn't published yet, would publish */
+  _unsigned(): MenuComposer['unsigned'] {
+    const { event, composer } = this;
+    if (composer) return composer.unsigned;
+    if (!event || event.sig) return undefined;
+    const { kind, tags, content } = event;
+    return () => ({ events: [{ kind, tags, content }] });
+  }
+
+  /** What "Copy … JSON" is called; none in a composer's menu */
+  _jsonLabel(m: PostMenuMessages): string | undefined {
+    if (!this.event) return undefined;
+    return manifestOfEvent(this.event) ? m.copyManifest : m.copyJson;
   }
 
   async _showRaw(): Promise<void> {
@@ -282,7 +307,8 @@ export class NostrPostMenu extends StrElement {
     const { event, composer } = this;
     if (!event && !composer) return nothing;
     const m = this._messages;
-    const raw = event && this._raw(event);
+    const raw = event?.sig ? this._raw(event) : undefined;
+    const unsigned = this._unsigned();
     return html`
       <str-menu-button
         exportparts="button, menu"
@@ -291,6 +317,8 @@ export class NostrPostMenu extends StrElement {
       >
         ${renderMenuItems({
           raw,
+          jsonLabel: this._jsonLabel(m),
+          onEdit: isWithin(this, 'no-edit') ? undefined : this.edit,
           messages: m,
           copied: this._copied,
           onCopy: (target) => void this._copy(target),
@@ -299,7 +327,7 @@ export class NostrPostMenu extends StrElement {
           onItem: (item) => void this._showItem(item),
           counts: this._counts,
           ...(composer?.json ? { json: composer.json } : {}),
-          ...(composer?.unsigned ? { onUnsigned: () => void this._showRaw() } : {}),
+          ...(unsigned ? { onUnsigned: () => void this._showRaw() } : {}),
           onDelete: this._deleteItem(m),
           onPublish: this._logged
             ? () => {
@@ -368,7 +396,7 @@ export class NostrPostMenu extends StrElement {
           this._rawOpen = false;
         }}
       >
-        ${this._rawOpen ? rawContent(raw, composer?.unsigned, m) : nothing}
+        ${this._rawOpen ? rawContent(raw, unsigned, m) : nothing}
       </str-dialog>
     `;
   }
@@ -377,10 +405,11 @@ export class NostrPostMenu extends StrElement {
 /** A post's menu, for a signed event (a preview has no id or signature yet) */
 export const renderPostMenu = (
   event: DisplayableEvent,
-  messages: Partial<PostMenuMessages> = {}
+  messages: Partial<PostMenuMessages> = {},
+  edit?: () => void
 ) =>
   typeof event.id === 'string' && typeof event.sig === 'string'
-    ? html`<str-post-menu .event=${event as SignedEvent} .messages=${messages}></str-post-menu>`
+    ? html`<str-post-menu .event=${event as SignedEvent} .messages=${messages} .edit=${edit}></str-post-menu>`
     : nothing;
 
 declare global {

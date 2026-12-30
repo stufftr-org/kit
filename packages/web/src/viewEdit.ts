@@ -9,6 +9,7 @@
 import { isAddressableKind } from '@stufftr/core/nostr/address';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { destinationOf } from '@stufftr/local/private';
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   extractPrefillFromEvent,
@@ -87,8 +88,9 @@ export function renderInlineComposer(
   if (editPubkey === undefined) return nothing;
   const prefill = manifest ? extractPrefillFromEvent(event, manifest) : undefined;
 
-  // Only the author's key can replace an addressable event
-  if (isAddressableKind(event.kind) && editPubkey === event.pubkey) {
+  // Only the author's key can replace an addressable event. A manifest has an editor of its own,
+  // which writes somebody else's as the user's extension of it (`bindManifestEvent`, #944)
+  if ((isAddressableKind(event.kind) && editPubkey === event.pubkey) || manifestOfEvent(event)) {
     return html`
       <div class="view-inline-composer">
         <str-post

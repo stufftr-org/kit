@@ -16,6 +16,9 @@ export interface PostMenuMessages {
   /** Copy the post's naddr or nevent; `prefix` is which */
   copyPointer: (prefix: string) => string;
   copyJson: string;
+  /** A manifest's own: its JSON, not the event's around it (#944) */
+  copyManifest: string;
+  edit: string;
   rawData: string;
   /** Shown when the post is in the test-mode log: opens <str-dry-run-publish> */
   publishForReal: string;
@@ -59,6 +62,8 @@ export const DEFAULT_POST_MENU_MESSAGES: PostMenuMessages = {
   copyNpub: "Copy author's npub",
   copyPointer: (prefix) => `Copy ${prefix}`,
   copyJson: 'Copy event JSON',
+  copyManifest: 'Copy JSON',
+  edit: 'Edit',
   rawData: 'Raw data',
   publishForReal: 'Publish for real…',
   copied: 'Copied',
