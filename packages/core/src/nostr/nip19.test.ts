@@ -7,6 +7,7 @@ import {
   encodeLnurl,
   encodeNaddr,
   encodeNevent,
+  encodeNprofile,
 } from './nip19';
 
 const pubkey = '6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d';
@@ -23,6 +24,12 @@ describe('decodeProfile', () => {
     const nprofile =
       'nprofile1qyxhwumn8ghj7u3w0qhxxmmdqqsx5xwgnvnffvc84tndcsp9vfjqwxj8hkkcnkxa4ek34dcnn22qzhgzhmn5m';
     expect(decodeProfile(nprofile)).toEqual({ pubkey, relays: ['wss://r.x.com'] });
+  });
+
+  it('reads the nprofile it wrote', () => {
+    const relays = ['wss://r.x.com'];
+    expect(decodeProfile(encodeNprofile(pubkey, relays) ?? '')).toEqual({ pubkey, relays });
+    expect(encodeNprofile('nobody')).toBeUndefined();
   });
 
   it('rejects other entities and bad checksums', () => {

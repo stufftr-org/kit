@@ -8,9 +8,25 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
     "./web": {
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
+    },
+    "./web/person": {
+      "types": "./dist/web/person.d.ts",
+      "import": "./dist/web/person.js"
+    },
+    "./web/person-scan": {
+      "types": "./dist/web/personScan.d.ts",
+      "import": "./dist/web/personScan.js"
+    },
+    "./web/follow": {
+      "types": "./dist/web/follow.d.ts",
+      "import": "./dist/web/follow.js"
     },
     "./react": {
       "types": "./dist/react.d.ts",
@@ -27,6 +43,7 @@
     "!dist/**/*.testHelpers.*"
   ],
   "sideEffects": [
+    "./dist/components.js",
     "./dist/stub.js",
     "./dist/web.js",
     "./dist/web/**/*.js"
@@ -61,6 +78,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugin-qr": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
