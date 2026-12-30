@@ -35,7 +35,7 @@ export interface ChatMenuProps {
 interface Loaded {
   summaries: readonly ConversationSummary[];
   requests: readonly ConversationSummary[];
-  isRequestsOpen: boolean;
+  requestsSettings: ChatSettings;
   /** By `communityKey` */
   communities: ReadonlyMap<string, ChatSettings>;
 }
@@ -43,7 +43,7 @@ interface Loaded {
 const NOTHING: Loaded = {
   summaries: [],
   requests: [],
-  isRequestsOpen: false,
+  requestsSettings: {},
   communities: new Map(),
 };
 
@@ -53,8 +53,8 @@ async function load(chat: Chat): Promise<Loaded> {
   const kept = await Promise.all(
     [...keys].map(async (key) => [key, await chat.settings(key)] as const)
   );
-  const { folded = true } = await chat.settings(REQUESTS_ID);
-  return { summaries, requests, isRequestsOpen: !folded, communities: new Map(kept) };
+  const requestsSettings = await chat.settings(REQUESTS_ID);
+  return { summaries, requests, requestsSettings, communities: new Map(kept) };
 }
 
 const holds = (entries: readonly MenuEntry[], id: string): boolean =>
@@ -88,7 +88,7 @@ export function chatMenuSource(): MenuSource {
             nicknames: chat.nicknames(),
             communities: loaded.communities,
             requests: loaded.requests.filter((s) => matchesFilter(s, wanted)),
-            isRequestsOpen: loaded.isRequestsOpen,
+            requestsSettings: loaded.requestsSettings,
             isFile: ({ last, lastText }) =>
               !!last && !lastText && (chat?.attachments(last).length ?? 0) > 0,
           }
@@ -166,6 +166,11 @@ export function chatMenuSource(): MenuSource {
       const of = chat;
       const { conversation, thread } = chatEntryTarget(id);
       if (!of || action === 'details' || action === 'search') return false;
+      const [, time] = /^mute (\d+)$/.exec(action) ?? [];
+      if (time) {
+        void of.configure(id, { mutedUntil: now() + Number(time) });
+        return true;
+      }
       void of.settings(conversation).then((settings) => {
         if (thread) {
           const change = threadChange(action, settings.threads?.[thread] ?? {}, now());

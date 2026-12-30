@@ -13,7 +13,7 @@ import { withSamePeople } from './listFilter';
 import { conversationName, conversationPicture, nameOf, previewText } from './people';
 import { REQUESTS_ID } from './requests';
 import { transportName } from './security';
-import { type ChatSettings, isMuted } from './settings';
+import { type ChatSettings, isMuted, MUTE_CHOICES } from './settings';
 import type { ConversationSummary } from './summary';
 import { threadActions } from './threadActions';
 
@@ -28,8 +28,11 @@ export interface ChatEntriesContext {
   isFile?: (summary: ConversationSummary) => boolean;
   /** `Chat.requests`, shown above the chats */
   requests?: readonly ConversationSummary[];
-  isRequestsOpen?: boolean;
+  /** Of `REQUESTS_ID` */
+  requestsSettings?: ChatSettings;
 }
+
+const mutedBadge = (settings: ChatSettings) => (isMuted(settings) ? [{ text: '🔕' }] : []);
 
 const muteAction = (settings: ChatSettings, m: ChatMessages): MenuEntryAction => ({
   id: 'mute',
@@ -80,10 +83,7 @@ const chatEntry = (
     about: `${transportName(conversation.transport, m)} · ${m.levels[level]}`,
     count: unread,
     ...(settings.unread && unread === 0 ? { marked: m.markedUnread } : {}),
-    badges: [
-      ...(settings.pinned ? [{ text: '📌' }] : []),
-      ...(isMuted(settings) ? [{ text: '🔕' }] : []),
-    ],
+    badges: [...(settings.pinned ? [{ text: '📌' }] : []), ...mutedBadge(settings)],
     pinned: !!settings.pinned,
     quiet: isMuted(settings),
     actions: chatActions(settings, m),
@@ -129,11 +129,23 @@ const communityEntry = (
     group: true,
     folded: !!settings.folded,
     quiet: isMuted(settings),
-    badges: isMuted(settings) ? [{ text: '🔕' }] : [],
+    badges: mutedBadge(settings),
     actions: [muteAction(settings, m), { id: 'details', label: m.showDetails }],
     children: tree.chats.map((summary) => channelEntry(summary, context)),
   };
 };
+
+/** Muted for a time or for good, as in a chat's details, which requests don't have */
+const requestsActions = (settings: ChatSettings, m: ChatMessages): MenuEntryAction[] =>
+  isMuted(settings)
+    ? [muteAction(settings, m)]
+    : [
+        ...MUTE_CHOICES.map((time) => ({
+          id: `mute ${time}`,
+          label: m.muteFor(m.duration(time)),
+        })),
+        { id: 'mute', label: m.muteForever },
+      ];
 
 /** What people the user doesn't know want, folded unless the user opened it; none: no entry */
 function requestsEntry(
@@ -141,7 +153,8 @@ function requestsEntry(
   context: ChatEntriesContext
 ): MenuEntry[] {
   if (requests.length === 0) return [];
-  const { messages: m, nicknames, isRequestsOpen } = context;
+  const { messages: m, nicknames, requestsSettings: settings = { muted: true } } = context;
+  const quiet = isMuted(settings);
   const newestFirst = [...requests].sort(
     (a, b) => (b.last?.created_at ?? 0) - (a.last?.created_at ?? 0)
   );
@@ -150,14 +163,16 @@ function requestsEntry(
       id: REQUESTS_ID,
       label: m.requests(requests.length),
       group: true,
-      folded: !isRequestsOpen,
+      folded: settings.folded ?? true,
+      quiet,
+      badges: mutedBadge(settings),
+      actions: requestsActions(settings, m),
       children: newestFirst.map((summary) => {
         const { actions: _, ...entry } = chatEntry(summary, context);
         const { invitedBy } = summary.conversation;
-        // Whoever writes to the user can't make the app call for attention
         return {
           ...entry,
-          quiet: true,
+          quiet,
           ...(invitedBy ? { note: m.invitation(nameOf(invitedBy, nicknames)) } : {}),
         };
       }),

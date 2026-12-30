@@ -22,6 +22,17 @@ test('An invitation by a stranger waits under Requests, and goes when declined',
   if (await back.isVisible()) {
     await back.click();
     await shot('requests in the list', pageB);
+    // Muted until the user wants to know of them
+    const requests = b.panel.getByRole('treeitem', { name: /Requests/ }).first();
+    await expect(requests).toContainText('🔕');
+    const more = requests.getByRole('button', { name: /^Options for Requests/ });
+    await more.click();
+    await b.panel.getByRole('menuitem', { name: 'Unmute' }).click();
+    await expect(requests).not.toContainText('🔕');
+    await more.click();
+    await expect(b.panel.getByRole('menuitem', { name: 'Mute for 1 hour' })).toBeVisible();
+    await shot('requests unmuted', pageB);
+    await pageB.keyboard.press('Escape');
     await b.panel
       .getByRole('treeitem', { name: /Book club/ })
       .last()

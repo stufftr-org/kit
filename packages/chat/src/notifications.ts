@@ -7,6 +7,7 @@
 import type { Chat } from './chat';
 import { communityKey } from './communities';
 import { isShownMessage } from './messages';
+import { isNewRequest, REQUESTS_ID } from './requests';
 import { now } from './rumor';
 import { type ChatSettings, isMuted } from './settings';
 import { joinedThreads } from './threads';
@@ -18,7 +19,8 @@ export interface ChatNotification {
   /** The account it's for */
   pubkey: string;
   conversation: Conversation;
-  message: ChatMessage;
+  /** Not there: somebody the user doesn't know invites them (`conversation.invitedBy`) */
+  message?: ChatMessage;
 }
 
 /** A way to notify while the app is closed, e.g. Web Push or Marmot's MIP-05 */
@@ -38,12 +40,14 @@ const isCommunityMuted = async (chat: Chat, conversation: Conversation): Promise
 /** Older messages arrive while the chat loads: they aren't news */
 const FRESH_SECONDS = 120;
 
+const isFresh = (at = 0): boolean => at >= now() - FRESH_SECONDS;
+
 /** From someone else, just written, and nothing a moderator took away */
 const isNews = ({ pubkey }: Chat, message: ChatMessage): boolean =>
   message.pubkey !== pubkey &&
   isShownMessage(message.kind) &&
   !message.hidden &&
-  message.created_at >= now() - FRESH_SECONDS;
+  isFresh(message.created_at);
 
 /** The user read it, or answered after it, maybe on another device (#629); as the list counts */
 const isRead = (
@@ -63,11 +67,9 @@ const isRead = (
 const isWanted = async (
   chat: Chat,
   conversation: Conversation,
-  message: ChatMessage
+  message: ChatMessage,
+  settings: ChatSettings
 ): Promise<boolean> => {
-  const settings = await chat.settings(conversation.id);
-  // A stranger doesn't get the user's attention by writing: it's in the list's requests
-  if (settings.request && settings.request !== 'accepted') return false;
   if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return false;
   if (isRead(chat, message, settings)) return false;
   const thread = threadOf(message);
@@ -77,25 +79,47 @@ const isWanted = async (
   return joined.some(({ root }) => root.message.id === thread);
 };
 
+/** A stranger's invitation or first message, once the user unmuted requests */
+const isWantedRequest = async (
+  chat: Chat,
+  conversation: Conversation,
+  message: ChatMessage | undefined,
+  settings: ChatSettings
+): Promise<boolean> =>
+  isNewRequest(conversation, settings) &&
+  !(message && chat.messages(conversation.id).some((m) => m.created_at < message.created_at)) &&
+  !isMuted(await chat.settings(REQUESTS_ID));
+
 /**
  * Calls `notify` for each new message to any of the accounts, except one's own, those read or
  * answered on another device where the sync has caught up, muted chats' and threads',
- * those a moderator took away, those in threads the user isn't in, and those `isShown` says the user is looking at
+ * those a moderator took away, those in threads the user isn't in, and those `isShown` says the user is looking at.
+ * A request (`Chat.requests`) notifies once, and only while requests aren't muted
  */
 export function notifyMessages(
   chats: readonly Chat[],
   notify: (notification: ChatNotification) => void,
   isShown: (notification: ChatNotification) => boolean = () => false
 ): () => void {
-  const stops = chats.map((chat) =>
-    chat.subscribe(async ({ message }) => {
-      if (!message || !isNews(chat, message)) return;
-      const conversation = chat.conversation(message.conversation);
-      if (!conversation || !(await isWanted(chat, conversation, message))) return;
-      const notification = { pubkey: chat.pubkey, conversation, message };
+  const stops = chats.map((chat) => {
+    const asked = new Set<string>();
+    return chat.subscribe(async ({ conversation: id, message }) => {
+      const conversation = chat.conversation(message?.conversation ?? id ?? '');
+      if (!conversation) return;
+      const isInvitation = !!conversation.invitedBy && isFresh(conversation.invitedAt);
+      if (!(message ? isNews(chat, message) : isInvitation)) return;
+      const settings = await chat.settings(conversation.id);
+      const { request = 'accepted' } = settings;
+      if (request === 'declined') return;
+      if (request === 'pending') {
+        if (!(await isWantedRequest(chat, conversation, message, settings))) return;
+        if (asked.has(conversation.id)) return;
+        asked.add(conversation.id);
+      } else if (!message || !(await isWanted(chat, conversation, message, settings))) return;
+      const notification = { pubkey: chat.pubkey, conversation, ...(message ? { message } : {}) };
       if (!isShown(notification)) notify(notification);
-    })
-  );
+    });
+  });
   return () => {
     for (const stop of stops) stop();
   };

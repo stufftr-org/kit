@@ -39,8 +39,7 @@ import {
 } from './settings';
 import { type ChatStore, memoryChatStore } from './store';
 import type { ConversationSummary } from './summary';
-import { threadOf } from './threadTags';
-import { MS_TAG } from './timeline';
+import { MS_TAG, readUpTo } from './timeline';
 import type {
   Attachment,
   ChatFile,
@@ -444,8 +443,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     },
     ...chatTimers({ pubkey, of, settings: own }),
     markRead: (id, thread) => {
-      const read = [...(messages.get(id)?.values() ?? [])].filter((m) => threadOf(m) === thread);
-      const readAt = Math.min(Math.max(0, ...read.map((m) => m.created_at)), now());
+      const all = [...(messages.get(id)?.values() ?? [])];
+      const readAt = readUpTo(all, thread, conversations.get(id)?.invitedAt);
       return own.configure(
         id,
         thread ? { threads: { [thread]: { readAt } } } : { readAt, unread: false }

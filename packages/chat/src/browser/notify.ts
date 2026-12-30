@@ -4,12 +4,13 @@ import { isNotificationClick } from '@stufftr/core/helpers/notificationClick';
 import type { Chat } from '../chat';
 import { type ChatNotification, notifyMessages } from '../notifications';
 import { nameOf, plainText } from '../people';
+import { DEFAULT_REQUEST_MESSAGES } from '../requestMessages';
 import { chatHash } from './address';
 
 export interface ShowNotificationsOptions {
   /** The notification's title; default: the sender, and the account when there are several */
   title?: (notification: ChatNotification) => string;
-  /** The text; default the message's. Return '' to keep messages off the lock screen. */
+  /** The text; default the message's, or that somebody invites the user. Return '' to keep messages off the lock screen. */
   text?: (notification: ChatNotification) => string;
   icon?: string;
   /** Whether the user is looking at that chat now: no notification then */
@@ -45,12 +46,18 @@ export function showNotifications(
   options: ShowNotificationsOptions = {}
 ): () => void {
   const nicknamesFor = (pubkey: string) => chats.find((c) => c.pubkey === pubkey)?.nicknames();
-  const title = ({ pubkey, message }: ChatNotification) => {
-    const names = nicknamesFor(pubkey);
+  const sender = ({ pubkey, conversation, message }: ChatNotification) =>
+    nameOf(message?.pubkey ?? conversation.invitedBy ?? '', nicknamesFor(pubkey));
+  const title = (notification: ChatNotification) => {
+    const { pubkey } = notification;
     return chats.length > 1
-      ? `${nameOf(message.pubkey, names)} → ${nameOf(pubkey, names)}`
-      : nameOf(message.pubkey, names);
+      ? `${sender(notification)} → ${nameOf(pubkey, nicknamesFor(pubkey))}`
+      : sender(notification);
   };
+  const text = (notification: ChatNotification) =>
+    notification.message
+      ? plainText(notification.message.content).slice(0, 200)
+      : DEFAULT_REQUEST_MESSAGES.invitesYou(sender(notification));
   // Those shown through the service worker, which says when one is pressed
   const pressable = new Map<string, ChatNotification>();
   const onPressed = ({ data: message }: MessageEvent): void => {
@@ -63,11 +70,11 @@ export function showNotifications(
   };
   const show = async (notification: ChatNotification): Promise<void> => {
     if (!notificationsAllowed()) return;
-    const { pubkey, conversation, message } = notification;
+    const { pubkey, conversation } = notification;
     const heading = (options.title ?? title)(notification);
     const tag = `${pubkey}:${conversation.id}`;
     const details = {
-      body: (options.text ?? (() => plainText(message.content).slice(0, 200)))(notification),
+      body: (options.text ?? text)(notification),
       tag,
       data: { tag, url: options.url?.(notification) ?? chatHash(conversation.id, null) },
       ...(options.icon ? { icon: options.icon } : {}),

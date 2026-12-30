@@ -17,17 +17,30 @@ import type {
   TransportSession,
 } from './types';
 
-/** The settings of the list's "Requests" (folded) */
+/** The settings of the list's "Requests": folded, and muted as a chat is */
 export const REQUESTS_ID = 'requests';
 
 export interface RequestActions {
-  /** Not in `list`: chats that people the user doesn't know started, or invite them to */
+  /**
+   * Not in `list`: chats that people the user doesn't know started, or invite them to. Each has one
+   * `unread` until it's opened, however much they write
+   */
   requests: () => Promise<ConversationSummary[]>;
   /** The user wants the chat: it's joined where they were invited, and in `list` from now on */
   accept: (id: string) => Promise<Result<void>>;
   /** Not in `list` nor `requests` anymore, on all the user's devices. Nobody is told */
   decline: (id: string) => Promise<Result<void>>;
 }
+
+/** Muted until the user turns it on: a stranger can't call for attention by writing */
+const requestsSettings = (kept: ChatSettings): ChatSettings =>
+  kept.muted === undefined && kept.mutedUntil === undefined ? { ...kept, muted: true } : kept;
+
+/** Not opened yet: it counts and notifies once, not again for each message before the answer */
+export const isNewRequest = (
+  { invitedBy, invitedAt = 0 }: Conversation,
+  { request, readAt = 0 }: ChatSettings
+): boolean => request === 'pending' && (invitedBy ? invitedAt > readAt : readAt === 0);
 
 interface RequestsContext {
   pubkey: string;
@@ -110,6 +123,7 @@ export function chatRequests(context: RequestsContext): Requests {
     people,
     settings: async (id, chatPeople = people()) => {
       const { request, ...settings } = await read(id);
+      if (id === REQUESTS_ID) return requestsSettings(settings);
       const conversation = conversations.get(id);
       if (!conversation || !mayAsk(conversation)) return settings;
       // Accepted on another device: this one still has to join

@@ -12,6 +12,7 @@ import {
   fetchProfiles,
   followColorScheme,
   followPageSigner,
+  isMuted,
   keepChatInAddress,
   leaveChat,
   nameOf,
@@ -67,7 +68,9 @@ async function showAccounts() {
   const items = await Promise.all(
     accounts.list().map(async ({ pubkey }) => {
       const chat = chats.get(pubkey);
-      const unread = (await chat?.list())?.reduce((sum, c) => sum + c.unread, 0) ?? 0;
+      const asked = chat && !isMuted(await chat.settings('requests')) ? await chat.requests() : [];
+      const shown = [...((await chat?.list()) ?? []), ...asked];
+      const unread = shown.reduce((sum, c) => sum + c.unread, 0);
       return {
         id: pubkey,
         name: nameOf(pubkey),

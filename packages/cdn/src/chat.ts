@@ -20,6 +20,7 @@ export {
   chatRef,
   createChat,
   groupSpace,
+  isMuted,
   type MessageAction,
   makeRumor,
   messageActionsFor,

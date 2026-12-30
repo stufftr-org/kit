@@ -1,5 +1,6 @@
 /** The rows of the chat list: a conversation with its last message and what is unread */
 
+import { isNewRequest } from './requests';
 import type { ChatSettings } from './settings';
 import { type JoinedThread, joinedThreads } from './threads';
 import { timeline, unreadCount } from './timeline';
@@ -43,13 +44,16 @@ export function summarize(input: SummaryInput): ConversationSummary {
   // Hidden by someone else: neither the last message nor unread
   const entries = timeline(kept, pubkey).filter((e) => !e.hidden);
   const last = entries.at(-1);
+  const isRequest = settings.request === 'pending';
   return {
     conversation,
     level,
     settings,
     ...(last ? { last: last.message } : {}),
     lastText: last?.text ?? '',
-    unread: unreadCount(entries, pubkey, settings.readAt),
+    unread: isRequest
+      ? Number(isNewRequest(conversation, settings))
+      : unreadCount(entries, pubkey, settings.readAt),
     threads: hasThreads ? joinedThreads(kept, pubkey, settings.threads) : [],
   };
 }

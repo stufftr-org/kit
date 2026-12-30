@@ -71,6 +71,8 @@ export interface Conversation {
   closed?: 'removed' | 'noAccess' | 'deleted' | undefined;
   /** Somebody the user doesn't know invited them, and they haven't joined yet: who (`Chat.accept`) */
   invitedBy?: string | undefined;
+  /** When they did (s) */
+  invitedAt?: number | undefined;
   /** The user may read and react, but only others write, e.g. in a channel for news */
   readOnly?: boolean | undefined;
 }

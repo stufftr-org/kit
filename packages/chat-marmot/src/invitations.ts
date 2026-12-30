@@ -37,6 +37,7 @@ export function invitations({ context, store, client, joined }: InvitationsOptio
       ...(name ? { title: name } : {}),
       ...(description ? { about: description } : {}),
       invitedBy: rumor.pubkey,
+      invitedAt: rumor.created_at,
     };
   };
   const join = (c: MarmotClient, rumor: Rumor): Promise<boolean> =>

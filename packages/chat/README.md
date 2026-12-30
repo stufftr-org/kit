@@ -47,12 +47,14 @@ if (opened.type === 'open') {
 
 ### Requests
 
-Anybody can write to the user or invite them. The first messages of a stranger (NIP-17) and a stranger's invitation (Marmot) are a request: folded under "Requests" above the chats, without a notification or a count on the app.
+Anybody can write to the user or invite them. The first messages of a stranger (NIP-17) and a stranger's invitation (Marmot) are a request: folded under "Requests" above the chats.
 Opened, it has Accept and Decline in place of the input.
 
 - **Known** is whom the user follows, and who is in one of their private chats. `createChat({ knows: async (pubkey) => … })` decides otherwise than by the follow list.
 - **Accept** makes it a chat; so does an answer, or starting a chat with these people. An invitation is only joined then: until that, the app doesn't connect to the group's relays.
 - **Decline** hides the chat, with whatever comes in it later. Nobody is told. NIP-17 messages stay on the device, and show when the user starts that chat themselves. A Marmot invitation is thrown away.
+- **Muted** as a chat can be, for a time or for good, in the "⋯" of "Requests"; until the user unmutes it, it is. Unmuted, each request notifies once and counts one until it's opened, however much they write.
+  In code: `configure('requests', { muted: false })`. An invitation's notification has no `message`, but `conversation.invitedBy`.
 - The answer is one of the chat's settings (`request`), so it holds on the user's other devices that sync them.
 
 A chat from before the user had requests, in which only strangers wrote, is a request too.

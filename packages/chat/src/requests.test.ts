@@ -132,4 +132,44 @@ describe('first messages of a stranger', () => {
     expect(notify).not.toHaveBeenCalled();
     source.stop?.();
   });
+
+  it('notify and count once each after the user unmuted them, for as long as they say', async () => {
+    const settings = memorySettings();
+    const b = await start(bob, { settings });
+    const notify = vi.fn();
+    notifyMessages([b], notify);
+    const source = chatMenuSource();
+    source.set({ chat: b });
+    const a = await start(alice);
+    const first = await write(a, [bob], 'Hi');
+    const entry = () => source.entries()[0];
+    await vi.waitFor(() => expect(entry()?.quiet).toBe(true));
+    expect(entry()?.actions).toEqual([{ id: 'mute', label: 'Unmute' }]);
+    source.act?.(REQUESTS_ID, 'mute');
+    await vi.waitFor(() => expect(entry()?.quiet).toBe(false));
+    await a.send(first, textMessage('Are you there?'));
+    await has(b, first, 2);
+
+    const c = await start(carol);
+    const next = await write(c, [bob], 'Let me in');
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+    const [{ conversation, message }] = notify.mock.calls[0] ?? [];
+    expect([conversation.id, message.content]).toEqual([next, 'Let me in']);
+    await c.send(next, textMessage('Please'));
+    await has(b, next, 2);
+    const counts = async () =>
+      Object.fromEntries((await b.requests()).map((s) => [s.conversation.id, s.unread]));
+    expect(await counts()).toEqual({ [first]: 1, [next]: 1 });
+    // Opened, not answered yet: more messages don't count again
+    await b.markRead(first);
+    await a.send(first, textMessage('Hello?'));
+    await has(b, first, 3);
+    expect(await counts()).toEqual({ [first]: 0, [next]: 1 });
+    expect(notify).toHaveBeenCalledTimes(1);
+
+    source.act?.(REQUESTS_ID, `mute ${60 * 60}`);
+    await vi.waitFor(() => expect(entry()?.quiet).toBe(true));
+    expect((await b.settings(REQUESTS_ID)).mutedUntil).toBeGreaterThan(Date.now() / 1000);
+    source.stop?.();
+  });
 });

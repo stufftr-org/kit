@@ -1,4 +1,4 @@
-import { type Chat, createChat, nip17Transport, textMessage } from '@stufftr/chat';
+import { type Chat, createChat, nip17Transport, notifyMessages, textMessage } from '@stufftr/chat';
 import type { SignedEvent } from '@stufftr/signer';
 import { unwrap } from '@stufftr/test-fixtures/account';
 import { installTestRelay } from '@stufftr/test-fixtures/relay';
@@ -41,11 +41,20 @@ describe('an invitation to a Marmot group', () => {
     const [ann, ben] = [testAccount(), testAccount()];
     const a = await start(ann);
     const before = await start(ben);
+    const notify = vi.fn();
+    notifyMessages([before], notify);
+    await before.configure('requests', { muted: false });
     const id = await invite(a, ben);
     await asked(before, id);
     expect(before.conversation(id)).toMatchObject({ title: 'Book club', invitedBy: ann.pubkey });
     expect(await before.list()).toEqual([]);
     expect((await before.send(id, textMessage('Hi'))).success).toBe(false);
+    await eventually(() => expect(notify).toHaveBeenCalledTimes(1));
+    expect(notify.mock.calls[0]?.[0]).toMatchObject({ conversation: { id } });
+    const unread = async () => (await before.requests())[0]?.unread;
+    expect(await unread()).toBe(1);
+    await before.markRead(id);
+    expect(await unread()).toBe(0);
     before.stop();
 
     const b = await start(ben);
