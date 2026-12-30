@@ -1,8 +1,8 @@
 /**
- * The "⋯" of an open manifest (`<str-dashboard menu>`, #944): a manifest is a post, so it is the
- * post's (`<str-post-menu>`), for the manifest's event. Edit opens the event's editor in a dialog
- * (`bindManifestEvent`: somebody else's is written as the user's extension of it). A draft saved
- * there tells the app its address (`str-manifest-draft`).
+ * The post menu (`<str-post-menu>`) of the manifest a `<str-dashboard menu>` shows (#944): a
+ * manifest is a post. Here is only what the page adds: the manifest's event, and Edit, which opens
+ * the event's editor in a dialog (`bindManifestEvent`: somebody else's is written as the user's
+ * extension of it). A draft saved there tells the app its address (`str-manifest-draft`).
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';
@@ -49,7 +49,7 @@ function edit(page: StrDashboard, event: SignedEvent): void {
   dialog.showModal();
 }
 
-export function dashboardMenu(page: StrDashboard): TemplateResult | typeof nothing {
+export function manifestPostMenu(page: StrDashboard): TemplateResult | typeof nothing {
   const event = page._event;
   if (!event) return nothing;
   const m = { ...DEFAULT_POST_MENU_MESSAGES, ...page.menuMessages };

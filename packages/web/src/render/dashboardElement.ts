@@ -105,7 +105,7 @@ export class StrDashboard extends StrElement {
   @property({ type: Boolean }) menu = false;
   @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
 
-  @state() _menu?: typeof import('./dashboardMenu').dashboardMenu;
+  @state() _menu?: typeof import('./manifestPostMenu').manifestPostMenu;
   /** The manifest's event, for its menu: as published, or the one it would be */
   @state() _event?: SignedEvent;
   /** Its author deleted it from its menu */
@@ -225,8 +225,8 @@ export class StrDashboard extends StrElement {
   async _loadMenu(): Promise<void> {
     const loaded = this._loaded;
     if (!loaded?.spec) return;
-    const { dashboardMenu, manifestEvents } = await import('./dashboardMenu');
-    this._menu = dashboardMenu;
+    const { manifestPostMenu, manifestEvents } = await import('./manifestPostMenu');
+    this._menu = manifestPostMenu;
     for await (const event of manifestEvents(this)) {
       if (this._loaded !== loaded) return;
       this._event = event;
