@@ -157,6 +157,10 @@ registerComponent({
       },
       relays: { ...texts, description: 'Relay URLs it reads the page from' },
       menu: { ...flag, description: 'true: a "⋯" to copy its JSON and to edit it' },
+      noNav: {
+        ...flag,
+        description: "true: its own `StrMenu` is left out, as the app's menu lists its sections",
+      },
       manifestRelays,
     },
     { required: ['src'], description: 'Another page, drawn here with its own state' }

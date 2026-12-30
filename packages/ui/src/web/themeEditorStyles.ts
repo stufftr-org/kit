@@ -30,6 +30,10 @@ export const themeEditorStyles = css`
     padding: var(--str-space-4);
   }
 
+  .below {
+    margin-top: var(--str-space-4);
+  }
+
   .controls {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));

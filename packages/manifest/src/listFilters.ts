@@ -123,6 +123,8 @@ const TAKEN: Readonly<Record<string, readonly ListTag[]>> = {
   addresses: ['a'],
   links: ['a', 'e', 'i', 'r'],
   '#p': ['p'],
+  // Whose post a comment is on (NIP-22)
+  '#P': ['p'],
   '#a': ['a'],
   '#e': ['e'],
   '#t': ['t'],

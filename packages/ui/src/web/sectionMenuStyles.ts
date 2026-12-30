@@ -9,6 +9,9 @@ export const sectionMenuStyles = css`
     gap: var(--str-space-4);
     min-width: 0;
   }
+  :host([no-nav]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   nav {
     min-width: 0;
   }

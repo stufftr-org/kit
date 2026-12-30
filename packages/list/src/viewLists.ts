@@ -5,6 +5,7 @@
 
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { getPublicKey, hasNostrSigner, knownPublicKey } from '@stufftr/signer';
+import { listAtAddress } from './core';
 import { fetchLists } from './lists';
 import { LIST_TYPE_NAMES, type ListTypeName, listKindsOf, typeOfList } from './listTypes';
 import type { BookmarkList, ListRelayOptions } from './types';
@@ -39,12 +40,14 @@ async function listsOfTypes(
 
 /**
  * Loads the list at `address` (`kind:pubkey:d` or an `naddr1…`), or without one the user's own, of
- * `types` (default bookmarks, and lists of that kind that say what they hold)
+ * `types` (default bookmarks, and lists of that kind that say what they hold). The user's own that isn't
+ * made yet is an empty one (`createdAt` 0) called `title`: adding to it makes it
  */
 export async function loadViewedLists(
   address: string | undefined,
   options: ListRelayOptions = {},
-  types: readonly ListTypeName[] = ['bookmarks', 'calendars', 'venues']
+  types: readonly ListTypeName[] = ['bookmarks', 'calendars', 'venues'],
+  title?: string
 ): Promise<ViewedLists> {
   const me = await reader(!address);
   if (!address) return me ? { me, lists: await listsOfTypes(me, types, options) } : { me };
@@ -54,5 +57,7 @@ export async function loadViewedLists(
   const lists = parts
     ? await fetchLists(parts.pubkey, { ...options, ...(listKind ? { listKind } : {}) })
     : [];
-  return { me, lists: lists.filter((list) => list.address === wanted) };
+  const found = lists.filter((list) => list.address === wanted);
+  const own = found.length === 0 && parts?.pubkey === me ? listAtAddress(wanted, title) : null;
+  return { me, lists: own ? [own] : found };
 }

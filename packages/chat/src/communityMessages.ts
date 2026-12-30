@@ -10,6 +10,8 @@ export interface CommunityMessages {
   joinCommunity: (title: string) => string;
   openInvite: string;
   openInviteHint: string;
+  /** The page was opened with an invite link, and nobody is signed in */
+  inviteSignIn: string;
   noLongerIn: string;
   /** To this channel alone */
   noAccess: string;
@@ -44,6 +46,7 @@ export const DEFAULT_COMMUNITY_MESSAGES: CommunityMessages = {
   joinCommunity: (title) => `Join ${title}?`,
   openInvite: 'Open an invite link',
   openInviteHint: 'You see where it leads before you join',
+  inviteSignIn: 'This link invites you to a community. Sign in to see it.',
   noLongerIn: "You're no longer in this community",
   noAccess: 'You no longer have access to this channel',
   readOnly: 'Only some people can write in this channel',

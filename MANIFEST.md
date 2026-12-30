@@ -689,7 +689,7 @@ This shows punk gigs by a scene's people, and everything on a calendar, all of t
 
 | Key in a filter | Matches |
 | --------------- | ------- |
-| `authors`, `kinds`, `ids`, `since`, `until`, `search`, `#<letter>` | As in NIP-01 and NIP-50: `#t` topics, `#a` and `#e` links, `#g` geohashes written exactly so, … |
+| `authors`, `kinds`, `ids`, `since`, `until`, `search`, `#<letter>` | As in NIP-01 and NIP-50: `#t` topics, `#a` and `#e` links, `#P` whose post a comment is on (NIP-22), `#g` geohashes written exactly so, … |
 | `addresses`     | Events by address (`31923:<pubkey>:<d-tag>`) |
 | `links`, `postType`, `manifests`, `place` | As beside `filters`, for this filter only |
 | `rsvp`          | In `StrAgenda`: the events somebody answered, `{ "authors": …, "status": ["accepted", "tentative"] }` (both are the default: going or maybe). `{ "rsvp": { "authors": { "$state": "/host/user/pubkey" } } }` is what the reader is going to |
