@@ -137,11 +137,8 @@ export const withoutOpen = (element: NostrChat) => {
   return (
     openedInvite(element) ??
     removedNote(element) ??
-    withoutConversation(opened, element._opening, needsSignIn, m, {
+    withoutConversation(opened, element._opening, needsSignIn, m, chat, {
       signIn: () => html`${askedPerson(element) ?? element._signIn()}`,
-      invited: () => {
-        element._notice = m.invited;
-      },
       use: (transport) => {
         if (opened.type === 'choose') void element._switchTo(transport, opened.members);
       },
