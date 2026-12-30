@@ -95,7 +95,7 @@ afterEach(() => {
 
 it('a feed leaves out answers to other posts, until `replies` is set (#1100)', async () => {
   const all = found;
-  const answer = { ...event(A, 'answer'), tags: [['e', 'elsewhere', '', 'root']] };
+  const answer: SignedEvent = { ...event(A, 'answer'), tags: [['e', 'elsewhere', '', 'root']] };
   found = [event(A, 'member'), answer];
   const el = await feed({ tagFilters: undefined, within: undefined });
   expect(shown(el)).toEqual(['member']);
