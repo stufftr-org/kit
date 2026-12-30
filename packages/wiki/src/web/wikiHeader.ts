@@ -16,7 +16,7 @@ import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { WIKI_KIND } from '../nip54';
-import { countContributors } from '../resolver';
+import { countContributors, type WikiEvent } from '../resolver';
 import { WikiPagePart } from './wikiPagePart';
 
 /** `<str-post-card>`, as the header reads it */
@@ -28,10 +28,10 @@ export class StrWikiHeader extends WikiPagePart {
   @property({ type: Boolean, attribute: 'hide-menu' }) hideMenu = false;
 
   /** Whether the card around it, of the same page, shows the page's menu */
-  _cardHasMenu(shown: Pick<SignedEvent, 'kind' | 'pubkey' | 'tags'>): boolean {
+  _cardHasMenu(shown: WikiEvent): boolean {
     return postsAround<Card>(this, 'str-post-card').some(
       ({ event, hiddenParts }) =>
-        event?.kind === shown.kind &&
+        event?.kind === WIKI_KIND &&
         event.pubkey === shown.pubkey &&
         dTagOf(event) === dTagOf(shown) &&
         !hiddenParts.has('menu')
