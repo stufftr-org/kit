@@ -20,6 +20,7 @@ const start = (who: TestAccount, storage: MarmotStorage = who.storage): Promise<
   createChat({
     signer: who.signer,
     transports: [marmotTransport({ storage: () => storage }), nip17Transport()],
+    knows: async () => true,
   });
 
 describe('Marmot chats', () => {

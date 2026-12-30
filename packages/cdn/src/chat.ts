@@ -22,6 +22,7 @@ export {
   chatSearch,
   createChat,
   groupSpace,
+  isMuted,
   type MessageAction,
   makeRumor,
   messageActionsFor,

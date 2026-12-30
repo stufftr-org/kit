@@ -11,13 +11,19 @@ import type { MarmotGroup } from '@internet-privacy/marmot-ts';
 const SETTLE_MS = 10_000;
 const CHECK_MS = 50;
 
-const settled = async (group: MarmotGroup): Promise<void> => {
+const waitUntil = async (isReady: () => boolean): Promise<void> => {
   const until = Date.now() + SETTLE_MS;
-  while (group.convergenceStatus !== 'Settled' && Date.now() < until)
+  while (!isReady() && Date.now() < until)
     await new Promise((resolve) => setTimeout(resolve, CHECK_MS));
 };
 
-/** Messages don't need a turn: marmot-ts makes one again when the group changed meanwhile */
+const hasProposals = (group: MarmotGroup): boolean =>
+  Object.keys(group.state.unappliedProposals).length > 0;
+
+/**
+ * Messages don't need a turn: marmot-ts makes one again when the group changed meanwhile. While
+ * somebody's leaving waits for an admin's app MLS lets nobody write: sent again after that
+ */
 export function takeTurns(group: MarmotGroup): void {
   let last: Promise<void> = Promise.resolve();
   /** Waits for its turn; returns the function that ends it */
@@ -43,9 +49,15 @@ export function takeTurns(group: MarmotGroup): void {
 
   const submitIntent = group.submitIntent.bind(group);
   group.submitIntent = async (intent) => {
-    if (intent.kind === 'applicationMessage') return submitIntent(intent);
+    if (intent.kind === 'applicationMessage')
+      return submitIntent(intent).catch(async (error: unknown) => {
+        // Refused before anything was encrypted or sent
+        if (!hasProposals(group)) throw error;
+        await waitUntil(() => !hasProposals(group));
+        return submitIntent(intent);
+      });
     // What comes in is what settles it: it can't wait for this change then
-    await settled(group);
+    await waitUntil(() => group.convergenceStatus === 'Settled');
     const end = await turn();
     // Something came in meanwhile: queued by marmot-ts, the turn would hold up what it waits for
     if (group.convergenceStatus !== 'Settled') end();
