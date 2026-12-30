@@ -19,12 +19,13 @@ import {
   conversationsOf,
   type Followed,
   followCommunity,
+  type Membership,
   splitTarget,
 } from './community';
 import { concordFiles } from './files';
 import { foundedHere } from './founding';
 import { isInvite, joinAgain, joinError, readInvite } from './invites';
-import { knownChannels } from './known';
+import { knownChannels, type Removal } from './known';
 import { manageCommunities, PUBLIC_INVITE_APP } from './manage';
 import { addManager } from './managers';
 import { CONCORD_TEXT_KIND } from './messages';
@@ -53,6 +54,11 @@ export interface ConcordOptions {
 const CHANNELS_MS = 15_000;
 /** …and all of them soon after; a slow relay shouldn't keep the user waiting */
 const COMPLETE_MS = 5_000;
+const removalOf = ({ state$ }: ConcordCommunity, isBanned: boolean | undefined): Removal => {
+  const { metadata, material } = state$.value;
+  const title = metadata?.name || material.name;
+  return { ...(title ? { title } : {}), ...(isBanned === undefined ? {} : { isBanned }) };
+};
 const NOT_JOINED = "You haven't joined this community";
 
 export function concordTransport(options: ConcordOptions = {}): ChatTransport {
@@ -76,8 +82,44 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       ...pictureOptions(options.pictures, (event) => signer.signEvent(event)),
     });
 
+    /** How many invites the user is joining with just now */
+    let joining = 0;
+    /** A community goes from the device, with its messages */
+    const drop = (id: string, removed?: Removal): void => {
+      for (const conversation of known.forget(id, removed)) context.onLeft(conversation);
+      pictures.forget(id);
+      if (removed) context.onChange();
+    };
+    /** A moderator removed the user, who didn't join again */
+    const isGone = (id: string): boolean => known.removals().some((r) => r.community === id);
+    /** By community: that a moderator removed the user, until it is off their list */
+    const removals = new Map<string, Removal>();
+
     /** By instance: a newer copy of the membership replaces a community's engine */
     const followed = new Map<ConcordCommunity, Followed>();
+    const follow = (community: ConcordCommunity): void => {
+      const id = community.communityId;
+      const membership: Membership = {
+        isJoining: () => joining > 0,
+        joinedAt: () =>
+          Math.max(
+            0,
+            ...client
+              .memberships()
+              .entries.flatMap((e) => (e.community_id === id ? [e.added_at] : []))
+          ),
+        removed: (isBanned) => {
+          // What it still says until it is off the list doesn't bring it back
+          followed.get(community)?.stop();
+          drop(id, removalOf(community, isBanned));
+          // Fails when no relay takes it: then again at the next start
+          client.leave(id).catch(() => {});
+        },
+        // The library takes it off the list, unless a newer membership is there
+        shutOut: (isBanned) => void removals.set(id, removalOf(community, isBanned)),
+      };
+      followed.set(community, followCommunity(community, context, known, pictures, membership));
+    };
     const communities$: Stream<ReadonlyArray<{ material: { community_id: string } }>> =
       client.communities$;
     const communities = communities$.subscribe((all) => {
@@ -86,7 +128,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       );
       for (const community of running) {
         if (followed.has(community)) continue;
-        followed.set(community, followCommunity(community, context, known, pictures));
+        follow(community);
         void founded.finish(community);
       }
       for (const [community, { stop }] of followed) {
@@ -95,14 +137,14 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
         followed.delete(community);
       }
     });
-    // The user left it, here or on another device
+    // The user left it, here or on another device, or was removed
     const memberships$: Stream<ReturnType<typeof client.memberships>> = client.memberships$;
     const memberships = memberships$.subscribe(({ entries, tombstones }) => {
       const isLeft = (id: string): boolean =>
         tombstones.some((t) => t.community_id === id) && !isCommunityLive(entries, tombstones, id);
       for (const id of known.left(isLeft)) {
-        pictures.forget(splitTarget(id.slice('concord:'.length)).community);
-        context.onLeft(id);
+        drop(id, removals.get(id));
+        removals.delete(id);
       }
     });
     /** The first channel in the community's own order */
@@ -166,18 +208,27 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
 
     const channelsIn = (id: string): Conversation[] => {
       const community = client.getCommunity(id);
-      return community ? conversationsOf(community) : [];
+      // After a removal it may still run for a moment
+      return community && !isGone(id) ? conversationsOf(community) : [];
     };
 
     const join = async (link: string): Promise<Result<Conversation>> => {
+      joining += 1;
       try {
         const before = new Set(followed.keys());
         const community = await client.joinByLink(link);
         if (before.has(community)) await joinAgain(community);
+        // Still running after a removal, as no relay took that the user is gone
+        if (isGone(community.communityId)) {
+          followed.get(community)?.stop();
+          follow(community);
+        }
         const first = await firstChannel(community);
         return first ? ok(first) : fail('Joined. Its channels will show once its relays answer.');
       } catch (error) {
         return fail(joinError(error));
+      } finally {
+        joining -= 1;
       }
     };
 
@@ -217,6 +268,13 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       forget: async () => {
         end();
         await kept.clear();
+      },
+      removals: {
+        list: known.removals,
+        dismiss: (community) => {
+          known.forget(community);
+          context.onChange();
+        },
       },
       files: concordFiles,
       stop: end,

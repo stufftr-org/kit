@@ -11,7 +11,8 @@ import { rightsOf } from './manage';
 import { fromConcord, toConcord } from './messages';
 import { type Removal, removedIn } from './moderation';
 import type { KnownPictures } from './pictures';
-import { currentOf, type Stream, until } from './streams';
+import { isRemovedFrom, watchRemoval } from './removal';
+import { type Stream, until } from './streams';
 
 /** The user's keys may still be on their way when the first message is written */
 const READY_MS = 10_000;
@@ -35,7 +36,7 @@ const hasKey = ({ material }: CommunityState, channel: string): boolean =>
 /** One conversation per channel the user can read, in the community's own order */
 export const conversationsOf = (community: ConcordCommunity, picture?: string): Conversation[] => {
   const state = community.state$.value;
-  const { metadata, members, channels, material, banlist, everyone } = state;
+  const { metadata, members, channels, material, everyone } = state;
   const readable = channels.filter(
     (c) => !c.private || (c.metadataReadable !== false && hasKey(state, c.channel_id))
   );
@@ -45,14 +46,6 @@ export const conversationsOf = (community: ConcordCommunity, picture?: string): 
     return has === undefined || (has & right) !== 0n;
   };
   const { pubkey } = community;
-  // On Roles v2 who was removed can't write anymore, until they join again. Certain only once the
-  // library says so: before that, not everybody who joined is known
-  const isRemoved = (channel: string): boolean => {
-    if (!everyone || pubkey === material.owner || members.has(pubkey)) return false;
-    const readiness = community.getChannel(channel)?.writeReadiness$('send');
-    const now = readiness && currentOf(readiness);
-    return !!now && !now.ready && now.reason === 'denied';
-  };
   const title = metadata?.name || material.name;
   return readable.sort(compareChannelOrder).map((channel) => {
     const target = targetOf(community.communityId, channel.channel_id);
@@ -73,7 +66,7 @@ export const conversationsOf = (community: ConcordCommunity, picture?: string): 
         ...(picture ? { picture } : {}),
       },
       // `undefined` counts: the user may be back
-      closed: banlist.has(pubkey) || isRemoved(channel.channel_id) ? 'removed' : undefined,
+      closed: isRemovedFrom(community, channel.channel_id, state) ? 'removed' : undefined,
       readOnly: may(channel.channel_id, pubkey, PERM.SEND_MESSAGES) ? undefined : true,
       // Also when it was taken away
       about: (typeof channel.topic === 'string' && channel.topic) || undefined,
@@ -87,11 +80,24 @@ export interface Followed {
   stop: () => void;
 }
 
+/** Whether, and since when, the user is in the community, by their own list */
+export interface Membership {
+  /** The user is joining a community just now */
+  isJoining: () => boolean;
+  /** ms */
+  joinedAt: () => number;
+  /** A moderator removed the user, who still has the keys */
+  removed: (isBanned: boolean) => void;
+  /** The community has new keys, without the user. `isBanned`: `undefined` when that isn't known */
+  shutOut: (isBanned: true | undefined) => void;
+}
+
 export function followCommunity(
   community: ConcordCommunity,
   context: TransportContext,
   known: KnownChannels,
-  pictures: KnownPictures
+  pictures: KnownPictures,
+  membership: Membership
 ): Followed {
   const { pubkey, onConversation, onHidden, onMessage } = context;
   const readers = new Map<string, ChannelReader>();
@@ -193,7 +199,7 @@ export function followCommunity(
     );
     known.add(
       communityId,
-      conversations.map((c) => c.id)
+      conversations.filter((c) => c.closed !== 'removed').map((c) => c.id)
     );
     for (const conversation of conversations) {
       onConversation(conversation);
@@ -207,19 +213,27 @@ export function followCommunity(
       if (conversations.some((c) => c.id === id && !c.closed)) continue;
       stopReading(id, reader);
     }
+    removal.look();
   };
+  const removal = watchRemoval({
+    community,
+    isCertain: () => isCurrent && !membership.isJoining(),
+    joinedAt: membership.joinedAt,
+    removed: membership.removed,
+  });
   const following = states.subscribe(show);
   const current$: Stream<boolean> = community.authoritative$;
   const confirming = current$.subscribe((is) => {
     if (is === isCurrent) return;
     isCurrent = is;
     for (const id of known.of(community.communityId)) hide(id, community.state$.value);
+    removal.look();
   });
   const stopPicture = pictures.follow(community, () => show(community.state$.value));
-  // The community changed its keys without the user
-  const removed = community.removed$.subscribe(() => {
-    for (const id of known.remove(community.communityId)) onConversation({ id, closed: 'removed' });
-  });
+  // The community changed its keys without the user. A ban may have come only with the new keys
+  const removed = community.removed$.subscribe(() =>
+    membership.shutOut(community.state$.value.banlist.has(pubkey) || undefined)
+  );
 
   return {
     send: async (target, rumor) => {
@@ -245,6 +259,7 @@ export function followCommunity(
       confirming.unsubscribe();
       stopPicture();
       removed.unsubscribe();
+      removal.stop();
       for (const [id, reader] of readers) stopReading(id, reader);
     },
   };

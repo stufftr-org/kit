@@ -49,6 +49,7 @@ import type {
   MessageDraft,
   NewConversation,
   PreparedFile,
+  Removals,
   TransportId,
   TransportSession,
 } from './types';
@@ -129,6 +130,8 @@ export interface Chat {
   unlock: () => Promise<void>;
   /** Adding the account's devices to chats that are on each device (Marmot) */
   readonly devices: DeviceLinks | undefined;
+  /** Communities a moderator removed the user from, until they close the notice */
+  readonly removals: Removals;
   /** Adds messages kept elsewhere (a shared history, the user's sync), without notifying */
   restore: (messages: readonly ChatMessage[]) => void;
   /**
@@ -438,6 +441,12 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       };
     },
     devices: [...sessions.values()].find((session) => session.devices)?.devices,
+    removals: {
+      list: () => [...sessions.values()].flatMap((s) => s.removals?.list() ?? []),
+      dismiss: (community) => {
+        for (const session of sessions.values()) session.removals?.dismiss(community);
+      },
+    },
     restore: (restored) => {
       const added = restored.filter((m) => !messages.get(m.conversation)?.has(m.id) && !expired(m));
       for (const message of added) {

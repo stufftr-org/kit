@@ -143,8 +143,8 @@ export interface TransportEvents {
     isHidden: (message: ChatMessage) => boolean
   ) => void;
   /**
-   * The user left it (here or on another device), e.g. each channel of a community: it is deleted
-   * from the device with its messages
+   * The user left it (here or on another device) or a moderator removed them (`removals`), e.g. each
+   * channel of a community: it is deleted from the device with its messages
    */
   onLeft: (conversation: string) => void;
   /** Something else did, e.g. a device asks to be added */
@@ -248,6 +248,21 @@ export interface CommunityPreview {
   joined?: string;
 }
 
+/** A community a moderator removed the user from. It is gone from the device, with its messages */
+export interface RemovedFrom {
+  /** The community's id */
+  community: string;
+  title?: string;
+  /** Banned: an invite link doesn't let them in again. Left out when that isn't known */
+  isBanned?: boolean;
+}
+
+/** The notices about them, each until the user closes it or joins again */
+export interface Removals {
+  list: () => readonly RemovedFrom[];
+  dismiss: (community: string) => void;
+}
+
 /** A transport working for one account */
 export interface TransportSession {
   create: (input: NewConversation) => Promise<Result<Conversation>>;
@@ -270,6 +285,7 @@ export interface TransportSession {
   /** Which of the pubkeys it can write to privately */
   reaches?: (pubkeys: readonly string[]) => Promise<readonly string[]>;
   devices?: DeviceLinks;
+  removals?: Removals;
   /**
    * Takes this device out of its chats (unless `stay`: its keys were saved) and deletes their keys,
    * without the signer

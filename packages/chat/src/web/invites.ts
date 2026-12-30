@@ -97,11 +97,24 @@ const openedInvite = (element: NostrChat) => {
 };
 
 /** <str-chat> without a conversation: an invite, a choice, a hint to sign in, or nothing open */
+/** The open chat's community went, as a moderator removed the user: why there is nothing now */
+const removedNote = ({ _chat: chat, _opened: opened, _m: m }: NostrChat) => {
+  const id = opened.type === 'open' ? opened.conversation.community?.id : undefined;
+  const removal = id ? chat?.removals.list().find((r) => r.community === id) : undefined;
+  return (
+    removal &&
+    html`<div class="notice str-message" role="status">
+      ${m.removedFrom(removal.title, removal.isBanned)}
+    </div>`
+  );
+};
+
 export const withoutOpen = (element: NostrChat) => {
   const { _chat: chat, _opened: opened, _m: m } = element;
   const needsSignIn = !!chat && isGuest(chat) && (!!element.members || opened.type === 'error');
   return (
     openedInvite(element) ??
+    removedNote(element) ??
     withoutConversation(opened, element._opening, needsSignIn, m, {
       signIn: () => element._signIn(),
       invited: () => {

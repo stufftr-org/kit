@@ -20,6 +20,9 @@ export interface CommunityMessages {
   deleteHereConfirm: string;
   deleteChannelConfirm: string;
   authorBanned: string;
+  closeNotice: string;
+  /** What a removal says: `RemovedFrom`'s */
+  removedFrom: (title: string | undefined, isBanned: boolean | undefined) => string;
 }
 
 export const DEFAULT_COMMUNITY_MESSAGES: CommunityMessages = {
@@ -41,4 +44,11 @@ export const DEFAULT_COMMUNITY_MESSAGES: CommunityMessages = {
   deleteHereConfirm: 'Delete the whole community with its messages from this device?',
   deleteChannelConfirm: 'Delete this channel with its messages from this device?',
   authorBanned: 'Its author was banned',
+  closeNotice: 'Close',
+  removedFrom: (title, isBanned) =>
+    `A moderator ${isBanned ? 'banned you' : 'removed you'} from ${title || 'a community'}. It is gone from this device, with its messages. ${
+      isBanned
+        ? 'An invite link doesn’t let you in again, unless they lift the ban.'
+        : `A new invite link can let you in again${isBanned === false ? '' : ', unless they banned you'}.`
+    }`,
 };

@@ -37,8 +37,11 @@ its code loads with the first chat, and "On this device" lists what it keeps (id
 - A community's picture is an encrypted file: it is downloaded once, and a small copy stays on the device,
   encrypted like the memberships there. The chat's own list keeps it too. Without `pictures` none show.
 - A forum post shows its title above the text.
-- A user who was removed can still read what is on the device, and sees that they are no longer in it. An invite
-  link lets them in again. The same goes for a private channel they were taken out of.
+- When a moderator removes or bans the user, the community goes from their device with its messages, and from
+  their list. A notice says so until they close it, and whether a new invite link lets them in again (not after a
+  ban). As that can't be undone, only a removal counts that is newer than the membership and that still stands a
+  few seconds later. On the older roles only a ban or new keys tell.
+- A private channel the user was taken out of stays readable, and says so.
 - A deleted channel stays readable, and says that it was deleted.
 - Files are encrypted with a key of their own (AES-GCM), which travels in the message, as in other Concord
   apps. They go to the user's media servers.
@@ -151,7 +154,7 @@ names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })
 - A forum looks like any other channel, and a new post can't have a title. Posts of old clients (kind 11) aren't
   read.
 - If the user was removed while this device was off, and another device already took the community off their
-  list, this one can't tell that from leaving, and deletes it.
+  list, this one can't tell that from leaving: it deletes it without the notice.
 - The library ignores a relay in an invite link when its address is a name and an ending of more than
   6 letters, e.g. `wss://nostr.digital`.
 
