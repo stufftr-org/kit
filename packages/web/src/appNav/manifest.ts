@@ -17,12 +17,15 @@ export interface MenuSelection {
   /** Its address */
   manifest: string;
   section: string;
+  /** A pinned post's address or id */
+  post: string;
 }
 
 export const selectedValues = (target: NavTarget, pages: readonly NavPage[]): MenuSelection => ({
   chat: target.item ?? '',
   manifest: pages.find(({ id }) => id === target.page)?.src ?? '',
   section: target.section ?? '',
+  post: target.post ?? '',
 });
 
 interface ListedManifest {
@@ -32,17 +35,35 @@ interface ListedManifest {
   isFound?: boolean;
 }
 
+/** The entry that is open, from the same values */
+function selectedOf(input: Readonly<Record<string, unknown>>): NavTarget | undefined {
+  const { chat, manifest, section, post } = input as Partial<MenuSelection>;
+  if (post) return { page: '', post };
+  if (manifest) return { page: manifest, ...(section ? { section } : {}) };
+  return chat ? { page: CHATS.id, item: chat } : undefined;
+}
+
 /** `<str-app-nav>`'s properties for the props of a `StrAppNav` */
 export function menuProperties(input: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const { chat, manifest, section, manifests, chats = true, create, added, ...rest } = input;
+  const {
+    chat: _chat,
+    manifest,
+    section: _section,
+    manifests,
+    chats = true,
+    create,
+    added,
+    post,
+    ...rest
+  } = input;
   const listed = (Array.isArray(manifests) ? manifests : []) as ListedManifest[];
   // One that was found shows in the menu while it is open. One without an address (a link brought
   // it, the app registered it) can't be added, so it doesn't
   const isNew = !listed.some(({ src }) => src === manifest) && !!parseAddress(String(manifest));
   const all = [...listed, ...(isNew ? [{ src: String(manifest), icon: '📄', isFound: true }] : [])];
-  const page = manifest || (chat ? CHATS.id : '');
   return {
     ...rest,
+    posts: post !== undefined,
     ...(Array.isArray(create)
       ? { entryProps: { [CHAT_LIST]: { create: create.join(',') || 'none' } } }
       : {}),
@@ -57,8 +78,6 @@ export function menuProperties(input: Readonly<Record<string, unknown>>): Record
         ...(isFound ? { isFound } : {}),
       })),
     ],
-    selected: page
-      ? { page, ...(manifest ? { ...(section ? { section } : {}) } : { item: chat }) }
-      : undefined,
+    selected: selectedOf(input),
   };
 }
