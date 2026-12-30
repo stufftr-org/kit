@@ -28,7 +28,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "applesauce-relay": "7.3.1",
-    "nostr-tools": "^2.26.1"
+    "nostr-tools": "^2.27.0"
   },
   "devDependencies": {
     "typescript": "^7.1.2"

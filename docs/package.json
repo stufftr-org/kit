@@ -13,7 +13,7 @@
     "@stufftr/cdn": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/ui": "workspace:*",
-    "nostr-tools": "2.26.1",
+    "nostr-tools": "2.27.0",
     "vitepress": "1.6.4"
   }
 }
