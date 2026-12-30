@@ -1,8 +1,11 @@
 /** Starting a chat: with people, a public channel, or a community */
 
+import '@stufftr/plugin-qr/web';
+import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/dialog';
 import type { PersonResult } from '@stufftr/plugin-profile';
 import { html, nothing } from 'lit';
+import { personChatLink } from '../browser/address';
 import type { Chat } from '../chat';
 import type { ChatMessages } from '../chatMessages';
 import { startsWithPeople, transportName } from '../security';
@@ -78,6 +81,21 @@ const people = (context: NewChatContext) => {
   </form>`;
 };
 
+/** For somebody next to the user, or outside Nostr: a link that starts a chat with the user */
+const ownLink = ({ messages: m }: NewChatContext, link: string) => html`<div class="form">
+  <p class="str-hint">${m.myChatLink}</p>
+  <str-copy
+    variant="tonal"
+    label=${m.copyLink}
+    text=${link}
+    .messages=${{ copied: m.copied, failed: m.copyFailed }}
+  ></str-copy>
+  <details>
+    <summary>${m.showQr}</summary>
+    <str-qr text=${link} .showText=${false} .showLink=${false}></str-qr>
+  </details>
+</div>`;
+
 /** Where a new community is made */
 export const communityTransport = (
   transports: readonly ChatTransport[]
@@ -107,8 +125,10 @@ export const newChatDialog = (context: NewChatContext) => {
   const hasInvites = context.transports.some((t) => t.opens);
   const isPrivate = create.includes('dm') || create.includes('group');
   const canFound = create.includes('community') && !!communityTransport(context.transports);
+  const link = isPrivate ? personChatLink(context.chat.pubkey) : undefined;
   const parts = [
     ...(isPrivate ? [people(context)] : []),
+    ...(link ? [ownLink(context, link)] : []),
     ...(hasInvites ? [invites(context)] : []),
     ...(canFound ? [communities(context)] : []),
     ...(create.includes('channel') ? [channels(context)] : []),

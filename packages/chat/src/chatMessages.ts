@@ -16,6 +16,8 @@ export interface ChatMessages
     RequestMessages {
   signIn: string;
   signInHint: string;
+  /** Signed out, at a link to a chat with this person */
+  signInToWrite: (name: string) => string;
   loading: string;
   /** While a new chat is being made */
   starting: string;
@@ -111,6 +113,10 @@ export interface ChatMessages
   link: string;
   copyLink: string;
   copyNpub: string;
+  /** A link that opens a chat with somebody, or with the user */
+  copyChatLink: string;
+  myChatLink: string;
+  showQr: string;
   copied: string;
   /** The clipboard refused (e.g. an insecure page) */
   copyFailed: string;
@@ -243,6 +249,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_REQUEST_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
+  signInToWrite: (name) => `Sign in to write to ${name}.`,
   loading: 'Loading…',
   starting: 'Starting the chat… Your signer may ask you.',
   failed: (reason) => `This didn't work: ${reason}`,
@@ -345,6 +352,9 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   link: 'Link',
   copyLink: 'Copy link',
   copyNpub: 'Copy npub',
+  copyChatLink: 'Copy chat link',
+  myChatLink: 'A link to start a chat with you:',
+  showQr: 'QR code',
   copied: 'Copied',
   copyFailed: "Couldn't copy",
   personDetails: 'Person',

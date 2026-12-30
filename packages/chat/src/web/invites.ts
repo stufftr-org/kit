@@ -7,12 +7,14 @@
 import { isGuest } from '../browser/chats';
 import type { Chat } from '../chat';
 import type { ChatMessages } from '../chatMessages';
-import type { OpenedConversation } from '../openConversation';
+import { type OpenedConversation, pubkeysFromText } from '../openConversation';
 import type { CommunityPreview, Conversation, Result } from '../types';
 import { withoutConversation } from './chatDialogs';
 import type { NostrChat } from './chatElement';
 import './communityPreview';
+import './personDetails';
 import { html } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 
 type NotJoined = Extract<OpenedConversation, { type: 'notJoined' }>;
 
@@ -112,6 +114,23 @@ const removedNote = ({ _chat: chat, _opened: opened, _m: m }: NostrChat) => {
   );
 };
 
+/** Signed out, at a link to a chat with a person: who it is */
+const askedPerson = ({ conversation, target, _m: m }: NostrChat) => {
+  const [pubkey, ...others] = pubkeysFromText(conversation ?? target ?? '') ?? [];
+  if (!pubkey || others.length > 0) return undefined;
+  return keyed(
+    pubkey,
+    html`<div class="asked">
+      <str-chat-person
+        exportparts="button"
+        signed-out
+        .pubkey=${pubkey}
+        .messages=${m}
+      ></str-chat-person>
+    </div>`
+  );
+};
+
 export const withoutOpen = (element: NostrChat) => {
   const { _chat: chat, _opened: opened, _m: m } = element;
   const needsSignIn = !!chat && isGuest(chat) && (!!element.members || opened.type === 'error');
@@ -119,7 +138,7 @@ export const withoutOpen = (element: NostrChat) => {
     openedInvite(element) ??
     removedNote(element) ??
     withoutConversation(opened, element._opening, needsSignIn, m, {
-      signIn: () => element._signIn(),
+      signIn: () => html`${askedPerson(element) ?? element._signIn()}`,
       invited: () => {
         element._notice = m.invited;
       },

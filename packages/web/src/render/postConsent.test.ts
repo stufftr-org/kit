@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
 import { registerManifestAt } from '@stufftr/manifest/lookup';
+import { registerAction, type TextEventAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
-import type { ConsentSetting } from '@stufftr/plugins/types';
+import type { ConsentSetting, PostField } from '@stufftr/plugins/types';
 import type { PublishRequest } from '@stufftr/posts';
 import { describe, expect, it, vi } from 'vitest';
 import { setComposerDefaults } from '../composerDefaults';
@@ -33,14 +34,30 @@ const servers: ConsentSetting = {
   values: (input) => input.blossomServers,
   messages: { label: 'Upload to their servers', withheld: 'Your own servers', disabled: 'Off' },
 };
+const location: ConsentSetting = {
+  id: 'keep-location',
+  uses: (input) => input.keepMetadata === true,
+  beforePublish: true,
+  withheld: (input) => ({ ...input, keepMetadata: false }),
+  values: (input) => input.keepMetadata,
+  messages: { label: 'Keep the location', withheld: 'Removed' },
+};
+class ConsentMediaInput extends HTMLElement {
+  field?: PostField;
+}
+customElements.define('consent-media-input', ConsentMediaInput);
 registerField({
   id: 'consent-media',
   type: 'string',
-  consent: [servers],
+  consent: [servers, location],
+  inputTagName: 'consent-media-input',
   input: {
     type: 'object',
     additionalProperties: false,
-    properties: { blossomServers: { type: 'array', items: { type: 'string' } } },
+    properties: {
+      blossomServers: { type: 'array', items: { type: 'string' } },
+      keepMetadata: { type: 'boolean' },
+    },
   },
 });
 
@@ -48,6 +65,7 @@ registerField({
 registerField({
   id: 'consent-only-media',
   type: 'string',
+  inputTagName: 'consent-media-input',
   consent: [
     {
       ...servers,
@@ -152,5 +170,104 @@ describe('consent in StrPost (#598, #698)', () => {
     );
     el.remove();
     unregister();
+  });
+});
+
+describe('before Publish, a field works with what is agreed to (#880)', () => {
+  /** The post with `props` for its photo field, drawn: its parts, and a click on a tickbox there */
+  const draw = async (id: string, type: string, props: Record<string, unknown>) => {
+    const own = structuredClone(envelope);
+    own.id = id;
+    const photo = own.body[0]?.spec.elements.photo;
+    if (photo) Object.assign(photo, { type, props: { ...photo.props, ...props } });
+    const unregister = registerManifestAt(id, own);
+    const el = document.createElement('str-post') as StrPost;
+    Object.assign(el, { mode: 'compose', postType: id });
+    document.body.append(el);
+    const roots = () =>
+      [
+        ...(el.shadowRoot
+          ?.querySelector('str-render')
+          ?.shadowRoot?.querySelectorAll('str-field-frame') ?? []),
+      ].flatMap((frame) => frame.shadowRoot ?? []);
+    const find = <T extends Element>(selector: string) =>
+      roots().flatMap((root) => root.querySelector<T>(selector) ?? [])[0];
+    const tick = (setting: string) =>
+      find('str-tick-list')?.dispatchEvent(
+        new CustomEvent('change', { detail: { id: `photo:${setting}`, checked: true } })
+      );
+    await vi.waitFor(() => expect(find('str-tick-list')).toBeTruthy(), { timeout: 5000 });
+    return {
+      find,
+      tick,
+      text: () =>
+        roots()
+          .map((root) => root.textContent)
+          .join(' '),
+      stop: () => {
+        el.remove();
+        unregister();
+      },
+    };
+  };
+
+  it('its input gets the settings without the unticked ones, each as it is ticked', async () => {
+    const { find, tick, stop } = await draw('consent-input-post', 'StrConsentMedia', {
+      keepMetadata: true,
+    });
+    const settings = () => find<ConsentMediaInput>('consent-media-input')?.field?.input;
+    const blossomServers = ['https://their.example'];
+    expect(settings()).toMatchObject({ keepMetadata: false });
+    expect(settings()?.blossomServers).toBeUndefined();
+    tick('upload-servers');
+    await vi.waitFor(() => expect(settings()).toMatchObject({ blossomServers }));
+    expect(settings()).toMatchObject({ keepMetadata: false });
+    tick('keep-location');
+    await vi.waitFor(() =>
+      expect(settings()).toMatchObject({ blossomServers, keepMetadata: true })
+    );
+    stop();
+  });
+
+  it('it has no input while it can’t work without an unticked setting', async () => {
+    const { find, tick, stop } = await draw('consent-off-post', 'StrConsentOnlyMedia', {});
+    expect(find('consent-media-input')).toBeUndefined();
+    tick('their-servers-only');
+    await vi.waitFor(() => expect(find('consent-media-input')).toBeTruthy());
+    stop();
+  });
+
+  it('files pasted into a text go by what its photo field may do', async () => {
+    const pasted: PostField['input'][] = [];
+    for (const field of ['consent-media', 'consent-only-media'])
+      registerAction<TextEventAction>({
+        id: `${field}-paste`,
+        label: 'Paste',
+        field,
+        trigger: 'paste',
+        run: async ({ attachedField }) => {
+          pasted.push(attachedField?.input);
+        },
+      });
+    const paste = (find: (selector: string) => Element | undefined) =>
+      find('textarea')?.dispatchEvent(new Event('paste'));
+
+    const own = await draw('consent-paste-post', 'StrConsentMedia', { attachTo: 'body' });
+    paste(own.find);
+    expect(pasted).toHaveLength(1);
+    expect(pasted[0]?.blossomServers).toBeUndefined();
+    own.tick('upload-servers');
+    await vi.waitFor(() => {
+      paste(own.find);
+      expect(pasted[pasted.length - 1]?.blossomServers).toEqual(['https://their.example']);
+    });
+    own.stop();
+
+    pasted.length = 0;
+    const only = await draw('consent-paste-off-post', 'StrConsentOnlyMedia', { attachTo: 'body' });
+    paste(only.find);
+    expect(pasted).toEqual([]);
+    expect(only.text()).toContain('Off: tick to allow');
+    only.stop();
   });
 });
