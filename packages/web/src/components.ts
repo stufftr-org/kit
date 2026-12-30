@@ -428,14 +428,14 @@ registerComponent({
     {
       parts: {
         type: 'array',
-        items: { enum: ['outbox', 'sync', 'relays', 'storage', 'kept'] },
+        items: { enum: ['outbox', 'sync', 'relays', 'storage', 'kept', 'backup'] },
         description:
-          "Shows only these; default all. `relays`: the user's Nostr relays, the check for dropped posts and the relays manifests name; `kept`: where settings are kept",
+          "Shows only these; default all. `relays`: the user's Nostr relays, the check for dropped posts and the relays manifests name; `kept`: where settings are kept; `backup`: saving all of it in an encrypted file",
       },
     },
     {
       description:
-        'What is kept on this device: posts that wait, sync, storage, the relay check, kept settings and the relays manifests name',
+        'What is kept on this device: posts that wait, sync, storage, the relay check, kept settings, a backup file and the relays manifests name',
     }
   ),
   viewOnly: true,

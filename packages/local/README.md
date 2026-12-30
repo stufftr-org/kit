@@ -496,10 +496,25 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 
 ## `/web/local`
 
-- `<str-post-local>`: everything kept on this device, or only its `parts` (`outbox`, `sync`, `relays`, `storage`, `kept`), e.g. each on a tab: the queue and storage, sync and relay health if the app started them, where values are kept (`<str-kept-settings>`), and "Relays named by pages" (#705: Allow all / Ask, the default, and the answered relays as a `<str-tick-list>`, ticked: connect; `relaysMessages`, `ManifestRelaysMessages`).
+- `<str-post-local>`: everything kept on this device, or only its `parts` (`outbox`, `sync`, `relays`, `storage`, `kept`, `backup`), e.g. each on a tab: the queue and storage, sync and relay health if the app started them, where values are kept (`<str-kept-settings>`), a [backup file](#webbackup) (`<str-post-backup>`), and "Relays named by pages" (#705: Allow all / Ask, the default, and the answered relays as a `<str-tick-list>`, ticked: connect; `relaysMessages`, `ManifestRelaysMessages`).
   Posts' and the composer's "⋯" menu opens it as "On this device", with how many posts wait (`no-local` leaves it out).
   `no-edit` hides drafts' Edit, where no composer opens them.
   Text: `DEFAULT_LOCAL_MESSAGES`.
+
+## `/web/backup`
+
+- `<str-post-backup>`: "Save a backup file" and "Load a backup file", with what goes into it, who can open it and what isn't in it.
+  In `<str-post-local>`, or by itself in an app's settings.
+  Properties: `pubkey` (default the signed-in user), `signer` (what opens a file, default the page's), `messages` (`DEFAULT_BACKUP_MESSAGES`).
+  Parts: `title`, `hint`, `button`, `primary`, `error`.
+
+The same without UI: `downloadBackup(pubkey)` and `loadBackupFile(pubkey, file, signer?)` of `/browser`; `saveBackup(pubkey)` and `loadBackup(pubkey, signer, bytes)` of the main entry work without a browser.
+`local` puts in the user's own posts from the offline cache, drafts and posts not sent yet with their photos, and settings (none named like a password or key).
+A package adds what it keeps with `registerBackupPart({ id, label, save, restore })`, as `@stufftr/chat` does; `restore` adds what is missing and leaves what is there.
+Loaded posts that weren't sent wait in the outbox until the user sends them: they may have been published since.
+
+The file is a line of JSON (`format`, `version`, `pubkey`, `createdAt`, `from`, `key`), then the parts as JSON, encrypted with AES-GCM.
+`key` holds the AES key, encrypted to the user (NIP-44) from the one-time key `from`: saving asks the signer nothing and works after signing out, and only the user's signer opens it.
 
 ## `/web/sync`
 
@@ -601,6 +616,7 @@ If signing fails, the uploaded files stay uploaded and a retry signs again.
 
 - `StrPostLocal` (`<str-post-local>`): Drafts, storage, relays and sync in one panel
 - `StrPostSync` (`<str-post-sync>`): Turns on sync between the user’s devices
+- `StrPostBackup` (`<str-post-backup>`): Saves what is kept here in an encrypted file, and loads one back
 - `StrPostStorage` (`<str-post-storage>`): How much is kept on the device, and clearing it
 - `StrPostRelayHealth` (`<str-post-relay-health>`, `onOther`): Which relays answer
 - `StrPostDestination` (`<str-post-destination>`, `onChange`): Where a post goes: public, or a private space

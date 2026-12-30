@@ -86,6 +86,15 @@ export {
   removeKept,
   writeKeptAll,
 } from './keep';
+export {
+  type BackupPart,
+  backupParts,
+  type LoadedPart,
+  loadBackup,
+  onBackupPartsChange,
+  registerBackupPart,
+  saveBackup,
+} from './backup';
 export { type KeptPlace, keptFallback, keptPlaces } from './keptPlaces';
 
 export {

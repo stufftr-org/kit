@@ -1,7 +1,7 @@
 /**
  * <str-post-local>: everything kept on this device, in one place (#485): the outbox queue and
  * storage, sync and relay health when the app turned them on (`runningParts`), where values are
- * kept (`<str-kept-settings>`) and the relays named by pages (#705; `relaysMessages`).
+ * kept (`<str-kept-settings>`), a backup file (`<str-post-backup>`) and the relays named by pages (#705; `relaysMessages`).
  * Parts: `container`, and those of the elements inside.
  */
 
@@ -10,6 +10,7 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { onManifestRelaysChange } from '../browser/manifestRelays';
+import './backupElement';
 import './keep';
 import {
   DEFAULT_MANIFEST_RELAYS_MESSAGES,
@@ -23,7 +24,7 @@ import './syncElement';
 import { onRunningPartsChange, runningParts } from '../browser/running';
 
 /** What it can show: `relays` is the relay check and the relays named by pages */
-export type LocalPart = 'outbox' | 'sync' | 'relays' | 'storage' | 'kept';
+export type LocalPart = 'outbox' | 'sync' | 'relays' | 'storage' | 'kept' | 'backup';
 
 @customElement('str-post-local')
 export class NostrPostLocal extends StrElement {
@@ -91,6 +92,7 @@ export class NostrPostLocal extends StrElement {
           : nothing
       }
       ${shows('kept') ? html`<str-kept-settings exportparts=${strExportParts}></str-kept-settings>` : nothing}
+      ${shows('backup') ? html`<section><str-post-backup exportparts=${strExportParts}></str-post-backup></section>` : nothing}
       ${
         shows('relays')
           ? manifestRelaysPart(relays, () => {

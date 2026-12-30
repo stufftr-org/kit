@@ -6,6 +6,7 @@
  * in it: showing somebody else's manifest at an app's own address is for that app to decide.
  */
 
+import { fromBase64, toBase64 } from '@stufftr/core/helpers/base64';
 import type { Result } from '@stufftr/core/helpers/result';
 import { type Envelope, isEnvelope } from '@stufftr/manifest/envelope';
 import { canonicalAddress } from '@stufftr/manifest/lookup';
@@ -16,13 +17,10 @@ const KEY = 'manifest';
 const MAX_BYTES = 1_000_000;
 
 const toBase64Url = (bytes: Uint8Array): string =>
-  btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '');
+  toBase64(bytes).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 
 const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
+  fromBase64(text.replaceAll('-', '+').replaceAll('_', '/'));
 
 /** All of a stream; more than `max` bytes is an error */
 async function bytesOf(stream: ReadableStream<Uint8Array>, max = Infinity): Promise<Uint8Array> {
