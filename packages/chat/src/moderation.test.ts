@@ -84,7 +84,7 @@ describe('what is hidden', () => {
     const { chat, channels, tell } = await town();
     const conversation = channels.general.id;
     const texts: string[] = [];
-    notifyMessages([chat], ({ message }) => texts.push(message.content));
+    notifyMessages([chat], ({ message }) => texts.push(message?.content ?? ''));
     const says = (pubkey: string, content: string) =>
       tell().onMessage({
         ...makeRumor({ kind: 9, content, tags: [], created_at: now() }, pubkey),

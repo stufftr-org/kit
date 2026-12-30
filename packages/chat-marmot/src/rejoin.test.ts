@@ -32,10 +32,12 @@ describe('a member whose device is gone (#591)', () => {
     await packages(2);
     const { id } = unwrap(await a.create('marmot', { members: [bob.pubkey], title: 'Two' }));
     await vi.waitFor(() => expect(old.conversation(id)).toBeDefined(), SLOW);
+    unwrap(await old.accept(id));
     const device = await start(bob);
     await packages(3);
     unwrap(await a.invite(id, bob.pubkey));
     await vi.waitFor(() => expect(device.conversation(id)?.title).toBe('Two'), SLOW);
+    unwrap(await device.accept(id));
 
     unwrap(await a.send(id, textMessage('Hello')));
     for (const chat of [old, device])

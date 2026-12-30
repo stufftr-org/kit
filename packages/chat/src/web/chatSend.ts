@@ -19,6 +19,7 @@ import { movedTo } from '../removeFromGroup';
 import { isOneToOne, transportName } from '../security';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
+import { requestNote } from './requestNote';
 import { tabNotice } from './tabNotice';
 import { goTo } from './threadView';
 
@@ -176,6 +177,7 @@ export function chatInputView(
   // What was written stays: it's back once this tab has the chat
   const elsewhere = chat ? tabNotice(chat, conversation.transport, m) : nothing;
   if (elsewhere !== nothing) return elsewhere;
+  if (element._settings.request === 'pending') return requestNote(element, conversation);
   const { _replyTo: to, _editing: editing } = element;
   const context = editing
     ? m.editing

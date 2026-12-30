@@ -6,6 +6,7 @@ import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessage
 import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
 import { DEFAULT_INVITATION_MESSAGES, type InvitationMessages } from './invitationMessages';
 import { DEFAULT_JOIN_MESSAGES, type JoinMessages } from './joinMessages';
+import { DEFAULT_REQUEST_MESSAGES, type RequestMessages } from './requestMessages';
 import type { SecurityLevel } from './types';
 
 export interface ChatMessages
@@ -13,7 +14,8 @@ export interface ChatMessages
     CommunityMessages,
     FileMessages,
     InvitationMessages,
-    JoinMessages {
+    JoinMessages,
+    RequestMessages {
   signIn: string;
   signInHint: string;
   /** Signed out, at a link to a chat with this person */
@@ -250,6 +252,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_FILE_MESSAGES,
   ...DEFAULT_INVITATION_MESSAGES,
   ...DEFAULT_JOIN_MESSAGES,
+  ...DEFAULT_REQUEST_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
   signInToWrite: (name) => `Sign in to write to ${name}.`,

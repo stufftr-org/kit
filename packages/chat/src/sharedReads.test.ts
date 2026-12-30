@@ -62,7 +62,11 @@ describe('read marks shared in a chat', () => {
   it('show to who looks, of who shares them, until they take it back', async () => {
     const [ann, ben] = [testAccount(), testAccount()];
     const start = (account: typeof ann) =>
-      createChat({ signer: account.signer, transports: [nip17Transport()] });
+      createChat({
+        signer: account.signer,
+        transports: [nip17Transport()],
+        knows: async () => true,
+      });
     const [a, b] = await Promise.all([start(ann), start(ben)]);
     const open = memoryRows(new Map());
     const places = { ann: { write: false, read: false }, ben: { write: false, read: false } };

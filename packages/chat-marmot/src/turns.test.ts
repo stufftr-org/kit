@@ -20,6 +20,7 @@ describe('takeTurns', () => {
     });
     const group = {
       convergenceStatus: 'Settled',
+      state: { unappliedProposals: {} as Record<string, unknown> },
       async *ingest() {
         log.push('reads');
         await reading;
@@ -29,6 +30,8 @@ describe('takeTurns', () => {
       submitIntent: async ({ kind }: { kind: string }) => {
         log.push(kind);
         if (kind === 'fails') throw new Error('No');
+        if (kind === 'applicationMessage' && Object.keys(group.state.unappliedProposals).length > 0)
+          throw new Error('Unapplied proposals');
         return [];
       },
     };
@@ -53,6 +56,17 @@ describe('takeTurns', () => {
     const commit = log.indexOf('commit');
     expect(commit).toBeGreaterThan(log.indexOf('has read'));
     expect(log[commit - 1]).not.toBe('reads');
+  });
+
+  it('sends a message again that somebody’s leaving held up, once that is applied', async () => {
+    const { group, log } = fake();
+    group.state = { unappliedProposals: { left: {} } };
+    const message = group.submitIntent({ kind: 'applicationMessage' });
+    await later(1);
+    expect(log).toEqual(['applicationMessage']);
+    group.state = { unappliedProposals: {} };
+    await message;
+    expect(log).toEqual(['applicationMessage', 'applicationMessage']);
   });
 
   it('goes on after a change that failed', async () => {
@@ -95,8 +109,10 @@ describe('two admins whose apps take the same device out (#949)', () => {
       relay.filter((e) => e.kind === 30443 && [alice.pubkey, bob.pubkey].includes(e.pubkey));
     await vi.waitFor(() => expect(published()).toHaveLength(3), SLOW);
     const { id } = unwrap(await a.create('marmot', { members: [bob.pubkey] }));
-    for (const chat of [b, phone])
+    for (const chat of [b, phone]) {
       await vi.waitFor(() => expect(chat.conversation(id)).toBeDefined(), SLOW);
+      unwrap(await chat.accept(id));
+    }
     await phone.forget();
     unwrap(await a.send(id, textMessage('Still there?')));
     await later(ms);

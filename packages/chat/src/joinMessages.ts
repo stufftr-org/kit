@@ -40,7 +40,8 @@ export interface JoinMessages {
 export const DEFAULT_JOIN_MESSAGES: JoinMessages = {
   askToJoin: (group) => `Ask to join ${group}`,
   askSignIn: (group) => `Sign in first to ask to join ${group}.`,
-  askersComeHere: 'People who ask to join write to you: their requests are in your chats.',
+  askersComeHere:
+    'People who ask to join write to you: their requests are in your chats, under “Requests” when you don’t know them.',
   startGroup: (group) => `Start the group ${group}`,
   startGroupNewDevice:
     'If you started it on another device, add this device there first: it would be a second group.',

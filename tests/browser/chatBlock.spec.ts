@@ -19,6 +19,13 @@ test('Block hides a person’s chat, also after a reload, until they are unblock
     tags: [],
     content: JSON.stringify({ name: 'Berta' }),
   });
+  // Followed: a stranger's message would wait under "Requests" (#532)
+  seedEvent(relay, keys.a, {
+    kind: 3,
+    created_at: Math.floor(Date.now() / 1000),
+    tags: [['p', keys.b.pubkey]],
+    content: '',
+  });
   relay.seed(wrapEvent(keys.b.secret, { publicKey: keys.a.pubkey }, 'Buy my coins') as RelayEvent);
   await signIn(keys.a);
   const panel = await openChat(page, keys.a);
