@@ -20,14 +20,14 @@ export class StrEntityList extends StrElement {
   /** The `role` prop (an element's own `role` is ARIA's) */
   @property() roleField?: string;
   @property({ attribute: false }) links?: unknown;
-  @property({ attribute: false }) authors?: unknown;
+  @property({ attribute: false }) filters?: unknown;
+  @property({ attribute: false }) within?: unknown;
+  @property({ attribute: false }) place?: unknown;
   @property({ type: Number }) limit?: number;
   @property({ type: Array }) relays?: string[];
   /** `false`: its posts don't read their post types from the relays those name (`StrPost`'s) */
   @property({ attribute: false }) manifestRelays?: boolean;
   @property({ attribute: false }) kinds?: number[];
-  @property({ attribute: false }) tagFilters?: Record<string, string[]>;
-  @property({ attribute: false }) linkFilters?: Record<string, string[]>[];
   /** Post types as written, for pages that name them (`<str-post-feed .envelope>`) */
   @property({ attribute: false }) envelope?: unknown;
   @property({ type: Boolean }) filterBar = false;
@@ -54,12 +54,12 @@ export class StrEntityList extends StrElement {
       exportparts=${strExportParts}
       .label=${this.label}
       .kinds=${this.kinds}
-      .authors=${this.authors}
+      .filters=${this.filters}
+      .within=${this.within}
+      .place=${this.place}
       .limit=${this.limit}
       .relays=${this.relays}
       .manifestRelays=${this.manifestRelays}
-      .tagFilters=${this.tagFilters}
-      .linkFilters=${this.linkFilters}
       .envelope=${this.envelope}
       .itemFilter=${itemFilter}
       .filterBar=${this.filterBar}

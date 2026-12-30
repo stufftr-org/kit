@@ -57,6 +57,9 @@ export const writeFilter = (filter: Filter): void => {
   history.replaceState(null, '', `#/?${params}`);
 };
 
+/** What the agendas' filter bar says here: this app is no community's page */
+export const BAR_MESSAGES = { reset: 'Reset' };
+
 /** Cities picked before, the latest first: name and geohash. Several can have one name */
 const RECENT_CITIES = 8;
 type RecentCity = readonly [name: string, g: string];
@@ -76,6 +79,10 @@ export const rememberCity = (name: string, g: string): void => {
   const recent = recentCities().filter((city) => !isSameCity(city, [name, g]));
   store.set('gigs:cities', JSON.stringify([[name, g], ...recent].slice(0, RECENT_CITIES)));
 };
+
+/** A city as the agenda's place; none without one */
+export const placeOf = ({ name, g }: { name: string; g: string }) =>
+  g ? { near: g, names: [shortName(name)] } : undefined;
 
 /** A city's name in a search result, e.g. "Springfield, Illinois, United States" */
 export const cityName = ({ name, address }: VenueData): string => {

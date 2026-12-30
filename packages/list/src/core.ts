@@ -23,25 +23,29 @@ import {
   type ListEvent,
   type ListItem,
   type ListKind,
+  PEOPLE_SET_KIND,
   WIKI_KIND,
 } from './types';
 
 const STANDARD_KINDS = [BOOKMARKS_KIND];
-const SET_KINDS = [BOOKMARK_SET_KIND, CALENDAR_KIND];
+const SET_KINDS = [BOOKMARK_SET_KIND, CALENDAR_KIND, PEOPLE_SET_KIND];
 
 export const listAddress = (kind: number, pubkey: string, dTag: string): string =>
   formatAddress({ kind, pubkey, d: dTag });
 
-/** The item a list's tag holds; none for its other tags */
+/** The item a tag of a list of `kind` holds; none for its other tags */
 function itemOfTag([tag, value, hint]: string[]): ListItem | undefined {
   if (!value) return undefined;
+  if (tag === 't') return { tag, value };
   if (tag === 'i') return { tag, value, url: hint || undefined };
   if (tag === 'r') return isWebUrl(value) ? { tag, value } : undefined;
-  return tag === 'a' || tag === 'e' ? { tag, value, relay: hint || undefined } : undefined;
+  return tag === 'a' || tag === 'e' || tag === 'p'
+    ? { tag, value, relay: hint || undefined }
+    : undefined;
 }
 
 /**
- * The list in a kind 10003, 30003 or 31924 (calendar) event; null for other events or a set
+ * The list in a kind 10003, 30003, 30000 (people) or 31924 (calendar) event; null for other events or a set
  * without d-tag
  */
 export function parseList(event: ListEvent): BookmarkList | null {
@@ -174,11 +178,12 @@ export const newBookmarksEvent = (pubkey: string, now: number): ListEvent => ({
 /**
  * The d-tag of a list the user creates by title: `stufftr:<slug>` (`stufftr:liked`), the
  * same for the same title, so creating it again adds to the existing list; a title without
- * letters or digits gets `fallback` (e.g. a random part)
+ * letters or digits gets `fallback` (e.g. a random part). With a `type` it says what it holds
+ * (`stufftr:venue:<slug>`, `listTypeOf`)
  */
-export const newSetDTag = (title: string, fallback: string): string => {
+export const newSetDTag = (title: string, fallback: string, type?: string): string => {
   const slug = slugify(title, { foldAccents: true, punctuation: 'separate' });
-  return `${NAMESPACE}:${slug || fallback}`;
+  return [NAMESPACE, ...(type ? [type] : []), slug || fallback].join(':');
 };
 
 /**
@@ -225,6 +230,18 @@ export function newSetEvent(
   const kind = params.kind ?? BOOKMARK_SET_KIND;
   return { kind, pubkey: params.pubkey, created_at: now, content: '', tags };
 }
+
+/** A set under another title; its d-tag, and so its address, stays */
+export const renamedEvent = (event: ListEvent, title: string, now: number): ListEvent => {
+  const titled = event.tags.some(([tag]) => tag === 'title');
+  return {
+    ...event,
+    created_at: nextCreatedAt(event, now),
+    tags: titled
+      ? event.tags.map((tag) => (tag[0] === 'title' ? ['title', title] : tag))
+      : [...event.tags, ['title', title]],
+  };
+};
 
 /** A deletion request (NIP-09) for a list */
 export const deletionEvent = (list: BookmarkList, now: number): ListEvent => ({

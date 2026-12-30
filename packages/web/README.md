@@ -84,7 +84,7 @@ document.body.append(el);
 
 - **Kept state** (`persist`, #713): with `persist` (a target by JSON Pointer, e.g. `mergePersist`'s) and `keepPage` (`{ key, name? }`: `keptPageKey` of `@stufftr/render/persist`, which `<str-dashboard>` passes, and its name for the user), the root state at those pointers is read back and kept (`keepState` of `@stufftr/render`) through `@stufftr/local`'s keepers and the user's choices (`keepPlaces`, `readKeptValue`, `writeKeptValue`): at the first change that would leave this device the user is asked once about all the page's values, in a `<str-keep-prompt>` added to the page when there is none, naming each `messages.keptValue(page, pointer)`.
   A value that couldn't be kept (this device's storage full, a value too long for a group space) is said above the page until it is kept again, with why: "Couldn’t save … : it will be gone when you close the page (…)" (`messages.unsaved`, part `warning`, #705).
-- **Relays the spec names** (#705): `manifestRelays` (attribute `manifest-relays="false"`) turns them off, here and in the posts and pages inside; unset, `/host/manifestRelays` or the root element's `manifestRelays` decides. The reader's device decides the rest (`namedRelaysOnDevice` of `@stufftr/local/browser`, passed to render as `ctx.manifestRelays.onDevice`): asked about by default, the relays not answered yet are a `<str-tick-list>` above the page, which says parts may be missing, with one Remember button (`<str-relays-ask>`, internal; ticked: connect, the others: don't; `messages.relaysAsk`, `relaysRemember`; no parts, so a theme doesn't style the question); an answer redraws the page.
+- **Relays the spec names** (#705): `manifestRelays` (attribute `manifest-relays="false"`) turns them off, here and in the posts and pages inside; unset, `/host/manifestRelays` or the root element's `manifestRelays` decides. The reader's device decides the rest (`namedRelaysOnDevice` of `@stufftr/local/browser`, passed to render as `ctx.manifestRelays.onDevice`): asked about by default, the relays not answered yet are a `<str-tick-list>` above the page, which says parts may be missing, with one Remember button (`<str-relays-ask>`, internal, also for parts that find relays only by themselves, `/relays-ask`; ticked: connect, the others: don't; `messages.relaysAsk`, `relaysRemember`; no parts, so a theme doesn't style the question); an answer redraws the page.
   Relays the site lists itself, in `relays` on the element it places (`<str-dashboard src="…" relays='["wss://relay.example"]'>`, `<str-post>`, a feed), aren't asked about, for the page and everything drawn inside it; `relays` a spec sets on what it places never count.
   When what a link (`naddr1…`) names isn't found (`<str-dashboard src>`, `<str-post address>` or `post-type`), the element asks the same about the relays the link names and loads again once one is allowed (`messages.linkRelaysAsk`, `relaysRemember`; not with `manifestRelays: false`).
   An allowed relay may get what the reader picked on the page and it keeps (`persist`), except values shared with a group (`community`).
@@ -180,6 +180,7 @@ Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](https:
 - `authors` - Whose posts: pubkeys (hex or `npub1…`), addresses of lists of people, or both, as a JSON array or separated by commas, e.g. `authors="30000:<pubkey>:scene"` (see [authors from lists](#authors-from-lists))
 - `ids`, `since`, `until`, `limit`, `search` - Standard filter fields
 - `filter-tags` - Tag filters as a string (e.g. `"#g:u09tvw"`); `tagFilters` takes an object
+- `filters`, `place` - [Filters](../../MANIFEST.md#filters) of which a post matches any, with `$list`, and a [place](../../MANIFEST.md#a-place); `filters` replaces `authors` and the tags, which are short for one filter. `within` (property) holds for all of them, not shown to the reader
 - `manifest-ref` - Address of a published manifest to render posts with
 - `show-tags` (or `show-kind`) - Show each post's collapsed "All data" section
 - `comments-enabled`, `reactions-enabled` - Comments (kind-1 replies to notes, NIP-22 comments on other kinds) and reactions (NIP-25, with `k` and, on addressable events, `a`)
@@ -190,24 +191,25 @@ Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](https:
 
 #### Authors from lists
 
-A follow set (NIP-51, kind 30000), a starter pack (39089) or a follow list (`3:<pubkey>:`) gives the people in its `p` tags, so an app's trusted publishers can be a list others maintain instead of hard-coded keys.
-Several lists are their union, and a list may name other lists with `a` tags (each moderator keeps their own).
-The newest versions count; the feed loads again when one adds or removes people.
-A list that isn't found or is empty shows no posts.
+`{ "$list": "<address>" }` in a filter stands for what is on a Nostr list, so an app's trusted publishers can be a list others maintain instead of hard-coded keys: [Filters](../../MANIFEST.md#filters).
+`authors` takes a list's address directly.
+The newest versions count; the feed loads again when one changes.
 Only public items are read.
-`<str-calendar-agenda>` takes the same; `resolvePeople(source)` of `@stufftr/signer` resolves one in code.
+In code, `resolveLists` of `@stufftr/signer` reads one.
 
 `<str-post-gallery>` (`@stufftr/web/gallery`) is the same feed shown as its posts' photos and videos (`<str-media-gallery>`; import `@stufftr/plugin-media/stub` or `/web` so it loads); `self` (an address or event id) puts that post's own media first.
 
 #### Removable filters
 
-With `filter-bar`, a feed shows its scope as chips the reader can remove (×) and add to, to see beyond a community: `authors` (People), the area (`#g`) and the topic (`#t`); a list's structural filters (the post it's about, `#a`/`#e`, kinds) are never shown.
+With `filter-bar`, a feed says which posts it shows, a line for each filter with "and" and "or", and the place; the reader can remove (×) any value and add one, to see beyond a community: people, topics, calendars, what the posts are about (`links`), post types (`postType`, `manifests`), in an agenda who goes (`rsvp`: the reader, the people they follow, or somebody; going, maybe or both, also changed beside its chip) and the place, which they find by name.
+What few need is folded away under "Details": kinds, times, a search text, and what the page sets for all of its filters (`within`), which can't be removed.
+A filter whose last value is removed goes, unless it is the only one: then all is shown.
 The reader's change is the feed's own: its props stay as given, and "Reset to the community" goes back to them.
 While the reader has widened it, the spam filter (`filterSpam` of `@stufftr/posts`; the web of trust of #571 registers it) is on, and the reader can turn it off.
-`lockFilters` (`true`, or names: `authors`, `area`, `topic`, `calendar`) is the manifest's lock and `hostLockFilters` the host app's, which wins; a locked filter has no ×.
+`lockFilters` (`true`, or names: `authors`, `topic`, `calendar`, `links`, `rsvp`, `postType`, `kind`, `post`, `text`, `time`, `area`) is the manifest's lock and `hostLockFilters` the host app's, which wins; a locked filter has no ×.
 `filterMessages` overrides the bar's text (`ListFiltersMessages`).
 On a page, `StrFeed` and `StrAgenda` show the bar, and the host app locks them with `/host/lockFilters` (`<str-dashboard .host=${{ lockFilters: true }}>`).
-`<str-list-filters>` (`@stufftr/web/list-filters`) is the bar itself: `.scope`, `.override`, `.filters`, `.locked`, `spam-off`; it fires `str-scope-change` (`{ override, spamOff }`); parts `container`, `button`, `input`.
+`<str-list-filters>` (`@stufftr/web/list-filters`) is the bar itself: `.scope`, `.override`, `.within`, `.filters`, `.locked`, `spam-off`; it fires `str-scope-change` (`{ override, spamOff }`); parts `container`, `button`, `input`.
 
 #### Properties
 
@@ -245,6 +247,7 @@ Such a page shows where those values go, above it: `<str-kept-place>` (part `kep
 
 Sections (#696, Q35): the page's `StrSection`s, with the navigation the manifest placed (`StrTabs`, `StrMenu`, or none: a long page).
 - `section`: show only those sections (one id, a list, or ids in the attribute separated by commas or spaces), with what is inside them; a navigation lists only those it holds; empty shows everything.
+- `no-nav`: the page's own `StrMenu` is left out (its first section shows, or the one of `section`), for an app whose menu lists the sections, e.g. `<str-app-nav>`.
 - `str-sections` (`SectionsDetail`: `{ sections, inView }`, each section `{ id, label, icon?, parent? }`): fired when the sections or the one in view change, so an app shell can build its own navigation (#718).
 - Anchors, on unless `anchors="false"` (e.g. several dashboards on one URL): `#<id>` opens that section (every navigation it is in chooses it, as if picked, so a bound `selected` follows) and scrolls to it, also when the hash changes; once the reader scrolls or picks, the URL follows the section in view (`history.replaceState`, #654), only while the dashboard covers the reading line (a third down the viewport) and the hash is empty or one of its sections, so the page's other anchors and an app's hash routes stay (`anchorFollows`).
 

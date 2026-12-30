@@ -24,6 +24,7 @@ import {
   newSetDTag,
   newSetEvent,
   parseList,
+  renamedEvent,
   withBookmarks,
   withItem,
   withoutItem,
@@ -164,21 +165,35 @@ export async function removeFromList(
 /**
  * Create a set (bookmark set, or of `options.listKind`, e.g. a calendar) for the signed-in
  * user, optionally with its first items. Its d-tag
- * comes from the title (newSetDTag): when the user has that list already, the items are
+ * comes from the title and `type`, what it holds (newSetDTag): when the user has that list already, the items are
  * added to it (it keeps its title).
  */
 export async function createList(
-  params: { title: string; description?: string; items?: ListItem[] },
+  params: { title: string; description?: string; items?: ListItem[]; type?: string },
   options: ListRelayOptions = {}
 ): Promise<Result<BookmarkList>> {
   try {
     const pubkey = await getPublicKey();
-    const dTag = newSetDTag(params.title, Math.random().toString(36).slice(2, 8));
+    const dTag = newSetDTag(params.title, Math.random().toString(36).slice(2, 8), params.type);
     const kind = (options.listKind ?? BOOKMARK_LISTS).set;
     const list = parseList(newSetEvent({ ...params, pubkey, dTag, kind }, 0));
     if (!list) return fail('Not a list event');
     // Unpublished (createdAt 0): addItemsToList starts from the user's copy if there is one
     return addItemsToList(list, params.items ?? [], options);
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Give a set another title, in its newest version; its address stays, so what names it still does */
+export async function renameList(
+  list: BookmarkList,
+  title: string,
+  options: ListRelayOptions = {}
+): Promise<Result<BookmarkList>> {
+  if (list.dTag === '') return fail('Only sets have a title');
+  try {
+    return await publishList(renamedEvent(await latestEvent(list, options), title, now()), options);
   } catch (error) {
     return fail(error);
   }

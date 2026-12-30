@@ -38,13 +38,13 @@ beforeEach(() => {
   mockFetch.mockReset();
   mockFetch.mockImplementation(
     async (
-      filter: FetchFilter,
+      [filter]: FetchFilter[],
       _relays: string[],
       options: { onUpdate: (events: SignedEvent[]) => void }
     ) => {
       updates.push(options.onUpdate);
       return stored.filter(
-        (e) => e.pubkey === filter.authors?.[0] && e.tags[0]?.[1] === filter['#d']?.[0]
+        (e) => e.pubkey === filter?.authors?.[0] && e.tags[0]?.[1] === filter?.['#d']?.[0]
       );
     }
   );
@@ -148,11 +148,13 @@ describe('resolvePeople without onChange (review 6472229869)', () => {
     );
     stored = [first, list('b', 'w', [['p', pk('2')]]), list('c', 'y', [['p', pk('5')]])];
     const plain = mockFetch.getMockImplementation();
-    mockFetch.mockImplementation(async (filter: FetchFilter, relays: string[], options: never) => {
-      // While the next depth loads, a slower relay answers the first list with a newer version
-      if (filter['#d']?.[0] === 'w') updates[0]?.([newer]);
-      return plain?.(filter, relays, options);
-    });
+    mockFetch.mockImplementation(
+      async ([filter]: FetchFilter[], relays: string[], options: never) => {
+        // While the next depth loads, a slower relay answers the first list with a newer version
+        if (filter?.['#d']?.[0] === 'w') updates[0]?.([newer]);
+        return plain?.([filter], relays, options);
+      }
+    );
     const people = await resolvePeople(address('a', 'x'));
     expect(people).toEqual([pk('2'), pk('5')]);
   });

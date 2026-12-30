@@ -80,7 +80,7 @@ describe('venues in a role without a page', () => {
     expect(subjectIds(tagsWithoutLineIds(event))).toEqual(['untappd:beer:5']);
   });
 
-  it.each(['note', 'app-data'])('reads each back in its role (%s)', (format) => {
+  it.each(['note', 'review'])('reads each back in its role (%s)', (format) => {
     const event = publish({ tasting_at: [pub], purchase_at: [shop] }, format);
     const values = read(event);
     expect(values.tasting_at).toMatchObject([
@@ -95,7 +95,7 @@ describe('venues in a role without a page', () => {
     expect(publish(values, format).content).toBe(event.content);
   });
 
-  it.each(['note', 'app-data'])('keeps a page and the ids of its venue together (%s)', (format) => {
+  it.each(['note', 'review'])('keeps a page and the ids of its venue together (%s)', (format) => {
     const wikiEntity = { pubkey, dTag: 'u-fleku-prague-venue' };
     const event = publish({ tasting_at: [{ ...pub, wikiEntity }], purchase_at: [shop] }, format);
     if (format === 'note')
@@ -106,7 +106,9 @@ describe('venues in a role without a page', () => {
     expect(values.tasting_at).toMatchObject([{ wikiEntity, osmId: '1', googleCid: '9' }]);
     expect(values.purchase_at).toMatchObject([{ osmId: '2' }]);
     expect(JSON.stringify(values.beer)).not.toContain('osm:');
-    expect(ownTags(publish(values, format))).toEqual(ownTags(event));
+    // The alt text names the venue, which only its page does now
+    const published = (e: typeof event) => ownTags(e).filter(([name]) => name !== 'alt');
+    expect(published(publish(values, format))).toEqual(published(event));
     expect(publish(values, format).content).toBe(event.content);
   });
 

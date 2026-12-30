@@ -1,4 +1,12 @@
 import { COMMENT_KIND } from '@stufftr/core/nostr/comments';
+import {
+  type ListPlace,
+  matchesFilters,
+  type PostFilter,
+  type ResolveOptions,
+  relayFilters,
+  resolveFilters,
+} from '@stufftr/manifest/listFilters';
 import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
@@ -29,90 +37,6 @@ export const parseFilterTags = (input?: string): Record<string, string[]> => {
   return parsed;
 };
 
-export const buildFetchFilter = ({
-  ids,
-  authors,
-  kinds,
-  search,
-  limit,
-  since,
-  until,
-  filterTags,
-  tagFilters,
-}: {
-  ids?: string[];
-  authors?: string[];
-  kinds?: number[];
-  search?: string;
-  limit?: number;
-  since?: number;
-  until?: number;
-  filterTags?: string;
-  tagFilters?: Record<string, string[]>;
-}): FetchFilter => {
-  const filter: FetchFilter = {
-    ids,
-    authors,
-    kinds,
-    search,
-    limit,
-    since,
-    until,
-  };
-
-  const fromAttribute = parseFilterTags(filterTags);
-  const mergedTagFilters: Record<string, string[]> = {
-    ...fromAttribute,
-    ...(tagFilters ?? {}),
-  };
-
-  for (const [tag, values] of Object.entries(mergedTagFilters)) {
-    if (!tag.startsWith('#') || values.length === 0) continue;
-    filter[tag as `#${string}`] = values;
-  }
-
-  return filter;
-};
-
-export const buildFetchFilters = ({
-  filters,
-  ids,
-  authors,
-  kinds,
-  search,
-  limit,
-  since,
-  until,
-  filterTags,
-  tagFilters,
-}: {
-  filters?: FetchFilter[];
-  ids?: string[];
-  authors?: string[];
-  kinds?: number[];
-  search?: string;
-  limit?: number;
-  since?: number;
-  until?: number;
-  filterTags?: string;
-  tagFilters?: Record<string, string[]>;
-}): FetchFilter | FetchFilter[] => {
-  if (filters && filters.length > 0) {
-    return filters;
-  }
-  return buildFetchFilter({
-    ids,
-    authors,
-    kinds,
-    search,
-    limit,
-    since,
-    until,
-    filterTags,
-    tagFilters,
-  });
-};
-
 /**
  * The relay filter for the posts made with a manifest: its kinds, labelled with its id (the
  * coordinator's `l` tag), so other events of the same kinds stay out, e.g. other apps' kind 30078
@@ -130,11 +54,16 @@ export const manifestPostsFilter = (
 /** Events asked for by default */
 const DEFAULT_LIMIT = 20;
 
-/** What <str-post-feed> asks relays for */
+/** What <str-post-feed> shows, as its properties give it */
 export interface FeedQuery {
-  filters?: FetchFilter[];
+  /** Any of these; without them one, of `authors` and the tags */
+  filters?: readonly PostFilter[];
+  /** What holds for all of them, besides `ids`, `kinds`, `since`, `until`, `search`, `limit` */
+  within?: PostFilter;
+  place?: ListPlace;
   ids?: string[];
-  authors?: string[];
+  /** Pubkeys, or addresses of lists of people */
+  authors?: string | readonly string[];
   kinds?: number[];
   manifest?: NostrPostManifest;
   search?: string;
@@ -142,42 +71,79 @@ export interface FeedQuery {
   since?: number;
   until?: number;
   filterTags?: string;
-  tagFilters?: Record<string, string[]>;
-  /** Alternatives: the posts match any of them (a list's links, `listLinkFilters`, #698) */
-  linkFilters?: Record<string, string[]>[];
+  tagFilters?: Readonly<Record<string, readonly string[]>>;
 }
 
+const isGiven = (value: unknown): boolean =>
+  value !== undefined && !(Array.isArray(value) && value.length === 0) && value !== '';
+
+const given = (filter: Record<string, unknown>): PostFilter =>
+  Object.fromEntries(Object.entries(filter).filter(([, value]) => isGiven(value))) as PostFilter;
+
+/** The filters of a feed: `filters`, else one of its `authors` and tags (its HTML shorthand) */
+export const feedFilters = (query: FeedQuery): readonly PostFilter[] =>
+  query.filters ?? [
+    given({
+      authors: query.authors,
+      ...parseFilterTags(query.filterTags),
+      ...Object.fromEntries(
+        Object.entries(query.tagFilters ?? {}).filter(([tag]) => tag.startsWith('#'))
+      ),
+    }),
+  ];
+
+/** What holds for all of a feed's filters */
+const feedWithin = ({
+  within,
+  place,
+  ids,
+  kinds,
+  since,
+  until,
+  search,
+}: FeedQuery): PostFilter => ({
+  ...within,
+  ...given({ place, ids, kinds, since, until, search: search?.trim() }),
+});
+
 /** Whether a feed has at least one filter set: without any it loads nothing */
-export const asksForSomething = (
-  query: Omit<FeedQuery, 'authors'> & { authors?: string | readonly string[] }
-): boolean =>
-  [query.authors, query.kinds, query.ids, query.filters, query.linkFilters].some(
-    (list) => !!list?.length
-  ) ||
-  [query.since, query.until].some((time) => time !== undefined) ||
-  [query.search, query.filterTags].some((text) => !!text?.trim()) ||
-  Object.keys(query.tagFilters ?? {}).length > 0;
+export const asksForSomething = (query: FeedQuery): boolean =>
+  Object.keys(feedWithin(query)).length > 0 ||
+  feedFilters(query).some((filter) => Object.keys(filter).length > 0);
+
+/** A feed's query with its lists read */
+export interface ResolvedFeed {
+  /** What relays are asked; none: nothing can match */
+  filters: FetchFilter[];
+  /** Whether an event is one of the feed's: relays can't check everything */
+  matches: (event: SignedEvent) => boolean;
+  /** Whose posts these are, when every filter says so */
+  authors?: string[];
+}
 
 /**
- * The feed's relay filters. Kinds: `kinds`, else the manifest's, else notes. With `linkFilters`,
- * one filter for each of them (the posts link to any)
+ * Reads the lists a feed's query names and gives its relay filters. Kinds: `kinds`, else the
+ * manifest's, else notes. `onChange`: one of the lists changed, so it has to be resolved again
  */
-export const buildFeedFilters = ({
-  linkFilters,
-  ...query
-}: FeedQuery): FetchFilter | FetchFilter[] => {
-  const built = buildFetchFilters({
-    ...query,
-    kinds: query.kinds?.length
-      ? query.kinds
-      : query.manifest
-        ? getManifestAvailableKinds(query.manifest)
-        : [1],
-    limit: query.limit ?? DEFAULT_LIMIT,
-  });
-  if (!linkFilters?.length) return built;
-  return [built].flat().flatMap((filter) => linkFilters.map((link) => ({ ...filter, ...link })));
-};
+export async function resolveFeed(
+  query: FeedQuery,
+  options: ResolveOptions = {}
+): Promise<ResolvedFeed> {
+  const [filters, [within]] = await Promise.all([
+    resolveFilters(feedFilters(query), options),
+    resolveFilters([feedWithin(query)], options),
+  ]);
+  if (!within) return { filters: [], matches: () => false };
+  const authors = filters.map((filter) => filter.authors ?? within.authors);
+  return {
+    filters: relayFilters(filters, within, {
+      kinds: query.manifest ? getManifestAvailableKinds(query.manifest) : [1],
+      limit: query.limit ?? DEFAULT_LIMIT,
+    }),
+    matches: (event) => matchesFilters(event, filters, within),
+    ...(authors.every(Boolean) ? { authors: [...new Set(authors.flatMap((a) => a ?? []))] } : {}),
+  };
+}
 
 export const buildInteractionLoadKey = (events: SignedEvent[]): string => {
   return events

@@ -6,7 +6,7 @@
  * must publish the same events from the same values. Entries with a `note` were recorded again
  * once, as decided on #698: the post's order is its `children`, so five manifests publish the same
  * tags and values in another order, and venue media moved to the shared media type's single field
- * (Q38 on #691).
+ * (Q38 on #691). The reviews' were again in #1004, for their new kind; the notes beside them are the same.
  * They are the compatibility tests of ADR-0024 (Proposed): a later change to a component must still
  * publish these the same, or ship a migration that does.
  */

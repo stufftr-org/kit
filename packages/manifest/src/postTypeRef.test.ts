@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listTagFilters } from './listFilters';
+import { listManifests } from './listFilters';
 import { PART_LABEL_NAMESPACE, postTypeRefTags, splitPostTypeRef, withPartOf } from './postTypeRef';
 
 const DASHBOARD = `30078:${'a'.repeat(64)}:stufftr:prague-gigs`;
@@ -27,8 +27,6 @@ describe('post type references (#701, Q36)', () => {
   });
 
   it('finds the posts of a part by its manifest label, `<dashboard id>#<element id>`', () => {
-    expect(listTagFilters({ postType: `${DASHBOARD}#addGig` })['#l']).toEqual([
-      'prague-gigs#addGig',
-    ]);
+    expect(listManifests({ postType: `${DASHBOARD}#addGig` })).toEqual(['prague-gigs#addGig']);
   });
 });

@@ -36,7 +36,7 @@ const field = (type: string): RenderComponent => ({
 const box = (type: string, extra: Partial<RenderComponent> = {}): RenderComponent => ({
   type,
   tagName: () => 'test-box',
-  props: ['postType', 'tags', 'label', 'authors'],
+  props: ['postType', 'filters', 'label'],
   attributes: ['label'],
   slots: ['default'],
   events: {},
@@ -202,11 +202,11 @@ describe('<str-render>', () => {
     ]);
     const tabs = page.children[2] as HTMLElement;
     expect([...tabs.children].map((t) => t.getAttribute('label'))).toEqual(['Agenda', 'Reviews']);
-    const agenda = tabs.children[0]?.children[0] as HTMLElement & { tags?: unknown };
-    expect(agenda.tags).toEqual({ t: 'punk' });
+    const agenda = tabs.children[0]?.children[0] as HTMLElement & { filters?: unknown };
+    expect(agenda.filters).toMatchObject([{ '#t': 'punk' }]);
     (page.querySelector('test-field') as TestField).type('metal');
     await settle(el);
-    expect(agenda.tags).toEqual({ t: 'metal' });
+    expect(agenda.filters).toMatchObject([{ '#t': 'metal' }]);
     el.host = { signedIn: true };
     await settle(el);
     expect([...tabs.children].map((t) => t.getAttribute('label'))).toEqual([

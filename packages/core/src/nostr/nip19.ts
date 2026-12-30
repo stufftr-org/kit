@@ -175,6 +175,13 @@ export function decodeNaddr(naddr: string): string | undefined {
   return `${kindNumber}:${bytesToHex(pubkey)}:${fromUtf8(identifier)}`;
 }
 
+/** The event id of a NIP-19 `note` or `nevent`; undefined for other or invalid entities */
+export function decodeEventId(entity: string): string | undefined {
+  const { prefix, bytes } = decodeBech32(entity) ?? { bytes: [] };
+  const id = prefix === 'note' ? bytes : prefix === 'nevent' ? readTlv(bytes)[0]?.[0] : undefined;
+  return id?.length === 32 ? bytesToHex(id) : undefined;
+}
+
 /** The relays a NIP-19 `naddr` suggests (its TLV hints, as written); empty for anything else */
 export function naddrRelays(naddr: string): string[] {
   const decoded = decodeBech32(naddr);

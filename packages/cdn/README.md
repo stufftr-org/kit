@@ -110,7 +110,7 @@ An app built with npm (Vite) serves the files from its own site and needs none o
   Private posts need it.
 
 They register `<str-chat>`, `<str-chat-list>`, `<str-chat-panel>` and `<str-account-switcher>`.
-Exports: `accountChat`, `addChatTransport`, `addDraftFiles`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `CHAT_STORES`, `chatRef`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `leaveChat`, `setLeavePrompt`, `groupSpace`, `makeRumor`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `pictureOf`, `pubkeysFromText`, `registerAction`, `saveChat`, `setPageChat`, `shareIntoChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `threadReply`, `typedContent`, `typedMessage`.
+Exports: `accountChat`, `addChatTransport`, `addDraftFiles`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `CHAT_STORES`, `chatRef`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `leaveChat`, `setInviteBase` (only `stufftr-chat.js` and `split/chat.js`), `setLeavePrompt`, `groupSpace`, `makeRumor`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `pictureOf`, `pubkeysFromText`, `registerAction`, `saveChat`, `setPageChat`, `shareIntoChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `threadReply`, `typedContent`, `typedMessage`.
 See [@stufftr/chat](../chat/README.md).
 
 ## What's Included
@@ -166,7 +166,7 @@ The plugins and their UI elements are also registered:
 - **Shared components** — `<str-dialog-button label="…">` (its children in a dialog), `<str-menu-button>` (a ⋯ menu of its children), `<str-split-button label="…">` (one action with its options in ▾: the `menu` slot; `str-press`), `<str-reorder>` (↑ ↓ ✕ for a list item; `str-move`, `str-remove`), `<str-confirm-dialog>` (asks before an action; `str-confirm`, `str-cancel`), `<str-prompt-dialog>` (asks for one value; `str-submit`, `str-cancel`), `<str-copy text="…">` (copies and says so), `<str-segmented>` (one of a few options as a row of buttons; `str-segmented-change`), `<str-popover-panel anchor="…">` (a panel beside its button; `str-popover-panel-close`), `<str-search-list for="…">` (a search's results under a text field, ↑/↓ and Enter; `str-search-list-pick`, `str-search-list-close`), `<str-theme-editor apply>` (edits a theme, live on the page; `mode="compact"`: a light/dark/presets switch with Customize; `apply="page"` keeps it on after the editor leaves, `keep="device"` keeps it on the device, `keep="nostr"` adds "Use for all apps"; `str-theme-change`), `<str-keep-prompt>` (asks before a value first leaves this device: `.question`, `str-keep-answer`), `<str-kept-data>` (where the user keeps their data, a switch each: `.items`, `str-kept-change`), from `@stufftr/ui`; `<str-kept-settings>` (`<str-kept-data>` with the user's choices, from `@stufftr/local/web/keep`), `<str-kept-place>` (where a page's community values go: "Shared with: <group> ▾"; `str-kept-place-change`, from `@stufftr/local/web/kept-place`) ([packages/ui](../ui/README.md#shared-components))
 - **Layout and controls** — `<str-split>`, `<str-drawer>`, `<str-tabs>`, `<str-section>`, `<str-section-menu>`, `<str-grid>`, `<str-date-picker>`, `<str-combo>` ([packages/ui](../ui/README.md#layout-and-controls)).
   The library behind them loads from `ignite/` (or `split/chunks/`) next to the bundle when one is on the page
-- **Lists** — `@stufftr/list`: the `list` field, `<str-list-save target="30818:<pubkey>:<d-tag>">` (Save to the user's lists; also on events made with manifests that have `lists`) and `<str-list-view>` (the user's lists, or one list by `address`)
+- **Lists** — `@stufftr/list`: the `list` field, `<str-list-save target="30818:<pubkey>:<d-tag>">` (Save to the user's lists; also on events made with manifests that have `lists`) and `<str-list-view>` (the user's lists, or one list by `address`; its owner adds, removes and renames, and with `create` makes new ones of people, events, calendars, venues; `LIST_TYPES`, `PEOPLE_LISTS`, `renameList`)
 
 ## Programmatic API
 
@@ -282,10 +282,10 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 
 - `CALENDAR_EVENT_ENVELOPE`: the calendar event manifest, all-day or timed by publish format; `CALENDAR_EVENT_MANIFEST`: its post, as headless code reads it
-- Agenda: `agendaFilters(query)` (an agenda's relay filters; `near`, `radius` and `nearName`: around a place), `isInArea(event, { near, radius, nearName })` (whether what they find is), `agendaFilter(window)`, `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`, `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or the one guessed from their place), `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
+- Agenda: `resolveAgenda({ filters, place }, options?)`, `agendaFilters(resolved, window)` (an agenda's relay filters), `isInAgenda(event, resolved)` (whether what they find is the agenda's), `agendaFilter(window)`, `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`, `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or the one guessed from their place), `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
 - Months: `monthWindow(month)`, `monthGrid(month)`, `shiftMonth(month, steps)`, `formatMonth(month)`
-- RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`, `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`; `rsvpsByFilter(pubkey)`, `fetchRsvpsBy(pubkey)`, `answersByAddress(events)`: one person's answers by event address
-- Calendars (kind 31924): `fetchCalendarItems(address)` (a calendar's event addresses), `calendarEventFilters(addresses)`; edited with the list functions and `{ listKind: CALENDAR_LISTS }`
+- RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`, `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`; `rsvpsByFilter(pubkeys)`, `fetchRsvpsBy(pubkeys)`, `answersByAddress(events)`: one person's answers by event address
+- Calendars (kind 31924): shown with `$list` in an agenda's `filters`; edited with the list functions and `{ listKind: CALENDAR_LISTS }`
 - iCalendar: `eventsToIcs(events, name?)`, `icsToDrafts(text)` (an `.ics` file as drafts for CALENDAR_EVENT_MANIFEST, d-tag `ics:<UID>`), `icsDTag(uid)`, `fetchEventsAsIcs(addresses)` (linked pages, e.g. performers, as names), `fetchIcsRefs(addresses)`
 - Duplicates: `similarEvents(draft, events)`, `titleSimilarity(a, b)`; events imported from the same page: `importedFilter(urls)` (relays by `#r`), `fromSource(events, url)` (NIP-48 proxy or link); both, with places, for a form's values or an import: `eventFacts(postType, values)`, `findEventDuplicates(facts[])`, `eventDuplicates`, `isLikelyDuplicate`; in forms `<str-event-duplicates>`
 - Importing an `.ics` file: `<str-calendar-import>`; without it: `createImportStore(options)` with `importRows(state)` (an import without its UI), or in steps: `loadImportTarget({ postType, tags })`, `findImportEntries(target, drafts, user)`, `importStep(entry, choice)`, `publishImport({ target, entries })`, and a form's or file's values against an event: `eventDifferences(postType, values, event)`
@@ -335,7 +335,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - Publishing logged events for real (they're signed, so they go as they are): `dryRunEvents()` (the log, each event once with all its relays), `dryRunBundle(id)` (a logged post and the logged events it links by `a`/`A`/`e`/`E` tags, transitively), `newerOnRelays(entries)` (ids that relays have in a newer version), `publishDryRunEntries(entries, fallbackRelays?)` (sends them, linked events first, also in test mode; removes the published ones from the log; `DryRunPublishResult[]`).
   `publishToRelay(s)` take `{ ignoreDryRun: true }` for the same.
   `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays (the outbox's capture)
-- `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united; a newer version of a list that comes while it loads is followed, before it returns without `onChange`, else told to `onChange`
+- `resolveLists(addresses, tags, { relays?, onChange? })`: what is on Nostr lists (NIP-51, follow lists, calendars) under those tags, the lists on them opened; `resolvePeople(source, options?)`: the pubkeys of a people source, which may name lists. A newer version of a list that comes while it loads is followed, before it returns without `onChange`, else told to `onChange`
 - `toPubkey(text)`: a person's hex pubkey from a hex key, `npub` or `nprofile` (also as a `nostr:` link or after `@`), else undefined
 - `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays` (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found.
   Of other people's lists only public `wss://` relays are used, so showing their posts never connects to the reader's device or network; the signed-in user's own (`knownPublicKey`) counts as it is
@@ -426,7 +426,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `manifestRelaysMode()`, `setManifestRelaysMode('allow' | 'ask')`, `relayAnswers()`, `setRelayAnswer(url, answer?)`, `setRelayAnswers(answers)`, `onManifestRelaysChange(listener)`: whether relays named by pages are asked about per relay on this device (`ask`, the default; not those your site lists in the element's `relays`), or used without asking (`allow`) (#705; also in `<str-post-local>`)
 - `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`: a switch's text and the warning to show before turning it on
 - `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`, `buildReactionEvent`, `publishReaction`: replies, threads, reactions
-- `buildFeedFilters`, `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
+- `resolveFeed(query, options?)` (a feed's relay filters and `matches(event)`, its lists read), `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
 - `formatPrefillAsUpdateComment`, `fieldsNotInUpdates`, `fieldUpdates`, `appliedUpdates`, `withUpdates`: editing with update comments
 
 **Design system**: see [packages/ui](../ui/README.md)
@@ -677,7 +677,7 @@ The library behind the layout and controls isn't in it: `ignite/` loads when one
 - `search: string` (relay-dependent, NIP-50)
 - `tagFilters: Record<'#tag', string[]>`
 - `filter-tags` attribute (string form for tag filters)
-- `filters: FetchFilter[]` (advanced: send multiple REQ filter objects)
+- `filters`: several filters, of which a post matches any, with values from Nostr lists; `place`: around a place: [Filters](https://stufftr.org/kit/docs/reference/manifest#filters)
 
 ### Universal Tag Filters (`#<tag>`)
 
@@ -716,11 +716,11 @@ This rewrites to a relay query like:
 
 ```html
 <str-calendar-agenda from="2026-10-21" days="7"></str-calendar-agenda>
-<str-calendar-agenda view="month" .tagFilters=${{ '#g': ['u09t'], '#t': ['punk'] }}></str-calendar-agenda>
-<str-calendar-agenda calendar="31924:<pubkey>:<d-tag>"></str-calendar-agenda>
+<str-calendar-agenda view="month" filters='[{ "#t": "punk" }]' place='{ "near": "u09t" }'></str-calendar-agenda>
+<str-calendar-agenda filters='[{ "addresses": { "$list": "31924:<pubkey>:<d-tag>" } }]'></str-calendar-agenda>
 ```
 
-The days become a `#D` filter, the day tags `@stufftr/plugin-date` writes, or with `calendar` the calendar's events are asked for by address.
+The days become a `#D` filter, the day tags `@stufftr/plugin-date` writes, and a calendar's events are asked for by address.
 See the [calendar README](../calendar/README.md) for its attributes.
 Events keep their comments, reactions and actions: RSVP, Add to calendar and `.ics`.
 A post linking a calendar event (`nostr:naddr…`) shows it as `<str-calendar-event>`.

@@ -48,6 +48,7 @@ If npm answers 404, the first release isn't out yet: say so, and use the script 
 | `<str-calendar-agenda>` | `StrAgenda` (`@stufftr/calendar/react`) | `StrAgenda` | Calendar events by day |
 | `<str-map>` | `StrMap` (`@stufftr/map/react`) | `StrMap` | Places on a map |
 | `<str-chat-panel>` | `StrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
+| `<str-ask-to-join>` | `StrAskToJoin` (`@stufftr/chat/react`) | `StrAskToJoin` | "Ask to join" a group, on a public page |
 | `<str-dashboard>` | `StrDashboard` | `StrDashboard` | Draws a page's manifest |
 
 Can you fetch only one file? [reference.md](https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md) is this skill, the guides to manifests, fields and styling, and every component with its props.
@@ -89,9 +90,9 @@ What people ask for most:
 - **Photos in the text.** `StrMedia` with `"attachTo": "<the text field's id>"` puts each link in the text, as every app expects.
 - **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. For a number compare it: `"visible": { "$state": "/post/stars", "lte": 2 }` (also `eq`, `neq`, `lt`, `gt`, `gte`; hidden while there's no answer). A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
-- **Only one place.** Events carry a geohash in `g`: filter with `"tags": { "g": ["u2fk", "u2fh"] }`, the 4-character cells of the city. Several values of one tag mean any of them, different tags mean all. Events without a `g` tag aren't found.
-- **Only people the reader follows.** `"authors": { "$template": "3:${/host/user/pubkey}:" }` on a list. Signed out it is empty: say so with a `StrNotice` that has `"visible": { "$state": "/host/signedIn", "not": true }`.
-- **A filter the reader picks.** Keep it in the page's `state` and bind both sides: `"value": { "$bindState": "/topics" }` on a `StrCombo` (or `StrTabs`, `StrSelect`), `"tags": { "t": { "$state": "/topics" } }` on the list. A list without `authors`, `tags` or the like shows everyone's posts; "+ Filter" above it is only for the reader to add one. notes.json has both.
+- **Only one place.** Events carry a geohash in `g`: filter with `"place": { "near": "u2fkb", "names": ["Prague", "Praha"] }`: 25 km around the geohash, and events without coordinates that name it.
+- **Only people the reader follows.** `"filters": [{ "authors": { "$list": { "$template": "3:${/host/user/pubkey}:" } } }]` on a list. Several filters mean any of them, several keys in one filter mean all. Signed out it is empty: say so with a `StrNotice` that has `"visible": { "$state": "/host/signedIn", "not": true }`.
+- **A filter the reader picks.** Keep it in the page's `state` and bind both sides: `"value": { "$bindState": "/topics" }` on a `StrCombo` (or `StrTabs`, `StrSelect`), `"filters": [{ "#t": { "$state": "/topics" } }]` on the list. A list without `authors`, `tags` or the like shows everyone's posts; "+ Filter" above it is only for the reader to add one. notes.json has both.
 - **A filter the reader can't remove.** `lockFilters`. The filters still show above the list.
 
 ## 5. Check it, always

@@ -49,6 +49,7 @@ import type {
   MessageDraft,
   NewConversation,
   PreparedFile,
+  Removals,
   TransportId,
   TransportSession,
 } from './types';
@@ -90,8 +91,12 @@ export interface Chat {
     target: string,
     relays?: readonly string[]
   ) => Promise<Result<Conversation>>;
-  /** What an invite link leads to, before the user joins (`open`) */
-  preview: (transport: TransportId, target: string) => Promise<Result<CommunityPreview>>;
+  /** What an invite link leads to, before the user joins (`open`); `relays`: read only from these */
+  preview: (
+    transport: TransportId,
+    target: string,
+    relays?: readonly string[]
+  ) => Promise<Result<CommunityPreview>>;
   /** Reads a public conversation while it's shown */
   watch: (id: string) => () => void;
   send: (id: string, draft: MessageDraft) => Promise<Result<ChatMessage>>;
@@ -105,6 +110,8 @@ export interface Chat {
   /** A secret the chat's current members share (Marmot), e.g. for a private store's key */
   exportSecret: (id: string, label: string) => Promise<Result<Uint8Array>>;
   invite: (id: string, pubkey: string) => Promise<Result<void>>;
+  /** Whether others can add the user to a private group now; does what is missing for it */
+  canBeAdded: () => Promise<boolean>;
   leave: (id: string) => Promise<Result<void>>;
   /**
    * Deletes a `closed` chat from this device: a deleted channel alone; when the user was removed
@@ -129,6 +136,8 @@ export interface Chat {
   unlock: () => Promise<void>;
   /** Adding the account's devices to chats that are on each device (Marmot) */
   readonly devices: DeviceLinks | undefined;
+  /** Communities a moderator removed the user from, until they close the notice */
+  readonly removals: Removals;
   /** Adds messages kept elsewhere (a shared history, the user's sync), without notifying */
   restore: (messages: readonly ChatMessage[]) => void;
   /**
@@ -336,8 +345,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     create: (transport, input) => started(transport, (session) => session.create(input)),
     open: (transport, target, relays) =>
       started(transport, (session) => session.open(target, relays)),
-    preview: async (transport, target) =>
-      (await sessions.get(transport)?.preview?.(target)) ?? ok({ title: '' }),
+    preview: async (transport, target, relays) =>
+      (await sessions.get(transport)?.preview?.(target, relays)) ?? ok({ title: '' }),
     watch: (id) => {
       const at = of(id);
       return at?.session.watch?.(at.conversation) ?? (() => {});
@@ -378,6 +387,10 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     invite: async (id, member) => {
       const at = of(id);
       return (await at?.session.invite?.(at.conversation, member)) ?? fail("Can't add people here");
+    },
+    canBeAdded: async () => {
+      const ready = [...sessions.values()].map((s) => s.canBeAdded?.().catch(() => false) ?? false);
+      return (await Promise.all(ready)).includes(true);
     },
     leave: async (id) => {
       const at = of(id);
@@ -438,6 +451,12 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       };
     },
     devices: [...sessions.values()].find((session) => session.devices)?.devices,
+    removals: {
+      list: () => [...sessions.values()].flatMap((s) => s.removals?.list() ?? []),
+      dismiss: (community) => {
+        for (const session of sessions.values()) session.removals?.dismiss(community);
+      },
+    },
     restore: (restored) => {
       const added = restored.filter((m) => !messages.get(m.conversation)?.has(m.id) && !expired(m));
       for (const message of added) {

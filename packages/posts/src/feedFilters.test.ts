@@ -1,7 +1,12 @@
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
-import { buildFeedFilters, interactionFilters, manifestPostsFilter } from './feedFilters';
+import {
+  asksForSomething,
+  interactionFilters,
+  manifestPostsFilter,
+  resolveFeed,
+} from './feedFilters';
 import { applyReplyTargetToBundle, buildReply, buildReplyTags } from './replies';
 import { buildReactionEvent, buildReplyTarget, buildThreads } from './threads';
 
@@ -21,19 +26,34 @@ describe('manifestPostsFilter', () => {
   });
 });
 
-describe('buildFeedFilters', () => {
-  it('asks for notes by default', () => {
-    expect(buildFeedFilters({})).toMatchObject({ kinds: [1], limit: 20 });
+describe('resolveFeed', () => {
+  it('asks for notes by default', async () => {
+    expect((await resolveFeed({})).filters).toEqual([{ kinds: [1], limit: 20 }]);
+    expect(asksForSomething({})).toBe(false);
+    expect(asksForSomething({ limit: 5, tagFilters: { '#t': [] } })).toBe(false);
   });
 
-  it('asks once per link filter: posts linking any of them (#698)', () => {
-    const filters = buildFeedFilters({
-      kinds: [1],
-      tagFilters: { '#t': ['punk'] },
-      linkFilters: [{ '#a': ['30818:pk:page'] }, { '#i': ['osm:node/42'] }],
-    });
+  it('takes the element’s shorthand as one filter, `filters` instead of it', async () => {
+    const shorthand = { authors: author, filterTags: '#t:punk', tagFilters: { '#g': ['u2fk'] } };
+    const { filters, authors, matches } = await resolveFeed({ ...shorthand, kinds: [30023] });
     expect(filters).toEqual([
-      { kinds: [1], limit: 20, '#t': ['punk'], '#a': ['30818:pk:page'] },
+      { kinds: [30023], authors: [author], '#t': ['punk'], '#g': ['u2fk'], limit: 20 },
+    ]);
+    expect(authors).toEqual([author]);
+    expect(matches({ kind: 1, tags: [], pubkey: author } as unknown as SignedEvent)).toBe(false);
+    const either = await resolveFeed({
+      ...shorthand,
+      filters: [{ authors: [author] }, { '#t': ['ska'] }],
+    });
+    expect(either.filters.map((filter) => filter['#t'])).toEqual([undefined, ['ska']]);
+    expect(either.authors).toBeUndefined();
+  });
+
+  it('asks once per kind of link: posts linking any of them (#698)', async () => {
+    const page = `30818:${author}:page`;
+    const query = { filters: [{ '#t': 'punk' }], within: { links: [page, 'osm:node/42'] } };
+    expect((await resolveFeed(query)).filters).toEqual([
+      { kinds: [1], limit: 20, '#t': ['punk'], '#a': [page] },
       { kinds: [1], limit: 20, '#t': ['punk'], '#i': ['osm:node/42'] },
     ]);
   });

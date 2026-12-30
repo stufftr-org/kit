@@ -143,8 +143,8 @@ export interface TransportEvents {
     isHidden: (message: ChatMessage) => boolean
   ) => void;
   /**
-   * The user left it (here or on another device), e.g. each channel of a community: it is deleted
-   * from the device with its messages
+   * The user left it (here or on another device) or a moderator removed them (`removals`), e.g. each
+   * channel of a community: it is deleted from the device with its messages
    */
   onLeft: (conversation: string) => void;
   /** Something else did, e.g. a device asks to be added */
@@ -248,13 +248,31 @@ export interface CommunityPreview {
   joined?: string;
 }
 
+/** A community a moderator removed the user from. It is gone from the device, with its messages */
+export interface RemovedFrom {
+  /** The community's id */
+  community: string;
+  title?: string;
+  /** Banned: an invite link doesn't let them in again. Left out when that isn't known */
+  isBanned?: boolean;
+}
+
+/** The notices about them, each until the user closes it or joins again */
+export interface Removals {
+  list: () => readonly RemovedFrom[];
+  dismiss: (community: string) => void;
+}
+
 /** A transport working for one account */
 export interface TransportSession {
   create: (input: NewConversation) => Promise<Result<Conversation>>;
   /** The conversation at `target`: an existing group or channel, or the people of a DM */
   open: (target: string, relays?: readonly string[]) => Promise<Result<Conversation>>;
-  /** What an invite link (`opens`) leads to. It joins nothing, and tells nobody that it was read */
-  preview?: (target: string) => Promise<Result<CommunityPreview>>;
+  /**
+   * What an invite link (`opens`) leads to, read from `relays` only when given. It joins nothing, and
+   * tells nobody that it was read
+   */
+  preview?: (target: string, relays?: readonly string[]) => Promise<Result<CommunityPreview>>;
   /**
    * Returns the message as it went out when the transport changed it (Concord sets its time, so its
    * id is another one); the chat puts it in place of its own. Until then the transport keeps back
@@ -264,12 +282,15 @@ export interface TransportSession {
   /** Reads a conversation the transport doesn't follow by itself (public ones) */
   watch?: (conversation: Conversation) => () => void;
   invite?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;
+  /** Whether others can add the user to a group now, on this device; does what is missing for it */
+  canBeAdded?: () => Promise<boolean>;
   leave?: (conversation: Conversation) => Promise<Result<void>>;
   /** Sets the chat's timer (`disappearing: 'chat'`); 0 turns it off */
   setDisappearing?: (conversation: Conversation, seconds: number) => Promise<Result<void>>;
   /** Which of the pubkeys it can write to privately */
   reaches?: (pubkeys: readonly string[]) => Promise<readonly string[]>;
   devices?: DeviceLinks;
+  removals?: Removals;
   /**
    * Takes this device out of its chats (unless `stay`: its keys were saved) and deletes their keys,
    * without the signer
@@ -303,5 +324,7 @@ export interface ChatTransport {
    * click: `openConversation` returns `notJoined` for it.
    */
   opens?: (target: string) => boolean;
+  /** The relays an invite link names, where `preview` reads it */
+  inviteRelays?: (target: string) => readonly string[];
   connect: (context: TransportContext) => Promise<TransportSession>;
 }

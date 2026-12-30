@@ -50,7 +50,7 @@ const APP_DATA_KIND = 30078;
 /**
  * A manifest's kinds against normal mode: `kind-restricted` for a kind outside the allowlist
  * (in `mapTo` or a publish format), `d-restricted` for a `mapTo` writing the `d` tag of kind
- * 30078. Both are `event` issues; advanced mode lifts them (`ADVANCED_CODES`).
+ * 30078 or a `fixedTags` entry writing any `d`. Both are `event` issues; advanced mode lifts them (`ADVANCED_CODES`).
  */
 export function kindIssues(manifest: NostrPostManifest): ManifestIssue[] {
   const issues: ManifestIssue[] = [];
@@ -81,6 +81,17 @@ export function kindIssues(manifest: NostrPostManifest): ManifestIssue[] {
         issues.push({ severity: 'event', code: 'd-restricted', path: `${path}/tagName` });
       }
     });
+  });
+  listOf<{ kind?: unknown; tag?: unknown }>(manifest.fixedTags).forEach((fixed, i) => {
+    const path = `/fixedTags/${i}`;
+    if (typeof fixed?.kind === 'number' && !allowedKind(fixed.kind)) {
+      const detail = String(fixed.kind);
+      issues.push({ severity: 'event', code: 'kind-restricted', path: `${path}/kind`, detail });
+    }
+    // The same address for every post would replace the one before
+    if (listOf<unknown>(fixed?.tag)[0] === 'd') {
+      issues.push({ severity: 'event', code: 'd-restricted', path: `${path}/tag` });
+    }
   });
   return issues;
 }

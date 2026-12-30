@@ -7,7 +7,7 @@
  */
 
 import { CUSTOM_PLACE_PATTERN, PLACES } from './actionTypes';
-import { NOSTR_TARGET_SCHEMA } from './fieldProps';
+import { FIXED_TAGS_SCHEMA, NOSTR_TARGET_SCHEMA } from './fieldProps';
 import { UNSAFE_SEGMENTS } from './objectPath';
 import { TEMPLATE_SCHEMA } from './template';
 import { BASE_FIELD_TYPES } from './types';
@@ -149,6 +149,7 @@ export const MANIFEST_SCHEMA = {
     version: { type: 'string', minLength: 1 },
     linkManifest: { type: 'boolean' },
     alt: TEMPLATE_SCHEMA,
+    fixedTags: FIXED_TAGS_SCHEMA,
     constants: { type: 'object' },
     rules: { type: 'array', items: rule },
     actions: { type: 'array', items: action },

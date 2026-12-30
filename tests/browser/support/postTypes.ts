@@ -50,10 +50,17 @@ export interface Format {
   userSelectable: boolean;
 }
 
+/** A tag every event of a kind has, whatever the values (`fixedTags`) */
+interface FixedTag {
+  kind: number;
+  tag: string[];
+}
+
 /** What the preview's post draws: the merged type's fields and formats, and its own kinds */
 export interface DrawnType {
   fields: Field[];
   formats: Format[];
+  fixedTags: FixedTag[];
   /** Kinds the type's own fields write (not its parent's) */
   ownKinds: number[];
 }
@@ -62,17 +69,20 @@ export interface DrawnType {
 export async function drawnType(post: Locator): Promise<DrawnType> {
   return post.evaluate((el) => {
     type Props = Record<string, unknown> & { mapTo?: Mapping[] };
-    type Elements = Record<string, { type: string; props?: Props }>;
+    type Elements = Record<string, { type: string; props?: Props; visible?: unknown }>;
     const host = el as HTMLElement & { manifest?: { body?: { spec?: { elements?: Elements } }[] } };
     const render = el.shadowRoot?.querySelector('str-render') as
       | (HTMLElement & { spec?: { elements?: Elements } })
       | null;
     const inner = render?.shadowRoot?.querySelector('str-post') as
-      | (HTMLElement & { publishFormats?: Format[] })
+      | (HTMLElement & { publishFormats?: Format[]; fixedTags?: FixedTag[] })
       | null;
     const fields = Object.entries(render?.spec?.elements ?? {}).flatMap(([id, element]) => {
       const props = element.props ?? {};
       if (!Array.isArray(props.mapTo)) return [];
+      // Only for reading older posts: not in the form
+      const visible = element.visible as { $state?: string; eq?: unknown } | undefined;
+      if (visible?.$state === '/host/mode' && visible.eq === 'view') return [];
       const schema = (props.schema ?? {}) as { maximum?: number };
       const options = Array.isArray(props.options)
         ? (props.options as { value: string }[]).map((option) => option.value)
@@ -101,6 +111,7 @@ export async function drawnType(post: Locator): Promise<DrawnType> {
         default: format.default === true,
         userSelectable: format.userSelectable !== false,
       })),
+      fixedTags: inner?.fixedTags ?? [],
       ownKinds: [...new Set(own)].sort((a, b) => a - b),
     };
   });
@@ -263,12 +274,12 @@ function explainedTags(
 }
 
 /**
- * What is wrong with an event of the post: a field's value missing where its mapping puts it, or
- * a tag no field and no frame tag explains. Empty when the event is as expected.
+ * What is wrong with an event of the post: a field's value missing where its mapping puts it, a
+ * fixed tag of its kind missing, or a tag no field, fixed or frame tag explains. Empty when the event is as expected.
  */
 export function eventProblems(
   event: RelayEvent,
-  fields: Field[],
+  { fields, fixedTags }: DrawnType,
   values: Record<string, unknown>
 ): string[] {
   const problems = fields.flatMap((field) =>
@@ -279,6 +290,12 @@ export function eventProblems(
           .flatMap((m) => mappingProblem(event, field, m, values[field.id]) ?? [])
   );
   const explained = explainedTags(event, fields, values);
+  for (const { kind, tag } of fixedTags) {
+    if (kind !== event.kind) continue;
+    explained.add(tag[0] ?? '');
+    if (!event.tags.some((t) => t.join('\n') === tag.join('\n')))
+      problems.push(`no fixed tag ${tag.join(' ')}`);
+  }
   const unexplained = [...new Set(event.tags.map((tag) => tag[0] ?? ''))].filter(
     (name) => !explained.has(name)
   );

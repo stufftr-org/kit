@@ -34,6 +34,21 @@ export const NOSTR_TARGET_SCHEMA = {
     // No `__proto__`, `constructor` or `prototype` segment (`objectPath`)
     path: { type: 'string', minLength: 1, pattern: SAFE_PATH_PATTERN },
     tagExtra: { type: 'array', items: { type: 'string' } },
+    scale: { enum: ['fraction', 'stars'] },
+  },
+} as const;
+
+/** Tags every event of a kind has (`FixedTag`) */
+export const FIXED_TAGS_SCHEMA = {
+  type: 'array',
+  items: {
+    type: 'object',
+    required: ['kind', 'tag'],
+    additionalProperties: false,
+    properties: {
+      kind: { type: 'integer', minimum: 0 },
+      tag: { type: 'array', minItems: 2, items: { type: 'string', minLength: 1 } },
+    },
   },
 } as const;
 

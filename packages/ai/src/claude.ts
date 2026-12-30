@@ -44,7 +44,9 @@ export async function askClaude(
     ],
   });
   if (response.stop_reason === 'refusal') {
-    throw new Error(response.stop_details?.explanation ?? 'Claude declined this request');
+    const details = response.stop_details;
+    const why = details?.type === 'refusal' ? details.explanation : undefined;
+    throw new Error(why ?? 'Claude declined this request');
   }
   return response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
 }

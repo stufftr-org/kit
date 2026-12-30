@@ -73,7 +73,8 @@ Events from relays are checked: one with a wrong id or signature is left out.
 | `subscribeToRelay(…)` | A relay's events as they come |
 | `fetchProfile(pubkey)`, `fetchProfiles(pubkeys)` | Profiles (kind 0), cached |
 | `fetchUserRelays(pubkeys, relays?)` | People's relays (NIP-65), from the newest list the relays have; looked up once per session |
-| `resolvePeople(…)` | The people of lists and follow lists |
+| `resolveLists(addresses, tags, { relays, onChange })` | What is on Nostr lists under those tags (`p`, `a`, `e`, `i`, `r`, `t`): NIP-51 lists and sets, follow lists, calendars; lists on a list are opened. An empty, deleted or unreadable list gives nothing |
+| `resolvePeople(…)` | The people of lists and follow lists, and pubkeys as they are |
 | `addReadSource(source)` | Reads also from a store of yours, such as the offline cache of [`@stufftr/local`](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md) |
 <!-- #endregion api -->
 

@@ -1,10 +1,11 @@
 {
-  "root": "list",
+  "root": "lists",
   "elements": {
-    "list": {
+    "lists": {
       "type": "StrListView",
       "props": {
-        "address": "30003:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:favourites"
+        "create": "all",
+        "types": ["people", "calendars", "venues"]
       },
       "children": []
     }

@@ -40,7 +40,8 @@ export interface DraftsList {
   events: SignedEvent[];
   interactionEvents: SignedEvent[];
   /** What it asked the relays for */
-  _filters?: FetchFilter | FetchFilter[];
+  _filters?: FetchFilter[];
+  _matches?: (event: SignedEvent) => boolean;
   itemFilter?: (event: SignedEvent) => boolean;
   /** The reader wants to see only their drafts */
   _onlyDrafts: boolean;
@@ -54,11 +55,17 @@ export const threadsWithDrafts = (list: DraftsList): ListedDrafts =>
     count: 0,
   };
 
-const listOf = ({ events, interactionEvents, _filters: filters, itemFilter }: DraftsList) => ({
+const listOf = ({
+  events,
+  interactionEvents,
+  _filters: filters,
+  _matches: matches,
+  itemFilter,
+}: DraftsList) => ({
   events,
   interactionEvents,
   ...(filters ? { filters } : {}),
-  ...(itemFilter ? { itemFilter } : {}),
+  itemFilter: (event: SignedEvent) => (matches?.(event) ?? true) && (itemFilter?.(event) ?? true),
 });
 
 /** Shows what a draft's form in the list published (another post's is left alone) */

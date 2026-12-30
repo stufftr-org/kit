@@ -430,9 +430,14 @@ export {
 } from './publishSigned';
 
 export {
-  MAX_PEOPLE,
+  type ListOptions,
+  type ListTag,
+  listAddressOf,
+  MAX_LIST_VALUES,
+  resolveLists,
+} from './nostrLists';
+export {
   needsResolving,
-  type PeopleOptions,
   type PeopleSource,
   parsePeople,
   resolvePeople,

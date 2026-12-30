@@ -1,11 +1,11 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "venue-review-v1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "metadata": {
     "name": "Venue Review",
-    "description": "Review a venue as a public Kind 1 note, a structured NIP-78 review, or both using one form.",
-    "tags": ["venue", "review", "kind1", "nip78"]
+    "description": "Review a venue as a public note (kind 1), a review other apps read (kind 34259), or both using one form.",
+    "tags": ["venue", "review", "kind1", "kind34259"]
   },
   "body": [
     {
@@ -27,18 +27,28 @@
                   "userSelectable": true
                 },
                 {
-                  "id": "nip78-review",
+                  "id": "review",
                   "label": "Only the review",
-                  "description": "Only the structured review data (NIP-78, kind 30078), for richer clients and filtering.",
-                  "kinds": [30078],
+                  "description": "Only the review (kind 34259), which review apps read and other clients leave out of their feeds.",
+                  "kinds": [34259],
                   "userSelectable": true
                 },
                 {
                   "id": "hybrid-review",
                   "label": "Both",
-                  "description": "A public note (kind 1) and the structured review data (NIP-78, kind 30078) beside it.",
-                  "kinds": [1, 30078],
+                  "description": "A public note (kind 1) and the review (kind 34259) beside it.",
+                  "kinds": [1, 34259],
                   "userSelectable": true
+                }
+              ],
+              "dTagTemplate": {
+                "pattern": "place:${venue}",
+                "mode": "id"
+              },
+              "fixedTags": [
+                {
+                  "kind": 34259,
+                  "tag": ["m", "place"]
                 }
               ],
               "actions": [
@@ -79,6 +89,10 @@
                   "target": "content"
                 },
                 {
+                  "kind": 34259,
+                  "target": "content"
+                },
+                {
                   "kind": 30078,
                   "target": "content",
                   "path": "review"
@@ -104,6 +118,18 @@
                   "tagName": "rating"
                 },
                 {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "s",
+                  "scale": "stars"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "scale": "fraction"
+                },
+                {
                   "kind": 30078,
                   "target": "content",
                   "path": "ratings.overall"
@@ -127,6 +153,11 @@
               "mapTo": [
                 {
                   "kind": 1,
+                  "target": "tag",
+                  "tagName": "g"
+                },
+                {
+                  "kind": 34259,
                   "target": "tag",
                   "tagName": "g"
                 },
@@ -179,6 +210,11 @@
                   "tagName": "r"
                 },
                 {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "imeta"
+                },
+                {
                   "kind": 30078,
                   "target": "content",
                   "path": "media.photos"
@@ -198,6 +234,11 @@
               "mapTo": [
                 {
                   "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                },
+                {
+                  "kind": 34259,
                   "target": "tag",
                   "tagName": "r"
                 },
@@ -224,6 +265,11 @@
               "mapTo": [
                 {
                   "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                },
+                {
+                  "kind": 34259,
                   "target": "tag",
                   "tagName": "t"
                 },

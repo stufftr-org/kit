@@ -10,7 +10,7 @@ They build on the venue pages of [Places and venue pages](/guide/example-venues.
 | `beer-style-bjcp-2021` | Nothing on its own: a base with the beer style field, for other post types to extend |
 | `brewery-entity-v1` | A brewery's page |
 | `beer-entity-v1` | A beer's page; extends the style base |
-| `beer-review-v1` | A review of a beer: a note (kind 1) or only its data (kind 30078) |
+| `beer-review-v1` | A review of a beer: a note (kind 1) or a [review other apps read](/guide/reviews.md) (kind 34259) |
 | `beer-venue-entity-v1` | Nothing new: venue pages shown with their beer reviews and the breweries they're a taproom of; extends `venue-entity-v1` |
 
 How they link:

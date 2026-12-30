@@ -15,9 +15,10 @@ import type { PostField } from './types';
 /**
  * How a template writes values: `text` readably, as the generated `alt` does (ratings with their
  * maximum, option labels, places and references by name, dates as ISO dates, long values cut;
- * a `; `-separated part whose placeholders are all empty is left out); `raw` as stored
+ * a `; `-separated part whose placeholders are all empty is left out); `raw` as stored; `id`, for a
+ * d-tag only, by the id of the thing a value names (`templateDTag` of `@stufftr/posts`)
  */
-export type TemplateMode = 'text' | 'raw';
+export type TemplateMode = 'text' | 'raw' | 'id';
 
 /** A template: its pattern and how it writes values (required, no default) */
 export interface Template {
@@ -34,6 +35,12 @@ export const TEMPLATE_SCHEMA = {
     pattern: { type: 'string', minLength: 1 },
     mode: { enum: ['text', 'raw'] },
   },
+} as const;
+
+/** A d-tag template's: it may name a thing by its id too */
+export const D_TAG_TEMPLATE_SCHEMA = {
+  ...TEMPLATE_SCHEMA,
+  properties: { ...TEMPLATE_SCHEMA.properties, mode: { enum: ['text', 'raw', 'id'] } },
 } as const;
 
 /** Whether a value is a template (`{ pattern, mode }`) */

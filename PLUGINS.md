@@ -619,7 +619,7 @@ For each target the newest registration wins, so an app can replace a package's.
 
 - `{ kinds }`: a domain package's element for events of its kinds, a custom element with an `address` property (`kind:pubkey:d-tag`) that loads and shows the event.
   A post linking such an event (`nostr:naddr…`) shows it in place of the link (`viewForKind(kind)`).
-  The wiki registers `<str-wiki-page>` for 30818, the list plugin `<str-list-view>` for 10003/30003.
+  The wiki registers `<str-wiki-page>` for 30818, the list plugin `<str-list-view>` for 10003/30003/30000.
 - `{ link: (url) => boolean }`: an element for links in a post's text shown richer than a link, a custom element with a `url` property (`viewForLink(url)`).
   The links plugin registers `<str-embed>` for links with a player (YouTube, Spotify, SoundCloud…), so a comment's YouTube link shows its player.
 - `{ message }`: a chat's view of typed messages of that type, with `render(context)` making the element (`viewForMessage(type)`, see [In chats](#in-chats)).
@@ -725,7 +725,7 @@ registerComponent({
   The component must give such a value to nobody.
   `strictInput(properties, { required?, bindable?, description? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them); `description` says what the component is.
   Give every prop a `description` too: the manifest JSON Schema, editors, AI agents and the docs' component pages show them, and a test of `@stufftr/cdn` fails for a prop without one.
-  The pieces several components share are in `@stufftr/plugins/contractSchemas` (`text`, `texts`, `tags`, `people`, `postType`, `lockFilters`, `schemaObject`; a list's source as `listSourceInput`, its relay filters from `listElementFilters` of `@stufftr/manifest/listFilters`).
+  The pieces several components share are in `@stufftr/plugins/contractSchemas` (`text`, `texts`, `tags`, `postType`, `lockFilters`, `schemaObject`; a list's source as `listSourceInput`, with keys of the component's own in its filters `filtersInput`; its element's properties from `listElementSource` of `@stufftr/manifest/listFilters`).
   Each input is set as the element's property of that name, or as what `properties(input, { id })` returns (`id`: its element's id in the spec, e.g. a tab's id in its tabs).
   Name only what is safe to take from anyone (no HTML, no handlers).
 - `stores`: the reader's own data it keeps or shows ([ADR-0033](adr/0033-where-data-is-kept.md)): `path` (`chats/${protocol}/${chat}`, with the placeholders of `alt`) and `data`, each with `label`, `default` and `max` place (`device`, `private`, `community`, `nostr`), `merge` (`newest`, `highest`, `all`), and as needed `by: 'member'`, `text`, `secret`, `readers` (other components or functions; `components` for all, `manifest` for manifests).
@@ -766,20 +766,20 @@ registerComponent({
 | `str-drawer` | `items` (as `tabs`), `selected`, `open`, `position`, `label`, `keepOpen` | `selected`, `open` |
 | `str-combo` | `options` (texts, or `{ value, label?, group? }`), `value`, `single`, `label`, `placeholder`, `hint`, `disabled` | `value` |
 | `str-date-picker` | `value`, `min`, `max` (`YYYY-MM-DD`), `dialog`, `label`, `placeholder`, `hint`, `disabled` | `value` |
-| `str-feed` | `postType` (a manifest's address: posts with its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to), `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays`, `lockFilters`; view only; the reader can remove and change its filters ([#700](./USAGE_GUIDE.md#removable-filters)) | |
+| `str-feed` | `postType` (a manifest's address: posts with its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to), `filters`, `place`, `kinds`, `ids`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays`, `lockFilters`; view only; the reader can remove and change its filters ([#700](./USAGE_GUIDE.md#removable-filters)) | |
 | `str-gallery` | As `str-feed` (no comments or reactions), and `self`: an address or event id whose own media come first (on an entity page `/host/event`); shows the posts' photos and videos (`<str-post-gallery>`, with `<str-media-gallery>` of `@stufftr/plugin-media`, loaded by its stub); view only | |
 | `str-post` | A post's scope: its fields as children, and its contract: `rules` (names of the envelope's, or rules written whole), `output`, `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt`; `postType` (a manifest's address: that post type's body); in view mode one post by `address`, with `thread`, `hideSections`, `relays`; event `submit` (runs `publish` unless `on.submit` says otherwise) | |
-| `str-aggregate` | `aggregate` (its numbers), `postType`, `manifests`, `links`, `authors`, `kinds`, `tags` (its own query for all of the source's posts), `maxEvents` (default 500; a count then shows as "500+"), `hideEmpty`, `relays`; view only | `result` (the numbers by `as`) |
+| `str-aggregate` | `aggregate` (its numbers), `postType`, `manifests`, `links`, `filters`, `place`, `kinds` (its own query for all of the source's posts), `maxEvents` (default 500; a count then shows as "500+"), `hideEmpty`, `relays`; view only | `result` (the numbers by `as`) |
 | `str-dashboard` | `src` (a page's address), `section`, `relays`: another page, with its own state | |
-| `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays`, `lockFilters`; view only; removable filters as `str-feed` | `from`, `view` |
+| `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `filters` (with `rsvp`), `place`, `kinds`, `relays`, `lockFilters`; view only; removable filters as `str-feed` | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
-| `str-list-view` | `address`, `relays` | |
+| `str-list-view` | `address` (without it the reader's own lists), `types`, `create` (`standard`, `all`), `relays` | |
 | `str-chat` | `conversation` (its id), `heading`, `mode`; nothing out: which chat is open is the reader's own | |
 | `str-chat-panel` | `layout`, `create`, `mode`; nothing out | |
 | `str-post-local`, `str-map-settings` | none | |
 | `str-wiki-page` | `address` or `entityId`, `hideSections`, `relays` | |
 
-`authors` takes pubkeys and addresses of lists of people (`30000:…`); `tags` takes values by tag name (`{ "t": "punk" }`).
+`filters` and `place` are the same in every list: [Filters](MANIFEST.md#filters).
 These modules register stubs: an element loads when a dashboard places it.
 Each domain's `/web` registers its own too.
 

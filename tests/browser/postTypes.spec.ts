@@ -220,7 +220,7 @@ for (const key of EXAMPLE_KEYS) {
           .soft(split.post.length, 'one event of each kind')
           .toBe(new Set(split.post.map((e) => e.kind)).size);
         for (const event of split.post) {
-          expect.soft(eventProblems(event, type.fields, sample), `kind ${event.kind}`).toEqual([]);
+          expect.soft(eventProblems(event, type, sample), `kind ${event.kind}`).toEqual([]);
         }
         if (index === 0) {
           published = split.post;

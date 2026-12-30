@@ -5,45 +5,18 @@
  * properties set before are kept, `refresh` is there once it has loaded
  */
 
-import type { FetchFilter, PeopleSource } from '@stufftr/signer';
+import type { ListPlace, PostFilter } from '@stufftr/manifest/listFilters';
+import type { PeopleSource } from '@stufftr/signer';
 import type { SignedEvent } from '@stufftr/web';
 import { forwardRef, useEffect, useRef } from 'react';
 import { withRegistry } from './registry';
 
 const loadFeed = withRegistry(() => import('@stufftr/web/feed'));
 
-// Extend HTMLElement for the web component
-interface NostrPostFeedElement extends HTMLElement {
-  ids?: string[];
-  authors?: PeopleSource;
-  kinds?: number[];
-  since?: number;
-  until?: number;
-  search?: string;
-  limit?: number;
-  relays?: string[];
-  filterTags?: string;
-  tagFilters?: Record<string, string[]>;
-  excludeFields?: string[];
-  filters?: FetchFilter[];
-  manifest?: import('@stufftr/manifest/types').NostrPostManifest;
-  envelope?: import('@stufftr/manifest/envelope').Envelope;
-  /** The post type its posts are shown with, by address or registered id (e.g. `MANIFEST_LISTING_ID`) */
-  manifestRef?: string;
-  commentManifest?:
-    | import('@stufftr/manifest/types').NostrPostManifest
-    | import('@stufftr/manifest/envelope').Envelope;
-  showKind?: boolean;
-  showTags?: boolean;
-  commentsEnabled?: boolean;
-  reactionsEnabled?: boolean;
-  reactionOptions?: string[];
-  editable?: boolean;
-  hideMenu?: boolean;
-  menuMessages?: Partial<import('@stufftr/web').PostMenuMessages>;
-  layout?: import('@stufftr/web').FeedLayout;
-  trustedEditors?: string[];
-  messages?: Partial<import('@stufftr/web').FeedMessages>;
+/** The element: the component's props as its properties */
+interface NostrPostFeedElement
+  extends HTMLElement,
+    Omit<NostrPostFeedProps, 'onEditRequest' | 'className' | 'dark'> {
   refresh?: () => Promise<void>;
 }
 
@@ -93,8 +66,10 @@ export interface NostrPostFeedProps {
   filterTags?: string;
   /** Tag filters object, e.g. { '#i': ['osm:node:123'] } */
   tagFilters?: Record<string, string[]>;
-  /** Advanced: multiple REQ filter objects sent in a single subscription */
-  filters?: FetchFilter[];
+  /** Filters of which a post matches any, with values from Nostr lists; instead of authors and tags */
+  filters?: readonly PostFilter[];
+  /** Only posts around a place, or naming it */
+  place?: ListPlace;
   /** Manifest for plugin-aware rendering */
   manifest?: import('@stufftr/manifest/types').NostrPostManifest;
   /** A post type as written (an envelope): drawn for the posts that name it; `manifestRef` wins */
@@ -166,6 +141,7 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       tagFilters,
       excludeFields,
       filters,
+      place,
       manifest,
       envelope,
       manifestRef,
@@ -211,6 +187,7 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       element.relays = relays;
       element.tagFilters = tagFilters;
       element.filters = filters;
+      element.place = place;
       element.manifest = manifest;
       element.envelope = envelope;
       element.manifestRef = manifestRef;

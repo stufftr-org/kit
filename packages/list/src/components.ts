@@ -11,13 +11,35 @@ registerComponent({
   load: () => import('./web'),
   input: strictInput(
     {
-      address: { type: 'string', description: '30003:<pubkey>:<d-tag>' },
+      address: {
+        type: 'string',
+        description:
+          "`30003:<pubkey>:<d-tag>`, `30000:…` or `31924:…`; without it the reader's own lists",
+      },
+      label: {
+        type: 'string',
+        description: "What the reader's own list at `address` is called until it is made",
+      },
+      types: {
+        type: 'array',
+        items: { enum: ['people', 'events', 'calendars', 'venues', 'bookmarks'] },
+        description:
+          "Which of the reader's own lists it shows; default bookmarks, calendars and venues, with `create` all",
+      },
+      create: {
+        enum: ['standard', 'all'],
+        description:
+          'The reader can make new lists: `standard`, of people, events and bookmarks (NIP-51), or `all`, also of calendars and venues, which other Nostr apps may not show',
+      },
       relays: {
         type: 'array',
         items: { type: 'string' },
         description: 'Relay URLs it reads the list from',
       },
     },
-    { required: ['address'], description: 'One list (NIP-51) by its address, with its items' }
+    {
+      description:
+        'One list (NIP-51) by its address, or the reader’s own: their owner adds, removes and renames in place',
+    }
   ),
 });

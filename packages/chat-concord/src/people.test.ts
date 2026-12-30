@@ -57,21 +57,28 @@ describe('moderating people', () => {
     expect(of(owner, ben).isBanned).toBe(true);
   }, 60_000);
 
-  it('removes someone, who comes back with an invite link', async () => {
+  it('removes someone: the community goes from their device, and an invite link brings them back', async () => {
     const { owner, people, id, channel, url, texts } = await town(1);
     const [ann] = people as [typeof owner];
+    const isMember = () => ann.chat.conversation(channel)?.closed === undefined;
     unwrap(await owner.manager.kick(id, ann.pubkey));
-    await vi.waitFor(() => expect(ann.chat.conversation(channel)?.closed).toBe('removed'), WAIT);
+    await vi.waitFor(() => expect(ann.chat.conversation(channel)).toBeUndefined(), WAIT);
+    expect(texts(ann.chat)).toEqual([]);
+    expect(ann.chat.removals.list()).toEqual([{ community: id, title: 'Bakers', isBanned: false }]);
     expect(owner.manager.person(id, ann.pubkey).mayRemove).toBe(false);
-    expect((await ann.chat.send(channel, { content: 'Still here' })).success).toBe(false);
     expect(unwrap(await ann.chat.preview('concord', url)).joined).toBeUndefined();
     unwrap(await ann.chat.open('concord', url));
-    await vi.waitFor(() => expect(ann.chat.conversation(channel)?.closed).toBeUndefined(), WAIT);
+    expect(ann.chat.removals.list()).toEqual([]);
+    await vi.waitFor(() => expect(isMember()).toBe(true), WAIT);
     unwrap(await ann.chat.send(channel, { content: 'Back' }));
     await vi.waitFor(() => expect(texts(owner.chat)).toContain('Back'), WAIT);
+    // The old removal is still there to read: it doesn't count anymore
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    expect(ann.chat.conversation(channel)).toBeDefined();
+    expect(texts(ann.chat)).toContain('Back');
   }, 60_000);
 
-  it('bans someone by the list alone: hidden, but they can read; and lifts it', async () => {
+  it('bans someone by the list alone: hidden, and gone from their device; and lifts it', async () => {
     const { owner, people, id, channel, texts } = await town(1);
     const [ann] = people as [typeof owner];
     expect(owner.manager.hasPublicLink(id)).toBe(true);
@@ -86,16 +93,18 @@ describe('moderating people', () => {
       roles: [],
     });
     expect(owner.manager.hasPublicLink(id)).toBe(true);
+    await vi.waitFor(() => expect(ann.chat.conversation(channel)).toBeUndefined(), WAIT);
     unwrap(await owner.manager.unban(id, ann.pubkey));
     await vi.waitFor(() => expect(owner.manager.banned(id)).toEqual([]), WAIT);
-    await vi.waitFor(() => expect(ann.chat.conversation(channel)?.closed).toBeUndefined(), WAIT);
+    expect(ann.chat.removals.list()).toEqual([{ community: id, title: 'Bakers', isBanned: true }]);
   }, 60_000);
 
   it('bans someone with new keys: they read nothing new, the others go on, links are retired', async () => {
     const { owner, people, id, channel, url, texts } = await town(2);
     const [ann, ben] = people as [typeof owner, typeof owner];
     unwrap(await owner.manager.ban(id, ann.pubkey, { newKeys: true }));
-    await vi.waitFor(() => expect(ann.chat.conversation(channel)?.closed).toBe('removed'), WAIT);
+    await vi.waitFor(() => expect(ann.chat.conversation(channel)).toBeUndefined(), WAIT);
+    expect(ann.chat.removals.list()).toMatchObject([{ community: id }]);
     unwrap(await owner.chat.send(channel, { content: 'After the ban' }));
     await vi.waitFor(() => expect(texts(ben.chat)).toContain('After the ban'), WAIT);
     unwrap(await ben.chat.send(channel, { content: 'Ben again' }));

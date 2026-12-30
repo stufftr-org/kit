@@ -3,16 +3,20 @@
  * client only knows the community's id anymore, and the chat has to delete its channels.
  */
 
+import type { RemovedFrom } from '@stufftr/chat';
 import type { ConcordStorage } from './storage';
 
 const KEY = 'stufftr:channels';
+
+/** What is still known of a community a moderator removed the user from */
+export type Removal = Omit<RemovedFrom, 'community'>;
 
 interface Known {
   conversations: string[];
   /** Of these, the channels that were deleted. That is final, but the client learns it after a start */
   deleted?: string[];
-  /** The user was removed: what is on the device stays until they delete it */
-  removed?: boolean;
+  /** A moderator removed the user: its channels went, and this notice stays until they close it */
+  removed?: Removal;
 }
 
 export interface KnownChannels {
@@ -21,10 +25,12 @@ export interface KnownChannels {
   of: (community: string) => readonly string[];
   isDeleted: (community: string, conversation: string) => boolean;
   markDeleted: (community: string, conversation: string) => void;
-  /** The conversations of a community the user was removed from */
-  remove: (community: string) => string[];
-  /** Forgets the communities the user left; returns their conversations */
+  /** Forgets a community; with `removed` only that is known of it. Returns its conversations */
+  forget: (community: string, removed?: Removal) => string[];
+  /** The communities with conversations here that the user left */
   left: (isLeft: (community: string) => boolean) => string[];
+  /** Those a moderator removed the user from */
+  removals: () => RemovedFrom[];
 }
 
 export async function knownChannels(storage: ConcordStorage): Promise<KnownChannels> {
@@ -53,18 +59,19 @@ export async function knownChannels(storage: ConcordStorage): Promise<KnownChann
       known.set(community, { conversations: all, ...(deleted ? { deleted } : {}) });
       save();
     },
-    remove: (community) => {
+    forget: (community, removed) => {
       const before = known.get(community);
-      const conversations = before?.conversations ?? [];
-      known.set(community, { ...before, conversations, removed: true });
+      if (!before) return [];
+      if (removed) known.set(community, { conversations: [], removed });
+      else known.delete(community);
       save();
-      return conversations;
+      return before.conversations;
     },
-    left: (isLeft) => {
-      const gone = [...known].filter(([id, { removed }]) => !removed && isLeft(id));
-      for (const [id] of gone) known.delete(id);
-      if (gone.length > 0) save();
-      return gone.flatMap(([, { conversations }]) => conversations);
-    },
+    left: (isLeft) =>
+      [...known].flatMap(([id, { removed }]) => (!removed && isLeft(id) ? [id] : [])),
+    removals: () =>
+      [...known].flatMap(([community, { removed }]) =>
+        removed ? [{ community, ...removed }] : []
+      ),
   };
 }

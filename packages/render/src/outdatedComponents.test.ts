@@ -48,6 +48,19 @@ const migration = () =>
   );
 
 describe('outdated components (Q32 on #698)', () => {
+  it('leaves out a type that uses nothing of what changed', () => {
+    stops.push(
+      registerPropsMigration('StrTestGauge', {
+        from: '0.1',
+        to: '0.2',
+        migrate: ({ maximum, ...rest }) =>
+          maximum === undefined ? rest : { ...rest, max: maximum },
+      })
+    );
+    expect(outdatedComponents(page({ value: 1 }), versions)).toEqual([]);
+    expect(outdatedComponents(page({ maximum: 5 }), versions)).toHaveLength(1);
+  });
+
   it('lists the types recorded older than the app’s, absent counting as 0.1', () => {
     expect(outdatedComponents(page({ maximum: 5 }), versions)).toEqual([
       { type: 'StrTestGauge', recorded: '0.1', current: '0.2' },

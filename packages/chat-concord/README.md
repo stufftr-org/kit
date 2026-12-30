@@ -37,8 +37,11 @@ its code loads with the first chat, and "On this device" lists what it keeps (id
 - A community's picture is an encrypted file: it is downloaded once, and a small copy stays on the device,
   encrypted like the memberships there. The chat's own list keeps it too. Without `pictures` none show.
 - A forum post shows its title above the text.
-- A user who was removed can still read what is on the device, and sees that they are no longer in it. An invite
-  link lets them in again. The same goes for a private channel they were taken out of.
+- When a moderator removes or bans the user, the community goes from their device with its messages, and from
+  their list. A notice says so until they close it, and whether a new invite link lets them in again (not after a
+  ban). As that can't be undone, only a removal counts that is newer than the membership and that still stands a
+  few seconds later. On the older roles only a ban or new keys tell.
+- A private channel the user was taken out of stays readable, and says so.
 - A deleted channel stays readable, and says that it was deleted.
 - Files are encrypted with a key of their own (AES-GCM), which travels in the message, as in other Concord
   apps. They go to the user's media servers.
@@ -53,7 +56,11 @@ const joined = await chat.open('concord', link); // joins: only after the user's
 ```
 
 The part of a link after `#` opens the community's keys. It is in no conversation id, log or error text.
-`chat.preview` tells nobody that the link was read, apart from the relays asked.
+`chat.preview` tells nobody that the link was read, apart from the relays asked: those the link names
+(`transport.inviteRelays(link)`), or only the ones given as its third argument.
+
+A page can show a community by its id or an invite link: `StrChat`'s `community`
+([README of `@stufftr/chat`](../chat/README.md#a-community-on-a-page)).
 
 ## Running a community
 
@@ -127,7 +134,9 @@ Each change checks the user's rights when it runs, and returns an error if they 
   If the new keys fail, the person stays banned, and `ban` can be called again.
 
 Invite links lead to a public Concord app (`https://vectorapp.io/invite/…`). An app that opens such links itself
-names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })`.
+names its address: `setInviteBase('https://chat.example.com')` of `@stufftr/chat-concord/register`, before the first chat,
+or `concordTransport({ inviteBase })`. To open one, it takes the link out of the address, as the part after `#` is a secret, and
+gives it to `openLink(link)` of `<str-chat-new no-button>` (`@stufftr/chat/web`), which shows where it leads.
 
 ## Where the keys are
 
@@ -142,6 +151,13 @@ names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })
   themselves are kept by `@stufftr/chat`, as for every transport. Whoever is in the community can read
   them from the relays again, so signing out doesn't ask about them, and the user's sync doesn't take them.
 
+## Joining a large community
+The community opens as soon as its channels are known. Members and messages follow, and the join is
+announced after them; if that fails, it is tried once more. Measured with 400 members and 200 messages on
+a relay that answers at once: open after 1 s, the first message after 9 s. The time grows faster than the
+number of members, inside the library. Signatures found valid are remembered while the page is open
+(`src/signatures.ts`), as the library checks each one 5 to 10 times.
+
 ## Limits
 
 - After a while away, about the last 1000 events of a channel are read.
@@ -151,7 +167,7 @@ names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })
 - A forum looks like any other channel, and a new post can't have a title. Posts of old clients (kind 11) aren't
   read.
 - If the user was removed while this device was off, and another device already took the community off their
-  list, this one can't tell that from leaving, and deletes it.
+  list, this one can't tell that from leaving: it deletes it without the notice.
 - The library ignores a relay in an invite link when its address is a name and an ending of more than
   6 letters, e.g. `wss://nostr.digital`.
 

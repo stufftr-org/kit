@@ -36,18 +36,28 @@ const parsed = (link: string): ParsedInvite | undefined => {
 
 export const isInvite = (target: string): boolean => parsed(target) !== undefined;
 
-/** Reads what a link invites to, without joining */
+/** The relays a link names, as far as they are used */
+export const relaysOfInvite = (link: string): string[] =>
+  filterRelays(parsed(link)?.bootstrapRelays ?? [], defaultNetworkPolicy);
+
+/**
+ * Reads what a link invites to, without joining. `isJoining`: a relay that is behind must not let
+ * anybody in with an invite that was withdrawn, so the other relays get a moment too. `relays`: only
+ * these are asked, e.g. those of a page's link that the reader allowed
+ */
 export async function readInvite(
   link: string,
-  fallback: readonly string[]
+  fallback: readonly string[],
+  { isJoining = false, relays }: { isJoining?: boolean; relays?: readonly string[] } = {}
 ): Promise<Result<InviteBundle>> {
   const invite = parsed(link);
   if (!invite) return fail(UNREADABLE);
-  const { linkSigner, token, bootstrapRelays } = invite;
-  const named = filterRelays(bootstrapRelays, defaultNetworkPolicy);
+  const { linkSigner, token } = invite;
+  const named = [...(relays ?? relaysOfInvite(link))];
   const events = await fetchEvents(
     { kinds: [INVITE_BUNDLE_KIND], authors: [linkSigner] },
-    named.length > 0 ? named : [...fallback]
+    named.length > 0 ? named : [...fallback],
+    { waitForAll: isJoining }
   );
   // The newest first: it may withdraw the invite
   const [newest] = events

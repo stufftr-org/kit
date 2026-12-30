@@ -28,6 +28,8 @@ export interface NominatimResult {
   addresstype?: string;
   /** Present with `extratags=1`, e.g. `wikidata` */
   extratags?: Record<string, string> | null;
+  /** Its names by language, with `namedetails=1`: `name` (the local one), `name:en`, … */
+  namedetails?: Record<string, string> | null;
   /** South, north, west, east */
   boundingbox?: [string, string, string, string];
 }
@@ -45,7 +47,7 @@ async function ask<T>(
   { language = getLocale(), signal, fetchFn = fetch }: NominatimOptions
 ): Promise<T> {
   const url = new URL(`${mapConfig().nominatimUrl.replace(/\/+$/, '')}/${path}`);
-  const all = { format: 'json', addressdetails: '1', ...params };
+  const all = { format: 'json', addressdetails: '1', namedetails: '1', ...params };
   for (const [name, value] of Object.entries(all)) url.searchParams.set(name, value);
   if (language) url.searchParams.set('accept-language', language);
   const response = await fetchFn(url.toString(), signal ? { signal } : undefined);
@@ -93,16 +95,26 @@ export const nominatimReverse = (
 ): Promise<NominatimResult | null> =>
   ask('reverse', { lat: String(lat), lon: String(lon), zoom: '18' }, options);
 
+/**
+ * What a place is called where it is, in English and in the reader's language, each once: posts
+ * may name it either way ("Praha", "Prague"). Not every language it has: "Praga" is Prague in
+ * Polish and a district of Warsaw
+ */
+export const nominatimNames = ({ name, namedetails }: NominatimResult): string[] =>
+  [...new Set([namedetails?.name, namedetails?.['name:en'], name].filter((n) => !!n))] as string[];
+
 /** A Nominatim result as a place on the map */
 export function nominatimToItem(result: NominatimResult): MapItem {
   const id = osmIdentifier(result.osm_type, result.osm_id);
   const all = result.display_name;
   const name = result.name || all.split(',')[0]?.trim() || all;
+  const names = nominatimNames(result);
   return {
     id,
     lat: Number(result.lat),
     lon: Number(result.lon),
     name,
+    ...(names.length > 0 ? { names } : {}),
     // The name comes first in it
     address: (all.startsWith(`${name}, `) ? all.slice(name.length + 2) : all) || undefined,
     category: result.type?.replace(/_/g, ' '),
