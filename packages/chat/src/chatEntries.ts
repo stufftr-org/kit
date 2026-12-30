@@ -10,9 +10,10 @@ import { chatEntryId } from './chatEntryTarget';
 import type { ChatMessages } from './chatMessages';
 import { type ChatListEntry, chatListEntries } from './communities';
 import { withSamePeople } from './listFilter';
-import { conversationName, conversationPicture, previewText } from './people';
+import { conversationName, conversationPicture, nameOf, previewText } from './people';
+import { REQUESTS_ID } from './requests';
 import { transportName } from './security';
-import { type ChatSettings, isMuted } from './settings';
+import { type ChatSettings, isMuted, MUTE_CHOICES } from './settings';
 import type { ConversationSummary } from './summary';
 import { threadActions } from './threadActions';
 
@@ -25,7 +26,13 @@ export interface ChatEntriesContext {
   communities?: ReadonlyMap<string, ChatSettings>;
   /** Whether a chat's last message is a file */
   isFile?: (summary: ConversationSummary) => boolean;
+  /** `Chat.requests`, shown above the chats */
+  requests?: readonly ConversationSummary[];
+  /** Of `REQUESTS_ID` */
+  requestsSettings?: ChatSettings;
 }
+
+const mutedBadge = (settings: ChatSettings) => (isMuted(settings) ? [{ text: '🔕' }] : []);
 
 const muteAction = (settings: ChatSettings, m: ChatMessages): MenuEntryAction => ({
   id: 'mute',
@@ -76,10 +83,7 @@ const chatEntry = (
     about: `${transportName(conversation.transport, m)} · ${m.levels[level]}`,
     count: unread,
     ...(settings.unread && unread === 0 ? { marked: m.markedUnread } : {}),
-    badges: [
-      ...(settings.pinned ? [{ text: '📌' }] : []),
-      ...(isMuted(settings) ? [{ text: '🔕' }] : []),
-    ],
+    badges: [...(settings.pinned ? [{ text: '📌' }] : []), ...mutedBadge(settings)],
     pinned: !!settings.pinned,
     quiet: isMuted(settings),
     actions: chatActions(settings, m),
@@ -125,11 +129,56 @@ const communityEntry = (
     group: true,
     folded: !!settings.folded,
     quiet: isMuted(settings),
-    badges: isMuted(settings) ? [{ text: '🔕' }] : [],
+    badges: mutedBadge(settings),
     actions: [muteAction(settings, m), { id: 'details', label: m.showDetails }],
     children: tree.chats.map((summary) => channelEntry(summary, context)),
   };
 };
+
+/** Muted for a time or for good, as in a chat's details, which requests don't have */
+const requestsActions = (settings: ChatSettings, m: ChatMessages): MenuEntryAction[] =>
+  isMuted(settings)
+    ? [muteAction(settings, m)]
+    : [
+        ...MUTE_CHOICES.map((time) => ({
+          id: `mute ${time}`,
+          label: m.muteFor(m.duration(time)),
+        })),
+        { id: 'mute', label: m.muteForever },
+      ];
+
+/** What people the user doesn't know want, folded unless the user opened it; none: no entry */
+function requestsEntry(
+  requests: readonly ConversationSummary[],
+  context: ChatEntriesContext
+): MenuEntry[] {
+  if (requests.length === 0) return [];
+  const { messages: m, nicknames, requestsSettings: settings = { muted: true } } = context;
+  const quiet = isMuted(settings);
+  const newestFirst = [...requests].sort(
+    (a, b) => (b.last?.created_at ?? 0) - (a.last?.created_at ?? 0)
+  );
+  return [
+    {
+      id: REQUESTS_ID,
+      label: m.requests(requests.length),
+      group: true,
+      folded: settings.folded ?? true,
+      quiet,
+      badges: mutedBadge(settings),
+      actions: requestsActions(settings, m),
+      children: newestFirst.map((summary) => {
+        const { actions: _, ...entry } = chatEntry(summary, context);
+        const { invitedBy } = summary.conversation;
+        return {
+          ...entry,
+          quiet,
+          ...(invitedBy ? { note: m.invitation(nameOf(invitedBy, nicknames)) } : {}),
+        };
+      }),
+    },
+  ];
+}
 
 /** The entries of `list`, the newest first; a community stands where the newest of its chats does */
 export function chatEntries(
@@ -142,10 +191,11 @@ export function chatEntries(
   );
   // The same people have another chat too: its transport tells them apart
   const same = withSamePeople(list);
-  return chatListEntries(newestFirst).map((entry) => {
+  const chats = chatListEntries(newestFirst).map((entry) => {
     if (entry.type === 'tree') return communityEntry(entry, context);
     const { id, transport } = entry.summary.conversation;
     const note = same.has(id) ? (m.transports[transport] ?? transport) : undefined;
     return chatEntry(entry.summary, context, note);
   });
+  return [...requestsEntry(context.requests ?? [], context), ...chats];
 }

@@ -20,7 +20,7 @@ import type { NavCommand } from '../keyboardNav';
 import { type OpenedConversation, openConversation, switchTransport } from '../openConversation';
 import { createPendingDelete } from '../pendingDelete';
 import { startsWithPeople } from '../security';
-import type { ChatSettings, DraftFile } from '../settings';
+import { type ChatSettings, type DraftFile, staysHere } from '../settings';
 import { inThread } from '../threads';
 import type { TimelineEntry } from '../timeline';
 import type {
@@ -248,8 +248,7 @@ export class NostrChat extends ChatElement {
     this.dispatchEvent(new CustomEvent('chat-open', { detail: opened.conversation }));
     void this._read();
     const own = this._transport;
-    if (own?.level !== 'basic' || !startsWithPeople(own) || this._settings.acceptedDowngrade)
-      return;
+    if (own?.level !== 'basic' || !startsWithPeople(own) || staysHere(this._settings)) return;
     const others = members.filter((m) => m !== chat.pubkey);
     const best = await chat.choose(others);
     if (best.type === 'use' && best.level === 'high' && this._open?.id === id) {

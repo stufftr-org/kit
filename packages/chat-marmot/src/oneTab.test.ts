@@ -158,6 +158,7 @@ describe('oneTab', () => {
     const tab = (): Promise<Chat> =>
       createChat({
         signer: bob.signer,
+        knows: async () => true,
         store,
         transports: [marmotTransport({ storage: () => storage, exclusive: oneTab })],
       });

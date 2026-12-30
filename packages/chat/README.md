@@ -34,6 +34,7 @@ if (opened.type === 'open') {
   `messages(id)` are its events; `timeline(messages)` folds edits, reactions and deletions into what to show.
 - `send(id, draft)`: drafts come from `textMessage`, `reaction`, `edit`, `deletion` and `typedMessage`.
   `retry` sends a failed one again.
+- `requests()`: what people the user doesn't know want, not in `list()`; `accept(id)` and `decline(id)` answer it ([Requests](#requests)).
 - `create(transport, { members, title })`, `open(transport, target)`, `invite`, `leave`.
   `canInvite(id, pubkeys)` says whom `invite` can add now.
   `remove(id, pubkey)` takes somebody out of a Marmot group, for its admins.
@@ -45,6 +46,21 @@ if (opened.type === 'open') {
   `forget()` removes the chats from this device.
 - `subscribe(listener)` hears every change.
   `locked()` is how many messages the signer hasn't decrypted yet, after the user refused; `unlock()` asks again.
+
+### Requests
+
+Anybody can write to the user or invite them. The first messages of a stranger (NIP-17) and a stranger's invitation (Marmot) are a request: folded under "Requests" above the chats.
+Opened, it has Accept and Decline in place of the input.
+
+- **Known** is whom the user follows, and who is in one of their private chats. `createChat({ knows: async (pubkey) => … })` decides otherwise than by the follow list.
+- **Accept** makes it a chat; so does an answer, or starting a chat with these people. An invitation is only joined then: until that, the app doesn't connect to the group's relays.
+- **Decline** hides the chat, with whatever comes in it later. Nobody is told. NIP-17 messages stay on the device, and show when the user starts that chat themselves. A Marmot invitation is thrown away.
+- **Muted** as a chat can be, for a time or for good, in the "⋯" of "Requests"; until the user unmutes it, it is. Unmuted, each request notifies once and counts one until it's opened, however much they write.
+  In code: `configure('requests', { muted: false })`. An invitation's notification has no `message`, but `conversation.invitedBy`.
+- The answer is one of the chat's settings (`request`), so it holds on the user's other devices that sync them.
+
+A blocked person has no requests, also one the user follows; the list's `blocked` filter shows their chat.
+A chat from before the user had requests, in which only strangers wrote, is a request too.
 
 **Disappearing messages.** `disappearing(id)` says how a chat's messages disappear and whether the user may change it; `setDisappearing(id, seconds)` changes it (0 is off, `DISAPPEAR_CHOICES` are the usual times).
 Where the chat has a timer for everyone (`scope: 'chat'`, Marmot), its admins set it and it applies to older messages too.
@@ -152,7 +168,7 @@ The page gives the group's name for readers; it never has the group's id or memb
 - An admin who has no such group sees "Start the group …": it makes one with that name, with only them in it. Where another of their devices may have it already, it says so.
 
 In code: `askToJoin(chat, admins, joinRequest(request, text))`, `joinStateOf(chat, admins, group)`, `joinRequestOf(message)`, `groupsToAddTo(chat)`, `groupOfPage(chat, admins, group)`, `startGroupOfPage(chat, group)` and `acceptJoin(chat, message, groupId, text)`.
-A request goes where every first message of a stranger goes, today the chat list.
+A request of somebody the admin doesn't know is among their [Requests](#requests), like every first message of a stranger. Adding them accepts the chat.
 
 ## Typed messages, actions and views
 

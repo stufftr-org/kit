@@ -33,6 +33,7 @@ const start = async (who: TestAccount, storage: MarmotStorage): Promise<Chat> =>
   const chat = await createChat({
     signer: who.signer,
     transports: [marmotTransport({ storage: () => storage }), nip17Transport()],
+    knows: async () => true,
   });
   open.push(chat);
   return chat;

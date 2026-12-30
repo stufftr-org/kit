@@ -146,7 +146,7 @@ describe('notifications', () => {
     const { chat, says, replies, channels } = await town();
     const root = says(me, 'Mine');
     const told: string[] = [];
-    const stop = notifyMessages([chat], ({ message }) => told.push(message.content));
+    const stop = notifyMessages([chat], ({ message }) => told.push(message?.content ?? ''));
     const { id } = channels.general;
     await chat.configure(id, {
       readAt: now() + 60,
@@ -180,7 +180,7 @@ describe('notifications of threads', () => {
     const root = t.says(me, 'Lunch?');
     t.replies(ann, root, 'Yes');
     const told: string[] = [];
-    const stop = notifyMessages([t.chat], ({ message }) => told.push(message.content));
+    const stop = notifyMessages([t.chat], ({ message }) => told.push(message?.content ?? ''));
     t.replies(ann, root, 'At noon');
     await expect.poll(() => told).toEqual(['At noon']);
     await t.chat.configure(t.channels.general.id, { threads: { [root.id]: { muted: true } } });

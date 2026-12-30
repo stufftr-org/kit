@@ -107,8 +107,8 @@ const has = (element: Element, text: string) => expect.poll(() => textOf(element
 
 /** The admin's open chat with the asker, and the request in it */
 const requestIn = async (chat: Chat): Promise<StrChatJoinRequest> => {
-  await expect.poll(async () => (await chat.list()).some((s) => s.unread > 0)).toBe(true);
-  const id = (await chat.list()).find((s) => s.unread > 0)?.conversation.id;
+  await expect.poll(async () => (await chat.requests()).some((s) => s.unread > 0)).toBe(true);
+  const id = (await chat.requests()).find((s) => s.unread > 0)?.conversation.id;
   const open = show('str-chat', { chat, conversation: id });
   const find = () => open.shadowRoot?.querySelector<StrChatJoinRequest>('str-chat-join-request');
   await expect.poll(find).toBeTruthy();
