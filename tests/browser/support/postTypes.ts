@@ -51,7 +51,7 @@ export interface Format {
 }
 
 /** A tag every event of a kind has, whatever the values (`fixedTags`) */
-export interface FixedTag {
+interface FixedTag {
   kind: number;
   tag: string[];
 }
