@@ -5,6 +5,9 @@ import type { SecurityLevel } from '../types';
 export interface ChatConfig {
   transport?: string;
   target?: string;
+  /** A community's id or invite link, and one channel of it */
+  community?: string;
+  channel?: string;
   members?: string | readonly string[];
   relays?: string | readonly string[];
   plugins?: string | readonly string[];

@@ -9,7 +9,12 @@
  */
 
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
-import { schemaObject as object, text, texts } from '@stufftr/plugins/contractSchemas';
+import {
+  manifestRelays,
+  schemaObject as object,
+  text,
+  texts,
+} from '@stufftr/plugins/contractSchemas';
 import { chatEntryTarget } from './chatEntryTarget';
 import { CHAT_CONTRACT } from './chatStores';
 
@@ -17,6 +22,10 @@ const load = () => import('./web');
 
 /** Ids of chats that may be opened: private ones only when they are on the device already */
 const OPENS = '^(marmot|concord|nip17|nip28):.+$';
+/** `<transport>:<community>`, or an invite link of a chat this page has */
+const COMMUNITY = '^([a-z0-9]+:[^/]+|https://.+/.+#.+)$';
+const isCommunity = (value: unknown): boolean =>
+  typeof value === 'string' && new RegExp(COMMUNITY).test(value);
 const opens = (id: unknown): boolean => typeof id === 'string' && new RegExp(OPENS).test(id);
 
 /** A page grows with what is in it: the chat scrolls inside instead (`StrSplit`'s `fill` gives it its pane) */
@@ -42,19 +51,40 @@ registerComponent({
         description:
           "The chat's id: `marmot:<group>`, `concord:<community>:<channel>`, `nip17:<members>` or `nip28:<channel>`. A private one shows only to its members, on a device that has it",
       },
+      community: {
+        type: 'string',
+        pattern: COMMUNITY,
+        description:
+          'Instead of `conversation`: a community, `concord:<id>`, which shows to its members; or an invite link to an open one, which offers to join. With a link: Everyone who sees this page can join',
+      },
+      channel: {
+        ...text,
+        description:
+          'One channel of `community`, by its id; without it, all its channels are listed',
+      },
       heading: { ...text, description: "Its title, instead of the chat's own" },
       mode,
+      manifestRelays: {
+        ...manifestRelays,
+        description: "false: an invite link's relays aren't read, nor asked about",
+      },
     },
-    { required: ['conversation'], description: 'One chat: a private group or a public channel' }
+    {
+      description:
+        'One chat (`conversation`: a private group or a public channel), or a community (`community`)',
+    }
   ),
   stores: CHAT_CONTRACT,
   // Bound, it follows what the reader opens in the chat: a thread, a person's own chat; '' when they leave
   output: object({ conversation: text }),
   events: { conversation: 'str-chat-open' },
   viewOnly: true,
-  properties: ({ conversation, ...input }) => ({
+  properties: ({ conversation, community, manifestRelays: on, ...input }) => ({
     ...HEIGHT,
     ...input,
+    ...(isCommunity(community) && !conversation
+      ? { community, inviteRelays: on === false ? 'none' : 'ask' }
+      : {}),
     ...(opens(conversation) ? { thread: undefined, ...chatEntryTarget(String(conversation)) } : {}),
   }),
 });

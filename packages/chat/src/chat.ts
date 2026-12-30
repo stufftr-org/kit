@@ -91,8 +91,12 @@ export interface Chat {
     target: string,
     relays?: readonly string[]
   ) => Promise<Result<Conversation>>;
-  /** What an invite link leads to, before the user joins (`open`) */
-  preview: (transport: TransportId, target: string) => Promise<Result<CommunityPreview>>;
+  /** What an invite link leads to, before the user joins (`open`); `relays`: read only from these */
+  preview: (
+    transport: TransportId,
+    target: string,
+    relays?: readonly string[]
+  ) => Promise<Result<CommunityPreview>>;
   /** Reads a public conversation while it's shown */
   watch: (id: string) => () => void;
   send: (id: string, draft: MessageDraft) => Promise<Result<ChatMessage>>;
@@ -341,8 +345,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     create: (transport, input) => started(transport, (session) => session.create(input)),
     open: (transport, target, relays) =>
       started(transport, (session) => session.open(target, relays)),
-    preview: async (transport, target) =>
-      (await sessions.get(transport)?.preview?.(target)) ?? ok({ title: '' }),
+    preview: async (transport, target, relays) =>
+      (await sessions.get(transport)?.preview?.(target, relays)) ?? ok({ title: '' }),
     watch: (id) => {
       const at = of(id);
       return at?.session.watch?.(at.conversation) ?? (() => {});

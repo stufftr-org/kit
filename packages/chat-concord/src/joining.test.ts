@@ -6,6 +6,7 @@ import { open, stopAll, town, WAIT } from './fixtures/town';
 import { readInvite } from './invites';
 import { memoryStorage } from './storage';
 import { until } from './streams';
+import { concordTransport } from './transport';
 
 const { joinByBundle } = ConcordClient.prototype;
 
@@ -29,6 +30,17 @@ describe('joining a community', () => {
     });
     expect(unwrap(await reader.chat.open('concord', t.url)).id).toBe(t.channel);
     await vi.waitFor(() => expect(t.texts(reader.chat)).toEqual(['Hello from 0']), WAIT);
+  });
+
+  it('says which relays a link names, and reads it only from those allowed', async () => {
+    const t = await town(0);
+    expect(concordTransport().inviteRelays?.(t.url)).toHaveLength(1);
+    expect(concordTransport().inviteRelays?.('nothing')).toEqual([]);
+    const asked = vi.spyOn(globalThis, 'WebSocket');
+    const relays = ['wss://elsewhere.example.com'];
+    unwrap(await readInvite(t.url, ['wss://own.example.com'], { relays }));
+    const hosts = asked.mock.calls.map(([url]) => new URL(String(url)).host);
+    expect(new Set(hosts)).toEqual(new Set(['elsewhere.example.com']));
   });
 
   it('announces it once more when that failed after it was open', async () => {
@@ -83,7 +95,7 @@ describe('joining a community', () => {
       return socket;
     });
     expect((await readInvite(invite.url, relays)).success).toBe(true);
-    expect((await readInvite(invite.url, relays, true)).success).toBe(false);
+    expect((await readInvite(invite.url, relays, { isJoining: true })).success).toBe(false);
     vi.unstubAllGlobals();
   });
 });

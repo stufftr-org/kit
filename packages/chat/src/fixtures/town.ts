@@ -16,6 +16,9 @@ import type {
 
 export const [me, ann, ben] = ['1', '2', '3'].map((c) => c.repeat(64)) as [string, string, string];
 
+/** The relay its invite links name */
+export const INVITES = 'wss://invites.example.com';
+
 const channel = (name: string): Conversation => ({
   id: `town:${name}`,
   transport: 'town',
@@ -37,6 +40,8 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
   const founded: NewConversation[] = [];
   /** The links joined with */
   const joined: string[] = [];
+  /** The relays each invite was read from; undefined: the link's */
+  const previewed: Array<readonly string[] | undefined> = [];
   let removals: RemovedFrom[] = [];
   const transport: ChatTransport = {
     id: 'town',
@@ -51,6 +56,7 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
     textKind: 9,
     tagsFor: () => [],
     opens: (target) => target.includes('/invite/'),
+    inviteRelays: () => [INVITES],
     connect: async (context) => {
       events = context;
       for (const c of Object.values(channels)) context.onConversation(c);
@@ -65,16 +71,14 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
           }
           return { success: true, data: undefined };
         },
-        preview: async (target) => ({
-          success: true,
-          data: {
-            title: 'Village',
-            about: 'Nearby',
-            ...(target.includes('known') ? { joined: channels.general.id } : {}),
-          },
-        }),
+        preview: async (target, relays) => {
+          previewed.push(relays);
+          const known = target.includes('known') ? { joined: channels.general.id } : {};
+          return { success: true, data: { title: 'Village', about: 'Nearby', ...known } };
+        },
         open: async (target) => {
           joined.push(target);
+          events?.onConversation(village);
           return { success: true, data: village };
         },
         send: async (_c, rumor) => {
@@ -126,5 +130,18 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
     arrives(pubkey, textMessage(text), conversation);
   const replies = (pubkey: string, root: Rumor, text: string, to?: Rumor) =>
     arrives(pubkey, threadReply(root, { content: text }, to));
-  return { chat, channels, village, founded, joined, sent, arrives, says, replies, tell, remove };
+  return {
+    chat,
+    channels,
+    village,
+    founded,
+    joined,
+    previewed,
+    sent,
+    arrives,
+    says,
+    replies,
+    tell,
+    remove,
+  };
 }
