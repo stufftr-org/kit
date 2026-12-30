@@ -17,7 +17,8 @@ import {
   renderFieldConsent,
   renderPublishConsent,
 } from '../composerConsent';
-import { drawingRender, postsAround, postValuesOf } from './postsAround';
+import { type FieldPost, fieldPostOf, framesOf } from './fieldPost';
+import { drawingRender, FIELD_HOSTS, postsAround, postValuesOf } from './postsAround';
 
 /** What consent reads and sets of a `StrPost` */
 export interface ConsentPost extends HTMLElement {
@@ -43,7 +44,32 @@ export function postConsent(post: ConsentPost | undefined): ComposerConsent | un
   const state = { ...(manifestRef ? { manifestRef } : {}), picked: post._picked };
   return composerConsent(manifest, values, state, (id, checked) => {
     post._picked = pickConsent(manifest, state, id, checked);
+    // Their inputs follow: another server, photos without their location
+    for (const frame of framesOf(post)) frame.requestUpdate();
   });
+}
+
+/**
+ * The post a field is in, as its author agreed to it: what its input and the fields attached to it
+ * work with (#880). A group's rows have the fields the group got, so theirs are agreed to already
+ */
+export function agreedPost(frame: Element): FieldPost | undefined {
+  const at = fieldPostOf(frame);
+  const host = postsAround<ConsentPost>(frame, FIELD_HOSTS)[0];
+  const consent = host?.localName === 'str-post' ? postConsent(host) : undefined;
+  if (!at || !consent) return at;
+  const inputs = new Map(consent.manifest.fields.map((field) => [field.id, field.input]));
+  const asked = drawingRender(frame)?.post?.fields ?? [];
+  const withheld = new Map(
+    asked.flatMap(({ id, input }) =>
+      inputs.get(id) === input ? [] : [[id, inputs.get(id)] as const]
+    )
+  );
+  const off = new Set(Object.keys(consent.disabled));
+  const fields = at.post.fields.map((field) =>
+    withheld.has(field.id) ? { ...field, input: withheld.get(field.id) } : field
+  );
+  return { ...at, post: withheld.size > 0 ? { ...at.post, fields } : at.post, withheld, off };
 }
 
 /**

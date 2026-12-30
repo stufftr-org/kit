@@ -264,6 +264,9 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
 
 - `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`, with `&thread=<id>` in a thread), so a reload or a link opens it, and Back goes to the list.
   Give an invite link as `target`, never as `conversation`: behind its `#` is a secret, and the address stays in the browser's history. A `conversation` with a `#` isn't kept there; `{ keeps: (conversation) => boolean }` says otherwise which are.
+- **A link to a person** (`<app>#chat=npub1…`, also `nprofile1…` or hex) opens the chat with them, or starts one; nothing is sent.
+  Signed out, `<str-chat>` shows who it is and opens the chat after signing in.
+  `personChatLink(pubkey)` makes one. "Copy chat link" in a person's details, and the user's own link with a QR code in "New chat", show once a page is known that opens it: the one with `keepChatInAddress`, or `setChatAddress('https://app.example/')` in an app that reads the address itself.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
   `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
