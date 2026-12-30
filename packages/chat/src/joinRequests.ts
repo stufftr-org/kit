@@ -8,7 +8,7 @@ import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { isWebUrl } from '@stufftr/core/helpers/url';
 import type { Chat } from './chat';
 import { typedContent, typedMessage } from './messages';
-import { openConversation } from './openConversation';
+import { sendPrivately } from './openConversation';
 import { isAtLeast, isOneToOne, isWithPeople, startsWithPeople } from './security';
 import type { ChatMessage, ChatTransport, Conversation, MessageDraft } from './types';
 
@@ -51,21 +51,11 @@ export const joinRequest = (request: JoinRequest, text: string): MessageDraft =>
   typedMessage({ type: REQUEST, data: request }, text);
 
 /** Sends it to each admin, in the private chat with them; fails when none got it */
-export async function askToJoin(
+export const askToJoin = (
   chat: Chat,
   admins: readonly string[],
   draft: MessageDraft
-): Promise<Result<void>> {
-  // Every private messages app reads NIP-17, on each of the admin's devices
-  const transport = chat.transports.some((t) => t.id === 'nip17') ? 'nip17' : 'auto';
-  const sent: Array<Result<unknown>> = [];
-  for (const admin of admins) {
-    const opened = await openConversation(chat, { members: [admin], transport });
-    if (opened.type === 'open') sent.push(await chat.send(opened.conversation.id, draft));
-    else sent.push(fail(opened.type === 'error' ? opened.error : "They can't be written to"));
-  }
-  return sent.some((s) => s.success) ? ok(undefined) : fail(sent.find((s) => !s.success)?.error);
-}
+): Promise<Result<void>> => sendPrivately(chat, admins, draft);
 
 export interface JoinState {
   /** When the user asked last (s) */

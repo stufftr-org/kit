@@ -22,12 +22,7 @@ import { createKeptMessages } from './keptMessages';
 import { keptSettings } from './keptSettings';
 import type { MuteList } from './muteList';
 import { draftToRumor, now } from './rumor';
-import {
-  chooseTransport,
-  type SecurityPolicy,
-  type TransportChoice,
-  transportOptions,
-} from './security';
+import { chooseFor, type SecurityPolicy, startsWithPeople, type TransportChoice } from './security';
 import {
   type ChatSettings,
   clearChatSettings,
@@ -216,10 +211,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     if (expired(message)) return;
     const { kept, isNew } = keep(message);
     void store.putMessage(kept);
-    notify({
-      conversation: message.conversation,
-      ...(isNew && !blocked.hides(kept) ? { message: kept } : {}),
-    });
+    const news = isNew && !blocked.hides(kept) ? { message: kept } : {};
+    notify({ conversation: message.conversation, ...news });
   };
 
   const drop = async (id: string): Promise<void> => {
@@ -345,9 +338,9 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     messages: (id, { blocked: all } = {}) =>
       all ? [...(messages.get(id)?.values() ?? [])] : shown(id),
     choose: async (members, policy) => {
-      const options = await transportOptions(transports, sessions, members);
       const preferred = policy?.preferred ?? (await defaultTransport(settings, pubkey));
-      return chooseTransport(options, { ...policy, preferred });
+      const able = transports.filter(startsWithPeople);
+      return chooseFor(able, sessions, members, { ...policy, preferred });
     },
     defaultTransport: () => defaultTransport(settings, pubkey),
     setDefaultTransport: async (transport) => {
@@ -427,9 +420,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     disappearing: async (id) => {
       const at = of(id);
       const scope = at?.transport.capabilities.disappearing;
-      return at && scope
-        ? disappearingOf(scope, at.conversation, await own.read(id), pubkey)
-        : undefined;
+      if (!at || !scope) return undefined;
+      return disappearingOf(scope, at.conversation, await own.read(id), pubkey);
     },
     setDisappearing: async (id, seconds) => {
       const at = of(id);

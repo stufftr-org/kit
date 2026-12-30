@@ -54,21 +54,6 @@ export interface TransportOption {
   missing: readonly string[];
 }
 
-/** The transports a private chat with these people can use, and whom each doesn't reach */
-export const transportOptions = (
-  transports: readonly ChatTransport[],
-  sessions: ReadonlyMap<TransportId, TransportSession>,
-  members: readonly string[]
-): Promise<TransportOption[]> =>
-  Promise.all(
-    transports
-      .filter((t) => startsWithPeople(t) && sessions.has(t.id))
-      .map(async ({ id, level }) => {
-        const reached = (await sessions.get(id)?.reaches?.(members)) ?? members;
-        return { id, level, missing: members.filter((m) => !reached.includes(m)) };
-      })
-  );
-
 export interface SecurityPolicy {
   /** The lowest level allowed (default `basic`: any private transport) */
   minSecurity?: SecurityLevel;
@@ -89,6 +74,8 @@ export type TransportChoice =
       type: 'needsChoice';
       best: TransportId;
       missing: readonly string[];
+      /** Those of `missing` who used it, but whose keys for it are too old now */
+      outdated?: readonly string[];
       alternatives: readonly TransportOption[];
     }
   | { type: 'none' };
@@ -123,6 +110,27 @@ export function chooseTransport(
         ? []
         : allowed.filter((o) => o.level !== best.level && o.missing.length === 0),
   };
+}
+
+/** Asks the transports whom of `members` they reach, and chooses */
+export async function chooseFor(
+  transports: readonly ChatTransport[],
+  sessions: ReadonlyMap<TransportId, TransportSession>,
+  members: readonly string[],
+  policy: SecurityPolicy
+): Promise<TransportChoice> {
+  const options = await Promise.all(
+    transports
+      .filter((t) => sessions.has(t.id))
+      .map(async ({ id, level }): Promise<TransportOption> => {
+        const reached = (await sessions.get(id)?.reaches?.(members)) ?? members;
+        return { id, level, missing: members.filter((m) => !reached.includes(m)) };
+      })
+  );
+  const choice = chooseTransport(options, policy);
+  if (choice.type !== 'needsChoice') return choice;
+  const outdated = await sessions.get(choice.best)?.outdated?.(choice.missing);
+  return outdated?.length ? { ...choice, outdated } : choice;
 }
 
 /** A more secure transport every member can use by now, to offer the user */
