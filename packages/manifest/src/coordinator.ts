@@ -32,6 +32,7 @@ import { manifestLabelTags, NAMESPACE } from './nip78';
 import { setValueAtPath } from './objectPath';
 import { plainTextContent, structuredContentValue, unlinkedValues } from './postRoles';
 import { postTypeRefTags } from './postTypeRef';
+import { toScale } from './ratingScale';
 import { refAddresses } from './refValues';
 import { DEFAULT_SCHEMA_MESSAGES, requiredFieldText } from './schemaMessages';
 import type { EventBundle, FormData, NostrPostManifest, PostField, ValidationError } from './types';
@@ -203,6 +204,12 @@ const appendTagValue = (
   config: CoordinatorConfig,
   field: PostField
 ) => {
+  const target = 'target' in field ? (field as ResolvedPostField).target : undefined;
+  if (target?.scale) {
+    const scaled = toScale(value, field, target.scale);
+    if (scaled) tags.push([tagName, scaled, ...(target.tagExtra ?? [])]);
+    return;
+  }
   const custom = config.tagSerializer?.(value, field);
   // A referenced entity without its plugin loaded: its address
   const stringValue =
@@ -211,8 +218,7 @@ const appendTagValue = (
     serializeTagValue(value);
   // Skip empty values — plugins can return '' from serializeValue to suppress emission
   if (!stringValue) return;
-  const tagExtra = 'target' in field ? ((field as ResolvedPostField).target.tagExtra ?? []) : [];
-  tags.push([tagName, stringValue, ...tagExtra]);
+  tags.push([tagName, stringValue, ...(target?.tagExtra ?? [])]);
 };
 
 /**
@@ -373,6 +379,17 @@ const createEventForKind = (
   };
 };
 
+/** The event with the tags its post type gives every event of the kind (`fixedTags`) */
+const withFixedTags = (
+  { fixedTags = [] }: NostrPostManifest,
+  event: UnsignedNostrEvent
+): UnsignedNostrEvent => {
+  const fixed = fixedTags.flatMap(({ kind, tag: [name = '', ...rest] }): NostrTag[] =>
+    kind === event.kind && name ? [[name, ...rest]] : []
+  );
+  return fixed.length > 0 ? { ...event, tags: [...fixed, ...event.tags] } : event;
+};
+
 /** What one field writes in an event of `kind`: its tags and, in plain text, its lines */
 export function fieldParts(
   manifest: NostrPostManifest,
@@ -451,7 +468,7 @@ export const coordinateEvents = (
       continue;
     }
     const event = withAlt(
-      createEventForKind(kind, fieldsForKind, formData, effectiveConfig),
+      withFixedTags(manifest, createEventForKind(kind, fieldsForKind, formData, effectiveConfig)),
       manifest,
       formData,
       config.selectedFormatId

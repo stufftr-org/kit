@@ -263,7 +263,7 @@
             "type": "StrFeed",
             "props": {
               "label": "Reviews",
-              "kinds": [1, 30078],
+              "kinds": [1, 34259, 30078],
               "manifests": ["beer-review-v1"],
               "links": {
                 "$state": "/host/event/links"
@@ -276,7 +276,7 @@
             "props": {
               "postType": "beer-review-v1",
               "manifests": ["beer-review-v1"],
-              "kinds": [1, 30078],
+              "kinds": [1, 34259, 30078],
               "links": {
                 "$state": "/host/event/links"
               },

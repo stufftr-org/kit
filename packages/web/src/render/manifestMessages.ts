@@ -73,7 +73,7 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
     `“${i.detail}” is a bare id: use the manifest’s address (30078:…) so other apps find it`,
   'duplicate-id': (i) => `The id “${i.detail}” is used twice`,
   'kind-restricted': (i) => `Kind ${i.detail} can only be written in advanced mode`,
-  'd-restricted': () => 'The d tag of kind 30078 can only be written in advanced mode',
+  'd-restricted': () => 'This d tag can only be written in advanced mode',
   'contract-twice': (i) =>
     `The field “${i.detail}” has its contract both here and in the envelope’s "fields"`,
   'contract-inline': (i) =>

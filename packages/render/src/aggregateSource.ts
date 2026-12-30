@@ -83,15 +83,19 @@ function acceptedValues(event: SignedEvent, post: NostrPostManifest): Record<str
   );
 }
 
+const COPY_KINDS = [30078, 34259];
+
 /**
- * The posts with their other copy: a review published as a note and as data (kind 30078, linking
- * the note by `e`) is one post, the data's values last
+ * The posts with their other copy: a review published as a note and as a review (kind 34259) or
+ * data (30078), linking the note by `e`, is one post, the note's values first
  */
 function withCopies(events: readonly SignedEvent[]): SignedEvent[][] {
   const authorOf = new Map(events.map((event) => [event.id, event.pubkey]));
   const posts = new Map<string, SignedEvent[]>();
   for (const event of [...events].sort((a, b) => a.kind - b.kind)) {
-    const note = event.kind === 30078 ? event.tags.find((t) => t[0] === 'e')?.[1] : undefined;
+    const note = COPY_KINDS.includes(event.kind)
+      ? event.tags.find((t) => t[0] === 'e')?.[1]
+      : undefined;
     const isCopy = note !== undefined && authorOf.get(note) === event.pubkey;
     const id = isCopy ? note : event.id;
     posts.set(id, [...(posts.get(id) ?? []), event]);

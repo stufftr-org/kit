@@ -16,6 +16,7 @@ export const GUIDE_GROUPS = [
     pages: [
       { title: 'Post types and pages', path: 'guide/post-types' },
       { title: 'Fields', path: 'guide/fields' },
+      { title: 'Reviews', path: 'guide/reviews' },
       { title: 'Example: places and venue pages', path: 'guide/example-venues' },
       { title: 'Example: beers and breweries', path: 'guide/example-beers' },
     ],

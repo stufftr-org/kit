@@ -78,6 +78,7 @@ describe('propsForm (#697)', () => {
       ['tagName', 'text'],
       ['path', 'text'],
       ['tagExtra', 'lines'],
+      ['scale', 'select'],
     ]);
     const row = (form.values[mapTo?.id ?? ''] as Record<string, unknown>[])[0] ?? {};
     const extra = mapTo?.columns?.[4]?.id ?? '';

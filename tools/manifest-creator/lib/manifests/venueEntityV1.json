@@ -728,7 +728,7 @@
           "reviews": {
             "type": "StrFeed",
             "props": {
-              "kinds": [1, 30078],
+              "kinds": [1, 34259, 30078],
               "manifests": ["venue-review-v1"],
               "links": {
                 "$state": "/host/event/links"
@@ -744,7 +744,7 @@
             "props": {
               "postType": "venue-review-v1",
               "manifests": ["venue-review-v1"],
-              "kinds": [1, 30078],
+              "kinds": [1, 34259, 30078],
               "links": {
                 "$state": "/host/event/links"
               },
@@ -792,7 +792,7 @@
           "posts": {
             "type": "StrFeed",
             "props": {
-              "kinds": [1, 30078, 30360],
+              "kinds": [1, 34259, 30078, 30360],
               "links": {
                 "$state": "/host/event/links"
               }
