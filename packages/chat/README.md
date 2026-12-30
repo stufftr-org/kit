@@ -53,6 +53,10 @@ The chat removes what's due from the store and its history.
 <!-- #region security -->
 **Security.** A private chat uses the most secure transport everyone has.
 When someone lacks it, the user decides (`choose` returns `needsChoice`): it never gets weaker silently.
+`missing` says who, and `outdated` who of them only has to open their app again.
+The elements then offer an invitation, whose text the user can change: sent as a private message (`sendPrivately(chat, people, draft)`), copied or shared.
+It has a link to a chat with the user where [the app's address](#browser) is known (`personChatLink`).
+Sent to one person, it stands in the NIP-17 chat with them, which offers to switch once they can use the secure one, each time it is opened.
 `minSecurity` and `allowDowngrade` limit the choice, `setDefaultTransport` is the user's own default.
 With the same people, a chat is continued on its transport; asking for another one (`openConversation` with `transport`, or picking it in New chat) starts that one beside it.
 
@@ -263,6 +267,9 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
 
 - `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`, with `&thread=<id>` in a thread), so a reload or a link opens it, and Back goes to the list.
   Give an invite link as `target`, never as `conversation`: behind its `#` is a secret, and the address stays in the browser's history. A `conversation` with a `#` isn't kept there; `{ keeps: (conversation) => boolean }` says otherwise which are.
+- **A link to a person** (`<app>#chat=npub1…`, also `nprofile1…` or hex) opens the chat with them, or starts one; nothing is sent.
+  Signed out, `<str-chat>` shows who it is and opens the chat after signing in.
+  `personChatLink(pubkey)` makes one. "Copy chat link" in a person's details, and the user's own link with a QR code in "New chat", show once a page is known that opens it: the one with `keepChatInAddress`, or `setChatAddress('https://app.example/')` in an app that reads the address itself.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
   `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.

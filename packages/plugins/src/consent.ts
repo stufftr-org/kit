@@ -299,7 +299,7 @@ export const consentMessages = (setting: ConsentSetting): ConsentMessages => ({
 export interface ConsentTick {
   id: string;
   label: string;
-  /** What happens while it's unticked */
+  /** What happens while it's unticked; empty once it's ticked, as it's no longer so */
   description: string;
   checked: boolean;
 }
@@ -317,11 +317,12 @@ export function consentTicks(
     .filter((d) => field === undefined || (d.at === field && d.setting.beforePublish))
     .map((d) => {
       const messages = consentMessages(d.setting);
+      const checked = choices[d.id] === true;
       return {
         id: d.id,
         label: messages.label,
-        description: messages.withheld,
-        checked: choices[d.id] === true,
+        description: checked ? '' : messages.withheld,
+        checked,
       };
     });
 }

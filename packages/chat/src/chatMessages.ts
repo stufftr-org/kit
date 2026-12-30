@@ -4,6 +4,7 @@ import type { MarkdownFormat } from '@stufftr/plugin-markdown';
 import { type CommunityMessages, DEFAULT_COMMUNITY_MESSAGES } from './communityMessages';
 import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
 import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
+import { DEFAULT_INVITATION_MESSAGES, type InvitationMessages } from './invitationMessages';
 import { DEFAULT_JOIN_MESSAGES, type JoinMessages } from './joinMessages';
 import type { SecurityLevel } from './types';
 
@@ -11,9 +12,12 @@ export interface ChatMessages
   extends DetailsMessages,
     CommunityMessages,
     FileMessages,
+    InvitationMessages,
     JoinMessages {
   signIn: string;
   signInHint: string;
+  /** Signed out, at a link to a chat with this person */
+  signInToWrite: (name: string) => string;
   loading: string;
   /** While a new chat is being made */
   starting: string;
@@ -109,6 +113,10 @@ export interface ChatMessages
   link: string;
   copyLink: string;
   copyNpub: string;
+  /** A link that opens a chat with somebody, or with the user */
+  copyChatLink: string;
+  myChatLink: string;
+  showQr: string;
   copied: string;
   /** The clipboard refused (e.g. an insecure page) */
   copyFailed: string;
@@ -122,14 +130,7 @@ export interface ChatMessages
   loadHint: string;
   details: string;
   download: (name: string) => string;
-  // Security choice
-  missingTitle: string;
-  missingText: (names: string) => string;
-  invite: string;
-  inviteText: string;
-  invited: string;
-  continueWith: (transport: string) => string;
-  lessWarning: string;
+  // Security
   upgradeText: string;
   upgrade: string;
   switchDown: string;
@@ -237,15 +238,17 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_DETAILS_MESSAGES,
   ...DEFAULT_COMMUNITY_MESSAGES,
   ...DEFAULT_FILE_MESSAGES,
+  ...DEFAULT_INVITATION_MESSAGES,
   ...DEFAULT_JOIN_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
+  signInToWrite: (name) => `Sign in to write to ${name}.`,
   loading: 'Loading…',
   starting: 'Starting the chat… Your signer may ask you.',
   failed: (reason) => `This didn't work: ${reason}`,
   noMessages: 'No messages yet',
   olderElsewhere:
-    "On a new device, older messages come from your own sync or the chat's shared history.",
+    "This device gets the messages sent since it was added. Older ones come from your own sync or the chat's shared history.",
   nothingOpen: 'Choose a chat',
   deleted: 'Message deleted',
   removedByModerator: 'Removed by a moderator',
@@ -342,6 +345,9 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   link: 'Link',
   copyLink: 'Copy link',
   copyNpub: 'Copy npub',
+  copyChatLink: 'Copy chat link',
+  myChatLink: 'A link to start a chat with you:',
+  showQr: 'QR code',
   copied: 'Copied',
   copyFailed: "Couldn't copy",
   personDetails: 'Person',
@@ -354,15 +360,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   loadHint: 'Loads it from another server, which then sees your IP address.',
   details: 'details',
   download: (name) => `Download ${name}`,
-  missingTitle: 'Not everyone can use the most secure chat yet',
-  missingText: (names) =>
-    `Their app doesn't support it yet, or their keys for it are too old (opening that app renews them): ${names}`,
-  invite: 'Copy an invitation',
-  inviteText: "Let's chat with better encryption: open a Nostr chat app that supports Marmot.",
-  invited: 'Invitation copied',
-  continueWith: (transport) => `Continue with ${transport}`,
-  lessWarning:
-    'Still end-to-end encrypted, but if a key leaks, older messages can be read, and relays see more about who writes to whom.',
   upgradeText: 'Everyone here can use a more secure chat now.',
   upgrade: 'Switch',
   switchDown: 'Use a less secure chat…',
@@ -461,7 +458,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   deviceNew: "Marmot chats from your other devices aren't here yet.",
   deviceAsk: 'Get them',
   deviceCompare:
-    'Open your chats on another device and add this one there. It must show the same code:',
+    'Open your chats on another device and add this one there. It must show the same code. If you have no other device anymore, ask an admin of each chat to add you again. The code:',
   deviceAsks:
     'A new device wants your Marmot chats. Add it only if it is yours and shows this code now:',
   deviceAdd: 'Add it',

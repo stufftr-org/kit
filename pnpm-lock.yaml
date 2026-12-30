@@ -556,6 +556,9 @@ importers:
       '@stufftr/plugin-profile':
         specifier: workspace:*
         version: link:../plugin-profile
+      '@stufftr/plugin-qr':
+        specifier: workspace:*
+        version: link:../plugin-qr
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
