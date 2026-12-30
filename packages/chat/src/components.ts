@@ -21,7 +21,7 @@ import { CHAT_CONTRACT } from './chatStores';
 const load = () => import('./web');
 
 /** Ids of chats that may be opened: private ones only when they are on the device already */
-const OPENS = '^(marmot|nip17|nip28):.+$';
+const OPENS = '^(marmot|concord|nip17|nip28):.+$';
 /** `<transport>:<community>`, or an invite link of a chat this page has */
 const COMMUNITY = '^([a-z0-9]+:[^/]+|https://.+/.+#.+)$';
 const isCommunity = (value: unknown): boolean =>
@@ -49,7 +49,7 @@ registerComponent({
         pattern: OPENS,
         stores: 'open',
         description:
-          "The chat's id: `marmot:<group>`, `nip17:<members>` or `nip28:<channel>`. A private one shows only to its members, on a device that has it",
+          "The chat's id: `marmot:<group>`, `concord:<community>:<channel>`, `nip17:<members>` or `nip28:<channel>`. A private one shows only to its members, on a device that has it",
       },
       community: {
         type: 'string',

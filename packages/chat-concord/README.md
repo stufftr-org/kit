@@ -131,7 +131,9 @@ Each change checks the user's rights when it runs, and returns an error if they 
   If the new keys fail, the person stays banned, and `ban` can be called again.
 
 Invite links lead to a public Concord app (`https://vectorapp.io/invite/…`). An app that opens such links itself
-names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })`.
+names its address: `setInviteBase('https://chat.example.com')` of `@stufftr/chat-concord/register`, before the first chat,
+or `concordTransport({ inviteBase })`. To open one, it takes the link out of the address, as the part after `#` is a secret, and
+gives it to `openLink(link)` of `<str-chat-new no-button>` (`@stufftr/chat/web`), which shows where it leads.
 
 ## Where the keys are
 
