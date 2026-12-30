@@ -9,6 +9,7 @@ import { registerBackupPart } from '@stufftr/local';
 import { addKeptData, browserOutbox, indexedDbUsage } from '@stufftr/local/browser';
 import { getPublicKey, knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { type Chat, createChat } from '../chat';
+import { muteList } from '../muteList';
 import { nip17Transport } from '../transports/nip17';
 import { nip28Transport } from '../transports/nip28';
 import { nip29Transport } from '../transports/nip29';
@@ -129,6 +130,7 @@ export function accountChat(pubkey: string, signer: ChatSigner): Promise<Chat> {
         store: indexedDbChatStore(pubkey),
         settings: chatSettingsStore(),
         outbox: browserOutbox(),
+        muteList: muteList(signer),
         ready,
       });
       const unfollow = followConnection(chat);

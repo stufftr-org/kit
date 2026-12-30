@@ -76,7 +76,12 @@ An entry's id is a chat's, or a thread's: `chatEntryTarget(id)` gives `{ convers
 
 `pubkeysFromText(text)` reads the people a typed text names (hex keys, `npub`s, `nprofile`s, separated by spaces, commas or `+`; each person once), or undefined when something in it isn't a person; one person's pubkey is `toPubkey` of `@stufftr/signer`.
 
-**Public channels.** The user can hide a message or a person for themselves (`hide`, `mute`; NIP-28), in the message's menu.
+**Blocking a person.** `chat.block(pubkey, true)` hides everything they send, in every chat and transport, and `false` shows it again; `chat.isBlocked(pubkey)` says whether they are. Nothing stops them from sending.
+They go on the user's mute list on Nostr (NIP-51, kind 10000), into its encrypted part, so other apps hide them too; `createChat` takes it as `muteList: muteList(signer)`, and `accountChat` does so by itself.
+The chat with a blocked person leaves the list (`filter="blocked"` shows only those); opened, e.g. by finding them in "New chat", it offers to unblock them.
+`<str-chat>` has it in a message's menu and in a person's details.
+
+**Public channels.** The user can hide a message for themselves (`hide`, NIP-28), in the message's menu. What hides a person there only (`mute`) is still followed.
 
 **The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or `chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`) for them only.
 `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees; `nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own.
@@ -340,7 +345,7 @@ Without sync they stay on the device, for the next sign-in.
   `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
 - `<str-chat-people>`: picking people for a chat (`.chat`, `.picked` to start with), part of "New chat" and of a group's "Add people". With a group as `.conversation` its members aren't offered, and who can't be added yet is marked. Fires `chat-people` with the pubkeys of those picked who can be in the chat.
 - `<str-ask-to-join>`: ["Ask to join"](#asking-to-join-a-group) a group, for a public page.
-- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
+- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them, mute and block.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
@@ -368,7 +373,7 @@ Without sync they stay on the device, for the next sign-in.
 | `heading` | chat | Its title |
 | `config` | chat | The attributes above as JSON |
 | `layout` | panel | `auto` (default), `split`, `stacked` |
-| `filter` | list, panel | e.g. `marmot,unread`, or `archived` |
+| `filter` | list, panel | e.g. `marmot,unread`, `archived`, or `blocked` |
 | `create` | list, panel | What can be started: some of `dm,group,channel,community`, or `none` (default `dm,group,community`; a community only where a transport can found one) |
 | `theme` | all | `light`, `dark`; default: the page's |
 

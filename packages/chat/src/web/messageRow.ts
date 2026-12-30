@@ -12,7 +12,7 @@ import { type MessageAction, messageActionsFor } from '../actions';
 import { readersOf } from '../browser/history';
 import type { ChatMessages } from '../chatMessages';
 import { expiresAt } from '../disappearing';
-import { hide, mute, repliedTo, typedContent } from '../messages';
+import { hide, repliedTo, typedContent } from '../messages';
 import { nameOf, pictureOf } from '../people';
 import { isOneToOne } from '../security';
 import type { TimelineEntry } from '../timeline';
@@ -45,7 +45,9 @@ export interface RowContext extends BodyContext {
     select?: (id: string) => void;
     person?: (pubkey: string) => void;
     details: (entry: TimelineEntry) => void;
-    /** Sends the user's choice not to see the message, or its author */
+    /** Hides everything a person sends; undefined for a guest */
+    block?: (pubkey: string) => void;
+    /** Sends the user's choice not to see the message */
     send: (draft: MessageDraft) => void;
     shareAgain: (message: ChatMessage) => void;
     retry: (message: ChatMessage) => void;
@@ -107,7 +109,8 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
     ${canWrite && typedContent(message) ? item(m.shareAgain, () => on.shareAgain(message)) : nothing}
     ${messageActionsFor(message, level).map((a) => item(a.label, () => on.act(a, message)))}
     ${canWrite && own && isText && level !== 'public' ? item(m.edit, () => on.edit(entry)) : nothing}
-    ${canWrite && !own && context.conversation.transport === 'nip28' ? [item(m.hide, () => on.send(hide(message))), item(m.hidePerson(nameOf(message.pubkey, chat.nicknames())), () => on.send(mute(message.pubkey)))] : nothing}
+    ${canWrite && !own && context.conversation.transport === 'nip28' ? item(m.hide, () => on.send(hide(message))) : nothing}
+    ${on.block && !own ? item(m.block(nameOf(message.pubkey, chat.nicknames())), () => on.block?.(message.pubkey)) : nothing}
     ${item(m.showDetails, () => on.details(entry))}
     ${item(m.deleteForMe, () => on.hideForMe(message), true)}
     ${canWrite && own ? item(m.delete, () => on.remove(message), true) : nothing}
