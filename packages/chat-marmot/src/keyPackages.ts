@@ -40,12 +40,27 @@ function devicePackages(events: readonly SignedEvent[]): Map<string, SignedEvent
   return people;
 }
 
-export async function fetchKeyPackages(
+async function publishedPackages(
   pubkeys: readonly string[],
   relays: readonly string[]
-): Promise<Map<string, SignedEvent[]>> {
-  if (pubkeys.length === 0) return new Map();
+): Promise<SignedEvent[]> {
+  if (pubkeys.length === 0) return [];
   const from = await fetchUserRelays([...pubkeys], [...relays]);
   const filter = { kinds: [KEY_PACKAGE_KIND], authors: [...pubkeys] };
-  return devicePackages(await fetchEvents(filter, from, { waitForAll: true }));
+  return fetchEvents(filter, from, { waitForAll: true });
+}
+
+export const fetchKeyPackages = async (
+  pubkeys: readonly string[],
+  relays: readonly string[]
+): Promise<Map<string, SignedEvent[]>> => devicePackages(await publishedPackages(pubkeys, relays));
+
+/** Who of them published key packages of which none can be used any more */
+export async function withOldKeyPackages(
+  pubkeys: readonly string[],
+  relays: readonly string[]
+): Promise<string[]> {
+  const events = await publishedPackages(pubkeys, relays);
+  const usable = devicePackages(events);
+  return pubkeys.filter((p) => !usable.has(p) && events.some((e) => e.pubkey === p));
 }
