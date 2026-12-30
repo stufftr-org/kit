@@ -16,6 +16,10 @@
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js"
     },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
     "./stub": {
       "types": "./dist/stub.d.ts",
       "import": "./dist/stub.js"
@@ -27,10 +31,12 @@
     "!dist/**/*.testHelpers.*"
   ],
   "sideEffects": [
+    "./dist/components.js",
     "./dist/methods.js",
     "./dist/stub.js",
     "./dist/web.js",
-    "./dist/web/**/*.js"
+    "./dist/web/**/*.js",
+    "./dist/zapMenuItem.js"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
@@ -62,6 +68,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugin-profile": "workspace:*",
     "@stufftr/plugin-qr": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",

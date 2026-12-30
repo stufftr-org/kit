@@ -68,6 +68,7 @@ export const GROUPS = [
   ['Chat', ['StrChatPanel', 'StrChat', 'StrAskToJoin']],
   ['Map', ['StrMap', 'StrMapSettings']],
   ["The reader's device", ['StrPostLocal', 'StrStoreSettings', 'StrAiSettings']],
+  ['Payments', ['StrZap']],
   ['Lists and articles', ['StrListView', 'StrArticle']],
 ];
 

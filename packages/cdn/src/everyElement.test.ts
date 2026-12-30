@@ -5,6 +5,7 @@ import '@stufftr/calendar/components';
 import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
+import '@stufftr/plugin-payment/components';
 import '@stufftr/plugin-venue/components';
 import '@stufftr/web/components';
 import '@stufftr/wiki/components';

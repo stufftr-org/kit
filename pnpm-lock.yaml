@@ -1118,6 +1118,9 @@ importers:
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
+      '@stufftr/plugin-profile':
+        specifier: workspace:*
+        version: link:../plugin-profile
       '@stufftr/plugin-qr':
         specifier: workspace:*
         version: link:../plugin-qr
