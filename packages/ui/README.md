@@ -47,7 +47,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
 | `@stufftr/ui/web/theme` | `applyTheme(theme, target?)`: a [theme](#themes) on the page or a part of it; `applyPageTheme(theme)`: the page's theme, one at a time. |
-| `@stufftr/ui/web/theme-editor` | `<str-theme-editor>`: edits a [theme](#themes), copies it as JSON and CSS; `mode="compact"` is a light/dark/presets switch with Customize; `apply` puts it on the page (`preview` or `page`), `keep` keeps it when a page connected keeping (`/web/theme-keeping`); fires `str-theme-change` (`{ theme }`). |
+| `@stufftr/ui/web/theme-editor` | `<str-theme-editor>`: edits a [theme](#themes), copies it as JSON and CSS; `mode="compact"` is a light/dark/presets switch with Customize; `apply` puts it on the page (`preview` or `page`), `keep` keeps it when a page connected keeping (`/web/theme-keeping`); fires `str-theme-change` (`{ theme }`). `looks` makes it an app's picker, `embedded` a page's offer to it. |
 | `@stufftr/ui/web/theme-keeping` | `setThemeKeeping(keeping)`: connects how `<str-theme-editor keep>` reads, writes and shares its theme (`@stufftr/local/web/keep` does when it loads); `themeKeeping()`, `onThemeKeepingChange(listener)`. |
 | `@stufftr/ui/web/keep-prompt` | `<str-keep-prompt>`: asks the user before a page's values first leave this device (where each goes, who can read it; several with a switch each): shows `.question`, fires `str-keep-answer`. |
 | `@stufftr/ui/web/kept-data` | `<str-kept-data>`: where the user keeps their data, a switch each: shows `.items`, fires `str-kept-change`. |
@@ -166,6 +166,12 @@ Editing a theme, for an editor in any UI library (`<str-theme-editor>` is one), 
 - `setThemeValue(theme, key, value)` (`design`, `scheme`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`; `''` or `undefined` takes it out), `setThemeSeed(theme, name, color)`.
 - `themeJson(theme)` and `parseThemeJson(text)` (`{ ok: true, theme }`, or `{ ok: false, error: 'json' | 'object' }`): the theme as JSON text and back.
 - `themeFonts`: a few font family lists to offer.
+
+Looks, themes with a name (`ThemePreset`: `{ label, theme }`):
+
+- `parseLooks(value)`: those with a name, their themes checked; `hasLook(looks, theme)`: whether one is this theme.
+- `addLook(looks, look, taken?)`: with a copy of it added, unless its theme is there; a name in use gets a number.
+- `isHardToRead(theme)`: its text or primary color stands out too little from its background (WCAG AA), in the light or dark it sets, else in either. Colors of `parts` aren't looked at.
 
 ### Locale
 
@@ -622,6 +628,13 @@ html`<str-theme-editor mode="compact" apply="page" keep="device"></str-theme-edi
 - Copies the theme as JSON and as CSS (`themeCss`) with `<str-copy>`; `hide-code` leaves both out (e.g. a settings page for everyone).
 - `mode`: `full` (the default) shows everything; `compact` only one `<str-segmented>` of Auto, Light, Dark and the presets (the preset the theme is, else its light or dark; Auto also when the theme leaves it to the app), and Customize, which opens the full editor in a `<str-popover-panel>` beside it, or with `customize-below` under the switch.
   Light or dark is set on the theme as it is; a preset replaces it.
+- `.looks` (`{ label, theme }`, checked): for an app's own settings, the looks its user added from pages.
+  They stand beside the presets; the one that is on has a "Remove" button, and picking light or dark leaves it whole.
+  Given (also an empty list), the editor is the app's picker while it is in the document: a page's editor with `embedded` offers its presets there.
+  Fires `str-looks-change` (`{ looks }`) when one was added or taken out; the app keeps them.
+- `embedded`: in a page inside an app, the editor changes nothing itself.
+  It shows its presets by name, each with a small preview and "Add to my themes", and says when a look's text would be hard to read.
+  The app gets a copy, so a later version of the page doesn't change it. Without an app's picker it shows nothing.
 - `apply`: where the theme goes.
   `preview` (also `apply` without a value, or `true`): on the page (`applyTheme`) while the editor is, a live preview; it comes off when the editor leaves.
   `page`: on the page as its theme (`applyPageTheme`), and it stays when the editor leaves, until another page theme replaces it.

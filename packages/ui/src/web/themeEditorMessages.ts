@@ -56,6 +56,17 @@ export interface ThemeEditorMessages {
   sharedAll: string;
   /** After `shareAll`, when the user chose to keep it on this device */
   sharedHere: string;
+  /** Takes the look that is on out of the themes to pick */
+  removeLook: (name: string) => string;
+  /** In a page inside an app, above the page's looks */
+  offerHint: string;
+  addLook: string;
+  /** `addLook` for a screen reader, with the look's name */
+  addLookNamed: (name: string) => string;
+  /** Instead of `addLook`: it is among the app's themes */
+  lookAdded: string;
+  /** A look whose text stands out too little from its background */
+  hardToRead: string;
 }
 
 export const DEFAULT_THEME_EDITOR_MESSAGES: ThemeEditorMessages = {
@@ -96,4 +107,11 @@ export const DEFAULT_THEME_EDITOR_MESSAGES: ThemeEditorMessages = {
   shareAll: 'Use for all apps',
   sharedAll: 'Your other apps get this theme',
   sharedHere: 'Kept on this device only',
+  removeLook: (name) => `Remove “${name}”`,
+  offerHint:
+    'Looks of this page. The app keeps its own: add one to choose it in the theme settings.',
+  addLook: 'Add to my themes',
+  addLookNamed: (name) => `Add “${name}” to my themes`,
+  lookAdded: 'In your themes',
+  hardToRead: 'Its text may be hard to read',
 };

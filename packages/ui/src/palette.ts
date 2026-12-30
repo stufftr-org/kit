@@ -157,15 +157,27 @@ export const grayColor = (seed: string, mode: ColorMode, shade: string): string 
   return lightness === undefined ? seed : withLightness(seed, lightness);
 };
 
-/** Black or white text for a color, as `contrastCss` gives it */
-export const contrastColor = (hex: string): string => {
-  const rgb = parseHex(hex);
-  if (!rgb) return '#ffffff';
+/** Relative luminance (WCAG): 0 black, 1 white */
+const luminance = (rgb: Rgb): number => {
   const [r, g, b] = rgb.map((c) => {
     const v = c / 255;
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   }) as unknown as Rgb;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < CONTRAST_LUMINANCE ? '#ffffff' : '#000000';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** Black or white text for a color, as `contrastCss` gives it */
+export const contrastColor = (hex: string): string => {
+  const rgb = parseHex(hex);
+  return !rgb || luminance(rgb) < CONTRAST_LUMINANCE ? '#ffffff' : '#000000';
+};
+
+/** How much two colors stand out from each other (WCAG): 1 not at all, 21 black on white */
+export const contrastRatio = (a: string, b: string): number => {
+  const [light = 0, dark = 0] = [a, b]
+    .map((hex) => luminance(parseHex(hex) ?? [0, 0, 0]))
+    .sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
 };
 
 /** Lightness (%) a light seed gets at least in the dark theme, so it reads on a dark surface */

@@ -375,7 +375,14 @@ registerComponent({
       presets: {
         type: 'array',
         items: object({ label: text, theme }, ['label', 'theme']),
-        description: 'Themes offered to start from, each with its label',
+        description:
+          'Themes offered to start from, each with its label. Inside an app, those to add to its themes',
+      },
+      looks: {
+        type: 'array',
+        items: object({ label: text, theme }, ['label', 'theme']),
+        description:
+          "For an app's own settings: the looks its user added from pages. Bound to state (also an empty list), the pages in the app can offer their presets",
       },
       fonts: { ...texts, description: 'The fonts offered (CSS font families)' },
       mode: {
@@ -390,15 +397,19 @@ registerComponent({
       apply: {
         anyOf: [{ enum: ['preview', 'page'] }, { type: 'boolean' }],
         description:
-          '`preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the editor leaves. Drawn inside an app or another page, the editor with it does not show: the look is theirs',
+          "`preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the editor leaves. Drawn inside an app or another page, the look is theirs: the editor with it only offers its presets, for the user to add to the app's themes",
       },
       hideCode: { ...flag, description: 'Leaves out the theme as JSON and CSS' },
     },
     { description: "An editor of the page's theme: light or dark, colors, font, roundness, …" }
   ),
-  output: object({ theme }),
-  events: { theme: 'str-theme-change' },
-  wholePage: 'apply',
+  output: object({
+    theme,
+    looks: { type: 'array', items: object({ label: text, theme }, ['label', 'theme']) },
+  }),
+  events: { theme: 'str-theme-change', looks: 'str-looks-change' },
+  wholePage: ['apply', 'looks'],
+  offers: true,
 });
 
 registerComponent({

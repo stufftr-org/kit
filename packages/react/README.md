@@ -107,7 +107,7 @@ Where an element's event has data, it is in `event.detail`.
 | `StrSplit` | `<str-split>` | Two parts side by side, the user moves the border | `onResize`, `onCollapse` |
 | `StrSplitButton` | `<str-split-button>` | An action with its options in a menu | `onPress` |
 | `StrTabs` | `<str-tabs>` | Tabs: its `StrSection` children, one shown at a time | `onSelect` |
-| `StrThemeEditor` | `<str-theme-editor>` | Edits a theme (`StrTheme`; `mode`, `apply`, `keep`, `keepKey` as the element's); `onThemeChange` gets each change (`detail.theme`), `onKeepError` a failure to keep it (`detail.error`) | `onThemeChange`, `onKeepError` |
+| `StrThemeEditor` | `<str-theme-editor>` | Edits a theme (`StrTheme`; `mode`, `apply`, `keep`, `keepKey` as the element's); `onThemeChange` gets each change (`detail.theme`), `onLooksChange` the looks added from pages (`looks`, `detail.looks`), `onKeepError` a failure to keep it (`detail.error`) | `onThemeChange`, `onLooksChange`, `onKeepError` |
 | `StrTickList` | `<str-tick-list>` | Several of a few options | `onChange` |
 | `StrTree` | `<str-tree>` | Items in a tree, one picked | `onSelect`, `onFold`, `onAdd`, `onAction` |
 | `StrKeptPlace`, `StrKeptSettings` | | From [`@stufftr/local/react`](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md#react) | |

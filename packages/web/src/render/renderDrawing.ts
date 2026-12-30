@@ -90,8 +90,7 @@ const changesOthersPage = (
   host: DrawingHost,
   { wholePage }: RenderComponent,
   element: { props?: Record<string, unknown> } | undefined
-): boolean =>
-  host.host?.embedded === true && wholePage !== undefined && !!element?.props?.[wholePage];
+): boolean => host.host?.embedded === true && !!wholePage?.some((prop) => element?.props?.[prop]);
 
 const isPostField = (component: RenderComponent, at: DrawnAt): boolean =>
   at.scope === POST && component.field === true;
@@ -140,6 +139,8 @@ function strProperties(
     ...(resolved.scope ? { scope: resolved.scope } : {}),
     kept: [...groupKept(host.persist), ...runtime.privatePaths()],
   });
+  if (changesOthersPage(host, component, resolved.element))
+    return { ...properties, embedded: true };
   // The page's context, with the mode it is drawn in itself
   if (form) return { ...properties, ...form, host: host.host };
   // A list draws the posts of the page's own forms with them, also when the page isn't published
@@ -153,7 +154,7 @@ export const renderDrawing = (host: DrawingHost): Drawing<RenderRuntime> =>
     // A feed or an agenda has no part in composing a post, nor has the "Add" beside it
     tagName: (component, { spec, id }) =>
       (host._mode === 'compose' && (component.viewOnly || addsToPage(spec.elements[id]))) ||
-      changesOthersPage(host, component, spec.elements[id])
+      (!component.offers && changesOthersPage(host, component, spec.elements[id]))
         ? undefined
         : component.tagName(host._mode),
     properties: (component, resolved, given) => strProperties(host, component, resolved, given),
