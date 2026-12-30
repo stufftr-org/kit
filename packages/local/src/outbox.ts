@@ -217,6 +217,13 @@ export function createOutbox(
     );
   };
 
+  /** Whether the page loaded what the step needs; without it the item waits on */
+  const hasJobs = (item: OutboxItem, step: 'upload' | 'publish'): boolean => {
+    const jobs = jobsNow();
+    const isUnsigned = item.events.length === 0 && item.signLater;
+    return (step === 'publish' || !!jobs.upload) && (!isUnsigned || !!jobs.sign);
+  };
+
   const find = async (id: string) => (await storage.items()).find((i) => i.id === id);
 
   /** Uploads then publishes, as the run `token`; a failure is kept on the item */
@@ -309,7 +316,7 @@ export function createOutbox(
       const ran: OutboxItem[] = [];
       for (const item of await storage.items(pubkey)) {
         const step = nextStep(item, conditions);
-        if (step === 'upload' || step === 'publish') {
+        if ((step === 'upload' || step === 'publish') && hasJobs(item, step)) {
           const result = await run(item.id, conditions);
           if (result) ran.push(result);
         }

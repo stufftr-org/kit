@@ -4,6 +4,7 @@
  * that should load the field on demand.
  */
 
+import { registerOutboxJobs } from '@stufftr/local/browser';
 import { registerField } from '@stufftr/plugins/fields';
 import { mediaConsent } from './consent';
 
@@ -12,4 +13,9 @@ registerField({
   type: 'string[]',
   consent: mediaConsent,
   load: () => import('./web'),
+});
+
+// Files that waited in the outbox upload on pages without a media field too (#467)
+registerOutboxJobs({
+  upload: async (...args) => (await import('./browser/uploadLater')).uploadPrepared(...args),
 });

@@ -47,6 +47,7 @@ export {
   type OutboxRunnerOptions,
   outboxConditions,
   registerOutboxJobs,
+  runOutboxWhenWaiting,
   setBrowserOutboxItems,
   startOutboxRunner,
   uploadWaitingNow,
