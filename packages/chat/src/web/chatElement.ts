@@ -82,13 +82,13 @@ export class NostrChat extends ChatElement {
   /** Which plugins' views show in messages; `*` for all */
   @property({ attribute: 'view-plugins' }) viewPlugins?: string;
   @property() mode: 'read' | 'write' | 'read-write' = 'read-write';
+  @property() heading = '';
   @property({ attribute: 'min-security' }) minSecurity: SecurityLevel = 'public';
   @property({ attribute: 'allow-downgrade', converter: (value) => value !== 'false' })
   allowDowngrade = true;
+  @property({ type: Object }) config?: ChatConfig;
   /** Photos and files get a button of their own next to the + menu, not an item in it */
   @property({ type: Boolean, attribute: 'files-button' }) filesButton = false;
-  @property() heading = '';
-  @property({ type: Object }) config?: ChatConfig;
 
   @state() _opened: OpenedConversation = { type: 'none' };
   @state() _opening = false;
