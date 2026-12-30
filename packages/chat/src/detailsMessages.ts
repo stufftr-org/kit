@@ -20,6 +20,13 @@ export interface DetailsMessages {
   notYetHint: string;
   removeFromGroup: string;
   removeFromGroupConfirm: (name: string) => string;
+  /** Where the group goes on as a new chat (NIP-17) */
+  groupMoveConfirm: (name: string) => string;
+  /** The message to the others in it; `group`: its title, if it had one */
+  groupMoved: (name: string, group: string | undefined) => string;
+  /** Above the input of the earlier one */
+  groupMovedNote: (name: string) => string;
+  openMoved: string;
   /** In the input's place, in a chat that isn't a community's */
   noLongerInChat: string;
 }
@@ -42,5 +49,10 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   removeFromGroup: 'Remove from the group',
   removeFromGroupConfirm: (name) =>
     `Remove ${name} from the group? They can't read new messages. What they already have, they keep.`,
+  groupMoveConfirm: (name) =>
+    `Remove ${name} from the group? It goes on as a new chat of the others. ${name} isn’t told, and keeps this one.`,
+  groupMoved: (name, group) => `${group || 'The group'} goes on here, without ${name}.`,
+  groupMovedNote: (name) => `This group goes on in a new chat, without ${name}.`,
+  openMoved: 'Open it',
   noLongerInChat: "You're no longer in this chat",
 };
