@@ -104,16 +104,16 @@ export async function loadForm(
 
 /** In the input's place where the user can't write */
 export const closedNote = (
-  closed: NonNullable<Conversation['closed']> | 'readOnly',
+  { closed, community }: Pick<Conversation, 'closed' | 'community'>,
   m: ChatMessages
 ) => {
   const text = {
     deleted: m.channelDeleted,
-    removed: m.noLongerIn,
+    removed: community ? m.noLongerIn : m.noLongerInChat,
     noAccess: m.noAccess,
     readOnly: m.readOnly,
   };
-  return html`<div class="notice str-message" role="status">${text[closed]}</div>`;
+  return html`<div class="notice str-message" role="status">${text[closed ?? 'readOnly']}</div>`;
 };
 
 /** Renders the waiting-files banner and <str-chat-input> for an open conversation */

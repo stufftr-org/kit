@@ -11,6 +11,7 @@ import {
   type Outbox,
   type SettingsStore,
 } from '@stufftr/local';
+import { mayRemove } from './chatDetails';
 import { communityKey } from './communities';
 import { createDelivery } from './delivery';
 import { type Disappearing, expirationTags, isExpired } from './disappearing';
@@ -110,6 +111,10 @@ export interface Chat {
   /** A secret the chat's current members share (Marmot), e.g. for a private store's key */
   exportSecret: (id: string, label: string) => Promise<Result<Uint8Array>>;
   invite: (id: string, pubkey: string) => Promise<Result<void>>;
+  /** Those of these people `invite` can add now: the others' apps can't use this kind of chat yet */
+  canInvite: (id: string, pubkeys: readonly string[]) => Promise<readonly string[]>;
+  /** Takes a person out of a group, for its admins */
+  remove: (id: string, pubkey: string) => Promise<Result<void>>;
   /** Whether others can add the user to a private group now; does what is missing for it */
   canBeAdded: () => Promise<boolean>;
   leave: (id: string) => Promise<Result<void>>;
@@ -388,6 +393,13 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const at = of(id);
       return (await at?.session.invite?.(at.conversation, member)) ?? fail("Can't add people here");
     },
+    canInvite: async (id, people) => (await of(id)?.session.reaches?.(people)) ?? people,
+    remove: async (id, member) => {
+      const at = of(id);
+      const mayRemoveHere = at && mayRemove({ ...at, pubkey }, member);
+      const removed = mayRemoveHere && (await at.session.remove?.(at.conversation, member));
+      return removed || fail("You can't remove this person");
+    },
     canBeAdded: async () => {
       const ready = [...sessions.values()].map((s) => s.canBeAdded?.().catch(() => false) ?? false);
       return (await Promise.all(ready)).includes(true);
@@ -405,7 +417,10 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const gone = [...conversations.values()].filter(
         (c) => c.closed && (c.id === id || (key && communityKey(c) === key))
       );
-      for (const c of gone) await drop(c.id);
+      for (const c of gone) {
+        await sessions.get(c.transport)?.deleteClosed?.(c);
+        await drop(c.id);
+      }
     },
     disappearing: async (id) => {
       const at = of(id);

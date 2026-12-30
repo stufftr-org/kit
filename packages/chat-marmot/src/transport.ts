@@ -27,7 +27,7 @@ import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { DEFAULT_RELAYS, type SignedEvent } from '@stufftr/signer';
 import { clearDatabase } from './database';
-import { deviceLinks, isAdmin, leaveGroup } from './deviceLinks';
+import { deviceLinks, isActive, isAdmin, leaveGroup, OTHER_TAB, removePerson } from './deviceLinks';
 import { allowSeveralDevices } from './devices';
 import { groupFiles } from './files';
 import { fetchKeyPackages } from './keyPackages';
@@ -87,6 +87,7 @@ const conversationOf = (group: Group): Conversation => {
     members: unique(members),
     admins: groupData ? [...groupData.adminPubkeys] : [],
     relays: group.relays ?? [],
+    closed: isActive(group) ? undefined : 'removed',
     ...(groupData?.name ? { title: groupData.name } : {}),
     ...(groupData?.description ? { about: groupData.description } : {}),
     // The group's timer (MIP message retention), for every member's app
@@ -133,15 +134,18 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
     const storage = (options.storage ?? (() => memoryStorage()))(context.pubkey);
     const invitations = storage<Rumor>('invitations');
     const stops: Array<() => void> = [];
-    const attached = new Set<string>();
+    const attached = new WeakSet<Group>();
     let client: Client | undefined;
     const devices = deviceLinks({ context, storage, client: () => client });
     stops.push(devices.stop);
 
     const attach = (group: Group): void => {
-      if (attached.has(group.idStr)) return;
-      attached.add(group.idStr);
       const show = () => context.onConversation(conversationOf(group));
+      if (attached.has(group)) {
+        show(); // added again after a removal
+        return;
+      }
+      attached.add(group);
       group.on('applicationMessage', (data) => {
         if (devices.take(group, data)) return;
         const conversation = conversationOf(group).id;
@@ -150,6 +154,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         context.onMessage({ ...rumor, conversation, state: 'sent' });
       });
       group.on('stateChanged', show);
+      group.on('removed', show);
       show();
     };
 
@@ -225,7 +230,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
     };
 
     const withClient = async <T>(use: (c: Client) => Promise<Result<T>>): Promise<Result<T>> => {
-      if (!client) return fail('These chats are open in another tab. Close it, then try again.');
+      if (!client) return fail(OTHER_TAB);
       return use(client).catch((error: unknown) => fail(asError(error)));
     };
     const groupOf = (c: Client, conversation: Conversation): Promise<Group> =>
@@ -307,6 +312,20 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
             ? ok(undefined)
             : fail("None of this person's devices could be added");
         }),
+      remove: (conversation, pubkey) =>
+        withClient(async (c) => {
+          const group = await groupOf(c, conversation);
+          if (!isAdmin(group, context.pubkey) || isAdmin(group, pubkey))
+            return fail("Only the chat's admins can remove people, and not each other");
+          return (await removePerson(c, group, pubkey))
+            ? ok(undefined)
+            : fail('Something else in the chat changed at the same time. Try again.');
+        }),
+      deleteClosed: async (conversation) => {
+        if (!client) throw new Error(OTHER_TAB);
+        if (await client.groups.has(conversation.target))
+          await client.groups.destroy(conversation.target);
+      },
       canBeAdded: async () => {
         if (client && options.reachable !== false) {
           await client.keyPackages.ensurePublished({ relays: [...relays] });
@@ -375,6 +394,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
     capabilities: {
       create: ['dm', 'group'],
       invite: true,
+      remove: true,
       files: true,
       reactions: true,
       disappearing: 'chat',

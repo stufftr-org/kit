@@ -16,10 +16,10 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { Chat } from '../chat';
-import { endOf } from '../chatDetails';
+import { endOf, mayRemove } from '../chatDetails';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { communityKey } from '../communities';
-import { pubkeysFromText, switchTransport } from '../openConversation';
+import { switchTransport } from '../openConversation';
 import {
   isPanelRow,
   type PanelContext,
@@ -27,12 +27,13 @@ import {
   type PanelView,
   sectionsOf,
 } from '../panels';
+import { nameOf } from '../people';
 import { transportName } from '../security';
 import type { ChatSettings } from '../settings';
 import type { Result, SecurityLevel, TransportId } from '../types';
 import {
+  addPeopleDialog,
   type ChatQuestion,
-  inviteDialog,
   leaveQuestion,
   questionDialog,
   renameDialog,
@@ -42,13 +43,14 @@ import type { DetailsTarget } from './details';
 import { ownDetails, type Subject } from './detailsPanels';
 import { detailsRow } from './detailsParts';
 import { detailsStyles } from './detailsStyles';
+import { formStyles } from './listStyles';
 
 /** What the panel shows: details, or an element a row leads to */
 type Step = DetailsTarget | { label: string; view: HTMLElement };
 
 @customElement('str-chat-details')
 export class StrChatDetails extends StrElement {
-  static override styles = [...strStyles, detailsStyles];
+  static override styles = [...strStyles, formStyles, detailsStyles];
 
   @property({ attribute: false }) chat?: Chat;
   @property({ attribute: false }) target?: DetailsTarget;
@@ -63,6 +65,8 @@ export class StrChatDetails extends StrElement {
   @state() _community: ChatSettings = {};
   @state() _asking?: ChatQuestion;
   @state() _typing?: 'name' | 'people';
+  /** Those to add, picked in "Add people" */
+  @state() _people: readonly string[] = [];
   @state() _busy = false;
   @state() _error = '';
   @state() _allPeople = false;
@@ -238,20 +242,35 @@ export class StrChatDetails extends StrElement {
     };
   }
 
-  _add({ chat, conversation }: Subject, text: string): void {
+  /** One who can't be added doesn't keep the others out */
+  _add({ chat, conversation }: Subject, people: readonly string[]): void {
     this._typing = undefined;
-    const people = pubkeysFromText(text);
-    if (!people) {
-      this._error = this.messages.notPeople;
-      return;
-    }
+    this._people = [];
     void this._do(async () => {
+      const errors: string[] = [];
       for (const person of people) {
         const added = await chat.invite(conversation.id, person);
-        if (!added.success) return added;
+        if (!added.success)
+          errors.push(`${nameOf(person, chat.nicknames())}: ${added.error.message}`);
       }
-      return ok(undefined);
+      return errors.length > 0 ? fail(errors.join('\n')) : ok(undefined);
     });
+  }
+
+  /** Asks, then takes the person out of the group */
+  _remove({ chat, conversation }: Subject, person: string): void {
+    const m = this.messages;
+    this._asking = {
+      message: m.removeFromGroupConfirm(nameOf(person, chat.nicknames())),
+      confirm: m.removeFromGroup,
+      danger: true,
+      run: () =>
+        void this._do(() => chat.remove(conversation.id, person)).then((isDone) => {
+          if (!isDone) return;
+          if (this._steps.length > 1) this._back();
+          else this._close();
+        }),
+    };
   }
 
   _context({ chat, conversation }: Subject, target: DetailsTarget): PanelContext {
@@ -313,7 +332,11 @@ export class StrChatDetails extends StrElement {
     const now = () => this._context(this._subject() ?? subject, target);
     const sections = sectionsOf(target.panel, context);
     const isLast = (s: (typeof sections)[number]) => isPanelRow(s) && !!s.isDanger;
-    const { panel } = target;
+    const { panel, person } = target;
+    const canRemove =
+      panel === 'chat:person' &&
+      !!person &&
+      mayRemove({ ...subject, pubkey: subject.chat.pubkey }, person);
     const end =
       panel === 'chat:community' || panel === 'chat:conversation'
         ? endOf(subject.conversation, panel)
@@ -323,6 +346,16 @@ export class StrChatDetails extends StrElement {
       .map((s) => (isPanelRow(s) ? this._packageRow(s, now) : this._packageView(s, context)))}
       <div>
         ${sections.filter((s) => isPanelRow(s) && isLast(s)).map((s) => this._packageRow(s as PanelRow, now))}
+        ${
+          canRemove
+            ? detailsRow({
+                label: this.messages.removeFromGroup,
+                run: () => this._remove(subject, person),
+                isDanger: true,
+                isDisabled: this._busy,
+              })
+            : nothing
+        }
         ${
           end
             ? detailsRow({
@@ -360,6 +393,7 @@ export class StrChatDetails extends StrElement {
     const m = this.messages;
     const close = () => {
       this._typing = undefined;
+      this._people = [];
     };
     if (this._asking) {
       return questionDialog(this._asking, m, () => {
@@ -367,7 +401,13 @@ export class StrChatDetails extends StrElement {
       });
     }
     if (this._typing === 'people') {
-      return inviteDialog(m, { add: (text) => this._add(subject, text), close });
+      return addPeopleDialog(subject, this._people, m, {
+        people: (pubkeys) => {
+          this._people = pubkeys;
+        },
+        add: () => this._add(subject, this._people),
+        close,
+      });
     }
     if (this._typing === 'name') {
       return renameDialog(this._settings.title ?? '', m, {

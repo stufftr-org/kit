@@ -1,34 +1,28 @@
 /** Starting a chat: with people, a public channel, or a community */
 
-import { type PersonResult, peopleSearch } from '@stufftr/plugin-profile';
-import { avatar } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
-import '@stufftr/ui/web/removable-chip';
-import '@stufftr/ui/web/search-box';
-import type { SearchPick } from '@stufftr/ui/web/search-box';
+import type { PersonResult } from '@stufftr/plugin-profile';
 import { html, nothing } from 'lit';
+import type { Chat } from '../chat';
 import type { ChatMessages } from '../chatMessages';
-import { nameOf, pictureOf } from '../people';
 import { startsWithPeople, transportName } from '../security';
 import type { ChatTransport, TransportId } from '../types';
+import './peopleElement';
 
 export interface NewChatContext {
+  chat: Chat;
   messages: ChatMessages;
+  /** Who it starts with */
+  picked: readonly PersonResult[];
   create: readonly string[];
   transports: readonly ChatTransport[];
   defaultTransport: TransportId | 'auto';
   error: string;
-  /** The people picked so far */
-  picked: readonly PersonResult[];
-  /** Offered first: the people of the user's chats */
-  known: readonly string[];
-  self: string;
   /** Out of the way while the chat starts: the signer may ask, and a dialog would cover it */
   hidden: boolean;
   on: {
+    people: (pubkeys: string[]) => void;
     start: (title: string) => void;
-    pick: (person: PersonResult) => void;
-    unpick: (pubkey: string) => void;
     channel: (title: string, about: string) => void;
     community: (title: string, about: string) => void;
     open: (target: string) => void;
@@ -53,52 +47,16 @@ const field = (name: string, label: string, hint = '', required = false) =>
 const button = (label: string) =>
   html`<button type="submit" class="str-button str-filled" part="button primary">${label}</button>`;
 
-const shownName = ({ id, profile }: PersonResult, self: string, m: ChatMessages): string =>
-  id === self ? m.noteToSelf : profile?.display_name?.trim() || profile?.name?.trim() || nameOf(id);
-
-/** Who the chat is with: the people picked, and a search for more */
-const peopleField = ({ messages: m, picked, known, self, on }: NewChatContext) => {
-  const people = peopleSearch({
-    known,
-    exclude: picked.map((p) => p.id),
-    label: m.people,
-    selfLabel: m.noteToSelf,
-    knownLabel: m.inYourChats,
-    ...(self ? { self } : {}),
-  });
-  return html`<div class="str-field">
-    <span class="str-label">${m.people}</span>
-    ${
-      picked.length > 0
-        ? html`<div class="picked">
-          ${picked.map((person) => {
-            const name = shownName(person, self, m);
-            const picture = person.picture ?? pictureOf(person.id);
-            return html`<str-removable-chip
-              class="person"
-              label=${name}
-              remove-label=${m.removePerson(name)}
-              @str-remove=${() => on.unpick(person.id)}
-            >
-              <span slot="start">${avatar(name, picture)}</span>
-            </str-removable-chip>`;
-          })}
-        </div>`
-        : nothing
-    }
-    <str-search-box
-      .searches=${[people]}
-      placeholder=${m.peopleHint}
-      exportparts="input, menu, avatar"
-      @str-search-pick=${(e: CustomEvent<SearchPick>) => on.pick(e.detail.result)}
-    ></str-search-box>
-  </div>`;
-};
-
 const people = (context: NewChatContext) => {
   const { messages: m, create, transports, defaultTransport, on } = context;
   return html`<form class="form" @submit=${submit((v) => on.start(v('title')))}>
-    ${peopleField(context)}
+    <str-chat-people
+      exportparts="input, menu, avatar"
+      .chat=${context.chat}
+      .messages=${m}
+      .picked=${context.picked}
+      @chat-people=${(e: CustomEvent<string[]>) => on.people(e.detail)}
+    ></str-chat-people>
     ${create.includes('group') ? field('title', m.groupTitle) : nothing}
     <label class="str-field">
       <span class="str-label">${m.defaultTransport}</span>

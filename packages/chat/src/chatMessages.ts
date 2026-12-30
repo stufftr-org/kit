@@ -205,7 +205,6 @@ export interface ChatMessages
   people: string;
   peopleHint: string;
   newOther: string;
-  notPeople: string;
   /** Starting a chat with nobody picked */
   noPeople: string;
   removePerson: (name: string) => string;
@@ -384,7 +383,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   chatNameHint: 'Leave empty to use the default name',
   nickname: 'Nickname (only for you)',
   saveName: 'Save',
-  addPerson: 'Add a person',
+  addPerson: 'Add people',
   add: 'Add',
   markUnread: 'Mark as unread',
   searchChat: 'Search messages',
@@ -447,7 +446,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   people: 'People',
   peopleHint: 'Search by name, or paste an npub',
   newOther: 'Group, community or invite link',
-  notPeople: 'This is not a Nostr account',
   noPeople: 'Pick at least one person',
   removePerson: (name) => `Remove ${name}`,
   noteToSelf: 'Note to self',

@@ -447,7 +447,7 @@ export class NostrChat extends ChatElement {
       });
     if (this.mode === 'read') return nothing;
     return conversation.closed || conversation.readOnly
-      ? closedNote(conversation.closed ?? 'readOnly', m)
+      ? closedNote(conversation, m)
       : chatInputView(this, conversation, level);
   }
 

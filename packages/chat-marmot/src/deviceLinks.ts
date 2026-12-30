@@ -35,6 +35,8 @@ const DEVICE_KIND = 4459;
 /** A request older than this isn't shown anymore (s) */
 const REQUEST_AGE = 24 * 60 * 60;
 
+export const OTHER_TAB = 'These chats are open in another tab. Close it, then try again.';
+
 interface Join {
   type: 'join';
   /** The new device's key package, as published */
@@ -85,8 +87,14 @@ const leafKey = ({ state }: MarmotGroup, index: number): string => {
 export const isAdmin = (group: MarmotGroup, pubkey: string): boolean =>
   group.snapshot.groupData?.adminPubkeys.includes(pubkey) ?? false;
 
-/** How often an admin's app tries to take a device out that left */
+/** Whether this device is still in the group; one it was removed from stays, to be read */
+export const isActive = (group: MarmotGroup): boolean => group.status === 'active';
+
+/** How often an admin's app tries to take devices out: another change at the same time may undo it */
 const REMOVE_TRIES = 5;
+
+/** Several admins may do the same: the first one's change is enough */
+const wait = () => new Promise((resolve) => setTimeout(resolve, Math.random() * 2_000));
 
 type Invited = Parameters<MarmotClient['groups']['invite']>[1];
 
@@ -102,6 +110,23 @@ async function removeLeaves(
       remove: { removed },
     })) as NonNullable<Parameters<MarmotClient['groups']['commit']>[1]>['extraProposals'],
   });
+}
+
+/** Takes a person, with all their devices, out of a group (an admin's client) */
+export async function removePerson(
+  client: MarmotClient,
+  group: MarmotGroup,
+  pubkey: string
+): Promise<boolean> {
+  const devices = () => getPubkeyLeafNodeIndexes(group.state, pubkey);
+  for (let tries = 0; tries < REMOVE_TRIES && devices().length > 0; tries++) {
+    if (tries > 0) await wait();
+    const isLast = tries === REMOVE_TRIES - 1;
+    await removeLeaves(client, group, devices()).catch((error: unknown) => {
+      if (isLast) throw error;
+    });
+  }
+  return devices().length === 0;
 }
 
 /** Takes the account, with all its devices, out of a group */
@@ -139,7 +164,6 @@ export function deviceLinks({ context, storage, client }: DeviceLinksOptions) {
   const requests = storage<{ message: Join; at: number }>('device-requests');
   /** `new`: other devices have chats this one hasn't; a code: it asked for them */
   const own = storage<string>('device-link');
-  const OTHER_TAB = 'These chats are open in another tab. Close it, then try again.';
 
   const stopReading = inbox.read([DEVICE_KIND], async (rumor) => {
     const message = rumor.pubkey === pubkey ? parseDeviceMessage(rumor) : undefined;
@@ -221,7 +245,7 @@ export function deviceLinks({ context, storage, client }: DeviceLinksOptions) {
       const keyPackage = newestOf(published) as SignedEvent | undefined;
       if (!keyPackage) return fail('Your signer has to allow Marmot chats on this device first');
       const code = deviceCode(keyPackage.id);
-      const groups = c.groups.loaded.map((g) => g.idStr);
+      const groups = c.groups.loaded.filter(isActive).map((g) => g.idStr);
       const message: Join = { type: 'join', keyPackage, groups };
       await own.setItem('state', code);
       // Expires when it's no longer shown, so relays drop it and other devices skip it unread
@@ -241,7 +265,9 @@ export function deviceLinks({ context, storage, client }: DeviceLinksOptions) {
       const request = await requests.getItem(code);
       if (!c && add) return fail(OTHER_TAB);
       if (add && c && request) {
-        const groups = c.groups.loaded.filter((g) => !request.message.groups?.includes(g.idStr));
+        const groups = c.groups.loaded.filter(
+          (g) => isActive(g) && !request.message.groups?.includes(g.idStr)
+        );
         const added: boolean[] = [];
         for (const group of groups) {
           const done = addTo(c, group, request.message);
@@ -283,8 +309,6 @@ export function deviceLinks({ context, storage, client }: DeviceLinksOptions) {
       const message = parseDeviceMessage(rumor);
       const c = client();
       if (!message || !c || !isAdmin(group, pubkey)) return true;
-      // Several admins may hear it: the first one's change is enough
-      const wait = () => new Promise((resolve) => setTimeout(resolve, Math.random() * 2_000));
       const act = async (): Promise<void> => {
         await wait();
         if (message.type === 'join') {

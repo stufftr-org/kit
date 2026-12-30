@@ -117,6 +117,8 @@ export interface TransportCapabilities {
   create: ReadonlyArray<'dm' | 'group' | 'channel' | 'community'>;
   /** Members can be added after the chat started */
   invite: boolean;
+  /** An admin can take members out (`Conversation.admins`) */
+  remove?: boolean;
   files: boolean;
   reactions: boolean;
   /**
@@ -282,9 +284,13 @@ export interface TransportSession {
   /** Reads a conversation the transport doesn't follow by itself (public ones) */
   watch?: (conversation: Conversation) => () => void;
   invite?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;
+  /** Takes a person out, with all their devices: they can't read what comes after */
+  remove?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;
   /** Whether others can add the user to a group now, on this device; does what is missing for it */
   canBeAdded?: () => Promise<boolean>;
   leave?: (conversation: Conversation) => Promise<Result<void>>;
+  /** The user deletes a `closed` conversation: what the transport itself keeps of it goes too */
+  deleteClosed?: (conversation: Conversation) => Promise<void>;
   /** Sets the chat's timer (`disappearing: 'chat'`); 0 turns it off */
   setDisappearing?: (conversation: Conversation, seconds: number) => Promise<Result<void>>;
   /** Which of the pubkeys it can write to privately */

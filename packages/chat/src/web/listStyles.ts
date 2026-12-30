@@ -41,10 +41,20 @@ export const newChatStyles = css`
     display: block;
     flex: none;
   }
+`;
+
+/** A dialog's fields under each other */
+export const formStyles = css`
   .form {
     display: flex;
     flex-direction: column;
     gap: var(--str-space-3);
+  }
+`;
+
+export const peopleStyles = css`
+  :host {
+    display: block;
   }
   .picked {
     display: flex;
@@ -52,7 +62,6 @@ export const newChatStyles = css`
     gap: var(--str-space-1);
   }
   .person .str-avatar {
-    display: block;
     width: 1.5em;
     height: 1.5em;
   }

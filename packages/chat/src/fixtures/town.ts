@@ -11,7 +11,9 @@ import type {
   NewConversation,
   RemovedFrom,
   Rumor,
+  TransportCapabilities,
   TransportEvents,
+  TransportSession,
 } from '../types';
 
 export const [me, ann, ben] = ['1', '2', '3'].map((c) => c.repeat(64)) as [string, string, string];
@@ -28,7 +30,13 @@ const channel = (name: string): Conversation => ({
   community: { id: 'town', title: 'Town' },
 });
 
-export async function town(options: Pick<ChatOptions, 'store'> = {}) {
+interface TownOptions extends Pick<ChatOptions, 'store'> {
+  capabilities?: Partial<TransportCapabilities>;
+  /** What else its transport can do */
+  session?: Partial<TransportSession>;
+}
+
+export async function town({ capabilities, session, ...options }: TownOptions = {}) {
   const village: Conversation = {
     ...channel('square'),
     community: { id: 'village', title: 'Village' },
@@ -52,6 +60,7 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
       files: false,
       reactions: true,
       threads: true,
+      ...capabilities,
     },
     textKind: 9,
     tagsFor: () => [],
@@ -94,6 +103,7 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
         },
         files: { attachments: () => [] } as never,
         stop: () => {},
+        ...session,
       };
     },
   };
