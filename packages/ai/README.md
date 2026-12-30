@@ -89,6 +89,7 @@ Parts: `input`, `button`, `primary`.
 ## `/components` and `/stub`
 
 `/components` offers both without loading them: `StrAiSettings` for pages and "Fill with AI" in the forms' menus; `/web` loads when somebody opens one.
+Both also put the AI picked last and the keys remembered on this device into the user's [backup file](../local/README.md#webbackup).
 `registerAi(load)` of `/stub` does it with your own `load`, e.g. one that also imports the providers:
 
 ```ts

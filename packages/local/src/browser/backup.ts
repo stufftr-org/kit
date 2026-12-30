@@ -17,7 +17,7 @@ import {
 } from '../backup';
 import { type OutboxItem, withState } from '../item';
 import { LOCAL_KEEP_PREFIX } from '../keep';
-import { isSafeSetting, looksSecret, type SettingValue } from '../settings';
+import { isSafeSetting, type SettingValue } from '../settings';
 import { localStorageSettings } from '../storageSettings';
 import { deviceId } from './device';
 import { browserOutbox } from './runner';
@@ -101,10 +101,13 @@ async function loadItems(pubkey: string, data: unknown): Promise<number> {
   return added;
 }
 
-/** Where this browser keeps settings and pages' values; the chats' are in the chats' part */
+/**
+ * Where this browser keeps settings and pages' values, also passwords and keys: the file is as
+ * private as sync is. The chats' are in the chats' part; a Nostr secret key never goes in
+ */
 const SETTING_PREFIXES = ['stufftr:setting:', LOCAL_KEEP_PREFIX];
 const goesIn = (name: string, value: SettingValue): boolean =>
-  !name.startsWith('chat:') && !looksSecret(name) && isSafeSetting(name, value);
+  !name.startsWith('chat:') && isSafeSetting(name, value);
 
 async function saveSettings(): Promise<Record<string, Record<string, SettingValue>>> {
   const saved: Record<string, Record<string, SettingValue>> = {};

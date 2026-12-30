@@ -134,14 +134,15 @@ describe('the backup file', () => {
     expect(nextStep(post2, { force: true })).toBe('publish');
   });
 
-  it('keeps settings without passwords, keys or chats, and never changes one that is here', async () => {
+  it('keeps settings, also passwords, but no Nostr secret key and no chats, and never changes one that is here', async () => {
     values.set('stufftr:setting:units', '"metric"');
     values.set('stufftr:setting:view', '"map"');
     values.set('stufftr:setting:apiKey', '"abc"');
+    values.set('stufftr:setting:signer', `"nsec1${'q'.repeat(58)}"`);
     values.set('stufftr:setting:chat:x:y', '{}');
     const settings = backupParts().find((part) => part.id === 'settings');
     expect(await settings?.save(me.pubkey)).toEqual({
-      'stufftr:setting:': { units: 'metric', view: 'map' },
+      'stufftr:setting:': { units: 'metric', view: 'map', apiKey: 'abc' },
       'stufftr:kept:': {},
     });
     const file = await saved();
@@ -150,6 +151,7 @@ describe('the backup file', () => {
     await loadBackup(me.pubkey, me.signer, file);
     expect(Object.fromEntries(values)).toEqual({
       'stufftr:setting:units': '"metric"',
+      'stufftr:setting:apiKey': '"abc"',
       'stufftr:setting:view': '"list"',
     });
   });

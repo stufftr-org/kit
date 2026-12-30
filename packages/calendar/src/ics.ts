@@ -16,11 +16,12 @@ import {
   dateOfDayNumber,
   dayNumberOfDate,
   defaultTimeZone,
+  eventTiming,
   isValidTimeZone,
   TIMED_EVENT_KIND,
   unixToWall,
 } from '@stufftr/plugin-date';
-import { type CalendarEventLike, eventTiming } from './agenda';
+import type { CalendarEventLike } from './agenda';
 import { type IcsRef, icsDescription } from './icsText';
 import { withoutEndingLink } from './imported';
 

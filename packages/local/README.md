@@ -509,7 +509,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   Parts: `title`, `hint`, `button`, `primary`, `error`.
 
 The same without UI: `downloadBackup(pubkey)` and `loadBackupFile(pubkey, file, signer?)` of `/browser`; `saveBackup(pubkey)` and `loadBackup(pubkey, signer, bytes)` of the main entry work without a browser.
-`local` puts in the user's own posts from the offline cache, drafts and posts not sent yet with their photos, and settings (none named like a password or key).
+`local` puts in the user's own posts from the offline cache, drafts and posts not sent yet with their photos, and settings, also passwords and keys among them (never a Nostr secret key).
 A package adds what it keeps with `registerBackupPart({ id, label, save, restore })`, as `@stufftr/chat` does; `restore` adds what is missing and leaves what is there.
 Loaded posts that weren't sent wait in the outbox until the user sends them: they may have been published since.
 

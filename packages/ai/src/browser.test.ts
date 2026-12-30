@@ -9,6 +9,8 @@ import {
   rememberedProvider,
   rememberKey,
   rememberProvider,
+  restoreAi,
+  savedAi,
 } from './browser';
 import { registerAiProvider } from './index';
 
@@ -86,5 +88,21 @@ describe('AI keys in an app’s settings', () => {
     (await keepAiKeysIn(second.settings, { keys: { one: 'app:key' } }))();
     expect(second.kept.get('app:key')).toBe('synced');
     unregister();
+  });
+
+  it('puts the keys of this device into the backup file, and replaces none (#852)', () => {
+    localStorage.clear();
+    expect(savedAi()).toBeUndefined();
+    localStorage.setItem('another', 'x');
+    rememberKey('one', 'mine');
+    rememberProvider('one');
+    const saved = savedAi();
+    expect(saved).toEqual({ 'stufftr:ai-key:one': 'mine', 'stufftr:ai-provider': 'one' });
+    rememberKey('one', undefined);
+    rememberProvider('two');
+    expect(restoreAi({ ...saved, another: 'y', 'stufftr:ai-key:two': 2 })).toBe(1);
+    expect(rememberedKey('one')).toBe('mine');
+    expect(rememberedProvider()).toBe('two');
+    expect(localStorage.getItem('another')).toBe('x');
   });
 });

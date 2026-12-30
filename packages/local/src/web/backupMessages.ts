@@ -8,7 +8,9 @@ export interface BackupMessages {
   contains: string;
   /** Names of its parts by id, e.g. `{ chats: 'Chats' }`; default each part's own */
   parts: Record<string, string>;
-  /** What isn't in it */
+  /** Passwords and keys are in it too */
+  secrets: string;
+  /** What isn't in it, and why */
   without: string;
   save: string;
   saved: string;
@@ -28,8 +30,10 @@ export const DEFAULT_BACKUP_MESSAGES: BackupMessages = {
     'Save what this browser keeps for you in one file. It is encrypted: only your own signer can open it. Without your account it can’t be read, by you either.',
   contains: 'In the file:',
   parts: {},
+  secrets:
+    'With the settings go passwords and keys you entered here, e.g. for an AI or a map: as private as the rest of the file.',
   without:
-    'Not in the file: passwords and keys, and photos and files that are on servers. Those are links, and may be gone later.',
+    'Not in the file: your account’s own secret key, which your signer keeps; public chats and communities, which come back from their relays; disappearing messages, which the file would keep; photos and files that are on servers, only their links, so they may be gone later.',
   save: 'Save a backup file',
   saved: 'The file is saved. Keep it where you find it again.',
   load: 'Load a backup file',

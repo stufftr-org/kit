@@ -107,6 +107,8 @@ const PARTS = [
   'str-post-embed',
   'str-post-fields',
   'str-post-menu',
+  // In a post's "⋯" menu, from the app's menu
+  'str-post-pin',
   'str-qr',
   'str-relays-ask',
   'str-render',

@@ -115,6 +115,7 @@ export class StrPostBackup extends StrElement {
           .map(({ id }) => this._name(id))
           .join(', ')}
       </p>
+      <p class="str-hint" part="hint">${m.secrets}</p>
       <p class="str-hint" part="hint">${m.without}</p>
       ${
         pubkey

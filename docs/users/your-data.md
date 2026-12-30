@@ -61,7 +61,8 @@ Under "On this device", a site can offer "Save a backup file": your posts kept h
 It is encrypted, and only your own signer opens it: keep your account's key safe too.
 Loading it adds what is missing here and changes nothing else; posts that weren't sent yet wait until you send them.
 
-- Not in it: passwords and keys, public chats and communities, disappearing messages. Photos and files that are on servers are links in it, and may be gone later.
+- Passwords and keys you entered in settings (for an AI or a map) are in it, as private as the rest.
+- Not in it: your account's secret key, which your signer keeps. Public chats and communities, which come back from their relays. Disappearing messages, since the file would keep them. Photos and files that are on servers are links in it, and may be gone later.
 - Marmot groups come back to read. To write in them, add this device to them again.
 - Load only files you saved yourself: someone else could make one that looks like yours.
 

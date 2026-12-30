@@ -35,7 +35,7 @@ const DEVICE_KIND = 4459;
 /** A request older than this isn't shown anymore (s) */
 const REQUEST_AGE = 24 * 60 * 60;
 
-export const OTHER_TAB = 'These chats are open in another tab. Close it, then try again.';
+export const OTHER_TAB = 'These chats are open in another tab. Use them here first.';
 
 interface Join {
   type: 'join';
@@ -290,8 +290,9 @@ export function deviceLinks({ context, storage, client }: DeviceLinksOptions) {
     links,
     /** Whether other devices have chats this one lacks, when the account's chats first start here */
     start: async (others: () => Promise<boolean>): Promise<void> => {
-      if (await own.getItem('state')) return;
-      const isNew = client()?.groups.loaded.length === 0 && (await others());
+      const c = client();
+      if (!c || (await own.getItem('state'))) return;
+      const isNew = c.groups.loaded.length === 0 && (await others());
       await own.setItem('state', isNew ? 'new' : 'done');
       if (isNew) context.onChange();
     },

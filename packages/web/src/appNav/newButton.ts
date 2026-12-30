@@ -3,12 +3,20 @@
  * with entries in it (the chats find people) and by the page's searches (manifests)
  */
 
-import { listMenuSearches, MANIFEST_SEARCH, type MenuSearch } from '@stufftr/plugins/menu';
+import {
+  listMenuSearches,
+  MANIFEST_SEARCH,
+  type MenuEntries,
+  type MenuResult,
+  type MenuSearch,
+  type MenuSource,
+} from '@stufftr/plugins/menu';
 import '@stufftr/ui/web/dialog-button';
 import type { StrDialogButton } from '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/search-box';
 import type { BoxSearch, SearchPick } from '@stufftr/ui/web/search-box';
 import { html, nothing, type TemplateResult } from 'lit';
+import type { NavTarget } from './items';
 
 /** A search, and what opens or starts something it found */
 export interface NewSearch {
@@ -20,9 +28,32 @@ export interface NewSearch {
   openJson?: { label: string; saved: (address: string) => void };
 }
 
+/** The components' own searches, each once: their `header` starts what is picked */
+export const ownSearches = (
+  places: ReadonlyArray<{ at: NavTarget; own: MenuEntries }>,
+  sourceOf: (at: NavTarget, own: MenuEntries) => MenuSource,
+  headerOf: (at: NavTarget, own: MenuEntries) => unknown
+): NewSearch[] =>
+  places
+    .flatMap(({ at, own }) => {
+      const source = sourceOf(at, own);
+      const search = own.header ? source.search?.() : undefined;
+      if (!search) return [];
+      const starter = headerOf(at, own) as { show?: (result?: MenuResult) => void };
+      const label = source.starts?.();
+      return [
+        {
+          search,
+          pick: (result: MenuResult) => starter.show?.(result),
+          ...(label ? { other: { label, start: () => starter.show?.() } } : {}),
+        },
+      ];
+    })
+    .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
+
 /** Opens a manifest in the app, by its address */
 const opened = (tell: (name: string, detail: unknown) => void) => (address: string) =>
-  tell('str-menu-select', { chat: '', manifest: address, section: '' });
+  tell('str-menu-select', { chat: '', manifest: address, section: '', post: '' });
 
 /** The page's searches (`registerMenuSearch`): the page hears what was picked, a manifest opens */
 export const pageSearches = (

@@ -4,6 +4,7 @@
  * the app's own store (`setAiKeyStore`) or its synced settings (`keepAiKeysIn`)
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import { type Stores, storePath } from '@stufftr/core/helpers/stores';
 import { type RegisteredStores, registerStores } from '@stufftr/local';
 import { onRunningPartsChange, runningParts } from '@stufftr/local/browser';
@@ -49,6 +50,7 @@ export interface AiKeyStore {
 }
 
 const PROVIDER_NAME = 'stufftr:ai-provider';
+const isAiName = (name: string): boolean => name === PROVIDER_NAME || name.startsWith(keyName(''));
 
 const deviceKeys: AiKeyStore = {
   get: (id) => (typeof localStorage === 'undefined' ? null : localStorage.getItem(keyName(id))),
@@ -96,6 +98,28 @@ export const rememberedKey = (providerId: string): string => keyStore.get(provid
 /** Remembers a key, or forgets it (`undefined`) */
 export const rememberKey = (providerId: string, key: string | undefined): void =>
   keyStore.set(providerId, key || undefined);
+
+/** The AI picked last and the keys remembered on this device, for the backup file; undefined: none */
+export function savedAi(): Record<string, string> | undefined {
+  if (typeof localStorage === 'undefined') return undefined;
+  const saved = Object.fromEntries(
+    Object.keys(localStorage)
+      .filter(isAiName)
+      .map((name) => [name, localStorage.getItem(name) ?? ''])
+  );
+  return Object.keys(saved).length > 0 ? saved : undefined;
+}
+
+/** Remembers those of a backup file that aren't remembered here; returns how many */
+export function restoreAi(data: unknown): number {
+  const missing = Object.entries(isObject(data) ? data : {}).filter(
+    (entry): entry is [string, string] =>
+      isAiName(entry[0]) && typeof entry[1] === 'string' && localStorage.getItem(entry[0]) === null
+  );
+  for (const [name, value] of missing) localStorage.setItem(name, value);
+  if (missing.length > 0) changed();
+  return missing.length;
+}
 
 /** Settings by name, as `@stufftr/local`'s `SettingsStore` (a sync's `settings`) */
 export interface AiSettings {

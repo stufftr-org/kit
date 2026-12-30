@@ -49,6 +49,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-open-manifest',
     'str-post-card',
     'str-post-draft',
+    'str-post-pin',
     // Under a text field: the photos linked in it
     'str-media-in-text',
     'str-post-preview',
