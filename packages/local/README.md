@@ -372,9 +372,16 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 Syncs spaces between the members through [Evolu](https://www.evolu.dev) relays, which see only encrypted changes.
 Needs `@evolu/common` and `@evolu/web`.
 
-- `evoluRows(evolu, relays)`: the `open` of `groupStore`.
-- `spaceRows(relays)`: the same with the page's own database, opened on first use.
+- `evoluRows(evolu, relays, states?)`: the `open` of `groupStore`.
+  Each generation lives in epochs, as [the user's own data](#evolustr) does: when a relay takes no more, the members go on in the next one, which each derives from the generation's secret, and what the relay didn't take goes along ([#1027](https://github.com/stufftr-org/kit/issues/1027)).
+  `states`, the `syncState` of the database's deps, says when that is; without it this device only follows the others.
+  An app from before the epochs doesn't see what is written after the first.
+- `spaceRows(relays)`: the same with the page's own database, opened on first use, and again when the browser ended its worker.
+- The rows' `details()` is what the members share: `StorageDetails` with the `code` (the same for each member, in every epoch; another one after the keys changed), `bytes`, and the relays with their status; `onDetails(listener)` tells when that changes.
+  `refusedBy(details)` of the main entry says whether no relay takes the data, `full` or `refused`.
+  `@stufftr/local/web/storage-details` shows them: `storageDetailsView(details, messages)` with `storageDetailsStyles`, as `<str-post-sync>` and the chat's `<str-chat-storage>` do.
 - `openSpaceDatabase()`: a database for it.
+  Ask for it each time: it is another one after the browser ended its worker.
   An app with its own Evolu database merges `spaceSchema` into its schema instead.
 
 ### `/web/spaces`

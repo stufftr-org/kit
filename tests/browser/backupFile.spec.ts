@@ -15,7 +15,7 @@ async function savedBy(page: Page, press: () => Promise<void>) {
   return { name: file.suggestedFilename(), path: await file.path() };
 }
 
-test('Private chats in a backup file come back in another browser, to read', async ({
+test('Chats in a backup file come back in another browser, to read', async ({
   page,
   signIn,
   keys,
@@ -36,7 +36,7 @@ test('Private chats in a backup file come back in another browser, to read', asy
   const panel = await openChat(page, keys.a);
   await panel.getByRole('button', { name: 'Settings', exact: true }).click();
   const backup = page.locator('str-post-backup');
-  await expect(backup).toContainText('Private chats');
+  await expect(backup).toContainText('Chats');
   const file = await savedBy(page, () => backup.getByRole('button', { name: SAVE }).click());
   expect(file.name).toMatch(/^stufftr-[0-9a-f]{8}-\d{4}-\d\d-\d\d\.backup$/);
   await expect(backup.getByText('The file is saved.')).toBeVisible();
@@ -50,7 +50,7 @@ test('Private chats in a backup file come back in another browser, to read', asy
   await panelC.getByRole('button', { name: 'Settings', exact: true }).click();
   const load = pageC.locator('str-post-backup');
   await load.locator('input[type=file]').setInputFiles(file.path);
-  await expect(load.getByText(/Private chats: \d+ added/)).toBeVisible();
+  await expect(load.getByText(/Chats: \d+ added/)).toBeVisible();
   await load.scrollIntoViewIfNeeded();
   await shot('loaded', pageC);
   await pageC.keyboard.press('Escape');

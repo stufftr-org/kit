@@ -33,7 +33,7 @@ export const DEFAULT_BACKUP_MESSAGES: BackupMessages = {
   secrets:
     'With the settings go passwords and keys you entered here, e.g. for an AI or a map: as private as the rest of the file.',
   without:
-    'Not in the file: your account’s own secret key, which your signer keeps; public chats and communities, which come back from their relays; disappearing messages, which the file would keep; photos and files that are on servers, only their links, so they may be gone later.',
+    'Not in the file: your account’s own secret key, which your signer keeps; disappearing messages, which the file would keep; photos and files that are on servers, only their links, so they may be gone later.',
   save: 'Save a backup file',
   saved: 'The file is saved. Keep it where you find it again.',
   load: 'Load a backup file',

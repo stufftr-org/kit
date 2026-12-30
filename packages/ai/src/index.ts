@@ -15,9 +15,14 @@ import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import type { Result } from '@stufftr/core/helpers/result';
 import { declaredUses } from '@stufftr/manifest/manifestActions';
-import { findJsonObject } from '@stufftr/manifest/formJson';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { findJsonObject, PUBLISH_FORMAT_KEY } from '@stufftr/manifest/formJson';
+import { schemaIssueText } from '@stufftr/manifest/schemaMessages';
+import { validateValue } from '@stufftr/manifest/schemaValidation';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { isListField, listValue, valueSchema } from '@stufftr/manifest/valueSchema';
 import { checkSuggestedLinks, keepKnownLinks, type SuggestedLink } from '@stufftr/plugin-links';
+import { checkNow } from '@stufftr/plugins/checks';
+import { getField } from '@stufftr/plugins/fields';
 import { formJsonSchema, type ParsedFormJson, parseFormJson } from '@stufftr/plugins/formJson';
 import { AI_FILL_ACTION } from './fillAction';
 import { givenFields, givenValues, labelOf } from './given';
@@ -187,16 +192,38 @@ const knownText = (
   values: FormValues['values']
 ): string => [text, ...linksIn(givenValues(manifest, values))].join('\n');
 
+/** An answer as form data, and what its fields couldn't take */
+export interface FilledForm extends ParsedFormJson {
+  /** Why a field can't hold what the answer gave, by the field's id: that isn't in `formData` */
+  refused: Record<string, string>;
+}
+
+/** Faults the user mends in the form, where the value is better than none */
+const MENDED_IN_FORM = ['required', 'minLength', 'maxLength', 'minItems', 'maxItems'];
+
+/** Why the field can't hold the value, in words: by its contract, a number also by its plugin */
+const refusal = (field: PostField, value: unknown): string | undefined => {
+  const checked = validateValue(isListField(field) ? listValue(value) : value, valueSchema(field));
+  const issue = checked.success
+    ? undefined
+    : checked.error.find((i) => !MENDED_IN_FORM.includes(i.keyword));
+  if (issue) return schemaIssueText(issue);
+  return typeof value === 'number'
+    ? checkNow(getField(field.uiPlugin), value, field)?.errors[0]
+    : undefined;
+};
+
 /**
  * The form data from an answer (JSON, possibly in prose), each field's `resolve` action applied.
  * An AI makes links up: with the `text` it was given, only links that has, or the user confirmed.
- * With `values`, only fields that were empty: put it over them
+ * With `values`, only fields that were empty: put it over them. A value its field can't hold is in
+ * `refused` instead
  */
 export async function readFill(
   manifest: NostrPostManifest,
   answer: string,
   options: ReadFillOptions = {}
-): Promise<Result<ParsedFormJson>> {
+): Promise<Result<FilledForm>> {
   const { text, hasImage, confirmed, values } = options;
   const json = findJsonObject(answer);
   if (!json.success) return json;
@@ -204,7 +231,18 @@ export async function readFill(
     text === undefined
       ? json.data
       : keepKnownLinks(json.data, knownText(manifest, text, values), { hasImage, confirmed }).value;
-  return parseFormJson(fillManifest(manifest, taken(manifest, options)), value);
+  const form = fillManifest(manifest, taken(manifest, options));
+  const parsed = await parseFormJson(form, value);
+  if (!parsed.success) return parsed;
+  const refused: Record<string, string> = {};
+  const formData = { ...parsed.data.formData };
+  for (const field of form.fields.filter(({ id }) => id in formData)) {
+    const reason = refusal(field, formData[field.id]);
+    if (!reason) continue;
+    refused[field.id] = reason;
+    delete formData[field.id];
+  }
+  return { success: true, data: { ...parsed.data, formData, refused } };
 }
 
 const LINK = /^https?:\/\//i;
@@ -231,9 +269,13 @@ const namedLinks = (value: unknown, name: string): { name: string; link: string 
 
 /** Something the AI gave that isn't in the form, e.g. a place that wasn't found */
 export interface UnusedAnswer {
-  /** The field's name */
+  /** The field's name; for something the form has no field for, the answer's */
   label: string;
   text: string;
+  /** Why its field can't hold it */
+  reason?: string;
+  /** The form has no such field */
+  isUnknown?: boolean;
 }
 
 const textIn = (value: unknown): string[] => {
@@ -242,20 +284,38 @@ const textIn = (value: unknown): string[] => {
   return value && typeof value === 'object' ? Object.values(value).flatMap(textIn) : [];
 };
 
-/** What the answer has for fields that `formData` (read from it by `readFill`) has nothing for */
+/** A value in words: its texts, else as JSON, e.g. a number */
+const shown = (value: unknown): string => textIn(value).join(', ') || JSON.stringify(value);
+
+/**
+ * What the answer has that `formData` (read from it by `readFill`) hasn't: not found, refused by its
+ * field (with `refused` of `readFill`: `reason`), or without a field in the form (`isUnknown`)
+ */
 export function unusedAnswers(
   manifest: NostrPostManifest,
   answer: string,
   formData: Readonly<Record<string, unknown>>,
-  options: FormValues & { exclude?: readonly string[] } = {}
+  options: FormValues & {
+    exclude?: readonly string[];
+    refused?: Readonly<Record<string, string>>;
+  } = {}
 ): UnusedAnswer[] {
   const json = findJsonObject(answer);
   if (!json.success) return [];
   const given = (json.data ?? {}) as Record<string, unknown>;
-  return fieldsToFill(manifest, options).flatMap((field) => {
-    const text = isEmptyValue(formData[field.id]) ? textIn(given[field.id]).join(', ') : '';
-    return text ? [{ label: labelOf(field), text }] : [];
+  const unused = fieldsToFill(manifest, options).flatMap((field): UnusedAnswer[] => {
+    if (!isEmptyValue(formData[field.id])) return [];
+    const label = labelOf(field);
+    const reason = options.refused?.[field.id];
+    if (reason) return [{ label, text: shown(given[field.id]), reason }];
+    const text = textIn(given[field.id]).join(', ');
+    return text ? [{ label, text }] : [];
   });
+  const known = new Set([PUBLISH_FORMAT_KEY, ...manifest.fields.map((field) => field.id)]);
+  const unknown = Object.entries(given)
+    .filter(([name, value]) => !known.has(name) && !isEmptyValue(value))
+    .map(([name, value]) => ({ label: name, text: shown(value), isUnknown: true }));
+  return [...unused, ...unknown];
 }
 
 /**
@@ -306,7 +366,7 @@ export function askFill(
 export const fillWithAi = async (
   manifest: NostrPostManifest,
   request: Parameters<typeof askFill>[1]
-): Promise<Result<ParsedFormJson>> =>
+): Promise<Result<FilledForm>> =>
   readFill(manifest, await askFill(manifest, request), {
     exclude: request.exclude,
     text: request.text,

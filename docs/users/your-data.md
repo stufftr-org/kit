@@ -34,6 +34,9 @@ They are encrypted for the group, and synced between the members through relays 
 Everyone in the group can read them, and a member could copy them: private to the group, not secret from it.
 Someone removed from the group doesn't see what is written after, but keeps what they already saw.
 
+In the chat's Details, "Shared storage" shows a code.
+Members who see the same code share one storage; after someone was removed it is another one.
+
 ## Settings and values a page keeps
 
 A page may keep things for you: a theme, a filter, your choices in it.
@@ -57,12 +60,13 @@ Your Nostr secret key never syncs: it stays in your signer.
 
 ## A backup file
 
-Under "On this device", a site can offer "Save a backup file": your posts kept here, drafts with their photos, private chats and settings in one file.
+Under "On this device", a site can offer "Save a backup file": your posts kept here, drafts with their photos, chats and settings in one file.
 It is encrypted, and only your own signer opens it: keep your account's key safe too.
 Loading it adds what is missing here and changes nothing else; posts that weren't sent yet wait until you send them.
 
 - Passwords and keys you entered in settings (for an AI or a map) are in it, as private as the rest.
-- Not in it: your account's secret key, which your signer keeps. Public chats and communities, which come back from their relays. Disappearing messages, since the file would keep them. Photos and files that are on servers are links in it, and may be gone later.
+- Not in it: your account's secret key, which your signer keeps. Disappearing messages, since the file would keep them. Photos and files that are on servers are links in it, and may be gone later.
+- Messages of public chats and communities are in it too, as relays may drop them. A community can be read; to write in it, join it.
 - Marmot groups come back to read. To write in them, add this device to them again.
 - Load only files you saved yourself: someone else could make one that looks like yours.
 

@@ -180,6 +180,18 @@ export const renderAnyAi = (
     </button>
   </details>`;
 
+/** What it couldn't use: not found, not fitting its field, without a field */
+const renderUnused = (unused: readonly UnusedAnswer[], m: AiFillMessages) => {
+  const texts = (answers: readonly UnusedAnswer[]) =>
+    answers.map((a) => `${a.label} (${a.text}${a.reason ? `: ${a.reason}` : ''})`);
+  const missing = unused.filter((a) => !a.reason && !a.isUnknown);
+  const refused = unused.filter((a) => a.reason);
+  const unknown = unused.filter((a) => a.isUnknown);
+  return html`${missing.length ? html`<p class="str-message str-warning">${m.unused(texts(missing))}</p>` : nothing}
+    ${refused.length ? html`<p class="str-message str-warning">${m.refused(texts(refused))}</p>` : nothing}
+    ${unknown.length ? html`<p class="str-hint">${m.unknown(texts(unknown))}</p>` : nothing}`;
+};
+
 /** What it filled, for the user to check, and what it couldn't use */
 export const renderFilled = (
   labels: readonly string[],
@@ -197,13 +209,7 @@ export const renderFilled = (
             <p class="str-hint">${m.filledHint}</p>`
           : html`<p class="str-message">${m.filledNone}</p>`
       }
-      ${
-        unused.length
-          ? html`<p class="str-message str-warning">
-              ${m.unused(unused.map(({ label, text }) => `${label} (${text})`))}
-            </p>`
-          : nothing
-      }
+      ${renderUnused(unused, m)}
     </div>
     <div class="row">
       <button type="button" class="str-button str-filled" part="button primary" @click=${onDone}>

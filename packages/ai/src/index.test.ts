@@ -1,4 +1,6 @@
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { registerField } from '@stufftr/plugins/fields';
+import type { FieldPlugin } from '@stufftr/plugins/types';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type AiProvider,
@@ -122,6 +124,58 @@ describe('AI fill (#598)', () => {
     expect(unusedAnswers(manifest, answer, { title: 'Gig' })).toEqual([
       { label: 'notes', text: 'JAM, Bangkok' },
     ]);
+  });
+
+  it('refuses what a field can’t hold, says why, and names what has no field (#670)', async () => {
+    const field = (id: string, type: PostField['type']): PostField => ({
+      id,
+      type,
+      uiPlugin: 'text',
+      mapTo: [],
+    });
+    const form: NostrPostManifest = {
+      ...manifest,
+      fields: [
+        ...manifest.fields,
+        field('score', 'number'),
+        field('again', 'boolean'),
+        field('tags', 'string[]'),
+      ],
+    };
+    const answer = '{"title":"Gig","score":"loud","again":true,"tags":"punk","mood":"good"}';
+    const read = await readFill(form, answer);
+    if (!read.success) throw read.error;
+    const { formData, refused } = read.data;
+    expect(formData).toEqual({ title: 'Gig', again: true, tags: 'punk' });
+    expect(refused).toEqual({ score: 'Must be of type number' });
+    expect(unusedAnswers(form, answer, formData, { refused })).toEqual([
+      { label: 'score', text: 'loud', reason: 'Must be of type number' },
+      { label: 'mood', text: 'good', isUnknown: true },
+    ]);
+  });
+
+  it('takes a rating only in its range, and leaves a text that is too long to the user', async () => {
+    const outside = { errors: ['Between 1 and 5'], warnings: [] };
+    const check = (value: unknown) => (Number(value) > 5 ? outside : { errors: [], warnings: [] });
+    const off = registerField({ id: 'stars', name: 'Stars', check } as unknown as FieldPlugin);
+    const form: NostrPostManifest = {
+      ...manifest,
+      fields: [
+        { id: 'stars', type: 'number', uiPlugin: 'stars', mapTo: [] },
+        {
+          id: 'short',
+          type: 'string',
+          uiPlugin: 'text',
+          input: { value: { schema: { maxLength: 3 } } },
+          mapTo: [],
+        },
+      ],
+    };
+    const read = await readFill(form, '{"stars":8,"short":"four"}');
+    off();
+    if (!read.success) throw read.error;
+    expect(read.data.formData).toEqual({ short: 'four' });
+    expect(read.data.refused).toEqual({ stars: 'Between 1 and 5' });
   });
 
   it('names a found link after the object it is in, e.g. a performer', async () => {

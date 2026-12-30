@@ -1,7 +1,8 @@
 /**
- * An account's private chats in its backup file (#852): messages, names and settings. No keys: an
- * old state of a Marmot group's keys could break the group, so a group this browser isn't in
- * can only be read until the device is added again.
+ * An account's chats in its backup file (#852): messages, names and settings, of public chats and
+ * communities too, as their relays may have dropped them. No keys: an old state of a Marmot group's
+ * keys could break the group, so a group this browser isn't in can only be read until the device is
+ * added again; so can a community until it's joined (its keys: #1095).
  */
 
 import { isObject } from '@stufftr/core/helpers/json';
@@ -29,14 +30,9 @@ function withoutDrafts(settings: ChatSettings): ChatSettings {
   return { ...rest, threads: Object.fromEntries(kept) };
 }
 
-/**
- * The private chats as they go into the file. Public chats and communities aren't in it, nor
- * messages that disappear: the file would keep them
- */
+/** The chats as they go into the file, without messages that disappear: the file would keep them */
 export async function savedChats(chat: Chat): Promise<SavedChats> {
-  const conversations = (await chat.list())
-    .filter(({ level, conversation }) => level !== 'public' && !conversation.community)
-    .map(({ conversation }) => conversation);
+  const conversations = (await chat.list()).map(({ conversation }) => conversation);
   const messages = conversations.flatMap((conversation) =>
     chat
       .messages(conversation.id)
@@ -72,9 +68,10 @@ export async function loadChats(chat: Chat, data: unknown): Promise<number> {
   const before = count(chat, data.conversations);
   const readOnce = (id: TransportId) => chat.transports.find((t) => t.id === id)?.readOnce;
   // Its keys aren't in the file: closed until the transport says it's open again
-  const conversations = data.conversations.map(
-    (c): Conversation => (readOnce(c.transport) ? { ...c, closed: 'removed' } : c)
-  );
+  const conversations = data.conversations.map((c): Conversation => {
+    if (readOnce(c.transport)) return { ...c, closed: 'removed' };
+    return c.community ? { ...c, closed: c.closed ?? 'noAccess' } : c;
+  });
   // Settings first: they say which messages the user deleted
   for (const { id } of conversations) {
     const saved = data.settings[id];

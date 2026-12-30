@@ -1,5 +1,5 @@
 /**
- * A synced storage in epochs (#1022), the user's own; made so that a group's can use it too (#1018).
+ * A synced storage in epochs (#1022), the user's own or a group's (#1027).
  * Evolu's relay keeps every change it ever got, counts them
  * against the user's limit, and takes nothing back. So what syncs is written to an owner derived
  * from the database's by a number (Evolu's epoch pattern). When the relay refuses more, the next
@@ -60,8 +60,10 @@ export interface EpochOptions {
   /** Each epoch's owner, the same on every device; 0 is the one from before there were epochs */
   ownerOf: (epoch: number) => Owner;
   rows: EpochRows;
+  /** The epoch a device starts in: 0 leaves in place what was there before; default 1 */
+  start?: 0 | 1;
   /** The database's sync state, to know what the relay has */
-  states: ReadonlyStore<SyncState | null>;
+  states: Pick<ReadonlyStore<SyncState | null>, 'get' | 'subscribe'>;
   /** The next epoch began, here or on another device: this is closed, open again */
   onNext: () => void;
 }
@@ -81,14 +83,16 @@ export async function openEpochs(
   evolu: Pick<Evolu, 'name' | 'useOwner' | 'loadOwnerUsage'>,
   options: EpochOptions
 ): Promise<Epochs> {
-  const { key, ownerOf, rows, states, onNext } = options;
+  const { key, ownerOf, rows, states, start = 1, onNext } = options;
   let known = readKnown(key);
-  const epoch = known?.epoch ?? 1;
+  const epoch = known?.epoch ?? start;
   const owner = ownerOf(epoch);
   const next = ownerOf(epoch + 1);
   const first = ownerOf(0);
-  const before = Array.from({ length: epoch - 1 }, (_, i) => ownerOf(i + 1));
-  const stops = [...before, next].map((o) => evolu.useOwner(o));
+  const before = Array.from({ length: Math.max(0, epoch - 1) }, (_, i) => ownerOf(i + 1));
+  // An own storage's first is the database's owner, which syncs anyway
+  const joined = start === 0 && epoch > 0 ? [first] : [];
+  const stops = [...joined, ...before, next].map((o) => evolu.useOwner(o));
   stops.push(evolu.useOwner(owner));
   let isClosed = false;
   const close = () => {
@@ -104,7 +108,7 @@ export async function openEpochs(
   };
 
   if (!known) {
-    if (await rows.has(first.id)) await carry(first, owner, 0);
+    if (epoch > 0 && (await rows.has(first.id))) await carry(first, owner, 0);
     known = { epoch };
     saveKnown(key, known);
   }
@@ -123,6 +127,13 @@ export async function openEpochs(
   const move = async () => {
     if (isMoving || isClosed) return;
     isMoving = true;
+    try {
+      await goToNext();
+    } catch {
+      isMoving = false; // tried again when the relay says something
+    }
+  };
+  const goToNext = async () => {
     stops.push(evolu.useOwner(next));
     // A device that has everything here carries nothing
     if (!known?.sentAt) await isSynced(evolu, owner, states, LOOK_FIRST_MS);
@@ -149,7 +160,7 @@ export async function openEpochs(
   stops.push(rows.subscribe(next.id, () => void lookNext().catch(() => {})));
   watchRelay();
   void lookNext().catch(() => {});
-  const all = [first, ...before, owner];
+  const all = epoch === 0 ? [owner] : [first, ...before, owner];
   const bytes = async () => {
     const usages = await Promise.all(all.map((o) => evolu.loadOwnerUsage(o)));
     return usages.reduce((sum, u) => sum + (u.ok ? Number(u.value?.storedBytes ?? 0) : 0), 0);

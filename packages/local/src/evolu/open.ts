@@ -1,3 +1,4 @@
+/// <reference lib="esnext.disposable" />
 /** The device's database of private spaces, for apps without an Evolu database of their own */
 
 import {
@@ -13,8 +14,10 @@ import { bytesToHex, hexToBytes } from '@stufftr/core/helpers/hex';
 import { moveLegacyKeys } from '@stufftr/signer';
 import type { GroupRows } from '../private/groupStore';
 import type { GenerationKeys } from '../private/keys';
+import { type ReopeningRows, reopeningRows } from './reopeningRows';
 import { evoluRows, type SpaceEvolu } from './rows';
 import { spaceSchema } from './schema';
+import { onWorkerEnd } from './workerWatch';
 
 const KEY = 'stufftr:spaces-owner';
 
@@ -47,6 +50,12 @@ const open = async (): Promise<SpaceDatabase> => {
       transports: [],
     })
   );
+  // The browser may end the worker while the page stays open (#1009): everything goes on in a new one
+  onWorkerEnd(() => {
+    database = undefined;
+    for (const { reopen } of opened.values()) reopen();
+    deps[Symbol.dispose]();
+  });
   return { evolu, states: deps.syncState };
 };
 
@@ -58,12 +67,40 @@ const openOnce = (): Promise<SpaceDatabase> => {
   return database;
 };
 
+/** The device's database now; after the browser ended its worker, ask for it again */
 export const openSpaceDatabase = async (): Promise<SpaceEvolu> => (await openOnce()).evolu;
+
+// Module state: each open storage once, however many use it (posts, history, read marks), or each
+// would go on to the next epoch by itself
+const opened = new Map<string, ReopeningRows & { users: number }>();
 
 /** Opens generations' rows in the device's database, synced through `relays` (Evolu relays) */
 export async function spaceRows(
   relays: readonly string[]
 ): Promise<(keys: GenerationKeys) => GroupRows> {
-  const { evolu, states } = await openOnce();
-  return evoluRows(evolu, relays, states);
+  await openOnce();
+  return (keys) => {
+    const id = [bytesToHex(keys.ownerSecret), ...relays].join(' ');
+    const entry = opened.get(id) ?? {
+      ...reopeningRows(async () => {
+        const { evolu, states } = await openOnce();
+        return evoluRows(evolu, relays, states)(keys);
+      }),
+      users: 0,
+    };
+    opened.set(id, entry);
+    entry.users += 1;
+    let isStopped = false;
+    return {
+      ...entry.rows,
+      stop: () => {
+        if (isStopped) return;
+        isStopped = true;
+        entry.users -= 1;
+        if (entry.users > 0) return;
+        opened.delete(id);
+        entry.rows.stop();
+      },
+    };
+  };
 }

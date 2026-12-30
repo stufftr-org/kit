@@ -1,6 +1,6 @@
 /**
- * What sync uses, for the user to see (#1012): a code that is the same on every device sharing the
- * storage, and the relays with how they do.
+ * What a synced storage is, for the user to compare (#1012, #1018): a code that is the same wherever
+ * it is shared, and the relays with how they do.
  */
 
 import type { Name } from '@evolu/common';
@@ -9,7 +9,7 @@ import {
   relaySyncStateToStatus,
   syncStateToRelaySyncStates,
 } from '@evolu/common/local-first';
-import type { SyncDetails, SyncRelay } from './syncTypes';
+import type { StorageDetails, SyncRelay } from '../storageDetails';
 
 type State = Parameters<typeof syncStateToRelaySyncStates>[0];
 
@@ -37,15 +37,13 @@ const relaysOf = (state: State, database: Name, ownerId: OwnerId): SyncRelay[] =
     };
   });
 
-export const syncDetails = async (
+export const storageDetails = async (
   state: State,
   /** `owner`: whose rows are written now; `id`: the storage's own, the same in every epoch */
   database: { name: Name; owner: { id: OwnerId }; id: OwnerId },
-  keyRelays: string[],
   bytes?: number
-): Promise<SyncDetails> => ({
+): Promise<StorageDetails> => ({
   code: await storageCode(database.id),
   ...(bytes === undefined ? {} : { bytes }),
   relays: relaysOf(state, database.name, database.owner.id),
-  keyRelays,
 });

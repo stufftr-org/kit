@@ -55,13 +55,14 @@ async function open(kept: { conversations?: Conversation[]; messages?: ChatMessa
   for (const c of kept.conversations ?? []) await store.putConversation(c);
   for (const m of kept.messages ?? []) await store.putMessage(m);
   const once = transport('once', { readOnce: true, level: 'high' });
+  const dm = transport('dm');
   const chat = await createChat({
     signer: me.signer,
-    transports: [transport('dm').made, once.made, transport('open', { level: 'public' }).made],
+    transports: [dm.made, once.made, transport('open', { level: 'public' }).made],
     store,
     settings: memorySettings(),
   });
-  return { chat, store, once };
+  return { chat, store, once, dm };
 }
 
 /** What the file holds, as it comes out of it */
@@ -69,7 +70,7 @@ const file = async (chat: Awaited<ReturnType<typeof open>>['chat']) =>
   JSON.parse(JSON.stringify(await savedChats(chat))) as Awaited<ReturnType<typeof savedChats>>;
 
 describe('chats in a backup file (#852)', () => {
-  it('has private chats only, without messages that disappear', async () => {
+  it('has every chat, without messages that disappear', async () => {
     const { chat } = await open({
       conversations: [
         conversation('dm'),
@@ -85,10 +86,11 @@ describe('chats in a backup file (#852)', () => {
     });
     await chat.configure('dm:1', { muted: true, draft: 'not yet' });
     const saved = await file(chat);
-    expect(saved.conversations.map((c) => c.id)).toEqual(['dm:1']);
+    expect(saved.conversations.map((c) => c.id).sort()).toEqual(['dm:1', 'once:1', 'open:1']);
     expect(saved.messages.map((m) => [m.id, m.state])).toEqual([
       ['stays', undefined],
       ['going out', 'failed'],
+      ['public', undefined],
     ]);
     expect(saved.settings['dm:1']).toEqual({ muted: true });
     chat.stop();
@@ -150,6 +152,27 @@ describe('chats in a backup file (#852)', () => {
     once.context().onConversation({ ...conversation('once'), closed: undefined });
     expect(chat.conversation('once:1')?.closed).toBeUndefined();
     expect((await chat.send('once:1', { content: 'hi' })).success).toBe(true);
+    before.chat.stop();
+    chat.stop();
+  });
+
+  it('a community can be read until it is joined; a public chat goes on', async () => {
+    const community = { id: 'c' };
+    const before = await open({
+      conversations: [{ ...conversation('dm'), community }, conversation('open')],
+      messages: [message('dm', 'a'), message('open', 'b')],
+    });
+    const saved = await file(before.chat);
+    const { chat, dm } = await open();
+    expect(await loadChats(chat, saved)).toBe(2);
+    expect(chat.conversation('open:1')?.closed).toBeUndefined();
+    expect(chat.conversation('dm:1')?.closed).toBe('noAccess');
+    expect(chat.messages('dm:1').map((m) => m.id)).toEqual(['a']);
+    dm.context().onConversation({ ...conversation('dm'), community, closed: undefined });
+    expect(chat.conversation('dm:1')?.closed).toBeUndefined();
+    // One that is open here stays open
+    await loadChats(chat, saved);
+    expect(chat.conversation('dm:1')?.closed).toBeUndefined();
     before.chat.stop();
     chat.stop();
   });

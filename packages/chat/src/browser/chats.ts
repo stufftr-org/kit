@@ -62,7 +62,7 @@ function listKeptData(): void {
   });
   registerBackupPart({
     id: 'chats',
-    label: 'Private chats',
+    label: 'Chats',
     save: async (pubkey) => savedChats(await openFor(pubkey)),
     restore: async (pubkey, data) => loadChats(await openFor(pubkey), data),
   });

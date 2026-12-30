@@ -284,9 +284,9 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
   It doesn't ask when the user already keeps all messages that can be read once in their sync: they move there (`saveChat(pubkey)`, if `canSaveChat(pubkey)`; when it fails they stay in this browser).
   `pageChat` calls it by itself when there are messages that would be lost. `setLeavePrompt(ask)`: your own question instead of `/web`'s.
   The question also offers a backup file.
-- Backup file: an account's private chats (messages, names, settings) go into the one `@stufftr/local` saves ([`/web/backup`](../local/README.md#webbackup)), and come back from it without doubles.
-  Not in it: communities and public chats, disappearing messages, and the keys of Marmot groups. Those groups can be read after loading, and written in once the device is added to them again.
-- `shareIntoChat(chat, { text?, files? })` (`/web`): asks which chat, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page.
+- Backup file: an account's chats (messages, names, settings) go into the one `@stufftr/local` saves ([`/web/backup`](../local/README.md#webbackup)), and come back from it without doubles.
+  Not in it: disappearing messages, and the keys of Marmot groups and communities. Those can be read after loading, and written in once the device is added to the group again or the community joined.
+- `shareIntoChat(chat, { text?, files? }, messages?, into?)` (`/web`): asks which chat, unless `into` is its id, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page. With `search: chatSearch(chat)` (main entry) that asks for the chat itself, and `run(shared, found)` gets it: `into` is `found.id`.
 - `addDraftFiles(chat, conversation, files, { thread?, config?, max? })`: adds photos and files to a chat's draft; returns the names of those too large.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
 - A manifest sent as JSON, a `.json` file, an app's link or an `naddr1…` shows as a card with its name; "Open" hands it to your app (`registerManifestOpener` of `@stufftr/posts/browser`), and nothing of it is drawn or loaded before.
@@ -399,6 +399,7 @@ With `startChatHistory`, a chat's Details have "Message history", and the list s
 Its Unlock asks the signer (or passkey) at once and shows the sync's progress in place; a recovery phrase or another choice is asked there.
 While the sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the same way.
 Such a chat's Details also have "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.id()`, the same after a group moved) and starts again after publishing.
+"Shared storage" (`<str-chat-storage>`) shows what the members share beside the messages: a code that is the same for each member, the size, and [Evolu's relays](../local/README.md#evolu) with how they do, also when they refuse the data.
 A post its author deletes leaves the open list at once, on every member's device.
 While the group isn't open on this device yet it says so, with Try again.
 

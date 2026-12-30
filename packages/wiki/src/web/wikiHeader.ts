@@ -50,7 +50,7 @@ export class StrWikiHeader extends WikiPagePart {
               ${this._actions()}`
           : nothing
       }
-      ${this.hideMenu || !shown.sig ? nothing : html`<str-post-menu .event=${shown}></str-post-menu>`}
+      ${this.hideMenu || !shown.sig ? nothing : html`<str-post-menu .event=${shown} .manifest=${this._found?.manifest}></str-post-menu>`}
     </header>`;
   }
 }
