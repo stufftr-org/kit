@@ -127,7 +127,11 @@ registerComponent({
         anyOf: [text, texts],
         description: 'Who gets the request, each of them: an admin of the group, `npub1…` or hex',
       },
-      group: { ...text, description: "The group's name for readers; never its id" },
+      group: {
+        ...text,
+        description:
+          "The group's name for readers, never its id. A member's app finds the group by it and `admins`",
+      },
       list: {
         ...text,
         description:
@@ -137,7 +141,7 @@ registerComponent({
     {
       required: ['admins', 'group'],
       description:
-        '"Ask to join": sends the admins a private message, after showing what is sent. They add the reader to the group in their chat',
+        '"Ask to join": sends the admins a private message, after showing what is sent. They add the reader to the group in their chat. A member sees the group\'s chat there instead, and an admin without the group can start it',
     }
   ),
   viewOnly: true,

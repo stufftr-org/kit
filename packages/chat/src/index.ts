@@ -66,12 +66,14 @@ export type { InboxOptions } from './inbox';
 export {
   acceptJoin,
   askToJoin,
+  groupOfPage,
   groupsToAddTo,
   type JoinRequest,
   type JoinState,
   joinRequest,
   joinRequestOf,
   joinStateOf,
+  startGroupOfPage,
 } from './joinRequests';
 export { actionForMessage, type NavCommand, navigableEntries, stepMessage } from './keyboardNav';
 export {

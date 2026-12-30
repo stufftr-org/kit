@@ -135,8 +135,12 @@ The page gives the group's name for readers; it never has the group's id or memb
   Declining tells nobody, and can be undone.
 - After Add, the admin may follow the person, and put them on `list` when that list is the admin's own. Both are public, so neither is ticked. A list that isn't found on the admin's relays isn't changed.
 - The page then says that the reader asked, and later that they were added.
+- Who is in the group sees its chat there instead (`<str-chat>`).
+  The reader's own app finds it among their groups: one called so, with one of `admins` as its admin; the name alone isn't enough, as anybody can give a group a name.
+  Of several, the first in the chat list. The page isn't told, and nothing leaves the device. A group renamed in the chat isn't found until the page has the new name.
+- An admin who has no such group sees "Start the group …": it makes one with that name, with only them in it. Where another of their devices may have it already, it says so.
 
-In code: `askToJoin(chat, admins, joinRequest(request, text))`, `joinStateOf(chat, admins, group)`, `joinRequestOf(message)`, `groupsToAddTo(chat)` and `acceptJoin(chat, message, groupId, text)`.
+In code: `askToJoin(chat, admins, joinRequest(request, text))`, `joinStateOf(chat, admins, group)`, `joinRequestOf(message)`, `groupsToAddTo(chat)`, `groupOfPage(chat, admins, group)`, `startGroupOfPage(chat, group)` and `acceptJoin(chat, message, groupId, text)`.
 A request goes where every first message of a stranger goes, today the chat list.
 
 ## Typed messages, actions and views

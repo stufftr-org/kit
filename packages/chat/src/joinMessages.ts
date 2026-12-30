@@ -5,6 +5,10 @@ export interface JoinMessages {
   askSignIn: (group: string) => string;
   /** Instead of the button, to an admin */
   askersComeHere: string;
+  /** To an admin who has no such group yet */
+  startGroup: (group: string) => string;
+  /** Added to it when their other devices may have the group already */
+  startGroupNewDevice: string;
   /** What the page is missing, to who makes it */
   askMissing: string;
   askPreview: (admins: string) => string;
@@ -37,6 +41,9 @@ export const DEFAULT_JOIN_MESSAGES: JoinMessages = {
   askToJoin: (group) => `Ask to join ${group}`,
   askSignIn: (group) => `Sign in first to ask to join ${group}.`,
   askersComeHere: 'People who ask to join write to you: their requests are in your chats.',
+  startGroup: (group) => `Start the group ${group}`,
+  startGroupNewDevice:
+    'If you started it on another device, add this device there first: it would be a second group.',
   askMissing: 'This needs an admin’s address and the group’s name.',
   askPreview: (admins) => `This goes to ${admins} as a private message:`,
   askText: (group, page) => `I’d like to join “${group}”. I asked on ${page}`,
