@@ -252,9 +252,15 @@ describe('<str-app-nav>', () => {
       chat: '',
       manifest: '30078:a:gigs',
       section: 'next',
+      post: '',
     });
     nav._open({ page: 'chats', item: 'marmot:ab' });
-    expect(selected).toHaveBeenLastCalledWith({ chat: 'marmot:ab', manifest: '', section: '' });
+    expect(selected).toHaveBeenLastCalledWith({
+      chat: 'marmot:ab',
+      manifest: '',
+      section: '',
+      post: '',
+    });
   });
 
   it('finds what isn’t in it with New: a manifest opens, a person starts in the component', async () => {
@@ -288,7 +294,12 @@ describe('<str-app-nav>', () => {
     expect(box?.searches.map(({ label }) => label)).toEqual(['People', 'Manifests']);
     const selected = heard('str-menu-select');
     box?._pick({ search: MANIFEST_SEARCH, result: beer });
-    expect(selected).toHaveBeenLastCalledWith({ chat: '', manifest: beer.id, section: '' });
+    expect(selected).toHaveBeenLastCalledWith({
+      chat: '',
+      manifest: beer.id,
+      section: '',
+      post: '',
+    });
     box?._pick({ search: 'people', result: eva });
     expect(started).toHaveBeenCalledWith(eva);
     // One button for all of it: the component's own is gone

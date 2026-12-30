@@ -1553,6 +1553,9 @@ importers:
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
+      '@stufftr/plugin-date':
+        specifier: workspace:*
+        version: link:../plugin-date
       '@stufftr/plugin-hashtag':
         specifier: workspace:*
         version: link:../plugin-hashtag

@@ -22,11 +22,17 @@ export const noticesStyles = css`
     gap: var(--str-space-2);
     padding: var(--str-space-2) var(--str-space-3);
   }
-  .device {
+  .device,
+  .notice {
     margin: 0 var(--str-space-3) var(--str-space-2);
   }
-  .device p {
+  .device p,
+  .notice p {
     margin: 0;
+  }
+  .device .str-toolbar,
+  .notice .str-toolbar {
+    margin-top: var(--str-space-2);
   }
   .device code {
     display: block;

@@ -12,6 +12,10 @@ export interface AppNavMessages {
   pinned: string;
   pin: string;
   unpin: string;
+  /** In a post's "⋯" menu */
+  pinPost: string;
+  /** Beside a pinned post that goes by itself */
+  until: (date: string) => string;
   /** Keep a manifest found in "New" in the menu, and take it out again */
   add: string;
   remove: string;
@@ -34,6 +38,8 @@ export const DEFAULT_APP_NAV_MESSAGES: AppNavMessages = {
   pinned: 'Pinned',
   pin: 'Pin',
   unpin: 'Unpin',
+  pinPost: 'Pin to the menu',
+  until: (date) => `until ${date}`,
   add: 'Add to the menu',
   remove: 'Remove from the menu',
   show: (name) => `Show ${name}`,

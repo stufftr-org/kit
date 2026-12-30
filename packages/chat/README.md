@@ -39,6 +39,7 @@ if (opened.type === 'open') {
   `remove(id, pubkey)` takes somebody out of a Marmot group, for its admins.
   `removeFromGroup(chat, id, pubkey, text)` also does so in a NIP-17 group, for any member: such a group is its members, so it goes on as a new chat of the others, and returns that. They read `text` there, the group's private space moves along (`keys.moveTo`), and the person removed isn't told. `movedTo(chat, conversation)` finds the new chat from the old one.
 - `prepareFile` and `openFile` encrypt and decrypt files in private chats.
+- `tab(transport)` says whether chats that one tab at a time can use (Marmot) are used here or in another tab, and takes them over (`takeOver()`).
 - `devices` adds another device of the account to chats that are on each device (Marmot): `ask` there, `answer` here.
   `<str-chat-list>` shows both.
   `forget()` removes the chats from this device.
@@ -341,7 +342,7 @@ Without sync they stay on the device, for the next sign-in.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
   - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show(person?)` opens it, with a person picked, `openLink(link)` shows where an invite link leads, and with `invites` it does so for one the page was opened with, `#invite=/invite/…`, which leaves the address at once; `no-button`: only the dialogs, for a menu with its own "New"). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
-  - `<str-chat-notices>`: messages to unlock, sync, another device to add; nothing when there is nothing to do. `starting` says that a chat is being started.
+  - `<str-chat-notices>`: messages to unlock, sync, another device to add, chats in use in another tab; nothing when there is nothing to do. `starting` says that a chat is being started.
   - `<str-chat-list-details>`: "Details" of the chat or community whose entry's id is in `.action` (`{ id, action }`).
 - `@stufftr/chat/menu` (import it for its effect) shows the chats in an app's menu, `<str-app-nav>` of `@stufftr/web`, in the section that places the chat list.
 - `<str-chat-details>`: [Details](#details) of a community, chat, message or person, a panel at the side and on a phone a page; the list and the chat show it.

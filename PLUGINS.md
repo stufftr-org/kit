@@ -763,7 +763,7 @@ registerComponent({
 | `str-split` | `orientation`, `startSize`, `endSize`, `startMin`, `endMin`, `startMax`, `endMax`, `fixed`, `collapsible`, `collapsed`; slots `start`, `end` | `collapsed` |
 | `str-tabs` | `tabs` (`[{ id, label, icon?, disabled? }]`, or `StrSection` children), `selected`, `align`; a slot per tab id | `selected` |
 | `str-menu` | `selected`; its `StrSection` children as a menu beside them (`<str-section-menu>`), sub-sections as sub-entries | `selected` |
-| `str-app-nav` | `chats`, `manifests` (`[{ src, label?, icon? }]`), `chat`, `manifest`, `section`, `pinned`, `folded` | `chat`, `manifest`, `section`, `pinned`, `folded` |
+| `str-app-nav` | `chats`, `manifests` (`[{ src, label?, icon? }]`), `chat`, `manifest`, `section`, `post`, `pinned`, `folded` | `chat`, `manifest`, `section`, `post`, `pinned`, `folded` |
 | `str-section` | `label`, `icon`, `disabled`; its children are its content; its element id is its anchor and its id in `selected` | |
 | `str-button` | `label`, `icon`, `variant` (`filled`, `outlined`, `text`), `disabled`; event `press` | |
 | `str-drawer` | `items` (as `tabs`), `selected`, `open`, `position`, `label`, `keepOpen` | `selected`, `open` |

@@ -32,6 +32,7 @@ export {
   wallForPrecision,
   wallToUnix,
 } from './dateValue';
+export { type EventTiming, eventTiming } from './eventTiming';
 export {
   guessTimeZone,
   guessTimeZoneOfTags,

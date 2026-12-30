@@ -21,6 +21,10 @@ export interface PostMessages extends LinkRelaysMessages {
   loading: string;
   /** A post type couldn't be loaded, or can't be shown */
   typeNotLoaded: string;
+  /** A manifest the post type extends wasn't found, so it can't be filled in (#748) */
+  parentNotFound: (ref: string) => string;
+  /** The button that loads the post type again */
+  retry: string;
   /** A post shown by its address couldn't be found, or its post type couldn't be loaded */
   postNotLoaded: string;
   /** The post type a post names wasn't found: it is drawn as a plain post of its kind (#691) */
@@ -99,6 +103,9 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   published: 'Published.',
   loading: 'Loading…',
   typeNotLoaded: 'This post type couldn’t be loaded.',
+  parentNotFound: (ref) =>
+    `This post type builds on another one that couldn’t be found (${ref}), so part of its form is missing.`,
+  retry: 'Try again',
   postNotLoaded: 'This post couldn’t be loaded.',
   typeNotFound: (ref) =>
     `This post was made with a post type that couldn’t be found (${ref}), so it’s shown as a plain post.`,

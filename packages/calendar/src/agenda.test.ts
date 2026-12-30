@@ -1,10 +1,10 @@
+import { eventTiming } from '@stufftr/plugin-date';
 import { describe, expect, it } from 'vitest';
 import {
   agendaDayTags,
   agendaFilter,
   eventDates,
   eventTimeZone,
-  eventTiming,
   formatAgendaDate,
   formatWindowRange,
   groupEventsByDay,
@@ -86,7 +86,7 @@ describe('eventTiming / eventDates', () => {
 
   it('skips events without a valid start', () => {
     expect(eventTiming({ ...allDay('x', 'soon'), kind: 31922 })).toBeUndefined();
-    expect(eventTiming({ kind: 31923, pubkey: 'a', created_at: 1, tags: [] })).toBeUndefined();
+    expect(eventTiming({ kind: 31923, tags: [] })).toBeUndefined();
   });
 });
 

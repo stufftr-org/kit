@@ -44,10 +44,26 @@ registerComponent({
   properties: (input, { id }) => ({ ...input, specId: id }),
   slots: ['default'],
   events: { submit: 'str-post-submit' },
+  stores: {
+    path: 'openPost',
+    data: {
+      open: {
+        label: 'The open post',
+        default: 'device',
+        max: 'device',
+        merge: 'newest',
+        readers: ['StrAppNav'],
+      },
+    },
+  },
   input: strictInput(
     {
       postType,
-      address: { type: 'string', description: 'One post by its address, shown in view mode' },
+      address: {
+        type: 'string',
+        stores: 'open',
+        description: 'One post by its address or id, shown in view mode',
+      },
       // A post type placed inline in a dashboard: its name (`postTypePart`, #691)
       title: { ...text, description: "A post type placed inline in a page: the post type's name" },
       thread: { ...flag, description: "true: the post's comments and reactions under it" },

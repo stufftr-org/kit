@@ -38,8 +38,14 @@ const failed = (code: string): LoadedRender => ({
   issues: [{ severity: 'fatal', code, path: '' }],
 });
 
+/** The first manifest it extends that wasn't found: what that one gives is left out (#748) */
+export const missingParent = (loaded: LoadedRender | undefined): string | undefined =>
+  loaded?.issues.find((issue) => issue.code === 'parent-missing')?.detail;
+
 const isFailure = (loaded: LoadedRender): boolean =>
-  !loaded.spec || loaded.issues.some((issue) => issue.severity === 'fatal');
+  !loaded.spec ||
+  missingParent(loaded) !== undefined ||
+  loaded.issues.some((issue) => issue.severity === 'fatal');
 
 /** A manifest as written, loaded with its parents (a bare id the author's first) */
 const loadRaw = async (
