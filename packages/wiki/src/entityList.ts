@@ -7,12 +7,7 @@
 
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import {
-  type ListSource,
-  listLinkFilters,
-  listTagFilters,
-  strings,
-} from '@stufftr/manifest/listFilters';
+import { strings } from '@stufftr/manifest/listFilters';
 import { infoboxRowLinks, WIKI_KIND } from './nip54';
 
 /** What a `StrEntities` element takes besides a list's props */
@@ -49,10 +44,3 @@ export function entityListMatches(
     return pages.some((page) => linked.includes(page));
   };
 }
-
-/** The relay filters of the list, as a feed takes them */
-export const entityListFilters = (source: ListSource & { kind?: number }) => ({
-  kinds: [source.kind ?? WIKI_KIND],
-  tagFilters: listTagFilters(source),
-  linkFilters: listLinkFilters(source),
-});

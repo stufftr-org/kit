@@ -1,6 +1,7 @@
 /** @stufftr/chat/react - Chats as React components */
 
 import { strComponent } from '@stufftr/ui/react';
+import type { StrAskToJoin as AskToJoinElement } from './web/askToJoinElement';
 import type { NostrChat } from './web/chatElement';
 import type { NostrChatList } from './web/listElement';
 import type { NostrChatPanel } from './web/panelElement';
@@ -32,4 +33,10 @@ export const StrChatList = /* @__PURE__ */ strComponent<NostrChatList, typeof CH
 export const StrChatPanel = /* @__PURE__ */ strComponent<NostrChatPanel>(
   'str-chat-panel',
   () => import('./web/panelElement')
+);
+
+/** "Ask to join" a group, for a public page */
+export const StrAskToJoin = /* @__PURE__ */ strComponent<AskToJoinElement>(
+  'str-ask-to-join',
+  () => import('./web/askToJoinElement')
 );

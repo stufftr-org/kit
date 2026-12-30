@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  decodeEventId,
   decodeLnurl,
   decodeNaddr,
   decodeProfile,
@@ -52,6 +53,9 @@ describe('nevent / naddr with relays', () => {
       'nevent1qqs242424242424242424242424242424242424242424242424242spp4mhxue69uhhytnc9e3k7mgzyp4pnjymy62txpa2umwyqftzvsr353aa4kya3hdwd5dtwyu6jsq46qcyqqq8evcuq3l79'
     );
     expect(encodeNevent('not-an-id')).toBeUndefined();
+    const nevent = encodeNevent('a'.repeat(64), { relays: ['wss://r.x.com'], author: pubkey });
+    expect(decodeEventId(nevent ?? '')).toBe('a'.repeat(64));
+    expect(decodeEventId('naddr1x')).toBeUndefined();
   });
 
   it('encodes an naddr with a relay, still read back as the address', () => {

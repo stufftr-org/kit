@@ -11,6 +11,7 @@
 
 import { debounced } from '@stufftr/core/helpers/debounced';
 import type { AggregateValue } from '@stufftr/manifest/aggregate';
+import type { ListPlace, PostFilter } from '@stufftr/manifest/listFilters';
 import type { Aggregation, NostrPostManifest } from '@stufftr/manifest/types';
 import {
   type AggregateOutcome,
@@ -32,9 +33,9 @@ const SOURCE_KEYS = [
   'postType',
   'manifests',
   'links',
-  'authors',
+  'filters',
+  'place',
   'kinds',
-  'tags',
   'maxEvents',
   'relays',
   'aggregate',
@@ -51,9 +52,10 @@ export class StrAggregate extends StrElement {
   @property() postType?: string;
   @property({ type: Array }) manifests?: string[];
   @property({ attribute: false }) links?: string | string[];
-  @property({ attribute: false }) authors?: string | string[];
+  /** Nostr filters, of which a post matches any (`PostFilter`) */
+  @property({ type: Array }) filters?: readonly PostFilter[];
+  @property({ type: Object }) place?: ListPlace;
   @property({ type: Array }) kinds?: number[];
-  @property({ type: Object }) tags?: Record<string, string | string[]>;
   @property({ type: Number }) maxEvents?: number;
   @property({ type: Boolean, attribute: 'hide-empty' }) hideEmpty = false;
   @property({ type: Array }) aggregate: Aggregation[] = [];
@@ -87,8 +89,8 @@ export class StrAggregate extends StrElement {
   }
 
   get _source(): AggregateSource {
-    const { postType, manifests, links, authors, kinds, tags, maxEvents, relays } = this;
-    return { postType, manifests, links, authors, kinds, tags, maxEvents, relays };
+    const { filters, place, postType, manifests, links, kinds, maxEvents, relays } = this;
+    return { filters, place, postType, manifests, links, kinds, maxEvents, relays };
   }
 
   /** Counts again, e.g. after a post was published */

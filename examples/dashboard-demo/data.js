@@ -20,7 +20,7 @@ const filter = (id) => ({
 const agenda = (id) => ({
   [id]: {
     type: 'StrAgenda',
-    props: { days: 3, tags: { t: { $state: '/topics' } } },
+    props: { days: 3, filters: [{ '#t': { $state: '/topics' } }] },
     children: [],
   },
 });
@@ -30,8 +30,7 @@ const feed = (id) => ({
     props: {
       kinds: [1],
       limit: 3,
-      authors: PHOTOGRAPHERS,
-      tags: { t: { $state: '/topics' } },
+      filters: [{ authors: PHOTOGRAPHERS, '#t': { $state: '/topics' } }],
       commentsEnabled: false,
       reactionsEnabled: false,
     },
@@ -51,6 +50,7 @@ export const SCENE = {
   id: 'demo-scene',
   version: '1.0.0',
   metadata: { name: 'Demo scene', description: 'Events and posts by topic' },
+  components: { StrAgenda: '0.2', StrFeed: '0.2' },
   body: [
     {
       format: 'json-render@0.24',
@@ -84,7 +84,7 @@ export const SCENE = {
           month: { type: 'StrSection', props: { label: 'Month' }, children: ['monthAgenda'] },
           monthAgenda: {
             type: 'StrAgenda',
-            props: { view: 'month', tags: { t: { $state: '/topics' } } },
+            props: { view: 'month', filters: [{ '#t': { $state: '/topics' } }] },
             visible: { $state: '/view', eq: 'month' },
             children: [],
           },

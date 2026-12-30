@@ -23,6 +23,8 @@ export interface MapItem extends GeoCoordinates {
   /** Unique among a source's items; `osm:<type>:<id>` for an OpenStreetMap place */
   id: string;
   name: string;
+  /** What it is called in the languages posts about it may use (`nominatimNames`) */
+  names?: readonly string[];
   address?: string;
   description?: string;
   category?: string;

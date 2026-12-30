@@ -4,9 +4,14 @@ import type { MarkdownFormat } from '@stufftr/plugin-markdown';
 import { type CommunityMessages, DEFAULT_COMMUNITY_MESSAGES } from './communityMessages';
 import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
 import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
+import { DEFAULT_JOIN_MESSAGES, type JoinMessages } from './joinMessages';
 import type { SecurityLevel } from './types';
 
-export interface ChatMessages extends DetailsMessages, CommunityMessages, FileMessages {
+export interface ChatMessages
+  extends DetailsMessages,
+    CommunityMessages,
+    FileMessages,
+    JoinMessages {
   signIn: string;
   signInHint: string;
   loading: string;
@@ -232,6 +237,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_DETAILS_MESSAGES,
   ...DEFAULT_COMMUNITY_MESSAGES,
   ...DEFAULT_FILE_MESSAGES,
+  ...DEFAULT_JOIN_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
   loading: 'Loading…',

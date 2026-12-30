@@ -5,6 +5,12 @@ import { nothing, render } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { outboxPreview } from './outboxPreview';
 
+// A type the app doesn't have is looked for on relays: none in a test
+vi.mock('@stufftr/signer', async (original) => ({
+  ...(await original<typeof import('@stufftr/signer')>()),
+  fetchEvents: async () => [],
+}));
+
 afterEach(() => document.body.replaceChildren());
 
 const item = (draft: OutboxItem['draft']): OutboxItem =>

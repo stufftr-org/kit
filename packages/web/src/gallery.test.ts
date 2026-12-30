@@ -5,7 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const A = 'a'.repeat(64);
 const PAGE = `30818:${A}:garage`;
 const post = (id: string, created_at = 1): SignedEvent =>
-  ({ id, pubkey: A, kind: 1, created_at, content: id, tags: [], sig: '' }) as SignedEvent;
+  ({
+    id,
+    pubkey: A,
+    kind: 1,
+    created_at,
+    content: id,
+    tags: [['a', PAGE]],
+    sig: '',
+  }) as SignedEvent;
 const page = post('page');
 
 const fetchFeedEvents = vi.fn(async (_filters: unknown, _options: unknown) => ({

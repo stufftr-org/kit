@@ -326,6 +326,14 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         if (await client.groups.has(conversation.target))
           await client.groups.destroy(conversation.target);
       },
+      canBeAdded: async () => {
+        if (client && options.reachable !== false) {
+          await client.keyPackages.ensurePublished({ relays: [...relays] });
+          await context.inbox.announce();
+          return true;
+        }
+        return (await fetchKeyPackages([context.pubkey], relays)).has(context.pubkey);
+      },
       leave: (conversation) =>
         withClient(async (c) => {
           await leaveGroup(c, await groupOf(c, conversation), context.pubkey);

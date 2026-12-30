@@ -6,6 +6,9 @@
     "name": "Notes",
     "description": "Notes of the people you follow, by topic, and of everyone"
   },
+  "components": {
+    "StrFeed": "0.2"
+  },
   "body": [
     {
       "format": "json-render@0.24",
@@ -62,9 +65,15 @@
             "type": "StrFeed",
             "props": {
               "kinds": [1],
-              "authors": {
-                "$template": "3:${/host/user/pubkey}:"
-              },
+              "filters": [
+                {
+                  "authors": {
+                    "$list": {
+                      "$template": "3:${/host/user/pubkey}:"
+                    }
+                  }
+                }
+              ],
               "limit": 30
             },
             "visible": {
@@ -84,10 +93,22 @@
             "props": {
               "label": "Topics",
               "options": [
-                { "value": "nostr", "label": "Nostr" },
-                { "value": "bitcoin", "label": "Bitcoin" },
-                { "value": "music", "label": "Music" },
-                { "value": "punk", "label": "Punk" }
+                {
+                  "value": "nostr",
+                  "label": "Nostr"
+                },
+                {
+                  "value": "bitcoin",
+                  "label": "Bitcoin"
+                },
+                {
+                  "value": "music",
+                  "label": "Music"
+                },
+                {
+                  "value": "punk",
+                  "label": "Punk"
+                }
               ],
               "value": {
                 "$bindState": "/topics"
@@ -99,11 +120,13 @@
             "type": "StrFeed",
             "props": {
               "kinds": [1],
-              "tags": {
-                "t": {
-                  "$state": "/topics"
+              "filters": [
+                {
+                  "#t": {
+                    "$state": "/topics"
+                  }
                 }
-              },
+              ],
               "limit": 30
             },
             "children": []

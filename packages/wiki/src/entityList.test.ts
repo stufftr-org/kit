@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entityListFilters, entityListMatches, linkedPageTags } from './entityList';
+import { entityListMatches, linkedPageTags } from './entityList';
 
 const author = 'a'.repeat(64);
 const brewery = `30818:${author}:pivovar-x`;
@@ -23,13 +23,5 @@ describe('a list of wiki entities (StrEntities, #698)', () => {
     expect(matches(page('ipa-cider', linked))).toBe(false);
     expect(matches({ ...page('ipa-beer', linked), kind: 1 })).toBe(false);
     expect(linkedPageTags([brewery, 'osm:node/1'])).toEqual(['pivovar-x']);
-  });
-
-  it('asks relays for the pages linking any of the links', () => {
-    expect(entityListFilters({ links: [brewery, 'osm:node/1'] })).toEqual({
-      kinds: [30818],
-      tagFilters: {},
-      linkFilters: [{ '#a': [brewery] }, { '#i': ['osm:node/1'] }],
-    });
   });
 });

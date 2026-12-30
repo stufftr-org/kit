@@ -268,6 +268,8 @@ export interface TransportSession {
   invite?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;
   /** Takes a person out, with all their devices: they can't read what comes after */
   remove?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;
+  /** Whether others can add the user to a group now, on this device; does what is missing for it */
+  canBeAdded?: () => Promise<boolean>;
   leave?: (conversation: Conversation) => Promise<Result<void>>;
   /** The user deletes a `closed` conversation: what the transport itself keeps of it goes too */
   deleteClosed?: (conversation: Conversation) => Promise<void>;

@@ -33,6 +33,7 @@ Without it groups are kept in memory, for tests.
   them its chats can't be read. Others see one person, whichever device they write from.
 - When the chat opens, it publishes what others need to write to the user first: a key package, and
   their inbox relays (kind 10050) if they have none. `reachable: false` leaves that out.
+  `chat.canBeAdded()` does it at once and says whether others can add the user.
 - A new chat is on the devices its people have then (the last 5 of each). A device set up later asks the
   others (`chat.devices`), and the user compares a code there. Any site that can sign as the user could
   ask, so it's never added without that. The request expires after a day (NIP-40), so relays drop it

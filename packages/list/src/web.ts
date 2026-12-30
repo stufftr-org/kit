@@ -11,7 +11,7 @@
 import './registerList';
 import { listFieldPlugin } from './listField';
 import { manifestListPresets } from './core';
-import { BOOKMARK_SET_KIND, BOOKMARKS_KIND } from './types';
+import { BOOKMARK_SET_KIND, BOOKMARKS_KIND, PEOPLE_SET_KIND } from './types';
 import './web/listInput';
 import './web/listSave';
 import './web/listView';
@@ -35,7 +35,7 @@ registerAction({
 // A post linking a list (`nostr:naddr…`) shows the list
 registerView({
   id: 'str-list-view',
-  target: { kinds: [BOOKMARKS_KIND, BOOKMARK_SET_KIND] },
+  target: { kinds: [BOOKMARKS_KIND, BOOKMARK_SET_KIND, PEOPLE_SET_KIND] },
   tagName: 'str-list-view',
 });
 

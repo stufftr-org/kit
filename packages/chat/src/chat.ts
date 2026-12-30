@@ -110,6 +110,8 @@ export interface Chat {
   canInvite: (id: string, pubkeys: readonly string[]) => Promise<readonly string[]>;
   /** Takes a person out of a group, for its admins */
   remove: (id: string, pubkey: string) => Promise<Result<void>>;
+  /** Whether others can add the user to a private group now; does what is missing for it */
+  canBeAdded: () => Promise<boolean>;
   leave: (id: string) => Promise<Result<void>>;
   /**
    * Deletes a `closed` chat from this device: a deleted channel alone; when the user was removed
@@ -390,6 +392,10 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const mayRemoveHere = at && mayRemove({ ...at, pubkey }, member);
       const removed = mayRemoveHere && (await at.session.remove?.(at.conversation, member));
       return removed || fail("You can't remove this person");
+    },
+    canBeAdded: async () => {
+      const ready = [...sessions.values()].map((s) => s.canBeAdded?.().catch(() => false) ?? false);
+      return (await Promise.all(ready)).includes(true);
     },
     leave: async (id) => {
       const at = of(id);

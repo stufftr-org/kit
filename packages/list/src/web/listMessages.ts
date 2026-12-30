@@ -1,4 +1,5 @@
 import type { ListTitleNames } from '../listTitles';
+import type { ListTypeName } from '../listTypes';
 import type { MyListsMessages } from '../myLists';
 
 /**
@@ -26,6 +27,24 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
   /** Number of items in a list */
   itemCount: (count: number) => string;
   newListPlaceholder: string;
+  /** What a list holds, by its type */
+  typeNames: Record<ListTypeName, string>;
+  /** What a new list holds: the choice's label */
+  listHolds: string;
+  /** Opens the form that puts things on a list */
+  addItems: string;
+  addItem: string;
+  /** What can be typed or pasted, by the list's type */
+  pasteItem: Record<ListTypeName, string>;
+  /** Puts one of the user's other lists on the list */
+  addList: string;
+  /** Shows what is on a list that is on the list, or hides it */
+  openList: string;
+  closeList: string;
+  /** What was pasted is nothing a list can hold */
+  notForList: string;
+  rename: string;
+  saveTitle: string;
   createList: string;
   creating: string;
   close: string;
@@ -66,6 +85,29 @@ export const DEFAULT_LIST_MESSAGES: ListMessages = {
   noSigner: 'Sign in with a Nostr signer to use lists.',
   itemCount: (count) => (count === 1 ? '1 item' : `${count} items`),
   newListPlaceholder: 'New list',
+  typeNames: {
+    people: 'People',
+    events: 'Events (a calendar)',
+    calendars: 'Calendars',
+    venues: 'Places',
+    bookmarks: 'Bookmarks',
+  },
+  listHolds: 'What the list holds',
+  addItems: '+ Add',
+  addItem: 'Add',
+  pasteItem: {
+    people: 'Or paste a key (npub1…), an address, #topic',
+    events: 'Paste an address (naddr1…), an id, a link, #topic',
+    calendars: 'Paste an address (naddr1…), an id, a link, #topic',
+    venues: 'Or paste an address, an id (osm:node:1), a link, #topic',
+    bookmarks: 'Paste an address, an id, a link, #topic',
+  },
+  addList: 'Or one of your lists',
+  openList: 'Open',
+  closeList: 'Close',
+  notForList: "This isn't an address, a key, an id, a link or a #topic",
+  rename: 'Rename',
+  saveTitle: 'Save',
   createList: 'Create',
   creating: 'Creating…',
   close: 'Close',

@@ -4,6 +4,7 @@
  * <str-chat-list-details>: the list's parts, for an app's own menu
  */
 
+export { StrAskToJoin } from './web/askToJoinElement';
 export type { ChatConfig } from './web/chatConfig';
 export { NostrChat } from './web/chatElement';
 export { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
