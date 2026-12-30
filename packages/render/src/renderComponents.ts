@@ -169,7 +169,10 @@ registerComponent({
           "The private space it runs in, by its id: `/host/space` of the page, e.g. from `StrAppNav`'s `space`. Only one that is open here",
       },
       relays: { ...texts, description: 'Relay URLs it reads the page from' },
-      menu: { ...flag, description: 'true: a "⋯" to copy its JSON and to edit it' },
+      menu: {
+        ...flag,
+        description: 'true: its "⋯" menu, as every post has: edit, copy its JSON, share, delete',
+      },
       noNav: {
         ...flag,
         description: "true: its own `StrMenu` is left out, as the app's menu lists its sections",

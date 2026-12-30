@@ -217,7 +217,7 @@ export class StrChatNew extends ChatElement {
     if (choice) {
       return html`<str-dialog .open=${!this._starting} heading=${m.newChat} @close=${() => this._closed()}>
         ${this._error ? html`<div class="str-message str-error" role="alert">${this._error}</div>` : nothing}
-        ${securityChoice(choice, m, {
+        ${securityChoice(choice, chat, m, {
           use: (transport) => void this._startWith(() => this._use(transport, choice.members)),
         })}
       </str-dialog>`;

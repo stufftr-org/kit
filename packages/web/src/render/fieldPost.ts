@@ -27,6 +27,7 @@ import { drawingRender, FIELD_HOSTS, postsAround } from './postsAround';
 export interface FrameOfPost extends HTMLElement {
   field?: PostField;
   value: unknown;
+  requestUpdate(): void;
   /** Sets the frame's value as if the user had changed it */
   _changed(value: unknown): void;
 }
@@ -58,6 +59,10 @@ export interface FieldPost {
   drafts: boolean;
   /** The post can go to a private space open here: its files may wait to be encrypted (#790) */
   encryptFiles: boolean;
+  /** Settings of the fields without what the author didn't tick (`agreedPost`); `post` has them */
+  withheld?: ReadonlyMap<string, PostField['input']>;
+  /** Those that can't work without it: off */
+  off?: ReadonlySet<string>;
 }
 
 /** Whether an element's post can go to a private space: in a `StrPost`, which uploads what waits */
@@ -108,6 +113,10 @@ export function fieldPostOf(frame: Element): FieldPost | undefined {
 export const attachedFields = (at: FieldPost, field: PostField): PostField[] =>
   fieldsAttachedTo(at.post, field.id).filter((f) => f.visibility?.edit !== 'hidden');
 
+/** Those that may do something: not the ones a setting left unticked turns off */
+const workingFields = (at: FieldPost, field: PostField): PostField[] =>
+  attachedFields(at, field).filter((attached) => !at.off?.has(attached.id));
+
 /** Whether `field` is attached to a text field of its post */
 export const isAttachedField = (field: PostField): boolean => typeof field.attachTo === 'string';
 
@@ -138,7 +147,7 @@ export const hasOwnActions = (field: PostField): boolean => toolbarButtons(field
 
 /** The toolbar buttons of the fields attached to `field`, bound to its post */
 export function toolbarActions(at: FieldPost, field: PostField): BoundFieldAction[] {
-  return attachedFields(at, field).flatMap((attached) =>
+  return workingFields(at, field).flatMap((attached) =>
     toolbarButtons(attached).map((action) => {
       const context = (): FieldActionContext => ({
         field: attached,
@@ -180,7 +189,7 @@ export const belowText = (
 
 /** Completions while typing (`@` mentions): the attached fields' `completion` actions */
 export const textCompleters = (at: FieldPost, field: PostField): Completer[] =>
-  attachedFields(at, field).flatMap((attached) =>
+  workingFields(at, field).flatMap((attached) =>
     fieldActions<CompletionAction>(attached.uiPlugin, { trigger: 'completion' }).map((action) => ({
       trigger: action.prefix,
       search: (query: string, f: PostField) => action.run({ query, field: f }),
@@ -194,7 +203,7 @@ export function textEventHandler(
   field: PostField,
   trigger: 'paste' | 'drop'
 ): ((event: ClipboardEvent | DragEvent) => void) | undefined {
-  const bound = attachedFields(at, field).flatMap((attached) =>
+  const bound = workingFields(at, field).flatMap((attached) =>
     fieldActions<TextEventAction>(attached.uiPlugin, { trigger }).map((action) => ({
       action,
       attached,

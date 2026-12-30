@@ -10,7 +10,7 @@ import { entryPlaces, holdsEntry } from './entries';
 import { hasEntries, type NavEntry, type NavPage, type NavTarget } from './items';
 
 /** Where a component's entries are in the menu */
-export interface EntryPlace {
+interface EntryPlace {
   at: NavTarget;
   own: MenuEntries;
 }

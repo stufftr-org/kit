@@ -50,8 +50,10 @@ export class StrChatGroupPage extends StrElement {
   @state() _busy = false;
   @state() _error = '';
 
-  override updated(changed: Map<string, unknown>): void {
-    if (changed.has('chat') || changed.has('conversation')) void this._load();
+  /** The details give it its chat before they show it */
+  override connectedCallback(): void {
+    super.connectedCallback();
+    void this._load();
   }
 
   async _load(): Promise<void> {

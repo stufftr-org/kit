@@ -83,7 +83,7 @@ A chat that is picked is `item` in `str-menu-open`. `chatEntryTarget(item)` give
 
 ### A group's own page
 
-A private group can have a page, e.g. its plans or its shopping list: "Page of the group" in the chat's "⋯" menu (Marmot and NIP-17 groups).
+A private group can have a page, e.g. its plans or its shopping list: "Page of the group" in the chat's Details (Marmot and NIP-17 groups).
 An admin sets it, in a group without admins any member, and every member gets it: the menu then shows the group once, as that page with its sections and the chat in it.
 The page runs in the group's [private space](https://github.com/stufftr-org/kit/blob/main/packages/chat/README.md#private-posts-of-a-group), so its `community` values and posts are the group's.
 The page itself is public, like every manifest; only the group knows that it is theirs.

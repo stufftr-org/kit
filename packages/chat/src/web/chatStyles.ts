@@ -234,6 +234,13 @@ export const chatStyles = css`
     gap: var(--str-space-2);
     margin: var(--str-space-2) var(--str-space-3);
   }
+  .asked {
+    width: 100%;
+    max-width: 28rem;
+    margin: auto;
+    padding: var(--str-space-4);
+    box-sizing: border-box;
+  }
   .notice p {
     flex: 1 1 14rem;
     margin: 0;

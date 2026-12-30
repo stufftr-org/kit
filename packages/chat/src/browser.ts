@@ -3,7 +3,7 @@
  * kept in IndexedDB.
  */
 
-export { keepChatInAddress } from './browser/address';
+export { keepChatInAddress, personChatLink, setChatAddress } from './browser/address';
 export {
   accountChat,
   addChatTransport,

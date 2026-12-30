@@ -4,6 +4,8 @@
  */
 
 import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import { pubkeysFromText } from '../openConversation';
 
 const PREFIX = '#chat=';
 const THREAD = '&thread=';
@@ -30,6 +32,27 @@ export const chatHash = (conversation: string | null, thread: string | null): st
     ? `${PREFIX}${encodeURIComponent(conversation)}${thread ? THREAD + encodeURIComponent(thread) : ''}`
     : '';
 
+// Module state: the page that opens a chat by its address, for links to it
+let chatAddress: string | undefined;
+
+/**
+ * Where a link to a chat opens: the address of an app that opens `#chat=…`. `keepChatInAddress`
+ * sets it to its own page; an app that reads the address itself says it here
+ */
+export function setChatAddress(address: string | undefined): void {
+  chatAddress = address;
+}
+
+/**
+ * A link that opens a chat with this person (`<app>#chat=npub1…`), started if there is none; it
+ * sends nothing. Undefined while no page is known that opens it
+ */
+export function personChatLink(pubkey: string): string | undefined {
+  const npub = encodeNpub(pubkey);
+  if (!chatAddress || !npub) return undefined;
+  return new URL(chatHash(npub, null), chatAddress).href;
+}
+
 export interface KeepInAddressOptions {
   /**
    * Whether a conversation may stand in the address, which the browser's history keeps. Without it
@@ -49,6 +72,7 @@ export function keepChatInAddress(
     if (conversation !== element.conversation) element.conversation = conversation;
     if (thread !== element.thread) element.thread = thread;
   };
+  setChatAddress(`${location.origin}${location.pathname}${location.search}`);
   if (fromAddress().conversation) show(fromAddress());
   const onAddress = () => show(fromAddress());
   const observer = new MutationObserver(() => {
@@ -56,7 +80,10 @@ export function keepChatInAddress(
     const hash = chatHash(open && keeps(open) ? open : null, element.getAttribute('thread'));
     const { conversation = null, thread = null } = fromAddress();
     if (hash === chatHash(conversation, thread)) return;
-    history.pushState(null, '', `${location.pathname}${location.search}${hash}`);
+    const url = `${location.pathname}${location.search}${hash}`;
+    // A link to a person became the chat with them: Back would only open it again
+    if (hash && conversation && pubkeysFromText(conversation)) history.replaceState(null, '', url);
+    else history.pushState(null, '', url);
   });
   observer.observe(element, { attributes: true, attributeFilter: ['conversation', 'thread'] });
   addEventListener('popstate', onAddress);

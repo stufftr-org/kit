@@ -118,6 +118,7 @@ export {
   type OpenedConversation,
   openConversation,
   pubkeysFromText,
+  sendPrivately,
   switchTransport,
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
