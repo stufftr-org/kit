@@ -14,7 +14,7 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
-import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import type { DisplayableEvent, NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type {
   ActionOutput,
   ActionPlace,
@@ -76,6 +76,13 @@ export interface Action {
   attributes?: Readonly<Record<string, string>>;
   /** A number shown after the label when it isn't 0, e.g. how many posts wait */
   count?: () => Promise<number>;
+  /** At a post's `event-menu`: said after the label, asked each time the menu opens, e.g. "Saved" */
+  note?: (event: DisplayableEvent) => Promise<string | undefined>;
+  /**
+   * At `event-menu`: only for a published post anyone can read, as it names the post in public;
+   * not for a private one, nor in a composer's menu
+   */
+  publicOnly?: boolean;
   /** Runs it; each trigger has its own context (`ExtractAction`, `PublishStepAction`, …) */
   run?: (context: never) => unknown;
   /** Loads it (its element) when first used */
