@@ -1,6 +1,7 @@
 /**
  * #729 "Manifest creator" (test mode ticked at the top first)
  */
+
 import {
   editAs,
   elementLabel,
@@ -15,6 +16,7 @@ import {
   showPreview,
   showTree,
 } from './support/creator';
+import { editInMenu } from './support/demo';
 import { expect, itemOf, test } from './support/fixtures';
 import { exampleManifest, seedManifest } from './support/seed';
 
@@ -71,7 +73,7 @@ test('"Mine" and "Everyone\'s"', async ({ page, signIn, keys, relay, shot }) => 
   await shot('everyone');
 
   // Edit opens it in the editor
-  await itemOf(all, 'Cafe Review').getByRole('button', { name: 'Edit' }).click();
+  await editInMenu(itemOf(all, 'Cafe Review'));
   await expect(creator.editor.getByRole('textbox', { name: 'Id id' })).toHaveValue(
     'cafe-review-v1'
   );

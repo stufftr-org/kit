@@ -4,7 +4,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { type Creator, openCreator, openExample, showEditor, showPreview } from './support/creator';
-import { menuItem, openMenu } from './support/demo';
+import { editInMenu, menuItem, openMenu } from './support/demo';
 import { expect, itemOf, test } from './support/fixtures';
 import { seedEvent } from './support/seed';
 
@@ -211,7 +211,7 @@ test('Edit an already published review and publish it', async ({
   await expect.poll(() => relay.events().some((e) => e.content === 'First version')).toBe(true);
 
   const published = itemOf(feed(creator), 'First version');
-  await published.getByRole('button', { name: 'Edit', exact: true }).click();
+  await editInMenu(published);
   // The post opens for editing in its place in the feed
   const editing = feed(creator).locator('textarea').first();
   await expect(editing).toHaveValue('First version');

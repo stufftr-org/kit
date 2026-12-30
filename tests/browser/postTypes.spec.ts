@@ -8,6 +8,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { type Creator, openCreator } from './support/creator';
+import { editInMenu } from './support/demo';
 import { expect, itemOf, test } from './support/fixtures';
 import type { RelayEvent } from './support/localRelay';
 import {
@@ -261,7 +262,7 @@ for (const key of EXAMPLE_KEYS) {
     await test.step(`Edit it, change “${editField.id}”, save: the same kind, only that value changed`, async () => {
       const before = new Set(relay.events().map((e) => e.id));
       const card = itemOf(feed, editField.required ? editValue : findBy);
-      await card.getByRole('button', { name: 'Edit', exact: true }).first().click();
+      await editInMenu(card);
       await replaceValue(feed, editValue, changed);
       await feed.getByRole('button', { name: 'Publish the changes' }).first().click();
       await expect
@@ -322,7 +323,7 @@ for (const key of EXAMPLE_KEYS) {
         timeout: 15_000,
       });
       const before = new Set(relay.events().map((e) => e.id));
-      await theirs.getByRole('button', { name: 'Edit', exact: true }).first().click();
+      await editInMenu(theirs);
       await replaceValue(theirs, current, `${editValue} by B`);
       await theirs.getByRole('button', { name: 'Suggest the changes' }).first().click();
       await expect

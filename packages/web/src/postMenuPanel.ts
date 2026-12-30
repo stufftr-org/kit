@@ -27,8 +27,8 @@ export interface MenuItemsOptions {
   raw?: RawEventData;
   /** The post's JSON to copy, by what it is called */
   jsonLabel?: string;
-  /** Opens the post's editor */
-  onEdit?: () => void;
+  /** Opens the post's editor, or the form to suggest changes to somebody else's */
+  onEdit?: { label: string; run: () => void };
   messages: PostMenuMessages;
   /** The copy that just ran, and how it went */
   copied?: { target: CopyTarget; ok: boolean };
@@ -97,8 +97,8 @@ export const renderMenuItems = ({
   </button>`;
   return html`${
     onEdit
-      ? html`<button type="button" class="str-menu-item" role="menuitem" part="edit" @click=${onEdit}>
-          ${m.edit}
+      ? html`<button type="button" class="str-menu-item" role="menuitem" part="edit" @click=${onEdit.run}>
+          ${onEdit.label}
         </button>`
       : nothing
   }${json ? html`${view(false, m.asForm)}${view(true, m.asJson)}` : nothing}${
