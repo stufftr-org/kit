@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import type { NostrTag } from '@stufftr/core/nostr/event';
 import { getAction, type MenuAction, registerAction } from '@stufftr/plugins/actions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './eventMenuItems';
@@ -11,7 +12,7 @@ const event = {
   pubkey: 'a'.repeat(64),
   created_at: 1,
   content: '',
-  tags: [['d', 'x']],
+  tags: [['d', 'x']] as NostrTag[],
 };
 const address = `31922:${event.pubkey}:x`;
 const enhance = getAction('event-enhance') as MenuAction;
