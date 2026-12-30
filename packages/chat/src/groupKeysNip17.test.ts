@@ -3,6 +3,8 @@ import type { SignedEvent } from '@stufftr/signer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChat } from './chat';
 import { groupKeys, movedFrom } from './groupKeys';
+import { textMessage } from './messages';
+import { movedTo, removeFromGroup } from './removeFromGroup';
 import { memoryRelays, testAccount } from './testing';
 import { nip17Transport } from './transports/nip17';
 
@@ -143,5 +145,88 @@ describe('group spaces of NIP-17 groups (#720)', () => {
     expect(ours.success && other.success && ours.data.id === other.data.id).toBe(true);
     mine.stop();
     theirs.stop();
+  });
+});
+
+describe('removing someone from a NIP-17 group (#728)', () => {
+  beforeEach(() => {
+    relays.current = memoryRelays();
+  });
+  const TEXT = 'It goes on here';
+
+  /** Alena's and Sebastian's chats, in a group with Carol and `more` */
+  async function groupOf(more: string[] = []) {
+    const [a, s] = await Promise.all([start(alena), start(sebastian)]);
+    const members = [sebastian.pubkey, carol.pubkey, ...more];
+    const group = data(await a.create('nip17', { members, title: 'Zine' }));
+    data(await a.send(group.id, textMessage('Hello all')));
+    await arrived(s, group.id);
+    return { a, s, group };
+  }
+
+  it('goes on as a new chat of the others, who read it there; the old one leads to it', async () => {
+    const dana = testAccount();
+    const { a, s, group } = await groupOf([dana.pubkey]);
+    await a.setDisappearing(group.id, 3600);
+    expect(movedTo(a, group)).toBeUndefined();
+    const next = data(await removeFromGroup(a, group.id, carol.pubkey, TEXT));
+    expect([...next.members].sort()).toEqual([alena.pubkey, sebastian.pubkey, dana.pubkey].sort());
+    expect(next.title).toBe('Zine');
+    expect((await a.settings(next.id)).disappearAfter).toBe(3600);
+    await arrived(s, next.id);
+    expect(s.messages(next.id).map((m) => m.content)).toEqual([TEXT]);
+    for (const chat of [a, s])
+      expect(movedTo(chat, group)).toMatchObject({
+        conversation: { id: next.id },
+        without: carol.pubkey,
+      });
+    // Nothing tells the one removed
+    expect(a.messages(group.id).map((m) => m.content)).toEqual(['Hello all']);
+  });
+
+  it('takes the private space along, and only where there is one', async () => {
+    const { a, s, group } = await groupOf();
+    const keys = groupKeys(a, group.id);
+    const first = data(await keys.rotate());
+    const next = data(await removeFromGroup(a, group.id, carol.pubkey, TEXT));
+    // Without its title: it is their chat of two now
+    expect(next.title).toBeUndefined();
+    await arrived(s, next.id, 2);
+    const theirs = groupKeys(s, next.id);
+    expect(theirs.spaceId()).toBe(group.id);
+    expect(theirs.ring().map((k) => k.generation)).toEqual([
+      first.generation + 1,
+      first.generation,
+    ]);
+    keys.stop();
+    theirs.stop();
+
+    const other = data(await a.create('nip17', { members: [carol.pubkey, testAccount().pubkey] }));
+    const without = data(await removeFromGroup(a, other.id, carol.pubkey, TEXT));
+    expect(a.messages(without.id)).toHaveLength(1);
+  });
+
+  it('doesn’t mix into a chat the others have already, and sends its message once', async () => {
+    const { a, group } = await groupOf();
+    const dm = data(await a.create('nip17', { members: [sebastian.pubkey] }));
+    data(await a.send(dm.id, textMessage('Only us')));
+    expect((await removeFromGroup(a, group.id, carol.pubkey, TEXT)).success).toBe(false);
+    expect(a.messages(dm.id)).toHaveLength(1);
+
+    const next = data(await removeFromGroup(a, group.id, sebastian.pubkey, TEXT));
+    data(await removeFromGroup(a, group.id, sebastian.pubkey, TEXT));
+    expect(a.messages(next.id)).toHaveLength(1);
+  });
+
+  it('is for others in a group: not oneself, nor in a chat of two', async () => {
+    const { a, group } = await groupOf();
+    const dm = data(await a.create('nip17', { members: [sebastian.pubkey] }));
+    const tries = [
+      [group.id, alena.pubkey],
+      [group.id, testAccount().pubkey],
+      [dm.id, sebastian.pubkey],
+    ] as const;
+    for (const [id, person] of tries)
+      expect((await removeFromGroup(a, id, person, TEXT)).success).toBe(false);
   });
 });

@@ -131,6 +131,7 @@ export {
 } from './panels';
 export { conversationName, conversationPicture, nameOf, pictureOf, profileNameOf } from './people';
 export { followRelays, INBOX_RELAYS_KIND, inboxRelays, sendTo } from './relays';
+export { movedTo, removeFromGroup } from './removeFromGroup';
 export { draftToRumor, makeRumor, parseRumor } from './rumor';
 export {
   chooseTransport,

@@ -56,7 +56,7 @@ import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
 import { selectionBar } from './selectionBar';
 import { selectionBarStyles } from './selectionBarStyles';
-import { draftHere, followMenu, jumpTo, tellOpen, threadBar, threadRoot } from './threadView';
+import { draftHere, followMenu, goTo, jumpTo, tellOpen, threadBar, threadRoot } from './threadView';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
 
@@ -477,11 +477,7 @@ export class NostrChat extends ChatElement {
           : nothing
       }
       ${detailsView(this, chat, {
-        open: (next) => {
-          this.thread = undefined;
-          tellOpen(this, next.id);
-          void this._show({ type: 'open', conversation: next });
-        },
+        open: (next) => goTo(this, next),
         left: (gone) => {
           this._opened = { type: 'none' };
           this.dispatchEvent(new CustomEvent('chat-left', { detail: gone }));

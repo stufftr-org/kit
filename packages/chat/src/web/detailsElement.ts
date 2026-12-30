@@ -27,7 +27,8 @@ import {
   type PanelView,
   sectionsOf,
 } from '../panels';
-import { nameOf } from '../people';
+import { nameOf, profileNameOf } from '../people';
+import { removeFromGroup, removesByMoving } from '../removeFromGroup';
 import { transportName } from '../security';
 import type { ChatSettings } from '../settings';
 import type { Result, SecurityLevel, TransportId } from '../types';
@@ -260,14 +261,22 @@ export class StrChatDetails extends StrElement {
   /** Asks, then takes the person out of the group */
   _remove({ chat, conversation }: Subject, person: string): void {
     const m = this.messages;
+    const name = nameOf(person, chat.nicknames());
+    const isMove = removesByMoving(chat, conversation);
     this._asking = {
-      message: m.removeFromGroupConfirm(nameOf(person, chat.nicknames())),
+      message: isMove ? m.groupMoveConfirm(name) : m.removeFromGroupConfirm(name),
       confirm: m.removeFromGroup,
       danger: true,
       run: () =>
-        void this._do(() => chat.remove(conversation.id, person)).then((isDone) => {
+        void this._do(async () => {
+          // Others read the text: the user's own nickname for them stays private
+          const text = m.groupMoved(profileNameOf(person), conversation.title);
+          const left = await removeFromGroup(chat, conversation.id, person, text);
+          if (left.success && isMove) this._tell('chat-open-id', left.data.id);
+          return left;
+        }).then((isDone) => {
           if (!isDone) return;
-          if (this._steps.length > 1) this._back();
+          if (this._steps.length > 1 && !isMove) this._back();
           else this._close();
         }),
     };
