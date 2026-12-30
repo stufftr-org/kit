@@ -307,6 +307,14 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
             ? ok(undefined)
             : fail("None of this person's devices could be added");
         }),
+      canBeAdded: async () => {
+        if (client && options.reachable !== false) {
+          await client.keyPackages.ensurePublished({ relays: [...relays] });
+          await context.inbox.announce();
+          return true;
+        }
+        return (await fetchKeyPackages([context.pubkey], relays)).has(context.pubkey);
+      },
       leave: (conversation) =>
         withClient(async (c) => {
           await leaveGroup(c, await groupOf(c, conversation), context.pubkey);
