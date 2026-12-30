@@ -59,6 +59,7 @@
     "@arethetypeswrong/cli": "0.18.6",
     "@biomejs/biome": "^2.6.12",
     "@changesets/cli": "3.2.0",
+    "@evolu/relay": "4.3.7",
     "@playwright/test": "1.66.1",
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
