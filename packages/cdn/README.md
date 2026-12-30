@@ -127,6 +127,7 @@ Loading the bundle automatically registers every custom element:
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
 | Outbox | `<str-post-outbox>` (posts published later: drafts, timed posts, upload later; see [@stufftr/local](../local/README.md)) |
 | Storage | `<str-post-storage>` (what is kept on the device and how much space is left; free space; see [@stufftr/local](../local/README.md)) |
+| Backup file | `<str-post-backup>` (saves posts, drafts, private chats and settings kept here in an encrypted file, and loads one back; `split/chat.js`, and in `<str-post-local>`; see [@stufftr/local](../local/README.md#webbackup)) |
 | Sync | `<str-post-sync>` (drafts and settings between the user's devices; `split/sync.js` only, see [Sync from the CDN](#sync-from-the-cdn)) |
 | Installable app | `<str-post-install>`, `<str-post-update>`, `<str-post-offline>` (install, a new version, offline; see [@stufftr/pwa](../pwa/README.md)) |
 | Relay health | `<str-post-relay-health>` (relays that dropped the user's events: send them again, use another relay; see [@stufftr/local](../local/README.md)) |

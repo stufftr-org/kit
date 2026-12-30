@@ -58,6 +58,18 @@ You can switch parts off, and keep each secret setting (an API key, a password) 
 Photos never sync: a draft's photos stay on the device where you added them.
 Your Nostr secret key never syncs: it stays in your signer.
 
+## A backup file
+
+Under "On this device", a site can offer "Save a backup file": your posts kept here, drafts with their photos, chats and settings in one file.
+It is encrypted, and only your own signer opens it: keep your account's key safe too.
+Loading it adds what is missing here and changes nothing else; posts that weren't sent yet wait until you send them.
+
+- Passwords and keys you entered in settings (for an AI or a map) are in it, as private as the rest.
+- Not in it: your account's secret key, which your signer keeps. Disappearing messages, since the file would keep them. Photos and files that are on servers are links in it, and may be gone later.
+- Messages of public chats and communities are in it too, as relays may drop them. A community can be read; to write in it, join it.
+- Marmot groups come back to read. To write in them, add this device to them again.
+- Load only files you saved yourself: someone else could make one that looks like yours.
+
 ## When a relay loses your posts
 
 Relays sometimes drop old posts.

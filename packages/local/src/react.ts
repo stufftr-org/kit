@@ -1,6 +1,7 @@
 /** @stufftr/local/react - What is kept on the device, as React components (the outbox is `NostrPostOutbox` of `@stufftr/react`) */
 
 import { strComponent } from '@stufftr/ui/react';
+import type { StrPostBackup as StrPostBackupElement } from './web/backupElement';
 import type { NostrPostDestination } from './web/destinationElement';
 import type { StrKeptSettings as StrKeptSettingsElement } from './web/keep';
 import type { StrKeptPlace as StrKeptPlaceElement } from './web/keptPlace';
@@ -21,6 +22,12 @@ export const StrPostLocal = /* @__PURE__ */ strComponent<NostrPostLocal>(
 export const StrPostSync = /* @__PURE__ */ strComponent<NostrPostSync>(
   'str-post-sync',
   () => import('./web/syncElement')
+);
+
+/** Saves what is kept here in an encrypted file, and loads one back */
+export const StrPostBackup = /* @__PURE__ */ strComponent<StrPostBackupElement>(
+  'str-post-backup',
+  () => import('./web/backupElement')
 );
 
 /** How much is kept on the device, and clearing it */
