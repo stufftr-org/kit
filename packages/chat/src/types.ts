@@ -267,6 +267,8 @@ export interface TransportSession {
   /** Reads a conversation the transport doesn't follow by itself (public ones) */
   watch?: (conversation: Conversation) => () => void;
   invite?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;
+  /** Whether others can add the user to a group now, on this device; does what is missing for it */
+  canBeAdded?: () => Promise<boolean>;
   leave?: (conversation: Conversation) => Promise<Result<void>>;
   /** Sets the chat's timer (`disappearing: 'chat'`); 0 turns it off */
   setDisappearing?: (conversation: Conversation, seconds: number) => Promise<Result<void>>;

@@ -52,6 +52,8 @@ export interface ChatSettings {
   hiddenMessages?: string[];
   /** Message IDs pinned in this chat by this user (synced across their devices) */
   pinnedMessages?: string[];
+  /** Requests to join a group (their messages' ids) the user declined */
+  declinedRequests?: string[];
   /** Messages the user sends here disappear this long after (s), where each message says it */
   disappearAfter?: number;
   /** Of a community: the public parts of the links it was joined by (`communityOfLink`) */
