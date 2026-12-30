@@ -4,7 +4,8 @@
  * topics (`t`), outside ids (`i`) or links (`r`) on them (#1031)
  *
  * An `a` item that is a list itself is opened, not a value: a list of lists is the union of
- * theirs, so each moderator can keep their own. Only the lists' public items are read.
+ * theirs, so each moderator can keep their own. Private items are read from the reader's own lists
+ * only (`privateTags`).
  */
 
 import { newestOf } from '@stufftr/core/helpers/compare';
@@ -13,6 +14,7 @@ import { formatAddress, isReplaceableKind, parseAddress } from '@stufftr/core/no
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { DEFAULT_RELAYS, fetchEvents } from './fetch';
 import type { FetchFilter, SignedEvent } from './index';
+import { privateTags, whenPrivateTags } from './privateTags';
 import { fetchUserRelays } from './relays';
 
 /** What is taken from a list: the tag its values are in */
@@ -44,13 +46,16 @@ const VALID: Partial<Record<ListTag, (value: string) => boolean>> = {
   a: (value) => !!parseAddress(value) && !listAddressOf(value),
 };
 
-const tagValues = (event: SignedEvent, name: string): string[] =>
-  event.tags.flatMap((tag) => (tag[0] === name && tag[1] ? [tag[1]] : []));
+const tagValues = (tags: SignedEvent['tags'], name: string): string[] =>
+  tags.flatMap((tag) => (tag[0] === name && tag[1] ? [tag[1]] : []));
 
 export interface ListOptions {
   /** Where the lists are read from; default their authors' relays, else the default ones */
   relays?: string[];
-  /** The values again, when a newer version of a list arrives after the answer */
+  /**
+   * The values again, when a newer version of a list arrives after the answer, or the reader's
+   * signer has opened the private part of a list of theirs. Without it, the answer waits for that
+   */
   onChange?: (values: string[]) => void;
 }
 
@@ -108,7 +113,7 @@ async function readList(
   return standing(versions.get(address));
 }
 
-type Read = (address: string) => Promise<SignedEvent | undefined>;
+type Read = (address: string) => Promise<SignedEvent['tags'] | undefined>;
 
 /** The values on the lists, and on those they name, as deep as `depth` */
 async function collect(
@@ -125,10 +130,10 @@ async function collect(
   for (const address of lists) seen.add(address);
   const found = await Promise.all(
     lists.map(async (address) => {
-      const list = await read(address);
-      if (!list) return [];
-      const own = take.flatMap((tag) => tagValues(list, tag).filter(VALID[tag] ?? Boolean));
-      return [...own, ...(await collect(tagValues(list, 'a'), take, read, seen, depth - 1))];
+      const tags = await read(address);
+      if (!tags) return [];
+      const own = take.flatMap((tag) => tagValues(tags, tag).filter(VALID[tag] ?? Boolean));
+      return [...own, ...(await collect(tagValues(tags, 'a'), take, read, seen, depth - 1))];
     })
   );
   return found.flat();
@@ -147,6 +152,8 @@ export async function resolveLists(
   const addresses = [lists].flat();
   const tags = [take].flat();
   const versions: Versions = new Map();
+  // The private items of the reader's lists, by the list's event id
+  const hidden = new Map<string, SignedEvent['tags']>();
   let answer: string | undefined;
   let running = false;
   let newer = false;
@@ -172,9 +179,23 @@ export async function resolveLists(
       if (newer) refresh();
     });
   };
-  const fromRelays = (address: string) => readList(address, relays, refresh, versions);
+  const tagsOf = async (list: SignedEvent | undefined) => {
+    if (!list) return undefined;
+    if (!hidden.has(list.id)) {
+      hidden.set(list.id, onChange ? [] : await privateTags(list));
+      // The signer may ask the reader first: the public items don't wait for that
+      if (onChange)
+        whenPrivateTags(list, (tags) => {
+          hidden.set(list.id, tags);
+          if (tags.length > 0) refresh();
+        });
+    }
+    return [...list.tags, ...(hidden.get(list.id) ?? [])];
+  };
+  const fromRelays = async (address: string) =>
+    tagsOf(await readList(address, relays, refresh, versions));
   const readKnown = async (address: string) =>
-    versions.has(address) ? standing(versions.get(address)) : fromRelays(address);
+    versions.has(address) ? tagsOf(standing(versions.get(address))) : fromRelays(address);
 
   let values = await run(fromRelays);
   // Without `onChange`, a newer version that came while loading is followed before returning

@@ -206,8 +206,8 @@ describe('resolvePeople with onChange (review 6482859972)', () => {
     const onChange = vi.fn();
     expect(await resolvePeople(address('a', 'admins'), { onChange })).toEqual([pk('1')]);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // One pass: its `p` and its `a` tags
-    expect(reads).toBe(2);
+    // One pass
+    expect(reads).toBe(1);
     expect(onChange).not.toHaveBeenCalled();
     // One that comes after is still told
     updates[0]?.([list('a', 'admins', [['p', pk('2')]], 2)]);

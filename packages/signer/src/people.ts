@@ -5,7 +5,7 @@
  * An entry is a pubkey (hex, `npub1…`, `nprofile1…`) or a NIP-51 list's address
  * (`30000:<pubkey>:<d-tag>`, `naddr1…`, also a follow list `3:<pubkey>:`). A list gives the people in its
  * `p` tags, and those of the lists its `a` tags name, so each moderator can keep their own:
- * several entries, or a list of lists, are the union. Only the lists' public items are read.
+ * several entries, or a list of lists, are the union. Private items count on the reader's own lists.
  */
 
 import { isHex, isPubkey } from '@stufftr/core/helpers/hex';
