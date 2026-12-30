@@ -22,6 +22,8 @@ vi.mock('@stufftr/signer', async (original) => ({
   ...(await original<typeof import('@stufftr/signer')>()),
   fetchEvents: async () => [],
   getPublicKey: async () => 'f'.repeat(64),
+  // Else it asks real relays where the user publishes, and waits for them
+  getPublishRelays: async () => ['wss://relay.example'],
   signAndPublish: async (e: object) => {
     signed.push(e);
     return { signedEvent: { ...e, id: 'c1', pubkey: 'fan' } };

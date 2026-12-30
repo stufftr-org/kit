@@ -9,7 +9,7 @@
  * device. Sections (#696, Q35): `section` shows only those (one id or a list; empty: all),
  * `str-sections` (`{ sections, inView }`) tells which there are and which is in view (for an app's
  * own navigation, #718), and anchors open `#<id>` and keep the URL on the section in view (#654)
- * unless `anchors="false"`. `menu`: a "⋯" with the manifest's JSON to copy and its editor (#944). `.messages` (`DashboardMessages`) overrides its text. Parts:
+ * unless `anchors="false"`. `menu`: the manifest's "⋯", the one every post has (`<str-post-menu>`, #944; its text: `.menuMessages`). `.messages` (`DashboardMessages`) overrides its text. Parts:
  * `container`, `message`, `error`.
  */
 
@@ -25,9 +25,11 @@ import { inlineParts } from '@stufftr/manifest/postTypePart';
 import { isManifestDraft, knowOwnDraft } from '@stufftr/posts/browser';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
+import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from '../postMenuMessages';
 import { isDrawnByManifest, pageHost, watchPageHost } from './dashboardHost';
 import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
 import { loadListsAgain, showPublished } from './dashboardPublished';
@@ -99,10 +101,15 @@ export class StrDashboard extends StrElement {
 
   /** The app's own menu lists the page's sections: the page's `StrMenu` is left out */
   @property({ type: Boolean, attribute: 'no-nav' }) noNav = false;
-  /** A "⋯" with the manifest's JSON to copy, and its editor */
+  /** The manifest's "⋯", as every post has: Edit, copy its JSON, raw data, share, delete */
   @property({ type: Boolean }) menu = false;
+  @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
 
-  @state() _menu?: typeof import('./manifestMenu').manifestMenu;
+  @state() _menu?: typeof import('./manifestPostMenu').manifestPostMenu;
+  /** The manifest's event, for its menu: as published, or the one it would be */
+  @state() _event?: SignedEvent;
+  /** Its author deleted it from its menu */
+  @state() _deleted = false;
   @state() _loaded?: LoadedRender;
   @state() _status: 'loading' | 'ready' | 'missing' = 'loading';
   @state() _host: HostState = pageHost();
@@ -161,10 +168,7 @@ export class StrDashboard extends StrElement {
 
   override willUpdate(changed: PropertyValues): void {
     if (changed.has('host')) this._host = this._hostNow();
-    if (this.menu && !this._menu)
-      void import('./manifestMenu').then((module) => {
-        this._menu = module.manifestMenu;
-      });
+    if (this.menu && (changed.has('menu') || changed.has('_loaded'))) void this._loadMenu();
     // Relays given after `src`, or others: loaded again from them (review 6471440531); the
     // same relays in a new list load nothing
     const relaysChanged =
@@ -217,7 +221,21 @@ export class StrDashboard extends StrElement {
     if (load === this._loads) this._show(found);
   }
 
+  /** Its menu, and the event the menu is for: what is known at once, then as published */
+  async _loadMenu(): Promise<void> {
+    const loaded = this._loaded;
+    if (!loaded?.spec) return;
+    const { manifestPostMenu, manifestEvents } = await import('./manifestPostMenu');
+    this._menu = manifestPostMenu;
+    for await (const event of manifestEvents(this)) {
+      if (this._loaded !== loaded) return;
+      this._event = event;
+    }
+  }
+
   _show(loaded: LoadedRender | undefined): void {
+    this._event = undefined;
+    this._deleted = false;
     this._loaded = loaded;
     this._postTypes = loaded?.merged ? inlineParts(loaded.merged) : {};
     this._status = loaded?.spec ? 'ready' : 'missing';
@@ -276,6 +294,10 @@ export class StrDashboard extends StrElement {
     }
     const loaded = this._loaded;
     if (!loaded?.spec) return this._problems();
+    if (this._deleted) {
+      const { deleted } = { ...DEFAULT_POST_MENU_MESSAGES, ...this.menuMessages };
+      return html`<p class="str-message str-info" part="message" role="status">${deleted}</p>`;
+    }
     const isDraft = this.manifest === undefined && isManifestDraft(this.src);
     return html`${this.menu ? this._menu?.(this) : nothing}${isDraft ? html`<p class="str-message" part="message">${this._m.draft}</p>` : nothing}${this._keptPlaceTemplate()}<str-render
       part="container"

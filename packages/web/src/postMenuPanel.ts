@@ -1,24 +1,34 @@
 /** Template parts of <str-post-menu>: the menu's items (in its <str-menu-button>) and the raw-data panel */
 
+import { manifestOfEvent } from '@stufftr/manifest/envelopeNostr';
 import type { RawEventData } from '@stufftr/posts';
 import type { EventFact } from '@stufftr/ui/web/event-data';
 import '@stufftr/ui/web/event-data';
 import type { Action } from '@stufftr/plugins/actions';
+import type { SignedEvent } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PostMenuMessages } from './postMenuMessages';
 
 /** What can be copied, and its text */
 export type CopyTarget = 'npub' | 'pointer' | 'json';
 
-export const copyText = (raw: RawEventData, target: CopyTarget): string =>
-  target === 'npub' ? raw.npub : target === 'pointer' ? raw.pointer : raw.json;
+/** `json` of a manifest's event is the manifest: what one pastes elsewhere (#944) */
+export const copyText = (event: SignedEvent, raw: RawEventData, target: CopyTarget): string => {
+  if (target !== 'json') return target === 'npub' ? raw.npub : raw.pointer;
+  const manifest = manifestOfEvent(event);
+  return manifest ? JSON.stringify(manifest, null, 2) : raw.json;
+};
 
 /** `naddr` or `nevent` */
 const pointerPrefix = (raw: RawEventData): string => raw.pointer.split('1')[0] ?? '';
 
 export interface MenuItemsOptions {
-  /** The post's data; none in a composer's menu, which has only packages' items */
+  /** The post's data; none in a composer's menu, nor of a post that isn't signed yet */
   raw?: RawEventData;
+  /** The post's JSON to copy, by what it is called */
+  jsonLabel?: string;
+  /** Opens the post's editor */
+  onEdit?: () => void;
   messages: PostMenuMessages;
   /** The copy that just ran, and how it went */
   copied?: { target: CopyTarget; ok: boolean };
@@ -34,7 +44,7 @@ export interface MenuItemsOptions {
   counts: Readonly<Record<string, number>>;
   /** A composer's Form / JSON switch (#560) */
   json?: { readonly on: boolean; toggle: () => void };
-  /** A composer's "Event to publish": opens its unsigned events (#560) */
+  /** "Event to publish" of a composer or an unsigned post: opens the unsigned events (#560) */
   onUnsigned?: () => void;
   /** The reader's own post, or a composer's open draft: asks, then deletes it (Q40.4 on #560) */
   onDelete?: { label: string; run: () => void };
@@ -42,6 +52,8 @@ export interface MenuItemsOptions {
 
 export const renderMenuItems = ({
   raw,
+  jsonLabel,
+  onEdit,
   messages: m,
   copied,
   onCopy,
@@ -80,7 +92,13 @@ export const renderMenuItems = ({
   >
     ${json?.on === asJson ? '✓ ' : ''}${label}
   </button>`;
-  return html`${json ? html`${view(false, m.asForm)}${view(true, m.asJson)}` : nothing}${
+  return html`${
+    onEdit
+      ? html`<button type="button" class="str-menu-item" role="menuitem" part="edit" @click=${onEdit}>
+          ${m.edit}
+        </button>`
+      : nothing
+  }${json ? html`${view(false, m.asForm)}${view(true, m.asJson)}` : nothing}${
     onUnsigned
       ? html`<button type="button" class="str-menu-item" role="menuitem" @click=${onUnsigned}>
           ${m.unsignedEvent}
@@ -88,9 +106,11 @@ export const renderMenuItems = ({
       : nothing
   }${
     raw
-      ? html`${item('npub', m.copyNpub)} ${item('pointer', m.copyPointer(pointerPrefix(raw)))}
-            ${item('json', m.copyJson)}
-            <button type="button" class="str-menu-item" role="menuitem" @click=${onRaw}>
+      ? html`${item('npub', m.copyNpub)} ${item('pointer', m.copyPointer(pointerPrefix(raw)))}`
+      : nothing
+  }${jsonLabel ? item('json', jsonLabel) : nothing}${
+    raw
+      ? html`<button type="button" class="str-menu-item" role="menuitem" @click=${onRaw}>
               ${m.rawData}
             </button>`
       : nothing

@@ -1,8 +1,19 @@
 /** A link that opens a chat with a person (#712), in the chat example */
 
 import { nip19 } from 'nostr-tools';
+import { openChat } from './support/chat';
 import { expect, test } from './support/fixtures';
 import { seedEvent } from './support/seed';
+import type { TestKey } from './support/testSigner';
+
+/** Somebody whose app has NIP-17 only */
+function seedBerta(relay: Parameters<typeof seedEvent>[0], key: TestKey) {
+  const created_at = Math.floor(Date.now() / 1000);
+  const content = JSON.stringify({ name: 'Berta', about: 'Prints zines in Brno' });
+  seedEvent(relay, key, { kind: 0, created_at, tags: [], content });
+  const tags = [['relay', 'wss://inbox.example']];
+  seedEvent(relay, key, { kind: 10050, created_at, tags, content: '' });
+}
 
 test('A link to a person shows who it is, and opens the chat once signed in', async ({
   page,
@@ -11,19 +22,7 @@ test('A link to a person shows who it is, and opens the chat once signed in', as
   keys,
   shot,
 }) => {
-  seedEvent(relay, keys.b, {
-    kind: 0,
-    created_at: Math.floor(Date.now() / 1000),
-    tags: [],
-    content: JSON.stringify({ name: 'Berta', about: 'Prints zines in Brno' }),
-  });
-  // Where Berta gets private messages
-  seedEvent(relay, keys.b, {
-    kind: 10050,
-    created_at: Math.floor(Date.now() / 1000),
-    tags: [['relay', 'wss://inbox.example']],
-    content: '',
-  });
+  seedBerta(relay, keys.b);
   await signIn(keys.a);
   // Signed out at first: the signer comes only when the user signs in
   await page.addInitScript(() => {
@@ -74,4 +73,32 @@ test('The user’s own link is in "New chat", with a QR code', async ({
   );
   await expect(panel.locator('str-qr').getByRole('button').first()).toBeVisible();
   await shot('own-link');
+});
+
+test('An invitation to the secure chat is sent only on a press, and stands in the chat (#1039)', async ({
+  page,
+  relay,
+  signIn,
+  keys,
+  shot,
+}) => {
+  seedBerta(relay, keys.b);
+  await signIn(keys.a);
+  const panel = await openChat(page, keys.a);
+  await page.evaluate(
+    (hash) => {
+      location.hash = hash;
+    },
+    `#chat=${nip19.npubEncode(keys.b.pubkey)}`
+  );
+  const invitation = panel.locator('str-chat-invitation');
+  const text = invitation.getByRole('textbox', { name: 'Invitation' });
+  await expect(text).toHaveValue(new RegExp(`#chat=${nip19.npubEncode(keys.a.pubkey)}`));
+  await expect(invitation).toContainText('Goes to Berta as a private message');
+  await shot('invitation');
+  await text.fill('Hi Berta, get an app with Marmot');
+  await invitation.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(panel.locator('str-chat-input')).toBeVisible();
+  await expect(panel.locator('str-chat').getByText('Hi Berta, get an app').first()).toBeVisible();
+  await shot('sent');
 });

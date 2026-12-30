@@ -109,6 +109,9 @@ It loads the renderer (`<str-render>`, `<str-compose-linked>`, and with them `@s
 - in view mode with an `event`, an `address` (or the post's versions as `.events`) and nothing inside, the post, an entity page (#698): its post type's body (`postType`, else the one the event names: its manifest's `a` tag, else its manifest label, else its kind's) drawn with the post's values in its scope (`/post/…`) and the page as `/host/event` (`hostEventOf`), so its fields show their views and its lists the posts linking the page, inside a `<str-compose-linked>` for their "Add".
   Around it is the post's card, `<str-post-card>`: its author and time, the private-space badge, the event's actions and the ⋯ menu in the header (parts `card`, `header`, `avatar`, `badge`, `content`); its source line; its linked posts; the update comments applied to it (`.interactionEvents`, from its author, the people it names as organizers and `trustedEditors`) and others' suggested changes, which the viewer can show applied (the card fires `str-post-suggestions`, `{ accepted }`); the raw data with `show-tags` or `show-kind`; an Edit button with `editable`.
   What its edit publishes shows at once, before the app passes it: the update comment among the replies (the author's applied, someone else's a suggestion), a replaced addressable post as the version shown, among the others' it had, also over the `events` and `shown` the app gave until it passes a later one.
+  The ⋯ menu has "Edit" for every post whose post type is known (part `edit`; `hideParts: ["edit"]` or `no-edit` around it leaves it out), which opens the same editor as the button; a manifest opens in the [manifest editor](#writing-a-manifest-stufftrwebmanifest-editor), somebody else's as the reader's extension of it.
+  "Copy event JSON" is "Copy JSON" there and copies the manifest itself (#944).
+  An open page has the same menu with `<str-dashboard menu>`, texts by `.menuMessages`; for a draft, or a page given as `.manifest`, it is the menu of the event it would be: "Event to publish" instead of the raw data, and nothing to embed or delete yet.
   The ⋯ menu of the reader's own post has "Delete…" (part `delete`; Q40.4 on #560): after a confirmation (`<str-confirm-dialog>`), a NIP-09 deletion request is published where the post is, to the relays or the private space it was shared in (`deletePost` of `@stufftr/posts`), the menu fires `str-post-deleted` (`{ event, deletion }`), and the card shows `deleted` (part `deleted`) in its place; when it fails the question stays open with the reason (`deleteFailed`).
   The menu's texts: `deletePost`, `deleteHeading`, `deleteMessage`, `deleteConfirm`, `cancel`, `deleted`, `deleteFailed` (`menuMessages`).
   With `thread`, its comments and reactions too: it is drawn by `<str-post-address thread>` (`@stufftr/web/address-view`), a feed of the one event (by its address, or by its id when it isn't addressable), with the post's `showTags`, `showKind`, `trustedEditors`, `manifestRelays` and `menuMessages`; its `hideParts` apply from around it.
@@ -344,7 +347,9 @@ Parts: `container`, `message`, `error`.
 ### `<str-note-text>`
 
 Plain text as Nostr clients show a note's: links, images and videos, #hashtags and `nostr:` references in place, mentioned people by name.
+A click on an image opens it in `<str-lightbox>` (loaded then), with the text's other images and videos before and after.
 It is the view of the built-in `textarea` field (`StrTextarea`), so a kind 1 note drawn from its post type reads as it did in the card.
 
 Properties: `value` (the text), `author` (their Blossom servers are tried when an image fails to load), `nostr-link-base` (where `nostr:` references link to; default `https://njump.me/`).
+Parts: `media`, and the lightbox's `dialog` and `button`.
 

@@ -122,7 +122,7 @@ Loading the bundle automatically registers every custom element:
 | Post      | `<str-post>` (`StrPost`: composes, edits and shows posts; `mode`: `compose`, `edit`, `view`; see [@stufftr/web](../web/README.md#str-post)) |
 | Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and a post's options) |
 | Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each the type it names; `.manifest`: the post type it reads, never drawn; `.envelope`: a post type as written, drawn for the posts that name it (by label or `a` tag), e.g. the one an editor is writing; `.commentManifest`: the reply box's, an envelope drawn as written, a flat one by its id; `.manifestRelays=false`: relays the post types name aren't used) |
-| Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
+| Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local`, `no-embed` and `no-edit` leave them out; with `.edit` it has "Edit", which calls it) |
 | Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
 | Outbox | `<str-post-outbox>` (posts published later: drafts, timed posts, upload later; see [@stufftr/local](../local/README.md)) |
@@ -443,7 +443,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `strClass`, `strPart`: the primitives' class names and the components' part names
 - `strIcons`, `NP_ICON_VIEW_BOX`, `iconSvg(name)`: the icon set's SVG paths (Material Symbols), their viewBox, and an icon's markup (class `str-icon`)
 - `<str-dialog heading open backdrop-close>`: a modal dialog with a title, Close and its children; `showModal()`, `close()`, a `close` event; parts `dialog`, `header`, `button`
-- `<str-lightbox .slides>` with `open(index)`: photos and videos large, with previous/next (buttons, arrow keys, swiping), full screen and close (the media gallery and `<str-media-view>` open theirs in it; parts `dialog`, `button`)
+- `<str-lightbox .slides>` with `open(index)`: photos and videos large, with previous/next (buttons, arrow keys, swiping), zoom, full screen and close (the media gallery, `<str-media-view>` and a chat's photos open in it; parts `dialog`, `button`)
 
 **Wiki (NIP-54)**: see [packages/wiki](../wiki/README.md)
 

@@ -4,8 +4,8 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { Chat } from '../chat';
+import { filesOf, loadsFiles } from '../chatFiles';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
-import { timeline } from '../timeline';
 import './fileElement';
 
 @customElement('str-chat-media')
@@ -29,16 +29,8 @@ export class StrChatMedia extends StrElement {
   override render() {
     const { chat, messages: m } = this;
     if (!chat) return nothing;
-    const entries = timeline(chat.messages(this.conversation), chat.pubkey, { all: true });
-    // As in the chat: files load by themselves where the user writes too, or all is public
-    const transport = chat.conversation(this.conversation)?.transport;
-    const auto =
-      chat.transports.find((t) => t.id === transport)?.level === 'public' ||
-      entries.some((e) => e.message.pubkey === chat.pubkey);
-    const files = entries
-      .filter((e) => !e.deleted)
-      .reverse()
-      .flatMap(({ message }) => chat.attachments(message).map((file) => ({ message, file })));
+    const auto = loadsFiles(chat, this.conversation);
+    const files = filesOf(chat, this.conversation).reverse();
     if (files.length === 0) return html`<div class="str-empty">${m.noMedia}</div>`;
     return html`<div class="files">
       ${files.map(
@@ -48,6 +40,7 @@ export class StrChatMedia extends StrElement {
             .chat=${chat}
             .message=${message}
             .attachment=${file}
+            .among=${files}
             .messages=${m}
             ?auto=${auto}
           ></str-chat-file>`

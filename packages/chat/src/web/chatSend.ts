@@ -15,10 +15,12 @@ import type { ChatMessages } from '../chatMessages';
 import type { NavCommand } from '../keyboardNav';
 import { edit, textMessage } from '../messages';
 import { nameOf } from '../people';
+import { movedTo } from '../removeFromGroup';
 import { transportName } from '../security';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { tabNotice } from './tabNotice';
+import { goTo } from './threadView';
 
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   const { _editing: editing, _replyTo: to } = chat;
@@ -117,6 +119,24 @@ export const closedNote = (
   return html`<div class="notice str-message" role="status">${text[closed ?? 'readOnly']}</div>`;
 };
 
+/** In a group that goes on without somebody: what is written here still reaches them */
+function movedNote(element: NostrChat, conversation: Conversation) {
+  const { _chat: chat, _m: m } = element;
+  const moved = chat && movedTo(chat, conversation);
+  if (!moved) return nothing;
+  return html`<div class="notice str-message" role="status">
+    ${m.groupMovedNote(nameOf(moved.without, chat.nicknames()))}
+    <button
+      type="button"
+      class="str-button str-outlined str-small"
+      part="button"
+      @click=${() => goTo(element, moved.conversation)}
+    >
+      ${m.openMoved}
+    </button>
+  </div>`;
+}
+
 /** Renders the waiting-files banner and <str-chat-input> for an open conversation */
 export function chatInputView(
   element: NostrChat,
@@ -138,7 +158,8 @@ export function chatInputView(
     conversation.members.length > 0
       ? conversation.members
       : [...new Set(element._chat?.messages(conversation.id).map((e) => e.pubkey))];
-  return html`<str-chat-waiting
+  return html`${movedNote(element, conversation)}
+    <str-chat-waiting
       .chat=${element._chat}
       .conversation=${conversation.id}
       .messages=${m}

@@ -1,9 +1,16 @@
 /** Finding or starting the conversation an app asks for, by its parameters */
 
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { toPubkey } from '@stufftr/signer';
 import type { Chat } from './chat';
 import { isAtLeast, isWithPeople, type SecurityPolicy, type TransportChoice } from './security';
-import type { ChatTransport, Conversation, Result, SecurityLevel, TransportId } from './types';
+import type {
+  ChatTransport,
+  Conversation,
+  MessageDraft,
+  SecurityLevel,
+  TransportId,
+} from './types';
 
 export interface ConversationRequest extends SecurityPolicy {
   /** Default `auto`: the most secure one everyone can use */
@@ -168,4 +175,21 @@ export async function openConversation(
   if (!isAtLeast(levelOf(asked, people), minSecurity)) return error(NOT_SECURE);
   if (known) return { type: 'open', conversation: known };
   return people ? openWith(chat, people, request) : openTarget(chat, asked, request);
+}
+
+/** Sends a message to each of them, in the private chat with them; fails when nobody got it */
+export async function sendPrivately(
+  chat: Chat,
+  people: readonly string[],
+  draft: MessageDraft
+): Promise<Result<void>> {
+  // Every private messages app reads NIP-17, on each of a person's devices
+  const transport = chat.transports.some((t) => t.id === 'nip17') ? 'nip17' : 'auto';
+  const sent: Array<Result<unknown>> = [];
+  for (const person of people) {
+    const opened = await openConversation(chat, { members: [person], transport });
+    if (opened.type === 'open') sent.push(await chat.send(opened.conversation.id, draft));
+    else sent.push(fail(opened.type === 'error' ? opened.error : "They can't be written to"));
+  }
+  return sent.some((s) => s.success) ? ok(undefined) : fail(sent.find((s) => !s.success)?.error);
 }

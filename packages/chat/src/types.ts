@@ -117,8 +117,11 @@ export interface TransportCapabilities {
   create: ReadonlyArray<'dm' | 'group' | 'channel' | 'community'>;
   /** Members can be added after the chat started */
   invite: boolean;
-  /** An admin can take members out (`Conversation.admins`) */
-  remove?: boolean;
+  /**
+   * An admin can take members out (`Conversation.admins`); `newChat`: any member can, and the
+   * group goes on as another conversation (`removeFromGroup`)
+   */
+  remove?: boolean | 'newChat';
   files: boolean;
   reactions: boolean;
   /**
@@ -310,6 +313,8 @@ export interface TransportSession {
   setDisappearing?: (conversation: Conversation, seconds: number) => Promise<Result<void>>;
   /** Which of the pubkeys it can write to privately */
   reaches?: (pubkeys: readonly string[]) => Promise<readonly string[]>;
+  /** Which of those it can't write to used it before: their keys are too old, their app renews them */
+  outdated?: (pubkeys: readonly string[]) => Promise<readonly string[]>;
   devices?: DeviceLinks;
   removals?: Removals;
   /** One tab at a time runs its conversations */

@@ -9,8 +9,13 @@ export interface LightboxMessages {
   next: string;
   /** "3 / 12" */
   position: (current: number, count: number) => string;
+  zoomIn: string;
+  zoomOut: string;
   fullScreen: string;
   close: string;
+  loading: string;
+  /** The photo or video couldn't be loaded */
+  failed: string;
 }
 
 export const DEFAULT_LIGHTBOX_MESSAGES: LightboxMessages = {
@@ -18,6 +23,10 @@ export const DEFAULT_LIGHTBOX_MESSAGES: LightboxMessages = {
   previous: 'Previous',
   next: 'Next',
   position: (current, count) => `${current} / ${count}`,
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
   fullScreen: 'Full screen',
   close: 'Close',
+  loading: 'Loading…',
+  failed: 'This could not be loaded',
 };

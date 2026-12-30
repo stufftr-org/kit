@@ -301,6 +301,45 @@ describe('the thread’s post type (review 6482859972)', () => {
     unregister();
   });
 
+  it('has Edit in its menu for every post, but where the app leaves it out (#944)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const editItem = async (card: StrPostCard) => {
+      const menu = card.shadowRoot?.querySelector('str-post-menu');
+      await menu?.updateComplete;
+      return menu?.shadowRoot?.querySelector<HTMLButtonElement>('[part="edit"]');
+    };
+    const { el, card } = await shown({ event: review });
+    (await editItem(card))?.click();
+    await vi.waitFor(() =>
+      expect(card.shadowRoot?.querySelector('.view-inline-composer str-post')).not.toBeNull()
+    );
+    el.remove();
+    const without = await shown({ event: review, hideParts: ['edit'] });
+    expect(await editItem(without.card)).toBeNull();
+    without.el.remove();
+    unregister();
+  });
+
+  it('edits somebody else’s manifest as an extension of it, not by a comment (#944)', async () => {
+    const event: SignedEvent = {
+      ...review,
+      kind: 30078,
+      tags: [['d', 'stufftr:zine']],
+      content: JSON.stringify({ ...(reviewManifest as object), id: 'zine' }),
+    };
+    const { el, card } = await shown({ event });
+    await vi.waitFor(() => expect(card.post).toBeDefined());
+    await card.openEditor();
+    const form = card.shadowRoot?.querySelector('.view-inline-composer str-post') as StrPost;
+    await vi.waitFor(() =>
+      expect(form.jsonCodec?.toJson(form.values ?? {})).toMatchObject({
+        extends: `30078:${event.pubkey}:stufftr:zine`,
+      })
+    );
+    expect(form.messages).not.toMatchObject({ saveChanges: 'Suggest the changes' });
+    el.remove();
+  });
+
   it('edits with the post type it is shown with, and says what the button does (#509)', async () => {
     const unregister = registerManifestAt('app-type', reviewManifest);
     const note: SignedEvent = { ...review, tags: [['d', 'review-1']] };

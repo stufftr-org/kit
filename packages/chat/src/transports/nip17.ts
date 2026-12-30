@@ -38,6 +38,9 @@ const conversationOf = (members: readonly string[], title?: string): Conversatio
   };
 };
 
+/** The id of the chat of these people, the user included */
+export const groupIdOf = (members: readonly string[]): string => conversationOf(members).id;
+
 /** The people of a message: its author and its `p` tags */
 const conversationOfRumor = (rumor: Rumor): Conversation =>
   conversationOf(
@@ -120,6 +123,7 @@ export function nip17Transport(): ChatTransport {
     capabilities: {
       create: ['dm', 'group'],
       invite: false,
+      remove: 'newChat',
       files: true,
       reactions: true,
       disappearing: 'message',
