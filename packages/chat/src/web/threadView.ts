@@ -32,6 +32,13 @@ export function tellOpen(element: NostrChat, conversation: string): void {
   element.dispatchEvent(new CustomEvent('str-chat-open', { detail }));
 }
 
+/** Goes to another chat, which the reader opened in this one */
+export function goTo(element: NostrChat, conversation: Conversation): void {
+  element.thread = undefined;
+  tellOpen(element, conversation.id);
+  void element._show({ type: 'open', conversation });
+}
+
 /**
  * Follows a menu beside the chat (`StrAppNav`'s "Details"): a chat left there closes, a message
  * found there shows. In `<str-chat-panel>` the panel does it. Returns the stop
