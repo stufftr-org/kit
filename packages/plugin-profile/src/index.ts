@@ -4,7 +4,8 @@
  * Import this for headless usage (people values, `p` tags, finding people: known, follows, search by name).
  * Import '@stufftr/plugin-profile/web' for the input and view components.
  */
-export { addPersonToList, type OwnPeopleList } from './addPerson';
+export { addPersonToList, type OwnPeopleList, removePersonFromList } from './ownPeople';
+export { personInText, profileQrText } from './profileQr';
 export {
   fieldRoles,
   mentionCompletion,
@@ -27,8 +28,10 @@ export {
   matchRank,
   mergePeople,
   nearPeople,
+  onFollowsChange,
   type PeopleSources,
   rankPeople,
+  readFollows,
 } from './people';
 export {
   PEOPLE_SEARCH,

@@ -196,6 +196,12 @@ export type ProfilePointer = {
   relays: string[];
 };
 
+/** A person as a NIP-19 `nprofile`, with up to three relays where their posts can be found */
+export function encodeNprofile(pubkey: string, relays?: string[]): string | undefined {
+  if (!isPubkey(pubkey)) return undefined;
+  return encodeBech32('nprofile', [...tlv(0, hexBytes(pubkey)), ...relayTlv(relays)]);
+}
+
 /** The pubkey (and relay hints) of a NIP-19 `npub` or `nprofile`; undefined for other or invalid entities */
 export function decodeProfile(entity: string): ProfilePointer | undefined {
   const decoded = decodeBech32(entity);

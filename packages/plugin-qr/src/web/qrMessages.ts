@@ -18,6 +18,27 @@ export interface QrMessages {
   remove: string;
 }
 
+/** User-facing text of <str-qr-scan> */
+export interface QrScanMessages {
+  /** Over the camera's picture */
+  aim: string;
+  /** The camera can't be used: not allowed, none there, or not on this page */
+  noCamera: string;
+  chooseImage: string;
+  noCode: string;
+  paste: string;
+  use: string;
+}
+
+export const DEFAULT_QR_SCAN_MESSAGES: QrScanMessages = {
+  aim: 'Point the camera at a QR code',
+  noCamera: 'The camera can’t be used here. Choose a picture of the code, or paste its text.',
+  chooseImage: 'Choose an image',
+  noCode: 'No QR code was found in this image',
+  paste: 'Or paste its text',
+  use: 'Use',
+};
+
 export const DEFAULT_QR_MESSAGES: QrMessages = {
   qrCode: 'QR code',
   fullScreen: 'Show the QR code full screen',

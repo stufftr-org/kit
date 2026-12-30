@@ -8,6 +8,7 @@ import './fieldStubs';
 import '@stufftr/ai/components';
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
+import '@stufftr/plugin-profile/components';
 import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';

@@ -271,6 +271,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 
 **Maps** (see [map](../map/README.md))
 
+- `<str-person>`, `<str-follow>`, `<str-person-scan>`: a person's card, the button that follows them, and scanning their QR code
 - `<str-map>`, `<str-map-search>`, `<str-map-place>`, `<str-map-settings>`; `<str-place-detail>`, a place's whole page (`place-type` on the map; in the split build load `split/base.js` too)
 - Sources: `nostrSource`, `overpassSource`, `listSource`; `eventToItem`, `osmToItem`, `overpassQuery`, `queryOverpass`, `readPlaceReview` (another app's place review, kind 30360), `venueOf`
 - Search: `defaultProviders`, `ownProvider`, `osmProvider`, `googleProvider`

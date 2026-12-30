@@ -74,6 +74,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-map-search',
     'str-map-settings',
   ],
+  'a part of `StrPersonScan`, which draws it': ['str-qr-scan'],
 };
 
 const PACKAGES = new URL('../../', import.meta.url);

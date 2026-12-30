@@ -11,6 +11,7 @@ import '@stufftr/calendar/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
 import '@stufftr/place-review/components';
+import '@stufftr/plugin-profile/components';
 import '@stufftr/plugin-venue/components';
 import '@stufftr/wiki/components';
 import '@stufftr/web/components';
