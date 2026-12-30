@@ -74,6 +74,7 @@ registerComponent({
       chat: shown("The open chat: a `StrChat`'s `conversation`", 'chat'),
       manifest: shown("The open manifest: a `StrDashboard`'s `src`", 'manifest'),
       section: shown("The open manifest's section: its `section`", 'manifest'),
+      space: shown("The space a group's page runs in: its `space`", 'manifest'),
       added: {
         ...texts,
         stores: 'arranged',
@@ -104,6 +105,7 @@ registerComponent({
     chat: text,
     manifest: text,
     section: text,
+    space: text,
     added: texts,
     pinned: texts,
     folded: { type: 'object' },
@@ -112,6 +114,7 @@ registerComponent({
     chat: 'str-menu-select',
     manifest: 'str-menu-select',
     section: 'str-menu-select',
+    space: 'str-menu-select',
     added: 'str-menu-added',
     pinned: 'str-menu-pin',
     folded: 'str-menu-fold',

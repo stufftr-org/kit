@@ -12,6 +12,7 @@ import { nip17Transport } from '../transports/nip17';
 import { nip28Transport } from '../transports/nip28';
 import { nip29Transport } from '../transports/nip29';
 import type { ChatSigner, ChatTransport } from '../types';
+import { closeGroupSpaces } from './groupSpaces';
 import {
   chatSettingsStore,
   followHistory,
@@ -121,6 +122,7 @@ export function accountChat(pubkey: string, signer: ChatSigner): Promise<Chat> {
         ...chat,
         stop: () => {
           for (const stop of stops.splice(0)) stop();
+          closeGroupSpaces(opened);
           chat.stop();
         },
       };

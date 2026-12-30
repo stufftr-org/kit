@@ -4,6 +4,7 @@
     "chat": "",
     "manifest": "",
     "section": "",
+    "space": "",
     "added": []
   },
   "elements": {
@@ -60,6 +61,9 @@
         "section": {
           "$bindState": "/section"
         },
+        "space": {
+          "$bindState": "/space"
+        },
         "added": {
           "$bindState": "/added"
         }
@@ -89,6 +93,9 @@
         },
         "section": {
           "$state": "/section"
+        },
+        "space": {
+          "$state": "/space"
         }
       },
       "visible": {

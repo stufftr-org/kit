@@ -31,6 +31,16 @@ export interface ThreadSettings {
   draftFiles?: DraftFile[];
 }
 
+/** A group's page as it was set (`groupPage.ts`) */
+export interface KeptPage {
+  /** Its address; null: none anymore */
+  page: string | null;
+  /** The pubkey of who set it */
+  by: string;
+  /** When (ms) */
+  at: number;
+}
+
 export interface ChatSettings {
   /** Messages up to this time are read (s) */
   readAt?: number;
@@ -58,6 +68,8 @@ export interface ChatSettings {
   disappearAfter?: number;
   /** Of a community: the public parts of the links it was joined by (`communityOfLink`) */
   invites?: string[];
+  /** The group's page that counted last: it stays when who set it is no admin anymore */
+  groupPage?: KeptPage;
   /** In the list: a community's channels, or a channel's threads, are hidden */
   folded?: boolean;
   /** The user chose a less secure transport here, knowing it, or closed the offer of a better one */

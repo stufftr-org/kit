@@ -2,7 +2,7 @@
  * <str-dashboard>: a page of components (#696): a manifest whose body is a json-render spec, given
  * inline (`.manifest`, or JSON in the `manifest` attribute) or published (`src`: `30078:…` or
  * `naddr1…`). Drawn by `<str-render>` with its own state, and the host's context kept current
- * (`/host/user`, `/host/signedIn`, `/host/screen`; `host` adds to it). `StrDashboard` in a spec
+ * (`/host/user`, `/host/signedIn`, `/host/screen`; `host` adds to it, `space` puts it in a private space). `StrDashboard` in a spec
  * places one. `str-state-change` comes from it when the page's state changed. The state at the
  * manifest's `persist` pointers is kept between visits (#713), the app's `persist` over it, under
  * the page's address (`src`) or the manifest's id; the user is asked before anything leaves the
@@ -14,6 +14,7 @@
  */
 
 import { COMMUNITY_KEEPER } from '@stufftr/local';
+import { onSpacesChange, spaces } from '@stufftr/local/private';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { canonicalAddress, fetchManifestAt, onRegisteredAtChange } from '@stufftr/manifest/lookup';
 import { loadManifestAt } from '@stufftr/render/byAddress';
@@ -89,6 +90,8 @@ export class StrDashboard extends StrElement {
   @property({ attribute: 'keep-as' }) keepAs = '';
   /** Adds to or replaces the host's context the page gets */
   @property({ attribute: false }) host?: HostState;
+  /** The private space it runs in, by its id: `/host/space`, while the space is open here */
+  @property() space = '';
   @property({ attribute: false }) messages?: Partial<DashboardMessages>;
   /** Only these sections are shown (ids: a list, or one or more in the attribute); none: all */
   @property({ converter: (value: string | null) => sectionList(value) }) section:
@@ -115,6 +118,7 @@ export class StrDashboard extends StrElement {
   _postTypes: Record<string, Envelope> = {};
   _stop?: () => void;
   _stopDraft?: () => void;
+  _stopSpaces?: () => void;
   _sections?: { stop: () => void; refresh: () => void };
   /** The `<str-render>` whose sections are followed */
   _sectionsOf?: Element;
@@ -130,7 +134,9 @@ export class StrDashboard extends StrElement {
 
   /** The context now; a page inside another one is `embedded` in it, whatever it was given */
   _hostNow(): HostState {
-    const host = pageHost(this.host);
+    const given = pageHost(this.host);
+    const space = spaces().find(({ id }) => id === this.space);
+    const host = space ? { ...given, space: { id: space.id, name: space.name } } : given;
     return isDrawnByManifest(this) ? { ...host, embedded: true } : host;
   }
 
@@ -140,6 +146,9 @@ export class StrDashboard extends StrElement {
     this._stop = watchPageHost(() => {
       this._host = this._hostNow();
       if (this.src && this._status === 'missing') void knowOwnDraft(this.src);
+    });
+    this._stopSpaces = onSpacesChange(() => {
+      if (this.space) this._host = this._hostNow();
     });
     // The user's draft of it saved again, or known only now that they are signed in (#942)
     this._stopDraft = onRegisteredAtChange((address) => {
@@ -153,6 +162,7 @@ export class StrDashboard extends StrElement {
   override disconnectedCallback(): void {
     this._stop?.();
     this._stopDraft?.();
+    this._stopSpaces?.();
     this._sections?.stop();
     this._sections = undefined;
     this._sectionsOf = undefined;
@@ -160,7 +170,9 @@ export class StrDashboard extends StrElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
-    if (changed.has('host')) this._host = this._hostNow();
+    if (changed.has('host') || changed.has('space')) this._host = this._hostNow();
+    // Another group's page: what the reader chose was for the one before
+    if (changed.has('space')) this._keptPlace = undefined;
     if (this.menu && !this._menu)
       void import('./manifestMenu').then((module) => {
         this._menu = module.manifestMenu;

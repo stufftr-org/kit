@@ -3,12 +3,22 @@
  * with entries in it (the chats find people) and by the page's searches (manifests)
  */
 
-import { listMenuSearches, MANIFEST_SEARCH, type MenuSearch } from '@stufftr/plugins/menu';
+import {
+  listMenuSearches,
+  MANIFEST_SEARCH,
+  type MenuEntries,
+  type MenuResult,
+  type MenuSearch,
+  type MenuSource,
+} from '@stufftr/plugins/menu';
 import '@stufftr/ui/web/dialog-button';
 import type { StrDialogButton } from '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/search-box';
 import type { BoxSearch, SearchPick } from '@stufftr/ui/web/search-box';
 import { html, nothing, type TemplateResult } from 'lit';
+import { entryPlaces } from './entries';
+import type { NavEntry, NavTarget } from './items';
+import type { AppNavMessages } from './messages';
 
 /** A search, and what opens or starts something it found */
 export interface NewSearch {
@@ -22,10 +32,10 @@ export interface NewSearch {
 
 /** Opens a manifest in the app, by its address */
 const opened = (tell: (name: string, detail: unknown) => void) => (address: string) =>
-  tell('str-menu-select', { chat: '', manifest: address, section: '' });
+  tell('str-menu-select', { chat: '', manifest: address, section: '', space: '' });
 
 /** The page's searches (`registerMenuSearch`): the page hears what was picked, a manifest opens */
-export const pageSearches = (
+const pageSearches = (
   tell: (name: string, detail: unknown) => void,
   openJson: string
 ): NewSearch[] =>
@@ -39,6 +49,38 @@ export const pageSearches = (
       if (search.id === MANIFEST_SEARCH) opened(tell)(result.id);
     },
   }));
+
+/** The menu, as its searches need it */
+interface SearchedMenu {
+  readonly _m: AppNavMessages;
+  _source: (at: NavTarget, own: MenuEntries) => MenuSource;
+  _header: (at: NavTarget, own: MenuEntries) => unknown;
+  _tell: (name: string, detail: unknown) => void;
+}
+
+/** What "New" finds: the components' own first, each once, then the page's searches */
+export function newSearches(menu: SearchedMenu, entries: readonly NavEntry[]): NewSearch[] {
+  const own = entries
+    .flatMap(({ page, menu: of }) => entryPlaces(page.id, of))
+    .flatMap(({ at, own: component }) => {
+      const source = menu._source(at, component);
+      const search = component.header ? source.search?.() : undefined;
+      if (!search || !component.header) return [];
+      const starter = menu._header(at, component) as HTMLElement & {
+        show?: (result?: MenuResult) => void;
+      };
+      const label = source.starts?.();
+      return [
+        {
+          search,
+          pick: (result: MenuResult) => starter.show?.(result),
+          ...(label ? { other: { label, start: () => starter.show?.() } } : {}),
+        },
+      ];
+    })
+    .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
+  return [...own, ...pageSearches((name, detail) => menu._tell(name, detail), menu._m.openJson)];
+}
 
 const close = (e: Event) =>
   (e.currentTarget as HTMLElement).closest<StrDialogButton>('str-dialog-button')?.close();

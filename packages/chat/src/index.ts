@@ -58,6 +58,13 @@ export {
 } from './disappearing';
 export { createDraftSync, type DraftSync, shouldApplySyncedDraft } from './draftSync';
 export { type GroupKeys, groupKeys } from './groupKeys';
+export {
+  type GroupPages,
+  type GroupPagesOptions,
+  groupPages,
+  isPageAddress,
+  maySetPage,
+} from './groupPage';
 export { type GroupSpace, groupSpace } from './groupSpace';
 export { type ChatHistory, chatHistory, type HistoryOptions } from './history';
 export type { OpenRows } from './historyLog';
