@@ -69,4 +69,4 @@ Parts: `container`, `tree`, `page`, `button`, `input`, `error`, `actions`.
 
 - `StrSpecInput` (`<str-spec-input>`, `onChange`, `onIssues`): The input of a `StrSpec` field
 - `StrSpecView` (`<str-spec-view>`): The spec, read only
-- `StrSpecEditor` (`<str-spec-editor>`, `onSpecChange`): Edits a json-render spec
+- `StrSpecEditor` (`<str-spec-editor>`, `onSpecChange`, `onSpecViewChange`): Edits a json-render spec
