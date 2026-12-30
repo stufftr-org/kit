@@ -34,7 +34,8 @@ test('Members of a group see the same code of their shared storage, and its rela
   await expect(storageA.locator('code')).toHaveText(/^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
   const code = await storageA.locator('code').innerText();
   await expect(storageB.locator('code')).toHaveText(code);
-  await expect(storageA.getByText('free.evoluhq.com')).toBeVisible();
+  // The tests' own Evolu relay stands in for free.evoluhq.com (`serve.mjs --evolu`)
+  await expect(storageA).toContainText(/127\.0\.0\.1:\d+\s+up to date/);
   await shot('shared storage');
   await shot('shared storage of B', pageB);
 });

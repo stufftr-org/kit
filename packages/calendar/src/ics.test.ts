@@ -37,14 +37,14 @@ describe('eventsToIcs', () => {
   it('leaves role lines (links to pages) out of the description', () => {
     const naddr = encodeNaddr(`30818:${pubkey}:doom-(musician)`);
     const withRoles = { ...allDay, content: `Three days of punk\nPerformers: nostr:${naddr}` };
-    const ics = eventsToIcs([withRoles], 'My gigs').replace(/\r\n /g, '');
+    const ics = eventsToIcs([withRoles], { name: 'My gigs' }).replace(/\r\n /g, '');
     expect(ics).toContain('DESCRIPTION:Three days of punk\r\n');
     expect(ics).not.toContain('naddr1');
   });
 
   it('writes all-day and timed events as RFC 5545 entries', () => {
     // Unfolded: long lines continue on lines starting with a space
-    const ics = eventsToIcs([allDay, timed], 'My gigs').replace(/\r\n /g, '');
+    const ics = eventsToIcs([allDay, timed], { name: 'My gigs' }).replace(/\r\n /g, '');
     expect(ics).toContain('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n');
     expect(ics).toContain('X-WR-CALNAME:My gigs');
     expect(ics).toContain(`UID:31922:${pubkey}:fest`);
@@ -56,6 +56,38 @@ describe('eventsToIcs', () => {
     expect(ics).toContain('URL:https://fest.example');
     expect(ics).toContain('DTSTART:20261021T170000Z\r\nDTEND:20261021T190000Z');
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
+
+  it('says what changed since a subscriber read it last (#372)', () => {
+    const address = `31923:${pubkey}:gig`;
+    const answer = (status: string, created_at: number, a = address) => ({
+      pubkey: 'b'.repeat(64),
+      created_at,
+      tags: [
+        ['a', a],
+        ['status', status],
+      ],
+    });
+    const deletion = { kind: 5, pubkey, created_at: 1_760_000_300, tags: [['a', address]] };
+    const at = (seconds: number) => `SEQUENCE:${1_760_000_000 - 1_577_836_800 + seconds}\r\n`;
+    const plain = eventsToIcs([timed], { refreshHours: 6 });
+    expect(plain).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT6H\r\nX-PUBLISHED-TTL:PT6H\r\n');
+    expect(plain).toContain(
+      `DTSTAMP:20251009T085320Z\r\nLAST-MODIFIED:20251009T085320Z\r\n${at(0)}STATUS:CONFIRMED`
+    );
+
+    const rsvp = [answer('accepted', 1_760_000_100), answer('tentative', 1_760_000_200)];
+    const mine = eventsToIcs([allDay, timed], { rsvp });
+    expect(mine).toContain(`${at(200)}STATUS:TENTATIVE`);
+    expect(mine).not.toContain('Fest');
+    expect(eventsToIcs([timed], { rsvp: [answer('declined', 1)] })).not.toContain('VEVENT');
+
+    expect(eventsToIcs([timed], { deletions: [deletion] })).toContain(`${at(300)}STATUS:CANCELLED`);
+    // Published again after it, or deleted by somebody else
+    const again = { ...timed, created_at: 1_760_000_400 };
+    const others = [{ ...deletion, pubkey: 'c'.repeat(64) }];
+    expect(eventsToIcs([again], { deletions: [deletion] })).toContain('STATUS:CONFIRMED');
+    expect(eventsToIcs([timed], { deletions: others })).toContain('STATUS:CONFIRMED');
   });
 
   it('folds long lines at 75 octets', () => {
