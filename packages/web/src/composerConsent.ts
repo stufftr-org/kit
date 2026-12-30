@@ -9,6 +9,7 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { visibleManifest } from '@stufftr/manifest/visibility';
 import {
+  type ConsentedManifest,
   type ConsentState,
   type ConsentTick,
   consentChoices,
@@ -35,6 +36,21 @@ export interface ComposerConsent {
   onTick: (id: string, checked: boolean) => void;
 }
 
+// The last answer for a manifest: fields stay the same objects, so their inputs don't load again
+const agreedTo = new WeakMap<NostrPostManifest, { key: string; agreed: ConsentedManifest }>();
+
+const agreedManifest = (
+  manifest: NostrPostManifest,
+  choices: Record<string, boolean>
+): ConsentedManifest => {
+  const key = JSON.stringify(choices);
+  const last = agreedTo.get(manifest);
+  if (last?.key === key) return last.agreed;
+  const agreed = withConsent(manifest, choices);
+  agreedTo.set(manifest, { key, agreed });
+  return agreed;
+};
+
 /** The composer's consent for the form as it is */
 export function composerConsent(
   manifest: NostrPostManifest,
@@ -43,7 +59,7 @@ export function composerConsent(
   onTick: (id: string, checked: boolean) => void
 ): ComposerConsent {
   const choices = consentChoices(manifest, formData, state);
-  const agreed = withConsent(manifest, choices);
+  const agreed = agreedManifest(manifest, choices);
   return {
     choices,
     manifest: agreed.manifest,
@@ -75,10 +91,10 @@ export function renderFieldConsent(
   attached: readonly string[] = []
 ): TemplateResult | typeof nothing {
   const ticks = consent.ticksAt(fieldId, attached).filter((t) => !t.checked);
-  const off = consent.disabled[fieldId];
-  if (!ticks.length && !off) return nothing;
+  const off = [fieldId, ...attached].flatMap((id) => consent.disabled[id] ?? []);
+  if (!ticks.length && !off.length) return nothing;
   return html`${tickList(ticks, consent.onTick)}
-    ${off ? html`<p class="str-message" role="note">${consentMessages(off.setting).disabled}</p>` : nothing}`;
+    ${off.map(({ setting }) => html`<p class="str-message" role="note">${consentMessages(setting).disabled}</p>`)}`;
 }
 
 /**
