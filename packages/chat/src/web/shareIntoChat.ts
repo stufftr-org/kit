@@ -15,15 +15,11 @@ export const DEFAULT_SHARE_INTO_CHAT_MESSAGES: ShareIntoChatMessages = {
   heading: 'Share into which chat?',
 };
 
-/** Asks for the chat; resolves to its id (open it then), or undefined when the user closed it */
-export async function shareIntoChat(
-  chat: Chat,
-  shared: { text?: string; files?: readonly File[] },
-  messages: ShareIntoChatMessages = DEFAULT_SHARE_INTO_CHAT_MESSAGES
-): Promise<string | undefined> {
+/** Asks for the chat: its id, or undefined when the user closed it */
+async function askForChat(chat: Chat, { heading }: ShareIntoChatMessages) {
   await Promise.all([import('./forwardElement'), import('@stufftr/ui/web/dialog')]);
   const dialog = document.createElement('str-dialog');
-  dialog.heading = messages.heading;
+  dialog.heading = heading;
   const chats = document.createElement('str-chat-forward');
   Object.assign(chats, { chat, pick: true });
   dialog.append(chats);
@@ -34,6 +30,20 @@ export async function shareIntoChat(
     dialog.showModal();
   });
   dialog.remove();
+  return id;
+}
+
+/**
+ * Adds it to the draft of the chat `into`, else of the one the user is asked for; resolves to its
+ * id (open it then), or undefined when the user closed the question
+ */
+export async function shareIntoChat(
+  chat: Chat,
+  shared: { text?: string; files?: readonly File[] },
+  messages: ShareIntoChatMessages = DEFAULT_SHARE_INTO_CHAT_MESSAGES,
+  into?: string
+): Promise<string | undefined> {
+  const id = into ?? (await askForChat(chat, messages));
   if (id === undefined) return undefined;
   const { draft } = await chat.settings(id);
   const text = [draft, shared.text].filter(Boolean).join('\n');
