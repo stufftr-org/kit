@@ -208,6 +208,14 @@ describe('<str-app-nav>', () => {
     expect(pinned).toHaveBeenCalledWith({ pinned: [key] });
     await nav.updateComplete;
     expect(trees()[0]?.items).toMatchObject([{ label: 'Beers', note: 'Wiki', children: [] }]);
+    nav.setPinned([navKey('wiki')]);
+    await nav.updateComplete;
+    // A pinned page keeps its sections
+    expect(trees()[0]?.items).toMatchObject([
+      { label: 'Wiki', children: [{ label: 'Beers' }, { label: 'Maps' }] },
+    ]);
+    nav.setPinned([key]);
+    await nav.updateComplete;
     const folded = heard('str-menu-fold');
     trees()[1]?.dispatchEvent(
       new CustomEvent('str-fold', { detail: { id: navKey('wiki'), folded: false } })

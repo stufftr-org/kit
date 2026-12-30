@@ -30,7 +30,7 @@ The main entry has all elements of posts. For less, import only what a page show
 
 ## Rendering a spec: `@stufftr/web/render`
 
-`<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components, on [`@stufftr/json-render-lit`](../json-render-lit/README.md)'s drawing; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrMenu`, `StrSection`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
+`<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components, on [`@stufftr/json-render-lit`](../json-render-lit/README.md)'s drawing; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrMenu`, `StrSection`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrSegmented`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
 
 ### `<str-render>`
 

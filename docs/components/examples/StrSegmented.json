@@ -1,0 +1,28 @@
+{
+  "root": "views",
+  "state": {
+    "view": "list"
+  },
+  "elements": {
+    "views": {
+      "type": "StrSegmented",
+      "props": {
+        "label": "View",
+        "options": [
+          {
+            "value": "list",
+            "label": "List"
+          },
+          {
+            "value": "month",
+            "label": "Month"
+          }
+        ],
+        "value": {
+          "$bindState": "/view"
+        }
+      },
+      "children": []
+    }
+  }
+}

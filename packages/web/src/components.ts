@@ -309,6 +309,29 @@ registerComponent({
 });
 
 registerComponent({
+  id: 'str-segmented',
+  tagName: 'str-segmented',
+  load: () => import('@stufftr/ui/web/segmented'),
+  input: strictInput(
+    {
+      label: { ...text, description: "The choice's name, read out by screen readers" },
+      options: {
+        type: 'array',
+        items: object({ value: text, label: text }, ['value', 'label']),
+        description: 'The options, `{ value, label }`; more than four are a select',
+      },
+      value: { ...text, description: "The chosen option's value; default the first one's" },
+    },
+    {
+      required: ['options'],
+      description: 'One of a few options as a row of buttons, e.g. a view: one is always chosen',
+    }
+  ),
+  output: object({ value: text }),
+  events: { value: 'str-segmented-change' },
+});
+
+registerComponent({
   id: 'str-date-picker',
   tagName: 'str-date-picker',
   load: () => import('@stufftr/ui/web/date-picker'),

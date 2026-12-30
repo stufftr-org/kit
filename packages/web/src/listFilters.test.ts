@@ -164,21 +164,23 @@ describe('removable filters of a feed (#700)', () => {
       filters: [{ authors: [A], '#t': ['punk'] }, { links: ['osm:node:1', venues] }],
       place: { near: 'u2fkb', names: ['Prague', 'Praha'] },
     });
-    const text = [...bar(el).querySelectorAll('.line')].map((line) => {
-      const parts = [...line.querySelectorAll('.str-hint, str-removable-chip')];
-      return parts.map((p) => p.textContent?.trim() || p.getAttribute('value')).join(' ');
-    });
-    expect(text).toEqual([
+    const words = (of: ParentNode) =>
+      [...of.querySelectorAll('.str-hint, str-removable-chip')]
+        .map((p) => p.textContent?.trim() || p.getAttribute('value'))
+        .join(' ');
+    expect(words(bar(el))).toBe(
+      `${A.slice(0, 12)}… and #punk or osm:node:1 prague-venues and, for all of them, Prague / Praha`
+    );
+    // Only the one with several conditions is framed
+    expect([...bar(el).querySelectorAll('.all')].map(words)).toEqual([
       `${A.slice(0, 12)}… and #punk`,
-      'or osm:node:1 prague-venues',
-      'and, for all of them, Prague / Praha',
     ]);
     button(el, 'Remove Topic')?.click();
     await settle(el);
     button(el, 'Remove People')?.click();
     await settle(el);
     expect(JSON.stringify(fetchFeedEvents.mock.lastCall?.[0])).not.toContain(A);
-    expect(bar(el).querySelectorAll('.line')).toHaveLength(0);
+    expect(bar(el).querySelectorAll('.all')).toHaveLength(0);
     expect(chips(el)).toContain('Place: Prague / Praha ×');
   });
 
@@ -190,7 +192,7 @@ describe('removable filters of a feed (#700)', () => {
       within: { postType: `30078:${A}:stufftr:gig` },
       kinds: [1],
     });
-    const lines = [...bar(el).querySelectorAll('.line')].map((line) =>
+    const lines = [...bar(el).querySelectorAll('.filter')].map((line) =>
       [...line.querySelectorAll('str-removable-chip')].map((chip) => chip.getAttribute('value'))
     );
     expect(lines).toEqual([['venue-review-v1'], ['#punk']]);
