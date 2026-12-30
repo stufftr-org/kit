@@ -43,6 +43,8 @@ export interface ZapRequestOptions {
   /** A zapped event or address (`<kind>:<pubkey>:<d-tag>`), e.g. a support page */
   eventId?: string;
   address?: string;
+  /** The kind of the zapped event */
+  kind?: number;
   createdAt?: number;
 }
 
@@ -58,6 +60,7 @@ export const buildZapRequest = (options: ZapRequestOptions): UnsignedZapRequest 
     ['p', options.recipient],
     ...(options.eventId ? [['e', options.eventId]] : []),
     ...(options.address ? [['a', options.address]] : []),
+    ...(options.kind === undefined ? [] : [['k', String(options.kind)]]),
   ],
 });
 
@@ -108,20 +111,29 @@ export interface ReceiptCheck {
  * with the zap request (its `description`) and, when given, the invoice and request id.
  * (Relays check signatures; this checks who signed and what.)
  */
-export const isZapReceiptFor = (receipt: NostrEventLike, check: ReceiptCheck): boolean => {
-  if (receipt.kind !== ZAP_RECEIPT_KIND || receipt.pubkey !== check.nostrPubkey) return false;
-  if (tagValue(receipt.tags, 'p') !== check.recipient) return false;
+export const isZapReceiptFor = (receipt: NostrEventLike, check: ReceiptCheck): boolean =>
+  checkedZap(receipt, check) !== undefined;
+
+/** A receipt's zap request and what was paid, if it passes the checks */
+export const checkedZap = (
+  receipt: NostrEventLike,
+  check: ReceiptCheck
+): { request: NostrEventLike; paidMsat?: number } | undefined => {
+  if (receipt.kind !== ZAP_RECEIPT_KIND || receipt.pubkey !== check.nostrPubkey) return undefined;
+  if (tagValue(receipt.tags, 'p') !== check.recipient) return undefined;
   const bolt11 = tagValue(receipt.tags, 'bolt11');
-  if (check.invoice && bolt11?.toLowerCase() !== check.invoice.toLowerCase()) return false;
+  if (check.invoice && bolt11?.toLowerCase() !== check.invoice.toLowerCase()) return undefined;
   let request: NostrEventLike;
   try {
     request = JSON.parse(tagValue(receipt.tags, 'description') ?? '');
   } catch {
-    return false;
+    return undefined;
   }
-  if (request?.kind !== ZAP_REQUEST_KIND) return false;
-  if (check.zapRequestId && request.id !== check.zapRequestId) return false;
+  if (request?.kind !== ZAP_REQUEST_KIND) return undefined;
+  if (check.zapRequestId && request.id !== check.zapRequestId) return undefined;
   const requested = tagValue(request.tags, 'amount');
   const paid = bolt11 ? bolt11AmountMsat(bolt11) : undefined;
-  return !requested || paid === undefined || Number(requested) === paid;
+  if (requested && paid !== undefined && Number(requested) !== paid) return undefined;
+  const paidMsat = paid ?? (requested ? Number(requested) : undefined);
+  return { request, ...(paidMsat === undefined ? {} : { paidMsat }) };
 };

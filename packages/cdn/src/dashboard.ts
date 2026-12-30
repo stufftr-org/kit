@@ -10,6 +10,7 @@ import '@stufftr/article/components';
 import '@stufftr/calendar/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
+import '@stufftr/plugin-payment/components';
 import '@stufftr/place-review/components';
 import '@stufftr/plugin-venue/components';
 import '@stufftr/wiki/components';

@@ -92,6 +92,7 @@ export {
   type DetectedPayment,
   detectPayment,
   fetchPayParams,
+  fetchZaps,
   findZapReceipt,
   hasWebln,
   isZapReceiptFor,
@@ -107,6 +108,9 @@ export {
   requestInvoice,
   requestPayment,
   resolvePayee,
+  type Zap,
+  type ZapTarget,
+  zapTotal,
 } from '@stufftr/plugin-payment';
 // People fields: `p` tags with roles, profile search (NIP-50)
 export {
