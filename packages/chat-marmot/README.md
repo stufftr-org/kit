@@ -43,6 +43,9 @@ Without it groups are kept in memory, for tests.
 - `chat.forget()` takes this device out of its chats and deletes their keys. `chat.forget(save)` gives them
   to `save` first, for one other device to take over (`chat.unpack`); the device stays in its chats.
   An app still on marmot-ts 0.9 can't take over chats given up with 0.10: they wait for a newer one.
+- An admin can remove a person, with all their devices. The group gets new keys, so they can't read what
+  comes after; what they have stays on their devices until they delete it. Their app says that they are no
+  longer in the chat. They can be added again. An admin can't remove another admin.
 - Disappearing messages are a timer of the group (MLS group data `messageRetention`), set by its admins
   (both people in a chat of two) and applied to every message, older ones too.
 - What the user's signer is asked: a kind 450 proof that a device key is the account's, signed

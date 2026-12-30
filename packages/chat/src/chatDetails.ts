@@ -4,7 +4,7 @@ import type { Chat } from './chat';
 import { communityKey } from './communities';
 import { isAtLeast, startsWithPeople } from './security';
 import { type ChatSettings, isMuted, MUTE_CHOICES } from './settings';
-import type { Conversation, SecurityLevel, TransportId } from './types';
+import type { ChatTransport, Conversation, SecurityLevel, TransportId } from './types';
 
 export interface DetailsPolicy {
   minSecurity: SecurityLevel;
@@ -42,6 +42,28 @@ export const endOf = (
   if (conversation.closed) return 'delete';
   return ofCommunity || !conversation.community ? 'leave' : undefined;
 };
+
+/**
+ * Whether the user can take `person` out of the group. An admin can't take out another admin: a chat
+ * of two has only admins, and its end is to leave it
+ */
+export const mayRemove = (
+  {
+    pubkey,
+    conversation: { admins = [], members, closed },
+    transport,
+  }: {
+    pubkey: string;
+    conversation: Conversation;
+    transport: Pick<ChatTransport, 'capabilities'>;
+  },
+  person: string
+): boolean =>
+  !!transport.capabilities.remove &&
+  !closed &&
+  admins.includes(pubkey) &&
+  members.includes(person) &&
+  !admins.includes(person);
 
 /** `until`: muted until a time chosen before; a number: from now on, for that many seconds */
 export type MuteChoice = 'off' | 'forever' | 'until' | (typeof MUTE_CHOICES)[number];

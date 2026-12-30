@@ -7,10 +7,12 @@ import '@stufftr/ui/web/confirm-dialog';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/prompt-dialog';
 import { html, type TemplateResult } from 'lit';
+import type { Chat } from '../chat';
 import type { ChatMessages } from '../chatMessages';
 import type { OpenedConversation } from '../openConversation';
 import type { Conversation, TransportId } from '../types';
 import { securityChoice } from './chatHeader';
+import './peopleElement';
 
 export const actionDialog = (panel: { label: string; view: HTMLElement }, close: () => void) =>
   html`<str-dialog open heading=${panel.label} @close=${close}>${panel.view}</str-dialog>`;
@@ -41,20 +43,37 @@ export const questionDialog = (question: ChatQuestion, m: ChatMessages, close: (
     @str-cancel=${close}
   ></str-confirm-dialog>`;
 
-export const inviteDialog = (
+/** Adds people to a group. Its styles: `formStyles` */
+export const addPeopleDialog = (
+  { chat, conversation }: { chat: Chat; conversation: Conversation },
+  picked: readonly string[],
   m: ChatMessages,
-  on: { add: (people: string) => void; close: () => void }
-) => html`<str-prompt-dialog
-  open
-  required
-  heading=${m.addPerson}
-  label=${m.people}
-  hint=${m.peopleHint}
-  confirm-label=${m.add}
-  cancel-label=${m.cancel}
-  @str-submit=${(e: CustomEvent<{ value: string }>) => on.add(e.detail.value)}
-  @str-cancel=${on.close}
-></str-prompt-dialog>`;
+  on: { people: (pubkeys: string[]) => void; add: () => void; close: () => void }
+) => html`<str-dialog open heading=${m.addPerson} @close=${on.close}>
+  <form
+    class="form"
+    @submit=${(e: SubmitEvent) => {
+      e.preventDefault();
+      if (picked.length > 0) on.add();
+    }}
+  >
+    <str-chat-people
+      exportparts="input, menu, avatar"
+      .chat=${chat}
+      .conversation=${conversation}
+      .messages=${m}
+      @chat-people=${(e: CustomEvent<string[]>) => on.people(e.detail)}
+    ></str-chat-people>
+    <button
+      type="submit"
+      class="str-button str-filled"
+      part="button primary"
+      ?disabled=${picked.length === 0}
+    >
+      ${m.add}
+    </button>
+  </form>
+</str-dialog>`;
 
 /** The chat's name for the user alone */
 export const renameDialog = (

@@ -1,6 +1,6 @@
 # ADR-0034: Components that show posts take Nostr's filters, a place, and values from Nostr lists
 
-- **Status:** Proposed (only `filters`, `$list` and `place` were agreed, on #1028 and #1031)
+- **Status:** Accepted (Jan, 2026-12-30; #1028, #1031)
 - **Date:** 2026-12-29
 - **Issues:** #1031, #1028, #1038, #710
 

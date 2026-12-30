@@ -74,7 +74,7 @@
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3",
-    "markdown-it": "^15.2.0"
+    "markdown-it": "^15.2.1"
   },
   "devDependencies": {
     "typescript": "^7.1.2"

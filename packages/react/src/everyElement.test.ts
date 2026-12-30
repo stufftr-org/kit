@@ -24,6 +24,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-chat-new',
     'str-chat-notices',
     'str-chat-offers',
+    'str-chat-people',
     'str-chat-person',
     'str-chat-posts',
     'str-chat-search',
