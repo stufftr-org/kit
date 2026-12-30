@@ -43,7 +43,7 @@ import {
   renderPinnedBar,
   selectionActions,
 } from './chatRowContext';
-import { chatInputView, closedNote, loadForm, showFiles } from './chatSend';
+import { blockedNote, chatInputView, closedNote, loadForm, showFiles } from './chatSend';
 import { chatStyles } from './chatStyles';
 import type { InviteRelays } from './communityElement';
 import { communityView } from './communityView';
@@ -448,7 +448,7 @@ export class NostrChat extends ChatElement {
     if (this.mode === 'read') return nothing;
     return conversation.closed || conversation.readOnly
       ? closedNote(conversation, m)
-      : chatInputView(this, conversation, level);
+      : (blockedNote(this, conversation) ?? chatInputView(this, conversation, level));
   }
 
   override render() {

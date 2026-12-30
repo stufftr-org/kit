@@ -16,6 +16,8 @@ export interface ConversationSummary {
   unread: number;
   /** The threads the user is in, where the transport has threads */
   threads: readonly JoinedThread[];
+  /** The user's chat with a person they blocked */
+  isBlocked?: boolean;
 }
 
 /** Pinned first, then the newest; archived ones last */
@@ -34,10 +36,11 @@ interface SummaryInput {
   messages: readonly ChatMessage[];
   settings: ChatSettings;
   pubkey: string;
+  isBlocked?: boolean;
 }
 
 export function summarize(input: SummaryInput): ConversationSummary {
-  const { conversation, level, hasThreads, messages, settings, pubkey } = input;
+  const { conversation, level, hasThreads, messages, settings, pubkey, isBlocked } = input;
   const hidden = new Set(settings.hiddenMessages ?? []);
   const kept = messages.filter((m) => !hidden.has(m.id));
   // Hidden by someone else: neither the last message nor unread
@@ -51,5 +54,6 @@ export function summarize(input: SummaryInput): ConversationSummary {
     lastText: last?.text ?? '',
     unread: unreadCount(entries, pubkey, settings.readAt),
     threads: hasThreads ? joinedThreads(kept, pubkey, settings.threads) : [],
+    ...(isBlocked ? { isBlocked } : {}),
   };
 }

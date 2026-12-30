@@ -40,7 +40,7 @@ export class StrChatForward extends StrElement {
   @state() _asking?: ConversationSummary;
 
   override async firstUpdated(): Promise<void> {
-    this._list = (await this.chat?.list()) ?? [];
+    this._list = ((await this.chat?.list()) ?? []).filter((s) => !s.isBlocked);
   }
 
   /** Messages already forwarded, by the chat they went to: trying again sends only the rest */

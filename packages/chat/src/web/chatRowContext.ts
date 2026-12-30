@@ -3,6 +3,7 @@
 import '@stufftr/ui/web/snackbar';
 import { copyText } from '@stufftr/ui/web/copy';
 import { html } from 'lit';
+import { isGuest } from '../browser/chats';
 import type { Chat } from '../chat';
 import { actionForMessage, type NavCommand, stepMessage } from '../keyboardNav';
 import { deletion, reaction, reshare } from '../messages';
@@ -11,6 +12,7 @@ import { hideMessages, togglePinnedMessage } from '../settings';
 import { type TimelineEntry, timeline } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
+import { setBlocked } from './chatSend';
 import { showDetails } from './details';
 import type { RowContext } from './messageRow';
 import { pinnedBar } from './pinnedBar';
@@ -68,6 +70,9 @@ export function buildRowContext(
         element._text = entry.text;
       },
       send: (draft) => void element._send(draft),
+      ...(isGuest(chat)
+        ? {}
+        : { block: (person: string) => void setBlocked(element, person, true) }),
       remove: (message) => void element._send(deletion(message)),
       hideForMe: (message) => element._queueDeleteForMe([message.id]),
       togglePin: (message) =>

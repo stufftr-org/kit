@@ -113,6 +113,7 @@ export {
   pubkeysFromText,
   switchTransport,
 } from './openConversation';
+export { type MutedPeople, type MuteList, muteList } from './muteList';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
 export {
   createPendingDelete,

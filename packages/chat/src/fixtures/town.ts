@@ -30,7 +30,7 @@ const channel = (name: string): Conversation => ({
   community: { id: 'town', title: 'Town' },
 });
 
-interface TownOptions extends Pick<ChatOptions, 'store'> {
+interface TownOptions extends Pick<ChatOptions, 'store' | 'settings' | 'muteList'> {
   capabilities?: Partial<TransportCapabilities>;
   /** What else its transport can do */
   session?: Partial<TransportSession>;

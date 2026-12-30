@@ -5,7 +5,13 @@
 
 import type { Chat } from './chat';
 import type { ChatMessages } from './chatMessages';
-import type { ChatTransport, Conversation, SecurityLevel, TransportId } from './types';
+import type {
+  ChatTransport,
+  Conversation,
+  SecurityLevel,
+  TransportId,
+  TransportSession,
+} from './types';
 
 const RANK: Record<SecurityLevel, number> = { public: 0, basic: 1, high: 2 };
 
@@ -47,6 +53,21 @@ export interface TransportOption {
   /** The members it can't write to */
   missing: readonly string[];
 }
+
+/** The transports a private chat with these people can use, and whom each doesn't reach */
+export const transportOptions = (
+  transports: readonly ChatTransport[],
+  sessions: ReadonlyMap<TransportId, TransportSession>,
+  members: readonly string[]
+): Promise<TransportOption[]> =>
+  Promise.all(
+    transports
+      .filter((t) => startsWithPeople(t) && sessions.has(t.id))
+      .map(async ({ id, level }) => {
+        const reached = (await sessions.get(id)?.reaches?.(members)) ?? members;
+        return { id, level, missing: members.filter((m) => !reached.includes(m)) };
+      })
+  );
 
 export interface SecurityPolicy {
   /** The lowest level allowed (default `basic`: any private transport) */

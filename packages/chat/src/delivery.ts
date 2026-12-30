@@ -8,7 +8,20 @@
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { isDryRun } from '@stufftr/signer';
 import { makeRumor } from './rumor';
-import type { ChatMessage, Conversation, Rumor, TransportSession } from './types';
+import type {
+  ChatMessage,
+  ClosedConversation,
+  Conversation,
+  Rumor,
+  TransportSession,
+} from './types';
+
+/** Why nothing can be sent to a closed chat */
+export const CLOSED_ERRORS: Record<ClosedConversation['closed'], string> = {
+  removed: "You're no longer in this chat",
+  noAccess: 'You no longer have access to this channel',
+  deleted: 'This channel was deleted',
+};
 
 interface DeliveryOptions {
   open: (id: string) => Result<{ conversation: Conversation; session: TransportSession }>;
