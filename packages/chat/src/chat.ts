@@ -141,8 +141,8 @@ export interface Chat {
   tab: (transport: TransportId) => TabUse | undefined;
   /** Communities a moderator removed the user from, until they close the notice */
   readonly removals: Removals;
-  /** Adds messages kept elsewhere (a shared history, the user's sync), without notifying */
-  restore: (messages: readonly ChatMessage[]) => void;
+  /** Adds messages kept elsewhere (a shared history, a backup with its chats), without notifying */
+  restore: (messages: readonly ChatMessage[], chats?: readonly Conversation[]) => void;
   /**
    * Removes the account's chats from this device, and this device from them; then it's stopped.
    * With `save`, the device's keys go there instead, for `unpack` on one other device; when that
@@ -183,10 +183,13 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     if (kept !== message) void store.putMessage(kept);
   }
 
-  const addConversation = (conversation: Conversation | ClosedConversation): void => {
+  const addConversation = (
+    conversation: Conversation | ClosedConversation,
+    saved = false
+  ): void => {
     const before = conversations.get(conversation.id);
     // Never on this device, or the user deleted it: there is nothing left to read
-    if (!before && conversation.closed) return;
+    if (!before && conversation.closed && !saved) return;
     // A message names no title: what is known about the chat stays
     const next = { ...before, ...conversation } as Conversation;
     if (JSON.stringify(before) === JSON.stringify(next)) return;
@@ -259,7 +262,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         markKnown: store.markKnown,
         ...(options.ready ? { ready: options.ready } : {}),
         onMessage: addMessage,
-        onConversation: addConversation,
+        onConversation: (conversation) => addConversation(conversation),
         onHidden: (...which) => hidden(...which).forEach(addMessage),
         onLeft: (id) => void drop(id),
         onChange: () => notify({}),
@@ -460,7 +463,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         for (const session of sessions.values()) session.removals?.dismiss(community);
       },
     },
-    restore: (restored) => {
+    restore: (restored, chats = []) => {
+      for (const chat of chats) if (!conversations.has(chat.id)) addConversation(chat, true);
       const added = restored.filter((m) => !messages.get(m.conversation)?.has(m.id) && !expired(m));
       for (const message of added) {
         void store.putMessage(keep(message).kept);

@@ -24,6 +24,7 @@ const PARTS = [
   'str-chat-list',
   // In `StrPostLocal`
   'str-kept-settings',
+  'str-post-backup',
   'str-post-outbox',
   'str-post-relay-health',
   'str-post-storage',

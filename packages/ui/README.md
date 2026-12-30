@@ -290,6 +290,7 @@ If its script loads after `followColorScheme` ran, call `setSignerColorScheme(sc
 ## Clipboard
 
 `copyText(text)` copies text to the clipboard (`Promise<boolean>`: false when the browser refuses or has none), without Lit; `<str-copy>` of `/web` builds on it.
+`saveFile(blob, name)` saves a file on the device with the browser's download.
 
 ## `/web`: building a component
 
