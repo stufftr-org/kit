@@ -286,10 +286,11 @@ nav.addEventListener('str-menu-open', (e) => {
 - A page can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when a page has one.
 - `flat` shows one page as a plain list: its name, the header and the slots in one line, nothing to fold or pin. `<str-chat-list>` is this menu, flat, with the chats.
 - Pins: pages and sections are pinned in the menu (`pinned`). What a component's own entries have pinned (a chat, a channel) it keeps itself; the menu shows both at the top, and each stays in its place too.
+- `posts`: the app shows a post that is opened, so any published post can be pinned: while the menu is on the page, posts' "⋯" menus have "Pin to the menu" (`no-pin` on a post or around it leaves it out), with a name and until when: until it is unpinned, for a week, or until the event it is about is over. Such a pin is `{ post, label, until? }` in `pinned` (`post`: its address or id, `until`: Unix seconds), and a click on it opens `{ page: '', post }`.
 
-Properties: `pages`, `flat`, `selected`, `pinned` (keys, `navKey(page, section?)`), `folded` (by key), `added` (addresses of the manifests the reader added; unset, the menu doesn't offer it), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
+Properties: `pages`, `flat`, `selected`, `posts`, `pinned` (keys, `navKey(page, section?)`, and posts), `folded` (by key), `added` (addresses of the manifests the reader added; unset, the menu doesn't offer it), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
 In a manifest: `StrAppNav`, see [the guide](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#in-a-manifest).
-Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
+Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section, post }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
 Slots: `start`, `end`, beside the search box.
 Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
 

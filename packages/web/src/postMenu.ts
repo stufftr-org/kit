@@ -30,6 +30,7 @@ import type { StrDialog } from '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/menu-button';
 import '@stufftr/ui/web/confirm-dialog';
 import './dryRunPublish';
+import { PIN_POST_ACTION } from './appNav/pinMenus';
 import './localMenuItem';
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import type { DryRunPublishMessages } from './dryRunPublishMessages';
@@ -194,6 +195,8 @@ export class NostrPostMenu extends StrElement {
 
   /** The menu opened: the packages' items' numbers, and whether the reader wrote the post */
   _onOpen(): void {
+    // Items may have come or gone since it was drawn
+    this.requestUpdate();
     this._own = !!this.event?.sig && isOwnPost(this.event);
     for (const { id, count } of actionsAt('event-menu')) {
       void count?.().then(
@@ -233,8 +236,12 @@ export class NostrPostMenu extends StrElement {
     ];
     // A snippet names a post by its address or id: nothing to embed before it's published
     const unsigned = !this.composer && !this.event?.sig;
+    const isPublished = !this.composer && !!this.event?.sig;
     return items.filter(
-      (item) => !isWithin(this, `no-${item.id}`) && !(unsigned && item.id === 'embed')
+      ({ id }) =>
+        !isWithin(this, `no-${id}`) &&
+        !(unsigned && id === 'embed') &&
+        (isPublished || id !== PIN_POST_ACTION)
     );
   }
 

@@ -12,10 +12,8 @@ export {
   agendaFilter,
   type CalendarEventLike,
   DEFAULT_AGENDA_DAYS,
-  type EventTiming,
   eventDates,
   eventTimeZone,
-  eventTiming,
   formatAgendaDate,
   formatWindowRange,
   groupEventsByDay,
@@ -24,6 +22,7 @@ export {
   todayIn,
   windowDates,
 } from './agenda';
+export { type EventTiming, eventTiming } from '@stufftr/plugin-date';
 export { type AgendaItem, agendaItem } from './agendaItem';
 export {
   type AgendaSummary,

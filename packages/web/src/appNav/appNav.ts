@@ -6,7 +6,7 @@
  * (people, manifests). Fires `str-menu-open` (`NavTarget`: the app opens it and sets `selected`),
  * `str-menu-select` (the same as values for a manifest's state: `{ chat, manifest, section }`, also
  * for a manifest found in New chat), `str-menu-action` (`{ page, action }`), and what the app keeps
- * with its settings: `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold`
+ * with its settings: `str-menu-pin` (`{ pinned }`; with `posts` also posts, pinned in their "⋯" menu), `str-menu-added` (`{ added }`), `str-menu-fold`
  * (`{ folded }`). Slots: `start` and `end` beside the search box. Parts: `header`, `input`,
  * `content`, `button`, `item`, `badge`, `message`.
  */
@@ -16,7 +16,6 @@ import {
   listMenuEntries,
   loadMenuEntries,
   type MenuEntries,
-  type MenuResult,
   type MenuSource,
   onMenuChange,
 } from '@stufftr/plugins/menu';
@@ -47,21 +46,24 @@ import {
   navKey,
   navTarget,
   type PageRead,
-  PIN_ACTION,
   pageItem,
   pageLabel,
   pinnedItems,
   sectionItem,
+  targetKey,
   withOpenSections,
 } from './items';
 import { selectedValues } from './manifest';
 import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './messages';
-import { type NewSearch, newButton, pageSearches } from './newButton';
+import { type NewSearch, newButton, ownSearches, pageSearches } from './newButton';
+import { followPins } from './pinMenus';
+import { isPinned, type NavPin, PIN_ACTION, withoutPin, withPin } from './pins';
 import { entryRows, groupLine, noEntries, type RowsContext } from './rows';
 import { appNavStyles } from './styles';
 
 export { type NavPage, type NavTarget, navKey } from './items';
 export { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './messages';
+export type { NavPin, PinnedPost } from './pins';
 
 /** A page without a manifest, or while it is read */
 const plainMenu = ({ entries = [] }: NavPage): PageMenu => ({ entries, sections: [] });
@@ -80,8 +82,10 @@ export class StrAppNav extends StrElement {
   @property({ attribute: false }) added?: readonly string[];
   /** What is open */
   @property({ attribute: false }) selected?: NavTarget;
-  /** Pinned entries (`navKey(page, section?)`), in their order */
-  @property({ attribute: false }) pinned: readonly string[] = [];
+  /** Pinned entries (`navKey(page, section?)`) and posts, in their order */
+  @property({ attribute: false }) pinned: readonly NavPin[] = [];
+  /** The app shows a post that is opened (`post` of the events): posts can be pinned */
+  @property({ type: Boolean }) posts = false;
   /** Entries the user folded or opened, by `navKey` */
   @property({ attribute: false }) folded: Readonly<Record<string, boolean>> = {};
   /** Properties for components' own entries, by component id, e.g. `{ 'str-chat-list': { chat } }` */
@@ -106,6 +110,7 @@ export class StrAppNav extends StrElement {
   _read = new Map<string, PageRead>();
   _loads = 0;
   _stop?: () => void;
+  _pins = followPins(this);
 
   get _m(): AppNavMessages {
     return { ...DEFAULT_APP_NAV_MESSAGES, ...this.messages };
@@ -201,18 +206,22 @@ export class StrAppNav extends StrElement {
       this._tell('str-menu-action', { page, action });
       return;
     }
-    this.pinned = this.pinned.includes(key)
-      ? this.pinned.filter((k) => k !== key)
-      : [...this.pinned, key];
-    this._tell('str-menu-pin', { pinned: this.pinned });
+    this.setPinned((isPinned(this.pinned, key) ? withoutPin : withPin)(this.pinned, key));
+  }
+
+  /** Also for posts, which are pinned in their own menu (`pinMenus.ts`) */
+  setPinned(pinned: NavPin[]): void {
+    this.pinned = pinned;
+    this._tell('str-menu-pin', { pinned });
   }
 
   get _context(): NavItemsContext {
     return {
-      isPinned: (key) => this.pinned.includes(key),
+      isPinned: (key) => isPinned(this.pinned, key),
       isFolded: (key, fallback) => this._isFolded(key, fallback),
       pinLabel: this._m.pin,
       unpinLabel: this._m.unpin,
+      until: this._m.until,
     };
   }
 
@@ -227,7 +236,7 @@ export class StrAppNav extends StrElement {
     const shown = matchingItems(items, this._query);
     if (shown.length === 0) return nothing;
     const { selected } = this;
-    const at = selected && !selected.item ? navKey(selected.page, selected.section) : '';
+    const at = selected && !selected.item ? targetKey(selected) : '';
     return html`<str-tree
       exportparts=${strExportParts}
       required
@@ -346,7 +355,7 @@ export class StrAppNav extends StrElement {
       : 0;
     const isPlain = (s: PageMenuSection) =>
       !hasEntries({ entries: s.entries, sections: s.children });
-    const pin = { id: PIN_ACTION, label: this.pinned.includes(key) ? m.unpin : m.pin };
+    const pin = { id: PIN_ACTION, label: isPinned(this.pinned, key) ? m.unpin : m.pin };
     return html`<section aria-label=${at.label}>
       ${groupLine({
         label: at.label,
@@ -418,25 +427,11 @@ export class StrAppNav extends StrElement {
 
   /** What "New" finds: the components' own first, each once, then the page's searches */
   _newSearches(entries: readonly NavEntry[]): NewSearch[] {
-    const own = entries
-      .flatMap(({ page, menu }) => entryPlaces(page.id, menu))
-      .flatMap(({ at, own }) => {
-        const source = this._source(at, own);
-        const search = own.header ? source.search?.() : undefined;
-        if (!search || !own.header) return [];
-        const starter = this._header(at, own) as HTMLElement & {
-          show?: (result?: MenuResult) => void;
-        };
-        const label = source.starts?.();
-        return [
-          {
-            search,
-            pick: (result: MenuResult) => starter.show?.(result),
-            ...(label ? { other: { label, start: () => starter.show?.() } } : {}),
-          },
-        ];
-      })
-      .filter(({ search }, i, all) => all.findIndex((o) => o.search.id === search.id) === i);
+    const own = ownSearches(
+      entries.flatMap(({ page, menu }) => entryPlaces(page.id, menu)),
+      (at, own) => this._source(at, own),
+      (at, own) => this._header(at, own)
+    );
     return [...own, ...pageSearches((name, detail) => this._tell(name, detail), this._m.openJson)];
   }
 

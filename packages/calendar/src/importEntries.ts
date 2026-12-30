@@ -10,14 +10,18 @@
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { type DateValue, dateOfDayNumber, dayNumberOfDate } from '@stufftr/plugin-date';
+import {
+  type DateValue,
+  dateOfDayNumber,
+  dayNumberOfDate,
+  eventTiming,
+} from '@stufftr/plugin-date';
 import { buildPostEvents, fieldsNotInUpdates } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
 import {
   type AgendaWindow,
   type CalendarEventLike,
   eventDates,
-  eventTiming,
   latestByAddress,
   todayIn,
 } from './agenda';
