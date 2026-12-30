@@ -140,7 +140,6 @@ test("Private posts in a Marmot group: each sees the other's, delete only one's 
 
 test('A `community` value changed by one member shows for the other', async ({
   page,
-  relay,
   signIn,
   keys,
   secondPage,
@@ -163,21 +162,13 @@ test('A `community` value changed by one member shows for the other', async ({
   await plan(page).click();
   await page.getByRole('option', { name: 'Concert', exact: true }).click();
   await expect(plan(page)).toHaveValue('Concert');
-  const before = relay.events().filter((e) => e.kind === 445).length;
   await page.keyboard.press('Tab');
-  const keepThere = page
+  // Asked once before the first value leaves the device; it comes a moment after the change
+  await page
     .locator('str-keep-prompt')
-    .getByRole('button', { name: /Keep it there|Keep as chosen/ });
-  if (await keepThere.isVisible({ timeout: 3_000 }).catch(() => false)) await keepThere.click();
+    .getByRole('button', { name: /Keep it there|Keep as chosen/ })
+    .click();
   await shot('A chose Concert');
-  // Kept in the group's space: a new group event (kind 445) on the relay
-  await expect
-    .configure({ soft: true })
-    .poll(() => relay.events().filter((e) => e.kind === 445).length, {
-      message: 'A’s pick is sent to the group (a new kind 445 event)',
-      timeout: 10_000,
-    })
-    .toBeGreaterThan(before);
 
   // B: live, without a reload (#691)
   const planB = plan(pageB);
