@@ -66,6 +66,8 @@ const isWanted = async (
   message: ChatMessage
 ): Promise<boolean> => {
   const settings = await chat.settings(conversation.id);
+  // A stranger doesn't get the user's attention by writing: it's in the list's requests
+  if (settings.request && settings.request !== 'accepted') return false;
   if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return false;
   if (isRead(chat, message, settings)) return false;
   const thread = threadOf(message);

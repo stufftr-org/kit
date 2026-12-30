@@ -18,6 +18,7 @@ import { nameOf } from '../people';
 import { transportName } from '../security';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
+import { requestNote } from './requestNote';
 
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   const { _editing: editing, _replyTo: to } = chat;
@@ -123,6 +124,7 @@ export function chatInputView(
   level: SecurityLevel
 ) {
   const m = element._m;
+  if (element._settings.request === 'pending') return requestNote(element, conversation);
   const { _replyTo: to, _editing: editing } = element;
   const context = editing
     ? m.editing

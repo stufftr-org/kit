@@ -25,7 +25,11 @@ const openRows = () => {
   return async (keys: Parameters<typeof open>[0]) => ({ ...open(keys), remove: async () => {} });
 };
 const start = (who: TestAccount, storage: MarmotStorage = memoryStorage()): Promise<Chat> =>
-  createChat({ signer: who.signer, transports: [marmotTransport({ storage: () => storage })] });
+  createChat({
+    signer: who.signer,
+    transports: [marmotTransport({ storage: () => storage })],
+    knows: async () => true,
+  });
 const keep = (
   chat: Chat,
   open: ReturnType<typeof openRows>,

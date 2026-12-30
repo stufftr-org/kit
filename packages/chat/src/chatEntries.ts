@@ -10,7 +10,8 @@ import { chatEntryId } from './chatEntryTarget';
 import type { ChatMessages } from './chatMessages';
 import { type ChatListEntry, chatListEntries } from './communities';
 import { withSamePeople } from './listFilter';
-import { conversationName, conversationPicture, previewText } from './people';
+import { conversationName, conversationPicture, nameOf, previewText } from './people';
+import { REQUESTS_ID } from './requests';
 import { transportName } from './security';
 import { type ChatSettings, isMuted } from './settings';
 import type { ConversationSummary } from './summary';
@@ -25,6 +26,9 @@ export interface ChatEntriesContext {
   communities?: ReadonlyMap<string, ChatSettings>;
   /** Whether a chat's last message is a file */
   isFile?: (summary: ConversationSummary) => boolean;
+  /** `Chat.requests`, shown above the chats */
+  requests?: readonly ConversationSummary[];
+  isRequestsOpen?: boolean;
 }
 
 const muteAction = (settings: ChatSettings, m: ChatMessages): MenuEntryAction => ({
@@ -131,6 +135,36 @@ const communityEntry = (
   };
 };
 
+/** What people the user doesn't know want, folded unless the user opened it; none: no entry */
+function requestsEntry(
+  requests: readonly ConversationSummary[],
+  context: ChatEntriesContext
+): MenuEntry[] {
+  if (requests.length === 0) return [];
+  const { messages: m, nicknames, isRequestsOpen } = context;
+  const newestFirst = [...requests].sort(
+    (a, b) => (b.last?.created_at ?? 0) - (a.last?.created_at ?? 0)
+  );
+  return [
+    {
+      id: REQUESTS_ID,
+      label: m.requests(requests.length),
+      group: true,
+      folded: !isRequestsOpen,
+      children: newestFirst.map((summary) => {
+        const { actions: _, ...entry } = chatEntry(summary, context);
+        const { invitedBy } = summary.conversation;
+        // Whoever writes to the user can't make the app call for attention
+        return {
+          ...entry,
+          quiet: true,
+          ...(invitedBy ? { note: m.invitation(nameOf(invitedBy, nicknames)) } : {}),
+        };
+      }),
+    },
+  ];
+}
+
 /** The entries of `list`, the newest first; a community stands where the newest of its chats does */
 export function chatEntries(
   list: readonly ConversationSummary[],
@@ -142,10 +176,11 @@ export function chatEntries(
   );
   // The same people have another chat too: its transport tells them apart
   const same = withSamePeople(list);
-  return chatListEntries(newestFirst).map((entry) => {
+  const chats = chatListEntries(newestFirst).map((entry) => {
     if (entry.type === 'tree') return communityEntry(entry, context);
     const { id, transport } = entry.summary.conversation;
     const note = same.has(id) ? (m.transports[transport] ?? transport) : undefined;
     return chatEntry(entry.summary, context, note);
   });
+  return [...requestsEntry(context.requests ?? [], context), ...chats];
 }

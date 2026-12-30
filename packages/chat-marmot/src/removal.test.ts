@@ -24,6 +24,7 @@ const start = (
     signer: who.signer,
     store,
     transports: [marmotTransport({ storage: () => storage })],
+    knows: async () => true,
   });
 const texts = (chat: Chat, id: string) => timeline(chat.messages(id)).map((e) => e.text);
 

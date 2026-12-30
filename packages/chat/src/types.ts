@@ -69,6 +69,8 @@ export interface Conversation {
    * (`noAccess`), or the channel was deleted: nothing can be written, what is on the device stays readable. `undefined` (set, not left out: what is known stays) once it's open again.
    */
   closed?: 'removed' | 'noAccess' | 'deleted' | undefined;
+  /** Somebody the user doesn't know invited them, and they haven't joined yet: who (`Chat.accept`) */
+  invitedBy?: string | undefined;
   /** The user may read and react, but only others write, e.g. in a channel for news */
   readOnly?: boolean | undefined;
 }
@@ -181,6 +183,11 @@ export interface DeviceLinks {
 }
 
 export interface TransportContext extends TransportEvents {
+  /**
+   * Whether the user is asked before a chat somebody invites them to is joined: `accepted` when they
+   * know this person or said yes, undefined while they are asked (`Conversation.invitedBy`)
+   */
+  answerTo: (conversation: string, from: string) => Promise<'accepted' | 'declined' | undefined>;
   signer: ChatSigner;
   /** The account's pubkey (hex) */
   pubkey: string;
@@ -289,6 +296,9 @@ export interface TransportSession {
   /** Whether others can add the user to a group now, on this device; does what is missing for it */
   canBeAdded?: () => Promise<boolean>;
   leave?: (conversation: Conversation) => Promise<Result<void>>;
+  /** Joins a chat the user is invited to (`Conversation.invitedBy`), or throws the invitation away */
+  accept?: (conversation: Conversation) => Promise<Result<void>>;
+  decline?: (conversation: Conversation) => Promise<Result<void>>;
   /** The user deletes a `closed` conversation: what the transport itself keeps of it goes too */
   deleteClosed?: (conversation: Conversation) => Promise<void>;
   /** Sets the chat's timer (`disappearing: 'chat'`); 0 turns it off */
@@ -319,6 +329,8 @@ export interface ChatTransport {
   id: TransportId;
   level: SecurityLevel;
   capabilities: TransportCapabilities;
+  /** Anyone can write to the user: a stranger's first messages are a request (`Chat.requests`) */
+  fromAnyone?: boolean;
   /** Its messages can be read once: later they are only where they were kept */
   readOnce?: boolean;
   /** The kind of its text messages */

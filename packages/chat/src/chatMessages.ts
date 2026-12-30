@@ -5,13 +5,15 @@ import { type CommunityMessages, DEFAULT_COMMUNITY_MESSAGES } from './communityM
 import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
 import { DEFAULT_FILE_MESSAGES, type FileMessages } from './fileMessages';
 import { DEFAULT_JOIN_MESSAGES, type JoinMessages } from './joinMessages';
+import { DEFAULT_REQUEST_MESSAGES, type RequestMessages } from './requestMessages';
 import type { SecurityLevel } from './types';
 
 export interface ChatMessages
   extends DetailsMessages,
     CommunityMessages,
     FileMessages,
-    JoinMessages {
+    JoinMessages,
+    RequestMessages {
   signIn: string;
   signInHint: string;
   loading: string;
@@ -238,6 +240,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   ...DEFAULT_COMMUNITY_MESSAGES,
   ...DEFAULT_FILE_MESSAGES,
   ...DEFAULT_JOIN_MESSAGES,
+  ...DEFAULT_REQUEST_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
   loading: 'Loading…',

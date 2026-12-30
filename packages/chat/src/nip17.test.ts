@@ -27,7 +27,7 @@ const alice = testAccount();
 const bob = testAccount();
 const carol = testAccount();
 const start = (account: typeof alice) =>
-  createChat({ signer: account.signer, transports: [nip17Transport()] });
+  createChat({ signer: account.signer, transports: [nip17Transport()], knows: async () => true });
 
 describe('NIP-17 chats', () => {
   beforeEach(() => {

@@ -30,6 +30,7 @@ import { clearDatabase } from './database';
 import { deviceLinks, isActive, isAdmin, leaveGroup, OTHER_TAB, removePerson } from './deviceLinks';
 import { allowSeveralDevices } from './devices';
 import { groupFiles } from './files';
+import { invitations } from './invitations';
 import { fetchKeyPackages } from './keyPackages';
 import { isUnreachable, marmotNetwork } from './network';
 import { packDevice, unpackDevice } from './pack';
@@ -88,6 +89,7 @@ const conversationOf = (group: Group): Conversation => {
     admins: groupData ? [...groupData.adminPubkeys] : [],
     relays: group.relays ?? [],
     closed: isActive(group) ? undefined : 'removed',
+    invitedBy: undefined, // joined
     ...(groupData?.name ? { title: groupData.name } : {}),
     ...(groupData?.description ? { about: groupData.description } : {}),
     // The group's timer (MIP message retention), for every member's app
@@ -132,13 +134,25 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
 
   const connect = async (context: TransportContext): Promise<TransportSession> => {
     const storage = (options.storage ?? (() => memoryStorage()))(context.pubkey);
-    const invitations = storage<Rumor>('invitations');
     const stops: Array<() => void> = [];
     const attached = new WeakSet<Group>();
     let client: Client | undefined;
     const devices = deviceLinks({ context, storage, client: () => client });
     stops.push(devices.stop);
 
+    /** Ends the keeping of a group's first messages, and gives them */
+    const early = new WeakMap<Group, () => Uint8Array[]>();
+    /** Keeps what arrives while joining isn't finished: the chat shows after it (`attach`) */
+    const keepEarly = (group: Group): void => {
+      if (attached.has(group)) return;
+      const kept: Uint8Array[] = [];
+      const keep = (data: Uint8Array) => void kept.push(data);
+      group.on('applicationMessage', keep);
+      early.set(group, () => {
+        group.off('applicationMessage', keep);
+        return kept;
+      });
+    };
     const attach = (group: Group): void => {
       const show = () => context.onConversation(conversationOf(group));
       if (attached.has(group)) {
@@ -146,35 +160,29 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         return;
       }
       attached.add(group);
-      group.on('applicationMessage', (data) => {
+      const take = (data: Uint8Array): void => {
         if (devices.take(group, data)) return;
         const conversation = conversationOf(group).id;
         const rumor = deserializeApplicationData(data) as Rumor;
         void removeDeleted(group, rumor).catch(() => undefined);
         context.onMessage({ ...rumor, conversation, state: 'sent' });
-      });
+      };
+      group.on('applicationMessage', take);
       group.on('stateChanged', show);
       group.on('removed', show);
       show();
+      for (const data of early.get(group)?.() ?? []) take(data);
     };
 
-    const joinInvitations = async (): Promise<void> => {
-      if (!client) return;
-      for (const id of await invitations.keys()) {
-        const welcomeRumor = await invitations.getItem(id);
-        if (!welcomeRumor) continue;
-        type Welcome = Parameters<Client['joinGroupFromWelcome']>[0]['welcomeRumor'];
-        await client
-          .joinGroupFromWelcome({ welcomeRumor: welcomeRumor as unknown as Welcome })
-          .then(({ group }) => {
-            attach(group);
-            return devices.joined();
-          })
-          // Made for another device, or for keys this one no longer has
-          .catch(() => undefined);
-        await invitations.removeItem(id);
-      }
-    };
+    const invited = invitations({
+      context,
+      store: storage<Rumor>('invitations'),
+      client: () => client,
+      joined: async (group) => {
+        attach(group);
+        await devices.joined();
+      },
+    });
 
     /** Every device of these people and the user's other ones; fails when someone has none */
     const devicesOf = async (c: Client, members: readonly string[]): Promise<SignedEvent[]> => {
@@ -191,13 +199,15 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
       const started = await createClient(context, storage, relays);
       client = started;
       for (const group of await started.groups.loadAll()) attach(group);
+      // Before it connects: what it reads right after joining can be read once
+      started.groups.on('joined', keepEarly);
       started.groups.connectAll({ fallbackRelays: [...relays] });
-      const timer = setInterval(() => void joinInvitations(), PENDING_CHECK_MS);
+      const timer = setInterval(() => void invited.look(), PENDING_CHECK_MS);
       stops.push(
         () => started.groups.disconnectAll(),
         () => clearInterval(timer)
       );
-      await joinInvitations();
+      await invited.look();
       context.onChange(); // what waited for the groups
       if (options.reachable !== false) {
         // The user may say no: then others can't add them yet
@@ -211,8 +221,8 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
 
     stops.push(
       context.inbox.read([WELCOME_KIND], async (rumor) => {
-        await invitations.setItem(rumor.id, rumor);
-        await joinInvitations();
+        await invited.keep(rumor);
+        await invited.look();
       })
     );
     if (options.exclusive) {
@@ -334,8 +344,12 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         }
         return (await fetchKeyPackages([context.pubkey], relays)).has(context.pubkey);
       },
+      accept: (conversation) => withClient((c) => invited.accept(c, conversation)),
+      decline: (conversation) => withClient((c) => invited.decline(c, conversation)),
       leave: (conversation) =>
         withClient(async (c) => {
+          // One read again from the relay would join it again at the next start
+          await invited.decline(c, conversation);
           await leaveGroup(c, await groupOf(c, conversation), context.pubkey);
           return ok(undefined);
         }),

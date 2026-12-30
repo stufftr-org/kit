@@ -11,14 +11,18 @@ import {
   type Outbox,
   type SettingsStore,
 } from '@stufftr/local';
+import { fetchFollows } from '@stufftr/plugin-profile';
 import { mayRemove } from './chatDetails';
+import { chatList } from './chatList';
+import { chatTimers } from './chatTimers';
 import { communityKey } from './communities';
-import { createDelivery } from './delivery';
+import { CLOSED, createDelivery } from './delivery';
 import { type Disappearing, expirationTags, isExpired } from './disappearing';
 import { type ChatDrafts, chatDrafts } from './drafts';
 import { createInbox, type InboxOptions } from './inbox';
 import { createKeptMessages } from './keptMessages';
 import { keptSettings } from './keptSettings';
+import { chatRequests, type RequestActions, requestAnswer } from './requests';
 import { draftToRumor, now } from './rumor';
 import {
   chooseTransport,
@@ -34,7 +38,7 @@ import {
   setDefaultTransport,
 } from './settings';
 import { type ChatStore, memoryChatStore } from './store';
-import { type ConversationSummary, sortSummaries, summarize } from './summary';
+import type { ConversationSummary } from './summary';
 import { threadOf } from './threadTags';
 import { MS_TAG } from './timeline';
 import type {
@@ -65,6 +69,11 @@ export interface ChatOptions {
   /** Where drafts are kept, as posts' are (default: in memory) */
   outbox?: Outbox;
   inbox?: InboxOptions;
+  /**
+   * Whether the user knows somebody they don't chat with yet; others' first messages and
+   * invitations are requests (`Chat.requests`). Default: whom they follow
+   */
+  knows?: (pubkey: string) => Promise<boolean>;
   /** Transports wait for it before they publish what makes this device known (`TransportContext`) */
   ready?: Promise<unknown>;
 }
@@ -72,7 +81,7 @@ export interface ChatOptions {
 /** What changed: one conversation, or (undefined) the whole list */
 export type ChatListener = (change: { conversation?: string; message?: ChatMessage }) => void;
 
-export interface Chat {
+export interface Chat extends RequestActions {
   readonly pubkey: string;
   readonly signer: ChatSigner;
   readonly transports: readonly ChatTransport[];
@@ -221,11 +230,6 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     return conversation && session && transport ? { conversation, session, transport } : undefined;
   };
   const NOT_FOUND = 'This chat is not open';
-  const CLOSED = {
-    removed: "You're no longer in this chat",
-    noAccess: 'You no longer have access to this channel',
-    deleted: 'This channel was deleted',
-  };
 
   type Open = NonNullable<ReturnType<typeof of>>;
   const attempt = async <T>(id: string, run: (at: Open) => Promise<T>): Promise<Result<T>> => {
@@ -236,11 +240,22 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     );
   };
 
+  const requests = chatRequests({
+    pubkey,
+    conversations,
+    messages,
+    transportOf,
+    read: own.read,
+    knows: options.knows ?? (async (person) => (await fetchFollows(pubkey)).includes(person)),
+    changed: () => notify({}),
+  });
+
   const { deliver, current } = createDelivery({
     open: (id) => {
       const at = of(id);
       if (!at) return fail(NOT_FOUND);
-      const { closed } = at.conversation;
+      const { closed, invitedBy } = at.conversation;
+      if (invitedBy) return fail('Accept the invitation first');
       return closed ? fail(CLOSED[closed]) : ok(at);
     },
     add: addMessage,
@@ -264,6 +279,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         pubkey,
         inbox,
         markKnown: store.markKnown,
+        answerTo: requests.answerTo,
         ...(options.ready ? { ready: options.ready } : {}),
         onMessage: addMessage,
         onConversation: addConversation,
@@ -278,17 +294,14 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const failures = connected.flatMap((c) => (c.status === 'rejected' ? [c.reason as Error] : []));
   if (transports.length > 0 && failures.length === transports.length) throw failures[0];
 
-  const summary = async (conversation: Conversation): Promise<ConversationSummary> => {
-    const transport = transportOf(conversation.transport);
-    return summarize({
-      conversation,
-      level: transport?.level ?? 'public',
-      hasThreads: !!transport?.capabilities.threads,
-      messages: [...(messages.get(conversation.id)?.values() ?? [])],
-      settings: await own.read(conversation.id),
-      pubkey,
-    });
-  };
+  const { list, requests: asking } = chatList({
+    pubkey,
+    conversations,
+    messages,
+    transportOf,
+    requests,
+  });
+  const answer = requestAnswer({ of, configure: own.configure, drop });
 
   const started = async (
     transport: TransportId,
@@ -297,7 +310,10 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     const session = sessions.get(transport);
     if (!session) return fail(`The ${transport} transport isn't available`);
     const result = await run(session);
-    if (result.success) addConversation(result.data);
+    if (!result.success) return result;
+    addConversation(result.data);
+    // Also when these people had asked before: now it's the user who wants the chat
+    if (transportOf(transport)?.fromAnyone) await answer(result.data.id, 'accepted');
     return result;
   };
   /** Removes the messages whose time is up, here and in the store (hoisted: chats may change it first) */
@@ -326,7 +342,10 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     pubkey,
     signer,
     transports,
-    list: async () => sortSummaries(await Promise.all([...conversations.values()].map(summary))),
+    list,
+    requests: asking,
+    accept: (id) => answer(id, 'accepted'),
+    decline: (id) => answer(id, 'declined'),
     conversation: (id) => conversations.get(id),
     messages: (id) => [...(messages.get(id)?.values() ?? [])],
     choose: async (members, policy) => {
@@ -406,6 +425,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     },
     leave: async (id) => {
       const at = of(id);
+      if (at?.conversation.invitedBy) return answer(id, 'declined');
       const left = (await at?.session.leave?.(at.conversation)) ?? ok(undefined);
       if (!left.success) return left;
       await drop(id);
@@ -422,28 +442,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         await drop(c.id);
       }
     },
-    disappearing: async (id) => {
-      const at = of(id);
-      const scope = at?.transport.capabilities.disappearing;
-      if (!at || !scope) return undefined;
-      if (scope === 'message') {
-        const after = (await own.read(id)).disappearAfter;
-        return { ...(after ? { after } : {}), scope, canChange: true };
-      }
-      const { disappearAfter: after, admins } = at.conversation;
-      return { ...(after ? { after } : {}), scope, canChange: admins?.includes(pubkey) ?? false };
-    },
-    setDisappearing: async (id, seconds) => {
-      const at = of(id);
-      const scope = at?.transport.capabilities.disappearing;
-      if (!at || !scope) return fail("Messages here can't disappear");
-      if (scope === 'message') {
-        await own.configure(id, { disappearAfter: seconds });
-        return ok(undefined);
-      }
-      const set = await at.session.setDisappearing?.(at.conversation, seconds);
-      return set ?? fail("Messages here can't disappear");
-    },
+    ...chatTimers({ pubkey, of, settings: own }),
     markRead: (id, thread) => {
       const read = [...(messages.get(id)?.values() ?? [])].filter((m) => threadOf(m) === thread);
       const readAt = Math.min(Math.max(0, ...read.map((m) => m.created_at)), now());
@@ -452,7 +451,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         thread ? { threads: { [thread]: { readAt } } } : { readAt, unread: false }
       );
     },
-    settings: own.read,
+    settings: (id) => requests.settings(id),
     configure: own.configure,
     draftItem: drafts.item,
     nicknames: own.nicknames,

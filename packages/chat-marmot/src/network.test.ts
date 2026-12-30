@@ -27,6 +27,7 @@ const start = (who = testAccount(), relays: string[] = [PUBLIC]) =>
   createChat({
     signer: who.signer,
     transports: [marmotTransport({ storage: () => who.storage, relays }), nip17Transport()],
+    knows: async () => true,
   });
 
 /** Until others can add them: their key packages are on the relay */

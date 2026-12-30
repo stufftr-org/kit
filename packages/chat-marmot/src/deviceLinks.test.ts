@@ -9,7 +9,11 @@ import { type TestAccount, testAccount } from './testAccount';
 import { marmotTransport } from './transport';
 
 const start = (who: TestAccount, storage: MarmotStorage = memoryStorage()): Promise<Chat> =>
-  createChat({ signer: who.signer, transports: [marmotTransport({ storage: () => storage })] });
+  createChat({
+    signer: who.signer,
+    transports: [marmotTransport({ storage: () => storage })],
+    knows: async () => true,
+  });
 
 const texts = (chat: Chat, id: string) => timeline(chat.messages(id)).map((e) => e.text);
 const SLOW = 15_000;

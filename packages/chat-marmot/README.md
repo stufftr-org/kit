@@ -59,7 +59,9 @@ Without it groups are kept in memory, for tests.
 
 ## Limits
 
-- Invitations are joined automatically.
+- An invitation by somebody the user knows is joined automatically; others are
+  [requests](../chat/README.md#requests). Of those, the title and the admins are known before joining,
+  not the other members.
 - A new device reads messages from when it was added. Older ones come from the user's sync or the group's
   [history](../chat/README.md#where-messages-are-kept), if the app has them.
 - Where the user isn't an admin, an admin's app adds their later devices, once it's open. Other Marmot

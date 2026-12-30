@@ -1,0 +1,6 @@
+---
+"@stufftr/chat": minor
+"@stufftr/chat-marmot": patch
+---
+
+First messages and Marmot invitations of people the user doesn't follow or chat with are requests: folded under "Requests" in the chat list, with Accept and Decline, and without a notification. `chat.list()` no longer has them: an app with its own UI shows `chat.requests()`, and answers with `chat.accept(id)` and `chat.decline(id)`. An app's own transport can set `fromAnyone`. After joining a Marmot group, messages that were written before are no longer missing.
