@@ -57,6 +57,10 @@ export interface AiFillMessages {
   filledNone: string;
   /** What the AI gave that isn't in the form, e.g. a place that wasn't found */
   unused: (answers: readonly string[]) => string;
+  /** What a field can't hold, each with why */
+  refused: (answers: readonly string[]) => string;
+  /** What the form has no field for */
+  unknown: (answers: readonly string[]) => string;
   done: string;
   /** Said before sending: what leaves the device */
   privacy: (provider: string) => string;
@@ -112,6 +116,8 @@ export const DEFAULT_AI_FILL_MESSAGES: AiFillMessages = {
   filledHint: 'Check these before you publish: an AI makes mistakes.',
   filledNone: 'The AI found nothing for the empty fields',
   unused: (answers) => `Not found, add it yourself: ${answers.join('; ')}`,
+  refused: (answers) => `Doesn't fit its field, add it yourself: ${answers.join('; ')}`,
+  unknown: (answers) => `The form has no field for: ${answers.join('; ')}`,
   done: 'Done',
   privacy: (provider) =>
     `What you filled in, the text, the image and your key go to ${provider} from this browser. Nothing is published: you check the form first.`,
