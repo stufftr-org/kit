@@ -1,7 +1,7 @@
 /**
  * @stufftr/plugin-markdown - <str-markdown-input>: the long text field.
  *
- * The formatting toolbar (`<str-markdown-toolbar>`) over the visual editor
+ * The formatting toolbar (`<str-markdown-toolbar>`, and all emoji) over the visual editor
  * (`<str-markdown-wysiwyg>`, the text as readers see it), with a switch to the Markdown editor
  * (`<str-markdown-live>`, the signs shown faint); the field's `defaultMode` chooses the first. The
  * value is Markdown in both. Accepts `.value` (string), `.field` (PostField) and `.messages`;
@@ -10,6 +10,8 @@
 
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/emoji-button';
+import type { EmojiPick } from '@stufftr/ui/web/emoji-picker';
 import '@stufftr/ui/web/segmented';
 import { html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -74,6 +76,10 @@ export class StrMarkdownInput extends StrElement {
           .messages=${m.toolbar}
           @markdown-format=${(e: CustomEvent<MarkdownFormat>) => this._editor?.format(e.detail)}
         ></str-markdown-toolbar>
+        <str-emoji-button
+          exportparts="button, menu"
+          @str-emoji=${(e: CustomEvent<EmojiPick>) => this._editor?.insert(e.detail.emoji)}
+        ></str-emoji-button>
         <span class="toolbar-spacer"></span>
         <str-segmented
           exportparts="button"

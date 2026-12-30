@@ -1,11 +1,11 @@
 /**
  * <str-chat-input>: writes a message from the chat's form (`ChatForm`): text with mentions of the
- * chat's people, photos and files kept until Send, values of field plugins, and the reply or edit
+ * chat's people, emoji (a picker, and `:thumbsup`), photos and files kept until Send, values of field plugins, and the reply or edit
  * it's for. Fires `chat-send` (`{ draft }`, or `{ text, files }`), `chat-text` (the draft text as
  * it changes) and `chat-cancel` (reply or edit given up). Parts: `input`, `button`, `hint`, `chip`,
- * `menu` (the people matching an `@`).
+ * `menu` (the people matching an `@`, the emoji matching a `:`).
  *
- * Keys: while people match a name typed after `@` (`<str-search-list>`), ↑/↓ move through them,
+ * Keys: while people or emoji match what is typed after `@` or `:` (`<str-search-list>`), ↑/↓ move through them,
  * Enter picks one and Escape closes the list; otherwise ↑/↓ move through the chat's messages
  * (`chat-nav`) and Enter sends.
  */
@@ -16,7 +16,10 @@ import '@stufftr/ui/web/menu-button';
 import '@stufftr/ui/web/search-list';
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchProfiles } from '@stufftr/signer';
-import type { SearchListPick } from '@stufftr/ui/web/search-list';
+import { type FoundEmoji, findEmoji, typedShortcode } from '@stufftr/ui/emoji';
+import '@stufftr/ui/web/emoji-button';
+import type { EmojiPick } from '@stufftr/ui/web/emoji-picker';
+import type { SearchListItem, SearchListPick } from '@stufftr/ui/web/search-list';
 import '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';
 import { toPubkey } from '@stufftr/signer';
@@ -96,6 +99,8 @@ export class StrChatInput extends StrElement {
   };
   /** The media plugin has loaded: the photo and file panel can show */
   @state() _mediaReady = false;
+  /** The emoji matching the `:shortcode` being typed */
+  @state() _emoji: readonly FoundEmoji[] = [];
   /** The text when Escape closed the list of matches: it stays closed until the text changes */
   @state() _dismissed?: string;
   /** The text box: formatted as it's typed when the text field writes Markdown, else plain */
@@ -110,6 +115,7 @@ export class StrChatInput extends StrElement {
     if (changed.has('context') && this.context) this._box?.focus();
     // People mentioned since: their names
     if (changed.has('text')) {
+      void this._findEmoji(this.text);
       const before = new Set(mentionsIn(changed.get('text') as string | undefined));
       if (mentionsIn(this.text).some((m) => !before.has(m))) void this._loadNames(this.text);
     }
@@ -166,7 +172,7 @@ export class StrChatInput extends StrElement {
   _onKey(e: KeyboardEvent): void {
     if (e.isComposing || e.defaultPrevented || !hasKeyboard()) return;
     // The list of matches has them (it may see them after this handler)
-    if (LIST_KEYS.has(e.key) && this._found().length > 0) return;
+    if (LIST_KEYS.has(e.key) && this._listed().length > 0) return;
     if (this._navKey(e)) {
       e.preventDefault();
       return;
@@ -233,19 +239,56 @@ export class StrChatInput extends StrElement {
       .slice(0, 6);
   }
 
+  /** The emoji for the shortcode at the text's end; an older search's results don't count */
+  async _findEmoji(text: string): Promise<void> {
+    const typed = typedShortcode(text);
+    const found = typed ? await findEmoji(typed, 6).catch(() => []) : [];
+    if (this.text === text && (found.length > 0 || this._emoji.length > 0)) this._emoji = found;
+  }
+
+  /** What the list shows: people, or emoji */
+  _listed(): SearchListItem[] {
+    const people = this._found().map((p) => ({ id: p, label: `@${nameOf(p)}` }));
+    if (people.length > 0 || this.text === this._dismissed || !typedShortcode(this.text)) {
+      return people;
+    }
+    return this._emoji.map(({ emoji, shortcode }) => ({
+      id: emoji,
+      label: `${emoji} :${shortcode}:`,
+    }));
+  }
+
+  /** Puts an emoji where the caret is, or was */
+  _insert(emoji: string): void {
+    const box = this._box;
+    if (!box) return;
+    if (box instanceof HTMLTextAreaElement) {
+      box.setRangeText(emoji, box.selectionStart, box.selectionEnd, 'end');
+      this._setText(box.value);
+      box.focus();
+    } else box.insert(emoji);
+  }
+
   _onPick(e: CustomEvent<SearchListPick>): void {
+    const shortcode = typedShortcode(this.text);
+    if (shortcode) {
+      const start = this.text.slice(0, this.text.length - shortcode.length - 1);
+      this._setText(`${start}${e.detail.item.id} `);
+      this._box?.focus();
+      return;
+    }
     const typed = typedName(this.text);
     if (typed !== undefined) this._mention(e.detail.item.id, typed);
   }
 
   _matches() {
-    const found = this._found();
+    const listed = this._listed();
     return html`<str-search-list
       class="matches"
       part="menu"
       for=${TEXT_ID}
-      ?open=${found.length > 0}
-      .items=${found.map((p) => ({ id: p, label: `@${nameOf(p)}` }))}
+      ?open=${listed.length > 0}
+      .items=${listed}
       @str-search-list-pick=${this._onPick}
       @str-search-list-close=${() => {
         this._dismissed = this.text;
@@ -318,6 +361,10 @@ export class StrChatInput extends StrElement {
       <div class="line">
         ${attachMenu(this)} ${filesPanel(this)}
         ${this._textBox()}
+        <str-emoji-button
+          exportparts="button, menu"
+          @str-emoji=${(e: CustomEvent<EmojiPick>) => this._insert(e.detail.emoji)}
+        ></str-emoji-button>
         <button
           type="button"
           class="send str-icon-button str-filled"

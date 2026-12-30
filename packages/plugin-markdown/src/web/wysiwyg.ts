@@ -162,6 +162,21 @@ export class StrMarkdownWysiwyg extends StrElement {
     this._sync(box);
   }
 
+  /** Puts plain text (e.g. an emoji) where the caret is, or was when the box was left */
+  insert(text: string): void {
+    const box = this._box;
+    if (!box) return;
+    const left = this._left;
+    box.focus();
+    if (left && box.contains(left.startContainer)) selectRange(left);
+    else if (!rangeIn(box)) this._caretAtEnd(box);
+    exec('insertText', text);
+    this._sync(box);
+  }
+
+  /** The selection when the box was left */
+  _left?: Range;
+
   _caretAtEnd(box: HTMLElement): Range {
     const last = box.lastElementChild;
     const range = document.createRange();
@@ -341,6 +356,9 @@ export class StrMarkdownWysiwyg extends StrElement {
       @beforeinput=${(e: InputEvent) => this._onBeforeInput(e)}
       @keydown=${(e: KeyboardEvent) => this._onKey(e)}
       @focus=${() => exec('defaultParagraphSeparator', 'p')}
+      @blur=${() => {
+        this._left = this._box && rangeIn(this._box)?.cloneRange();
+      }}
     ></div>`;
   }
 }

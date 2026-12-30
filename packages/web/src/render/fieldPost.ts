@@ -19,6 +19,7 @@ import {
   type ToolbarAction,
 } from '@stufftr/plugins/actions';
 import type { FieldActionContext, FieldActionSetting } from '@stufftr/plugins/types';
+import { findEmoji } from '@stufftr/ui/emoji';
 import type { Completer } from '../composerCompletion';
 import { postFormat } from './postFormat';
 import { drawingRender, FIELD_HOSTS, postsAround } from './postsAround';
@@ -196,6 +197,18 @@ export const textCompleters = (at: FieldPost, field: PostField): Completer[] =>
       field: attached,
     }))
   );
+
+/** Emoji after a `:` (`:thumbsup`), in every text field */
+export const emojiCompleter = (field: PostField): Completer => ({
+  trigger: ':',
+  search: async (query) =>
+    (await findEmoji(query)).map(({ emoji, shortcode }) => ({
+      label: `${emoji} :${shortcode}:`,
+      insert: emoji,
+    })),
+  field,
+  quiet: true,
+});
 
 /** Paste or drop on a text field: the attached fields' `paste` or `drop` actions; none: undefined */
 export function textEventHandler(

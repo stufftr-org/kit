@@ -73,6 +73,9 @@ const PARTS = [
   'str-chat-sync',
   'str-chat-waiting',
   'str-completing-textarea',
+  // In text fields and after a post's reactions
+  'str-emoji-button',
+  'str-emoji-picker',
   'str-compose-linked',
   // In a Concord community's details
   'str-concord-access',

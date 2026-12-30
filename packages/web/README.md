@@ -67,6 +67,7 @@ document.body.append(el);
   A value that is a web address and nothing else shows as a link.
   In its post (the `StrPost`, or a `<str-post-fields>` form) a plugin's input also gets the post type (`.manifest`: the loader's, else one of the fields drawn in the post), the values of the fields around it (`.formData`), the kinds of the chosen format (`.activeKinds`) and the author (`.pubkey`), so inputs that use other fields work (the list field's `saveField` finds its entity type's lists).
   The fields attached to a text field (`attachTo`) are its toolbar, above it: their plugins' buttons (media's "Add media"), with their completions while typing (`@` mentions) and their paste or drop handling. A field that takes files takes them dropped anywhere on it, with an outline meanwhile.
+  Every text field offers emoji after a `:` (`:thumbsup`).
   A button with a choice opens a panel (`<str-field-action-panel>`); where the post offers "On Wi-Fi only", a panel whose files may wait (`FieldAction.uploadLater`) shows that switch above the choice, one setting with the ▾ menu.
   While composing an attached field draws no input of its own (attribute `omitted`), unless its plugin has its own buttons and it has a value (the photos added): it is its text field's toolbar button wherever it is placed, also inside a disclosure.
   It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `toolbar`, `error`.
@@ -219,7 +220,7 @@ On a page, `StrFeed` and `StrAgenda` show the bar, and the host app locks them w
 
 - `relays: string[]` - Relays to read from.
   Default: when `authors` is set (up to 10), their NIP-65 relays plus the default relays, so posts published only to the authors' own relays are found; otherwise the default relays
-- `manifest`, `commentManifest`, `reactionOptions`, `filters` (advanced: several REQ filters)
+- `manifest`, `commentManifest`, `reactionOptions` (the reactions with a button of their own; 🙂 after them has all emoji), `filters` (advanced: several REQ filters)
 
 #### Events
 
