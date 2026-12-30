@@ -38,7 +38,7 @@ if (opened.type === 'open') {
 - `create(transport, { members, title })`, `open(transport, target)`, `invite`, `leave`.
   `canInvite(id, pubkeys)` says whom `invite` can add now.
   `remove(id, pubkey)` takes somebody out of a Marmot group, for its admins.
-  `removeFromGroup(chat, id, pubkey, text)` also does so in a NIP-17 group, for any member: such a group is its members, so it goes on as a new chat of the others, and returns that. They read `text` there, the group's private space moves along (`keys.moveTo`), and the person removed isn't told. `movedTo(chat, conversation)` finds the new chat from the old one.
+  `removeFromGroup(chat, id, pubkey, text)` also does so in a NIP-17 group, for any member: such a group is its members, so it goes on as a new chat of the others, and returns that. They read `text` there, the group's private space moves along (`keys.moveTo`), and the person removed isn't told. `movedTo(chat, conversation)` finds the new chat from the old one, where `<str-chat>` shows a note with "Open it" in the input's place, and the input only after "Write here anyway".
 - `prepareFile` and `openFile` encrypt and decrypt files in private chats.
 - `tab(transport)` says whether chats that one tab at a time can use (Marmot) are used here or in another tab, and takes them over (`takeOver()`).
 - `devices` adds another device of the account to chats that are on each device (Marmot): `ask` there, `answer` here.

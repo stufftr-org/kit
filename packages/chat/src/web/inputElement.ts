@@ -224,6 +224,10 @@ export class StrChatInput extends StrElement {
     this._names = (uri) => names(uri);
   }
 
+  override focus(): void {
+    this._box?.focus();
+  }
+
   _mention(pubkey: string, typed: string): void {
     const start = this.text.slice(0, this.text.length - typed.length - 1);
     this._setText(`${start}nostr:${encodeNpub(pubkey) ?? pubkey} `);
