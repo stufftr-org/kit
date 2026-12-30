@@ -9,13 +9,21 @@
  */
 
 import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
+import { listElementSource } from '@stufftr/manifest/listFilters';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
-import { lockFilters, manifestRelays, text, texts } from '@stufftr/plugins/contractSchemas';
+import {
+  filtersInput,
+  lockFilters,
+  manifestRelays,
+  place,
+  text,
+  texts,
+} from '@stufftr/plugins/contractSchemas';
 import { registerField } from '@stufftr/plugins/fields';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { registerKindReader } from '@stufftr/plugins/kindReaders';
-import { entityListFilters } from './entityList';
+import { LIST_VERSION, registerListMigration } from '@stufftr/plugins/listMigration';
 import { STANDARD_WIKI_ENVELOPE, WIKI_KIND, wikiEventToManifestData } from './nip54';
 import { defaultResolver, type WikiEvent } from './resolver';
 import { WIKI_ARTICLE_FIELD } from './wikiArticleField';
@@ -134,8 +142,10 @@ registerComponent({
   ),
 });
 
+registerListMigration('StrEntities');
 registerComponent({
   id: 'str-entities',
+  version: LIST_VERSION,
   tagName: 'str-entity-list',
   load: () => import('./web/entityList'),
   viewOnly: true,
@@ -153,12 +163,8 @@ registerComponent({
         anyOf: [text, texts],
         description: 'What the pages link to, any of it: on an entity page /host/event/links',
       },
-      authors: { anyOf: [text, texts], description: 'Pubkeys, or addresses of lists of people' },
-      tags: {
-        type: 'object',
-        additionalProperties: { anyOf: [text, texts] },
-        description: 'Tag values by tag name',
-      },
+      filters: filtersInput(),
+      place,
       limit: {
         type: 'integer',
         minimum: 1,
@@ -171,12 +177,13 @@ registerComponent({
     },
     { description: 'Wiki pages of one type linking the viewed page, e.g. the beers of a brewery' }
   ),
-  properties: ({ tags, links, kind, role, ...input }) => ({
+  properties: ({ filters, links, kind, role, ...input }) => ({
     ...input,
     ...(role === undefined ? {} : { roleField: role }),
     ...(kind === undefined ? {} : { kind }),
     links,
     filterBar: true,
-    ...entityListFilters({ links, tags, ...(typeof kind === 'number' ? { kind } : {}) }),
+    kinds: [typeof kind === 'number' ? kind : WIKI_KIND],
+    ...listElementSource({ filters, links }),
   }),
 });

@@ -17,10 +17,13 @@ export {
   hasItem,
   itemFor,
   itemsToSave,
+  LIST_TYPES,
   type ListKind,
   listField,
   onListPublished,
+  PEOPLE_LISTS,
   removeFromList,
+  renameList,
   // The list field (uiPlugin "list"): what it saves after publishing
   saveToChoices,
   unsavable,

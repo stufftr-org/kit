@@ -164,6 +164,11 @@ Bookmark sets (kind 30003) and people sets (30000) are standard; their d-tags ar
 Other clients show them as normal sets.
 A user's list from before the rename (`nostr-post:<listType>:<id>`) still stands for its preset.
 
+A people set (30000) may name other people sets with `a` tags: the people on them count too (NIP-51 has only `p` there; other clients show the people it names itself).
+Lists NIP-51 has no kind for are bookmark sets whose d-tag says what they hold: `stufftr:calendar:<slug>` of calendars (`a`, 31924), `stufftr:venue:<slug>` of places (`a` 30818, `i`, `r`).
+These types only say what is offered when adding: any list may also hold other things a page can filter by, e.g. a topic (`t`) or another list (`a`) on a people set, which other clients skip.
+An app that wants only what others read too offers `<str-list-view create="standard">`: people, calendars and bookmarks.
+
 Something without a wiki page, e.g. a place, is saved in a bookmark list or set by its ids, each as NIP-73's `i` tag with the page about it, and its links as `r` tags ([ADR-0031](adr/0031-places-in-lists.md), [ADR-0032](adr/0032-things-without-a-page.md)):
 
 ```json
@@ -174,6 +179,9 @@ Something without a wiki page, e.g. a place, is saved in a bookmark list or set 
 **Beyond the standard:** NIP-51 says lists "can contain references to anything", but for bookmarks (10003, 30003) its table names only `e` (kind 1 notes) and `a` (kind 30023 articles).
 No list of it names `i` items or places.
 So our place ids, and also our wiki pages (`a` with kind 30818), may be skipped by other clients; not tested in any.
+
+**Lists in a page's filters** (`{ "$list": "<address>" }`, [MANIFEST.md](MANIFEST.md#filters)) are read by what is on them, whatever their kind: a calendar in a people filter gives its `p` tags.
+The page only names the list; what a list may hold is above.
 
 ## Imported events (NIP-48)
 

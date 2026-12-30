@@ -4,7 +4,7 @@
  * (`recordComponentVersions`), so the author is told first:
  *
  * - `outdatedComponents`: the types a manifest uses whose recorded version (absent: `"0.1"`) is older
- *   than the app's, when it is opened;
+ *   than the app's, when it is opened, unless its props are the same in both versions;
  * - `unchangedOutdated`: those still outdated and whose elements' props the author hasn't changed
  *   since it was opened, before publishing (the new stamp then is a conscious choice);
  * - `canMigrateComponent` and `migrateComponent`: a registered migration chain
@@ -32,6 +32,21 @@ import {
   type VersionOf,
 } from './componentVersions';
 
+/** Whether the migrations to `current` change none of `type`'s props in the manifest */
+const isUnaffected = (
+  manifest: unknown,
+  type: string,
+  from: ComponentVersion,
+  current: ComponentVersion
+): boolean =>
+  renderedElements(manifest)
+    .filter(([, , element]) => element.type === type)
+    .every(([, , element]) => {
+      const props = isObject(element.props) ? element.props : {};
+      const migrated = migrateProps(type, props, from, current);
+      return !migrated.problem && sameValue(migrated.props, props);
+    });
+
 /** A type the manifest records an older version of than the app's */
 export interface OutdatedComponent {
   type: string;
@@ -44,14 +59,17 @@ export interface OutdatedComponent {
 /**
  * The types the manifest's json-render bodies use whose recorded version (absent: `"0.1"`) is older
  * than the app's (`versionOf`, e.g. `catalogVersions(registeredCatalog())`), by type; types the app
- * has no contract for are left out
+ * has no contract for are left out, and those whose props the registered migrations leave as they
+ * are: what changed isn't used there
  */
 export function outdatedComponents(manifest: unknown, versionOf: VersionOf): OutdatedComponent[] {
   const recorded = recordedVersions(manifest);
   return usedTypes(manifest).flatMap((type) => {
     const current = versionOf(type);
     const from = recorded[type] ?? FIRST_COMPONENT_VERSION;
-    return current !== undefined && compareComponentVersions(from, current) < 0
+    return current !== undefined &&
+      compareComponentVersions(from, current) < 0 &&
+      !isUnaffected(manifest, type, from, current)
       ? [{ type, recorded: from, current }]
       : [];
   });

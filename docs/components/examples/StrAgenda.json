@@ -4,10 +4,16 @@
     "agenda": {
       "type": "StrAgenda",
       "props": {
-        "label": "Gigs",
+        "label": "Punk in Prague",
         "days": 30,
-        "tags": {
-          "t": "punk"
+        "filters": [
+          {
+            "#t": ["punk", "punkrock"]
+          }
+        ],
+        "place": {
+          "near": "u2fkb",
+          "names": ["Prague", "Praha"]
         }
       },
       "children": []

@@ -379,6 +379,7 @@ The envelope records the version each type was written for:
 - A manifest written for a newer version than the app's component (an older app) is drawn as written, tolerantly, with a `component-newer` warning at `/components/<type>`.
 - `extends` merges it per type, the child's version winning.
 - Republishing stamps the current versions, after a warning (Q32 on #698): when a manifest is opened in an editor (the spec field) and it records an older version than the app's for a type it uses, the editor warns ("`StrStars` has changed since this manifest was written (version 0.1 → 0.2): check and test it before publishing."; `outdatedComponents` of `@stufftr/render`).
+  A type is left out where the registered migrations change none of its props: such a manifest needs no new version by hand.
   Publishing asks again while that type's elements are unchanged since the manifest was opened (`unchangedOutdated`), so the new stamp is a conscious choice.
   Where the component registered migrations from the recorded version to the current one, a button beside the warning applies them to the body (`migrateComponent`): the props are rewritten; nothing is migrated automatically.
 
@@ -660,10 +661,58 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 | `kinds`      | Only these kinds, e.g. `[1, 30078]` for reviews, `[31922, 31923]` for calendar events. Without it, any kind but reactions, deletions and other wiki pages |
 | `manifests`  | Only posts made with these post types (their ids: the `l` label or the manifest's `a` tag)         |
 | `postType`   | A post type's address: posts carrying its label, shown with it                                     |
-| `tags`       | Only posts with these tag values, e.g. `{ "t": "punk" }`                                           |
-| `authors`    | Pubkeys or lists of people: `30000:<pubkey>:<name>`, or `3:<pubkey>:` for whom somebody follows; `{ "$template": "3:${/host/user/pubkey}:" }` for whom the reader follows (signed out: nobody) |
+| `filters`    | [Filters](#filters): posts matching any of them |
+| `place`      | Only posts around a place, or naming it: [a place](#a-place) |
 | `limit`      | Shown at first; "Show more" shows more                                                             |
-| `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (`authors`, the area `#g`, the topic `t`, `calendar`); `true` (or their names) keeps them. Never the structural ones (`links`, `postType`, `manifests`, `kinds`) |
+| `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (people, topics, calendars, what the posts are about, who goes there, post types, the place) and add such; `true`, or their names (`authors`, `topic`, `calendar`, `links`, `rsvp`, `postType`, `area`, …), keeps them. What stands beside `filters` (`postType`, `manifests`, `kinds`) is shown under "Details", and stays |
+
+#### Filters
+
+A list's `filters` are Nostr's own (NIP-01): a post shows when it matches **any** of them (or), and it matches one when **all** of its keys do (and).
+Several values of a key mean any of them.
+What stands beside `filters` (`kinds`, `postType`, `place`, …) holds for all of them.
+This shows punk gigs by a scene's people, and everything on a calendar, all of them in Prague:
+
+```json
+{
+  "type": "StrAgenda",
+  "props": {
+    "filters": [
+      { "authors": { "$list": "30000:<pubkey>:scene" }, "#t": ["punk", "ska"] },
+      { "addresses": { "$list": "31924:<pubkey>:<calendar>" } }
+    ],
+    "place": { "near": "u2fkb", "names": ["Prague", "Praha"] }
+  },
+  "children": []
+}
+```
+
+| Key in a filter | Matches |
+| --------------- | ------- |
+| `authors`, `kinds`, `ids`, `since`, `until`, `search`, `#<letter>` | As in NIP-01 and NIP-50: `#t` topics, `#a` and `#e` links, `#g` geohashes written exactly so, … |
+| `addresses`     | Events by address (`31923:<pubkey>:<d-tag>`) |
+| `links`, `postType`, `manifests`, `place` | As beside `filters`, for this filter only |
+| `rsvp`          | In `StrAgenda`: the events somebody answered, `{ "authors": …, "status": ["accepted", "tentative"] }` (both are the default: going or maybe). `{ "rsvp": { "authors": { "$state": "/host/user/pubkey" } } }` is what the reader is going to |
+
+**Values from a Nostr list** (#1031): `{ "$list": "<address>" }` in place of a value, or among several, stands for what is on that list: people (`30000:<pubkey>:<name>`, or `3:<pubkey>:` for whom somebody follows) in `authors`, events in `addresses`, venues and other things in `links`, topics in `#t`.
+A list of lists gives what is on those lists; several addresses are taken together.
+`{ "$list": { "$template": "3:${/host/user/pubkey}:" } }` is whom the reader follows.
+When a list changes, the posts load again.
+
+A list that is empty or can't be read finds nothing, never everything; so does a list or person bound to the page's state while it isn't set (signed out).
+A topic that isn't set, or an empty choice of topics, is left out: every topic; a filter with nothing else in it then doesn't count beside others.
+
+Relays know no "not" and no "both of these topics", so filters have neither.
+
+Lists written before (contract version 0.1: `authors`, `tags`, `calendar`, `near`, `nearName`, `radius` on the list itself) are read as filters when the page loads ([component versions](#component-versions)).
+
+#### A place
+
+`{ "near": "u2fkb", "names": ["Prague", "Praha"] }`: posts at most `radius` km (default 25) from `near`, a geohash, by their own coordinates; and posts without coordinates that name the place as a topic or in their location, in any of its `names`.
+Without `near` (a country) only the names count.
+Relays are asked for every geohash cell the area touches (`#g`), and posts farther away are left out; one placed only by its city counts when the area touches its cell.
+Relays can't search a location's words, so with `names` the newest others are loaded too (an agenda's for its days), and those that name the place are kept.
+`venues` narrows it to places called so (`"venues": ["Cross Club"]`), only together with the place, as many share a name; a venue with a page or an OSM id is better a `links` filter.
 
 **How they show.**
 - `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the page shows already; `manifestRelays: false`: its posts don't read their post types from the relays those name (also set when the page turns its relays off).
@@ -1056,6 +1105,7 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
   "id": "punk-scene",
   "version": "1.0.0",
   "metadata": { "name": "Punk scene" },
+  "components": { "StrAgenda": "0.2" },
   "body": [
     {
       "format": "json-render@0.24",
@@ -1071,7 +1121,7 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
           },
           "agenda": {
             "type": "StrAgenda",
-            "props": { "postType": "30078:<pubkey>:stufftr:gig", "authors": "30000:<pubkey>:venues", "tags": { "t": { "$state": "/genre" } } },
+            "props": { "postType": "30078:<pubkey>:stufftr:gig", "filters": [{ "authors": { "$list": "30000:<pubkey>:venues" }, "#t": { "$state": "/genre" } }] },
             "children": []
           }
         }

@@ -41,6 +41,24 @@ describe('the whole manifest schema', () => {
     expect(problems(JSON.parse(readFileSync(new URL(name, EXAMPLES), 'utf8')))).toEqual([]);
   });
 
+  it('refuses a place that is no geohash, which would show everything', () => {
+    const page = (near: string) => ({
+      id: 'gigs',
+      version: '1.0.0',
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: {
+            root: 'gigs',
+            elements: { gigs: { type: 'StrAgenda', props: { place: { near } }, children: [] } },
+          },
+        },
+      ],
+    });
+    expect(problems(page('u2fkb'))).toEqual([]);
+    expect(problems(page('Prague'))).not.toEqual([]);
+  });
+
   it.each([
     ['review', reviewManifest],
     ['gig', gigManifest],

@@ -18,6 +18,7 @@ import {
   googleCidIdentifier,
   googlePlaceIdentifier,
   type NominatimResult,
+  nominatimNames,
   nominatimLookup,
   nominatimSearch,
   osmIdentifier,
@@ -80,6 +81,8 @@ export interface VenueData {
   lon: number;
   /** Human-readable display name / address */
   name?: string;
+  /** What it is called there, in English and in the reader's language, from the search result */
+  names?: string[];
   /** OpenStreetMap entity reference: "node:12345" | "way:12345" | "relation:12345" */
   osmId?: string;
   /** OSM entity type for URL building */
@@ -170,11 +173,13 @@ export const nominatimToVenue = (result: NominatimResult, precision = 6): VenueD
   const level = resultLevel(result);
   // A country keeps a 2-character geohash for the map; it isn't published
   const geohashLength = Math.max(levelPrecision(level, precision), 2);
+  const names = nominatimNames(result);
   return {
     geohash: encodeGeohash(lat, lon, geohashLength),
     lat,
     lon,
     name: result.display_name,
+    ...(names.length > 0 ? { names } : {}),
     osmId: String(result.osm_id),
     osmType: result.osm_type,
     address: result.address ? nominatimAddress(result.address) : undefined,
