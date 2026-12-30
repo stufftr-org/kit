@@ -117,7 +117,7 @@ It loads the renderer (`<str-render>`, `<str-compose-linked>`, and with them `@s
   With `thread`, its comments and reactions too: it is drawn by `<str-post-address thread>` (`@stufftr/web/address-view`), a feed of the one event (by its address, or by its id when it isn't addressable), with the post's `showTags`, `showKind`, `trustedEditors`, `manifestRelays` and `menuMessages`; its `hideParts` apply from around it.
   Feeds, threads, comments and `<str-post-address>` draw each event this way.
   The same post type can show in several places of a page, each with its own state;
-- with `postType` (attribute `post-type`), that post type's body, loaded with `loadManifestAt` and drawn in its own `<str-render>`; in compose or edit mode with an `event` and no `postType`, the post type the event names, else its kind's; composing with neither, and nothing placed inside, a kind 1 note (the standard kind 1 post type).
+- with `postType` (attribute `post-type`), that post type's body, loaded with `loadManifestAt` and drawn in its own `<str-render>` (while a manifest it extends isn't found, it says so with "Try again" instead of a form with fields missing); in compose or edit mode with an `event` and no `postType`, the post type the event names, else its kind's; composing with neither, and nothing placed inside, a kind 1 note (the standard kind 1 post type).
   It is drawn with `values`, else the event's values: its kind's reader's (`readerForKind(kind).values`, e.g. a wiki page's infobox), else `valuesFromEvents` (in view mode `viewValuesFromEvent`, without what its text already shows). With an `event`, its versions (`events`, else the event) are the page, `/host/event`, also while editing it.
 
 Publishing a post reads, from its `StrPost` and the posts around it (`postSettings` and `postPublisher`): `format` (the `publishFormats` entry; editing, by default the one that writes the event's kind), `replyTo` (the event replied to and its root, `buildReplyTarget` of `@stufftr/posts`), `dTag` (`d-tag`: the d-tag of the addressable event published; default, editing an addressable `event`, its `d` tag: a new version of it), and `space` (a private space's id, `''` for everyone; by default a private post's space when replying to it): the post is then published in that space.
@@ -197,7 +197,8 @@ Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](https:
 `{ "$list": "<address>" }` in a filter stands for what is on a Nostr list, so an app's trusted publishers can be a list others maintain instead of hard-coded keys: [Filters](../../MANIFEST.md#filters).
 `authors` takes a list's address directly.
 The newest versions count; the feed loads again when one changes.
-Only public items are read.
+Public items are read, and on the reader's own lists the private ones too, once it is known who is signed in: their signer opens them (NIP-44; it may ask).
+Whoever else sees the page gets the public ones. The relays asked for the posts see whose they are.
 In code, `resolveLists` of `@stufftr/signer` reads one.
 
 `<str-post-gallery>` (`@stufftr/web/gallery`) is the same feed shown as its posts' photos and videos (`<str-media-gallery>`; import `@stufftr/plugin-media/stub` or `/web` so it loads); `self` (an address or event id) puts that post's own media first.

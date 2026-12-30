@@ -28,9 +28,7 @@ import {
  * Post types that fail a step for a known bug: the test is expected to fail until it's fixed (then
  * Playwright says so, and the line goes)
  */
-const KNOWN: Record<string, string> = {
-  'wiki-beer-entity': '#747: an empty kind 1 note is published next to the wiki page',
-};
+const KNOWN: Record<string, string> = {};
 
 /**
  * One browser is enough for what's checked here (#742's other projects see the same code); CI runs
@@ -342,14 +340,12 @@ for (const key of EXAMPLE_KEYS) {
   });
 }
 
-test('A post type whose parent is missing says so and publishes no empty post (#748)', async ({
+test("A post type whose parent is missing says so and can't be filled in (#748)", async ({
   page,
   signIn,
   keys,
-  relay,
   shot,
 }) => {
-  test.fail(true, '#748: nothing says the parent is missing, and an empty post can be published');
   await signIn(keys.a);
   const creator = await openCreator(page, { testMode: false });
   // Coffee-in-Cafe extends venue-review-v1 by its address: here an account's that has none
@@ -358,20 +354,8 @@ test('A post type whose parent is missing says so and publishes no empty post (#
     const host = el as HTMLElement & { manifest?: Record<string, unknown> };
     host.manifest = { ...host.manifest, extends: missing };
   }, `30078:${keys.b.pubkey}:stufftr:venue-review-v1`);
-  await expect.poll(async () => (await drawnType(post)).fields.length).toBeGreaterThan(0);
-  // Nothing filled in, as #748 found it; whether a filled-in form may publish is open there
-  const before = new Set(relay.events().map((e) => e.id));
-  await innerPost(post).getByRole('button', { name: 'Publish', exact: true }).first().click();
-  await page
-    .getByRole('button', { name: 'Publish anyway' })
-    .click({ timeout: 2000 })
-    .catch(() => undefined);
-  await expect
-    .soft(
-      post.getByText(/not found|couldn.t (be )?(found|loaded)|missing/i).first(),
-      'says the parent is missing'
-    )
-    .toBeVisible({ timeout: 5000 });
+  await expect(post.getByText(/builds on another one that couldn.t be found/)).toBeVisible();
+  await expect(post.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(post.getByRole('button', { name: 'Publish', exact: true })).toHaveCount(0);
   await shot('parent missing');
-  expect(newEvents(relay.events(), keys.a.pubkey, before), 'no post published').toEqual([]);
 });
