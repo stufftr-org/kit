@@ -89,9 +89,10 @@ What is hidden notifies nobody.
 
 A message its author deleted is really gone: the device keeps only that there was one, also when a copy of it comes again.
 
-A community the user was removed from, a channel they lost access to, and a deleted channel (`closed`: `removed`, `noAccess`, `deleted`) stay readable, and nothing can be written. In a `readOnly` conversation only others write; the user can react.
+A group the user was removed from, a channel they lost access to, and a deleted channel (`closed`: `removed`, `noAccess`, `deleted`) stay readable, and nothing can be written. In a `readOnly` conversation only others write; the user can react.
 "Delete from this device" in the menu (`chat.deleteClosed`) deletes the channel; when the user was removed, with the other channels of its community.
 When the user leaves, the transport's `onLeft` deletes each conversation at once.
+The same happens when a moderator removes them from a community (Concord). `<str-chat-notices>` then says so, and whether a new invite link lets them in again, until they close it (`chat.removals`).
 
 ### Threads
 

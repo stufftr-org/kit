@@ -182,6 +182,7 @@ export type {
   ClosedConversation,
   Conversation,
   DeviceLinks,
+  RemovedFrom,
   DeviceRequest,
   DeviceState,
   EventTemplate,
