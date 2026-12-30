@@ -117,8 +117,11 @@ export interface TransportCapabilities {
   create: ReadonlyArray<'dm' | 'group' | 'channel' | 'community'>;
   /** Members can be added after the chat started */
   invite: boolean;
-  /** An admin can take members out (`Conversation.admins`) */
-  remove?: boolean;
+  /**
+   * An admin can take members out (`Conversation.admins`); `newChat`: any member can, and the
+   * group goes on as another conversation (`removeFromGroup`)
+   */
+  remove?: boolean | 'newChat';
   files: boolean;
   reactions: boolean;
   /**

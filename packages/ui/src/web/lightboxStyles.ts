@@ -4,55 +4,77 @@ import { css } from 'lit';
 
 export const lightboxStyles = css`
   dialog {
-    width: min(64rem, calc(100vw - 2 * var(--str-space-4)));
-    max-height: calc(100dvh - 2 * var(--str-space-4));
-    padding: var(--str-space-3);
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: none;
+    color: var(--str-color-on-scrim);
   }
   dialog::backdrop {
     background: var(--str-color-scrim);
-    opacity: 0.8;
+    opacity: 0.88;
   }
   .slide {
-    margin: 0;
-  }
-  /* Full screen: the photo as large as the screen, on the scrim */
-  .slide:fullscreen {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding: var(--str-space-3);
-    box-sizing: border-box;
+    height: 100%;
+    margin: 0;
+  }
+  .slide:fullscreen {
     background: var(--str-color-scrim);
-    color: var(--str-color-on-scrim);
   }
   .stage {
-    position: relative;
-    touch-action: pan-y;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    touch-action: none;
+  }
+  /* As large as the photo: what stays covered while a zoomed one is dragged */
+  .frame {
+    display: flex;
   }
   img,
   video {
     display: block;
-    max-width: 100%;
-    max-height: 78dvh;
-    margin: 0 auto;
-    border-radius: var(--str-radius-sm);
+    max-width: calc(100vw - 2 * var(--str-space-3));
+    max-height: calc(100dvh - 9rem);
   }
-  .slide:fullscreen img,
-  .slide:fullscreen video {
-    max-height: calc(100vh - 6rem);
+  /* Above a zoomed photo */
+  .tools,
+  .nav,
+  figcaption {
+    z-index: 1;
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--str-space-1);
+    padding: var(--str-space-2) var(--str-space-3);
+  }
+  .count {
+    margin-inline-end: auto;
+    padding: 0 var(--str-space-2);
+    font-size: var(--str-text-md);
+  }
+  .count,
+  button {
+    border-radius: var(--str-radius-full);
+    background: color-mix(in srgb, var(--str-color-scrim) 60%, transparent);
+    color: var(--str-color-on-scrim);
   }
   .nav {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    background: var(--str-color-scrim);
-    color: var(--str-color-on-scrim);
-    opacity: 0.7;
     font-size: var(--str-text-xl);
-  }
-  .nav:hover,
-  .nav:focus-visible {
-    opacity: 1;
   }
   .prev {
     left: var(--str-space-2);
@@ -64,28 +86,23 @@ export const lightboxStyles = css`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1rem;
-    margin-top: 0.5rem;
+    align-self: center;
+    gap: var(--str-space-2) var(--str-space-4);
+    max-height: 5rem;
+    margin: var(--str-space-2) var(--str-space-3);
+    padding: var(--str-space-1) var(--str-space-3);
+    overflow: auto;
+    border-radius: var(--str-radius-md);
+    background: color-mix(in srgb, var(--str-color-scrim) 60%, transparent);
     font-size: var(--str-text-md);
   }
   .alt {
     flex-basis: 100%;
   }
   .byline {
-    color: var(--str-color-on-surface-variant);
     font-size: var(--str-text-sm);
   }
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
-  }
-  .slide:fullscreen .count,
-  .slide:fullscreen button {
-    color: var(--str-color-on-scrim);
-  }
   a {
-    color: var(--str-color-primary);
+    color: inherit;
   }
 `;

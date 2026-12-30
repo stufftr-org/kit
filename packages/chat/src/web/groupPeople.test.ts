@@ -123,6 +123,11 @@ describe("a group's people", () => {
     pick(dora);
     await expect.poll(() => root.querySelectorAll('str-removable-chip').length).toBe(2);
     expect(element._members).toEqual([ann, dora]);
+    // A message arrives meanwhile
+    element.requestUpdate();
+    await element.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(root.querySelectorAll('str-removable-chip')).toHaveLength(2);
     expect(root.textContent).not.toContain(m.notYetHint);
     root.querySelector('str-removable-chip')?.dispatchEvent(new Event('str-remove'));
     expect(element._members).toEqual([dora]);

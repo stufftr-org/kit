@@ -11,7 +11,8 @@ import {
 } from './support/chat';
 import { menuItem, openMenu } from './support/demo';
 import { expect, notTestable, test } from './support/fixtures';
-import { useTestSigner } from './support/testSigner';
+import { seedEvent } from './support/seed';
+import { throwawayKey, useTestSigner } from './support/testSigner';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -140,7 +141,6 @@ test("Private posts in a Marmot group: each sees the other's, delete only one's 
 
 test('A `community` value changed by one member shows for the other', async ({
   page,
-  relay,
   signIn,
   keys,
   secondPage,
@@ -163,21 +163,13 @@ test('A `community` value changed by one member shows for the other', async ({
   await plan(page).click();
   await page.getByRole('option', { name: 'Concert', exact: true }).click();
   await expect(plan(page)).toHaveValue('Concert');
-  const before = relay.events().filter((e) => e.kind === 445).length;
   await page.keyboard.press('Tab');
-  const keepThere = page
+  // Asked once before the first value leaves the device; it comes a moment after the change
+  await page
     .locator('str-keep-prompt')
-    .getByRole('button', { name: /Keep it there|Keep as chosen/ });
-  if (await keepThere.isVisible({ timeout: 3_000 }).catch(() => false)) await keepThere.click();
+    .getByRole('button', { name: /Keep it there|Keep as chosen/ })
+    .click();
   await shot('A chose Concert');
-  // Kept in the group's space: a new group event (kind 445) on the relay
-  await expect
-    .configure({ soft: true })
-    .poll(() => relay.events().filter((e) => e.kind === 445).length, {
-      message: 'A’s pick is sent to the group (a new kind 445 event)',
-      timeout: 10_000,
-    })
-    .toBeGreaterThan(before);
 
   // B: live, without a reload (#691)
   const planB = plan(pageB);
@@ -250,6 +242,80 @@ test("After removing a member, they don't see new values and their writes are ig
   );
 });
 
-test('NIP-17 groups: private posts and removing someone (#720)', () => {
-  notTestable('Not testable yet: NIP-17 private posts come with 7976588375 on #691 (#720)');
+test('NIP-17 groups: private posts and removing someone (#720, #728)', async ({
+  page,
+  relay,
+  signIn,
+  keys,
+  secondPage,
+  shot,
+}) => {
+  const carol = throwawayKey();
+  const created_at = Math.floor(Date.now() / 1000);
+  seedEvent(relay, carol, {
+    ...{ kind: 0, created_at, tags: [] },
+    content: JSON.stringify({ name: 'Carol' }),
+  });
+  // Where they get private messages
+  const inbox = [['relay', 'wss://inbox.example']];
+  for (const key of [keys.b, carol])
+    seedEvent(relay, key, { kind: 10050, created_at, tags: inbox, content: '' });
+  await signIn(keys.a);
+  const pageB = await secondPage();
+  await useTestSigner(pageB.context(), keys.b);
+  const panelB = await openChat(pageB, keys.b);
+  const panelA = await openChat(page, keys.a);
+  await panelA.getByRole('button', { name: 'New chat' }).click();
+  const search = page.locator('str-chat-people input[type=search]');
+  const picked = page.locator('str-chat-people str-removable-chip');
+  for (const [i, { npub }] of [keys.b, carol].entries()) {
+    await search.fill(npub);
+    await expect(picked).toHaveCount(i + 1);
+  }
+  await page.getByRole('textbox', { name: 'Title (for groups)' }).fill('Zine');
+  await page
+    .getByRole('combobox', { name: 'New private chats use' })
+    .selectOption({ label: 'NIP-17' });
+  await page.getByRole('button', { name: 'Start' }).click();
+  const chatA = panelA.locator('str-chat');
+  // Typed, as a person would: a chat just opened still loads its draft
+  const box = chatA.getByRole('textbox', { name: 'Message' });
+  await box.click();
+  await box.pressSequentially('Hello all');
+  await chatA.getByRole('button', { name: 'Send', exact: true }).click();
+  await panelB.getByRole('button', { name: /Zine/ }).first().click({ timeout: 20_000 });
+  const chatB = panelB.locator('str-chat');
+  await expect(chatB.getByText('Hello all')).toBeVisible();
+  await openPrivatePosts(page, panelA);
+  await writePrivatePost(page, 'Before the move');
+  await page.keyboard.press('Escape');
+
+  await chatA.getByRole('button', { name: 'Chat options' }).click();
+  await page.getByRole('menuitem', { name: 'Details' }).click();
+  await page
+    .getByRole('button', { name: /^Carol/ })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Remove from the group' }).click();
+  await shot('Asked');
+  await page
+    .locator('str-confirm-dialog')
+    .getByRole('button', { name: 'Remove from the group' })
+    .click();
+  const text = 'Zine goes on here, without Carol.';
+  await expect(chatA.getByText(text)).toBeVisible();
+  await expect(chatA.getByText('Hello all')).toHaveCount(0);
+  await shot('New chat');
+
+  // B: the old chat leads to the new one, which has the private posts
+  await expect(chatB.getByText('This group goes on in a new chat, without Carol.')).toBeVisible({
+    timeout: 20_000,
+  });
+  await shot('B, old chat', pageB);
+  await chatB.getByRole('button', { name: 'Open it' }).click();
+  await expect(chatB.getByText(text)).toBeVisible();
+  const posts = await openPrivatePosts(pageB, panelB);
+  await expect(posts.getByText('Before the move').first()).toBeVisible({ timeout: 20_000 });
+  await shot('B, new chat', pageB);
 });

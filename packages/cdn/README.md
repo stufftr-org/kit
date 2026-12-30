@@ -443,7 +443,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `strClass`, `strPart`: the primitives' class names and the components' part names
 - `strIcons`, `NP_ICON_VIEW_BOX`, `iconSvg(name)`: the icon set's SVG paths (Material Symbols), their viewBox, and an icon's markup (class `str-icon`)
 - `<str-dialog heading open backdrop-close>`: a modal dialog with a title, Close and its children; `showModal()`, `close()`, a `close` event; parts `dialog`, `header`, `button`
-- `<str-lightbox .slides>` with `open(index)`: photos and videos large, with previous/next (buttons, arrow keys, swiping), full screen and close (the media gallery and `<str-media-view>` open theirs in it; parts `dialog`, `button`)
+- `<str-lightbox .slides>` with `open(index)`: photos and videos large, with previous/next (buttons, arrow keys, swiping), zoom, full screen and close (the media gallery, `<str-media-view>` and a chat's photos open in it; parts `dialog`, `button`)
 
 **Wiki (NIP-54)**: see [packages/wiki](../wiki/README.md)
 

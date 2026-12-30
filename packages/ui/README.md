@@ -380,15 +380,17 @@ import type { LightboxSlide, StrLightbox } from '@stufftr/ui/web/lightbox';
 
 const slides: LightboxSlide[] = [{ url, media: 'image', alt }, { url: video, media: 'video', poster }];
 html`<str-lightbox .slides=${slides}></str-lightbox>`;
-// `url` may be a function that loads the address once its slide is shown: () => Promise<string>
+// `url` may be a function that loads the address each time its slide is shown: () => Promise<string>
 lightbox.open(1);
 ```
 
 - `.slides`: `{ url, media: 'image' | 'video', alt?, poster?, caption? }` (`caption`: text or a template under the photo, e.g. who posted it).
 - `open(index)`, `close()`.
   Previous and next with buttons, arrow keys and swiping, wrapping around (`slideIndex(index, step, count)` in the main entry); "3 / 12"; full screen.
+  X at the top right, Escape and a click beside the photo close it.
+- Photos zoom with buttons, `+` and `-`, the wheel, pinching, and a double click or tap (again: back); a zoomed one is dragged, and swiping doesn't change the slide then. By [Panzoom](https://github.com/timmywil/panzoom) (MIT).
 - Parts: `dialog`, `button`, `media`.
-- Messages (`LightboxMessages`): `label`, `previous`, `next`, `position(current, count)`, `fullScreen`, `close`.
+- Messages (`LightboxMessages`): `label`, `previous`, `next`, `position(current, count)`, `zoomIn`, `zoomOut`, `fullScreen`, `close`, `loading`, `failed`.
 
 ### `<str-tree>` (`@stufftr/ui/web/tree`)
 

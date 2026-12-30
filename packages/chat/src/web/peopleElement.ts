@@ -12,7 +12,7 @@ import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/removable-chip';
 import '@stufftr/ui/web/search-box';
 import type { SearchPick } from '@stufftr/ui/web/search-box';
-import { html, nothing } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
@@ -35,13 +35,18 @@ export class StrChatPeople extends StrElement {
   /** The group they are added to; without it a new chat's people, the user themselves too */
   @property({ attribute: false }) conversation?: Conversation;
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
-  /** Those picked, e.g. one to start with */
+  /** Who is picked to start with; the user's picks are kept apart, as each render sets this again */
   @property({ attribute: false }) picked: readonly PersonResult[] = [];
+  @state() _picked: readonly PersonResult[] = [];
 
   /** Those of them who can't be added yet */
   @state() _missing: readonly string[] = [];
   /** The people of the user's chats */
   @state() _known: readonly string[] = [];
+
+  override willUpdate(changed: PropertyValues): void {
+    if (changed.has('picked')) this._picked = this.picked;
+  }
 
   override firstUpdated(): void {
     const { chat } = this;
@@ -54,14 +59,14 @@ export class StrChatPeople extends StrElement {
   }
 
   _tell(): void {
-    const detail = this.picked.map((p) => p.id).filter((id) => !this._missing.includes(id));
+    const detail = this._picked.map((p) => p.id).filter((id) => !this._missing.includes(id));
     this.dispatchEvent(new CustomEvent('chat-people', { detail }));
   }
 
   async _pick(person: PersonResult): Promise<void> {
     const { chat, conversation } = this;
-    if (this.picked.some((p) => p.id === person.id)) return;
-    this.picked = [...this.picked, person];
+    if (this._picked.some((p) => p.id === person.id)) return;
+    this._picked = [...this._picked, person];
     // A pasted key comes without its profile: its name once it's loaded
     if (!person.profile) {
       void fetchProfiles([person.id]).then(
@@ -73,13 +78,13 @@ export class StrChatPeople extends StrElement {
     if (!chat || !conversation) return;
     // Not known, e.g. offline: adding them says what is wrong
     const reached = await chat.canInvite(conversation.id, [person.id]).catch(() => [person.id]);
-    if (reached.includes(person.id) || !this.picked.some((p) => p.id === person.id)) return;
+    if (reached.includes(person.id) || !this._picked.some((p) => p.id === person.id)) return;
     this._missing = [...this._missing, person.id];
     this._tell();
   }
 
   _unpick(pubkey: string): void {
-    this.picked = this.picked.filter((p) => p.id !== pubkey);
+    this._picked = this._picked.filter((p) => p.id !== pubkey);
     this._missing = this._missing.filter((id) => id !== pubkey);
     this._tell();
   }
@@ -99,7 +104,7 @@ export class StrChatPeople extends StrElement {
   }
 
   override render() {
-    const { chat, conversation, messages: m, picked } = this;
+    const { chat, conversation, messages: m, _picked: picked } = this;
     const self = conversation ? undefined : chat?.pubkey;
     const people = peopleSearch({
       known: this._known,

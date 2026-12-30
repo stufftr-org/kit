@@ -45,7 +45,7 @@ export const endOf = (
 
 /**
  * Whether the user can take `person` out of the group. An admin can't take out another admin: a chat
- * of two has only admins, and its end is to leave it
+ * of two has only admins, and its end is to leave it. Without admins (NIP-17), any member can
  */
 export const mayRemove = (
   {
@@ -61,9 +61,10 @@ export const mayRemove = (
 ): boolean =>
   !!transport.capabilities.remove &&
   !closed &&
-  admins.includes(pubkey) &&
   members.includes(person) &&
-  !admins.includes(person);
+  (transport.capabilities.remove === 'newChat'
+    ? members.length > 2 && person !== pubkey
+    : admins.includes(pubkey) && !admins.includes(person));
 
 /** `until`: muted until a time chosen before; a number: from now on, for that many seconds */
 export type MuteChoice = 'off' | 'forever' | 'until' | (typeof MUTE_CHOICES)[number];
