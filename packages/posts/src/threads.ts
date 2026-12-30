@@ -1,5 +1,5 @@
 import { linkAddressOf } from '@stufftr/core/nostr/address';
-import { commentRootOf } from '@stufftr/core/nostr/comments';
+import { commentRootOf, NOTE_KIND } from '@stufftr/core/nostr/comments';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
@@ -27,13 +27,38 @@ const getFirstTagValue = (event: SignedEvent, tagName: string): string | undefin
 const getRootTagValue = (event: SignedEvent): string | undefined => {
   const rootTag = event.tags.find((tag) => tag[0] === 'e' && tag[3] === 'root');
   if (rootTag?.[1]) return rootTag[1];
-  return getFirstTagValue(event, 'e');
+  // A note that only mentions another is no answer to it
+  return event.tags.find((tag) => tag[0] === 'e' && tag[3] !== 'mention')?.[1];
 };
 
 const isReactionEvent = (event: SignedEvent): boolean => event.kind === 7;
 
 /** A kind-1 reply or a NIP-22 comment (`commentRootOf`) */
 export const isReplyEvent = (event: SignedEvent): boolean => commentRootOf(event) !== undefined;
+
+/**
+ * A list's posts without the notes that answer a post which isn't in it (#1100). `isAskedFor`:
+ * answers the list wants all the same
+ */
+export function withoutAnswers(
+  events: readonly SignedEvent[],
+  isAskedFor: (event: SignedEvent) => boolean = () => false
+): SignedEvent[] {
+  const byId = new Map(events.map((event) => [event.id, event]));
+  const kept = new Map<string, boolean>();
+  const isKept = (event: SignedEvent): boolean => {
+    const known = kept.get(event.id);
+    if (known !== undefined) return known;
+    const root = event.kind === NOTE_KIND ? commentRootOf(event)?.id : undefined;
+    // Until it is known, so notes that name each other end
+    kept.set(event.id, root === undefined);
+    const post = root === undefined ? undefined : byId.get(root);
+    const isIn = root === undefined || isAskedFor(event) || (post !== undefined && isKept(post));
+    kept.set(event.id, isIn);
+    return isIn;
+  };
+  return events.filter(isKept);
+}
 
 const insertUniqueEvent = (events: SignedEvent[], nextEvent: SignedEvent): SignedEvent[] => {
   if (events.some((event) => event.id === nextEvent.id)) return events;

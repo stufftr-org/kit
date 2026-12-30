@@ -185,6 +185,7 @@ Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](https:
 - `ids`, `since`, `until`, `limit`, `search` - Standard filter fields
 - `filter-tags` - Tag filters as a string (e.g. `"#g:u09tvw"`); `tagFilters` takes an object
 - `filters`, `place` - [Filters](../../MANIFEST.md#filters) of which a post matches any, with `$list`, and a [place](../../MANIFEST.md#a-place); `filters` replaces `authors` and the tags, which are short for one filter. `within` (property) holds for all of them, not shown to the reader
+- `replies` - Notes that answer a post which isn't in the feed too. Without it they are left out; answers to a post of the feed are under it, and a feed that asks for answers (`ids`, `links`, `#e`, `#a`) shows them
 - `manifest-ref` - Address of a published manifest to render posts with
 - `show-tags` (or `show-kind`) - Show each post's collapsed "All data" section
 - `comments-enabled`, `reactions-enabled` - Comments (kind-1 replies to notes, NIP-22 comments on other kinds) and reactions (NIP-25, with `k` and, on addressable events, `a`)

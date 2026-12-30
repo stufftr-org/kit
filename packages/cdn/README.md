@@ -429,7 +429,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `manifestRelaysMode()`, `setManifestRelaysMode('allow' | 'ask')`, `relayAnswers()`, `setRelayAnswer(url, answer?)`, `setRelayAnswers(answers)`, `onManifestRelaysChange(listener)`: whether relays named by pages are asked about per relay on this device (`ask`, the default; not those your site lists in the element's `relays`), or used without asking (`allow`) (#705; also in `<str-post-local>`)
 - `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`: a switch's text and the warning to show before turning it on
 - `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`, `buildReactionEvent`, `publishReaction`: replies, threads, reactions
-- `resolveFeed(query, options?)` (a feed's relay filters and `matches(event)`, its lists read), `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
+- `resolveFeed(query, options?)` (a feed's relay filters, `matches(event)` and `posts(events)`, its lists read), `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
 - `formatPrefillAsUpdateComment`, `fieldsNotInUpdates`, `fieldUpdates`, `appliedUpdates`, `withUpdates`: editing with update comments
 
 **Design system**: see [packages/ui](../ui/README.md)

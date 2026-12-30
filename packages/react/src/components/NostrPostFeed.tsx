@@ -84,6 +84,8 @@ export interface NostrPostFeedProps {
   showKind?: boolean;
   /** Same as showKind */
   showTags?: boolean;
+  /** Answers to posts that aren't in the feed too */
+  replies?: boolean;
   /** Enable standard kind 1 comments in the feed */
   commentsEnabled?: boolean;
   /** Enable standard kind 7 reactions in the feed */
@@ -148,6 +150,7 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       commentManifest,
       showKind = false,
       showTags = false,
+      replies = false,
       commentsEnabled = true,
       reactionsEnabled = true,
       reactionOptions,
@@ -195,6 +198,7 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       element.excludeFields = excludeFields;
       element.showKind = showKind;
       element.showTags = showTags;
+      element.replies = replies;
       element.commentsEnabled = commentsEnabled;
       element.reactionsEnabled = reactionsEnabled;
       element.reactionOptions = reactionOptions;
