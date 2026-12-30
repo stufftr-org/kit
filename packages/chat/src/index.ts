@@ -76,6 +76,7 @@ export {
   startGroupOfPage,
 } from './joinRequests';
 export { actionForMessage, type NavCommand, navigableEntries, stepMessage } from './keyboardNav';
+export { chatSearch } from './chatSearch';
 export {
   type ChatFilter,
   matchesFilter,
@@ -114,6 +115,7 @@ export {
   sendPrivately,
   switchTransport,
 } from './openConversation';
+export { type MutedPeople, type MuteList, muteList } from './muteList';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
 export {
   createPendingDelete,
@@ -189,6 +191,8 @@ export type {
   RemovedFrom,
   DeviceRequest,
   DeviceState,
+  TabState,
+  TabUse,
   EventTemplate,
   FileProtection,
   Inbox,

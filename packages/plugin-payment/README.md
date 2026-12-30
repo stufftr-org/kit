@@ -67,9 +67,12 @@ Else a plain invoice, with the message as a LUD-12 comment.
 | `requestInvoice(params, amountMsat, { comment?, zapRequest?, lnurl?, fetchJson? })`, `invoiceUrl(…)`, `amountAllowed(…)` | An invoice (`{ pr, verify? }`); the amount checked against the range first |
 | `checkSettled(verify, fetchJson?)` | Whether a LUD-21 verify link says the invoice was paid |
 | `resolvePayee(text, owner, deps)`, `canZap(payee)` | A payee ready to pay (`Payee`: target, URL, parameters, pubkey, Lightning address) and whether it can be zapped |
-| `requestPayment(payee, { amountSats, comment?, zap, address? }, deps)` | The invoice (`Payment`), with the signed zap request and the relays the receipt goes to (up to 6 of the payee's) for a zap. `address`: what is zapped besides the payee (`a` tag), e.g. the support page |
+| `requestPayment(payee, { amountSats, comment?, zap, address?, eventId?, kind? }, deps)` | The invoice (`Payment`), with the signed zap request and the relays the receipt goes to (up to 6 of the payee's) for a zap. `address`: what is zapped besides the payee (`a` tag), e.g. the support page; `eventId` (`e`) and its `kind` (`k`) for a post |
 | `findZapReceipt(payee, payment, deps)` | The payment's zap receipt, if published yet |
 | `buildZapRequest(options)`, `isZapReceiptFor(receipt, check)`, `zapReceiptFilter(recipient, since)` | NIP-57 pieces: the request to sign, the receipt checks (signed by the service's key, for the payee, invoice, request and amount) and the filter |
+| `fetchZaps(target, deps)`, `zapTotal(zaps)` | Who zapped a target and how much (`Zap`: payer, `sats`, comment, time), the largest first. Asks the payee's service for its key: only receipts it signed count, as anyone can publish others |
+| `zapTargetOf(event)`, `zapTargetFrom(text)` | What is zapped (`ZapTarget`): a post, by its address when it has one, else its id; or a person (npub, nprofile) or page (naddr) from text |
+| `readZaps(receipts, target, nostrPubkey)`, `zapsFilter(target)` | The same without the requests: the filter, and the zaps among receipts an app loaded itself |
 | `bolt11AmountMsat(invoice)` | An invoice's amount in msat, from its prefix |
 | `hasWebln()`, `payWithWebln(invoice)` | The browser's WebLN wallet (e.g. Alby): pays and returns the preimage |
 | `defaultPayDeps()`, `PayDeps` | Requests (`fetch`), profiles, relays, signing (only with a NIP-07/NIP-46 signer) and receipts from `@stufftr/signer`; replace them for tests or other apps |
@@ -92,8 +95,14 @@ The composer and view load it for manifests with a `StrPayment` field (`uiPlugin
   - It shows the payee's LNURL as a QR code right away (`payUri(url)`: `lightning:LNURL1…`; any wallet pays it and asks for the amount; tap for full screen).
   - "Pay or zap a set amount" offers preset amounts and another amount, a message, and "Send as a zap" when possible.
   - Then the invoice: paid with WebLN when the browser has a wallet, else a QR code with "Open in wallet" (`@stufftr/plugin-qr`), and "Waiting for the payment…" until the zap receipt (or the LUD-21 verify link) says it was paid.
-  - Properties: `target`, `recipient`, `address`, `amounts`, `private-context` (in a private conversation: says the zap's receipt shows who paid whom), `messages`, `deps`.
+  - Fires `str-zapped` when a zap's receipt arrived.
+  - Properties: `target`, `recipient`, `address`, `event-id` and `event-kind` (the post zapped), `amounts`, `private-context` (in a private conversation: says the zap's receipt shows who paid whom), `messages`, `deps`.
   - Parts: `card`, `button`, `input`.
+- `<str-zap>`: a button that opens `<str-lightning>` for a post, a person or a page, with who zapped it and how much under it.
+  - `.event` is the post; else `to` names a person (`npub1…`, `nprofile1…`) or a page (`naddr1…`). `panel` shows the content without the button.
+  - Nothing is loaded before it's opened, as reading zaps asks the payee's Lightning service.
+  - It is `StrZap` in a manifest (`@stufftr/plugin-payment/components`), and "Zap" in the "⋯" menu of public posts (`/web` or `/stub`; the attribute `no-zap` on an element around them hides it).
+  - Parts: `button`, `card`, `input`, `list`, `avatar`.
 - `<str-payment-qr>`: a static method's card: its QR (the address under it, Copy, Open in wallet), and "Set an amount" for methods whose QR takes one.
   `.value`: a stored value.
 - `<str-payment-input>`: one box per value ("Add" while the value schema's `maxItems` allows).
@@ -106,5 +115,6 @@ Paying from a wallet connected with NWC (Nostr Wallet Connect) is #445.
 
 - `StrPaymentInput` (`<str-payment-input>`, `onChange`): The input of a `StrPayment` field
 - `StrPaymentView` (`<str-payment-view>`): A `StrPayment` field’s value
+- `StrZap` (`<str-zap>`): A button to zap a post, a person or a page, and who zapped it
 - `StrLightning` (`<str-lightning>`): Pays a Lightning address
 - `StrPaymentQr` (`<str-payment-qr>`): A payment’s QR code

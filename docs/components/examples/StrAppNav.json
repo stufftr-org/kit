@@ -4,7 +4,9 @@
     "chat": "",
     "manifest": "",
     "section": "",
-    "added": []
+    "openPost": "",
+    "added": [],
+    "pinned": []
   },
   "elements": {
     "app": {
@@ -25,6 +27,9 @@
                 },
                 {
                   "$state": "/manifest"
+                },
+                {
+                  "$state": "/openPost"
                 }
               ]
             },
@@ -45,7 +50,7 @@
       "children": [],
       "slots": {
         "start": ["menu"],
-        "end": ["back", "chat", "page"]
+        "end": ["back", "chat", "page", "post"]
       }
     },
     "menu": {
@@ -62,6 +67,12 @@
         },
         "added": {
           "$bindState": "/added"
+        },
+        "post": {
+          "$bindState": "/openPost"
+        },
+        "pinned": {
+          "$bindState": "/pinned"
         }
       },
       "children": []
@@ -96,6 +107,19 @@
       },
       "children": []
     },
+    "post": {
+      "type": "StrPost",
+      "props": {
+        "address": {
+          "$state": "/openPost"
+        },
+        "thread": true
+      },
+      "visible": {
+        "$state": "/openPost"
+      },
+      "children": []
+    },
     "back": {
       "type": "StrButton",
       "props": {
@@ -110,7 +134,14 @@
             "lt": 640
           },
           {
-            "$state": "/manifest"
+            "$or": [
+              {
+                "$state": "/manifest"
+              },
+              {
+                "$state": "/openPost"
+              }
+            ]
           }
         ]
       },
@@ -120,6 +151,13 @@
             "action": "setState",
             "params": {
               "statePath": "/manifest",
+              "value": ""
+            }
+          },
+          {
+            "action": "setState",
+            "params": {
+              "statePath": "/openPost",
               "value": ""
             }
           }

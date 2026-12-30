@@ -9,6 +9,7 @@ import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { withoutDeleted } from '../deletions';
 import { isEphemeral, isNewerVersion, versionKey } from '../memoryStore';
+import type { StorageDetails } from '../storageDetails';
 import { type EventStore, selectEvents } from '../store';
 import {
   currentSecret,
@@ -31,6 +32,10 @@ export interface GroupRows {
   remove: () => Promise<void>;
   /** Waits until a relay has everything; false when it doesn't in time (offline, or it's full) */
   synced?: () => Promise<boolean>;
+  /** What the members share, and the relays between them, for the user to see */
+  details?: () => Promise<StorageDetails>;
+  /** Calls `listener` when a relay's status changes */
+  onDetails?: (listener: () => void) => () => void;
   stop: () => void;
 }
 

@@ -42,6 +42,9 @@ const FRESH_SECONDS = 120;
 
 const isFresh = (at = 0): boolean => at >= now() - FRESH_SECONDS;
 
+const isFreshInvitation = ({ invitedBy, invitedAt }: Conversation): boolean =>
+  !!invitedBy && isFresh(invitedAt);
+
 /** From someone else, just written, and nothing a moderator took away */
 const isNews = ({ pubkey }: Chat, message: ChatMessage): boolean =>
   message.pubkey !== pubkey &&
@@ -67,10 +70,10 @@ const isRead = (
 const isWanted = async (
   chat: Chat,
   conversation: Conversation,
-  message: ChatMessage,
+  message: ChatMessage | undefined,
   settings: ChatSettings
 ): Promise<boolean> => {
-  if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return false;
+  if (!message || isMuted(settings) || (await isCommunityMuted(chat, conversation))) return false;
   if (isRead(chat, message, settings)) return false;
   const thread = threadOf(message);
   if (!thread) return true;
@@ -84,11 +87,41 @@ const isWantedRequest = async (
   chat: Chat,
   conversation: Conversation,
   message: ChatMessage | undefined,
-  settings: ChatSettings
-): Promise<boolean> =>
-  isNewRequest(conversation, settings) &&
-  !(message && chat.messages(conversation.id).some((m) => byTime(m, message) < 0)) &&
-  !isMuted(await chat.settings(REQUESTS_ID));
+  settings: ChatSettings,
+  asked: Set<string>
+): Promise<boolean> => {
+  const isWantedNow =
+    isNewRequest(conversation, settings) &&
+    !chat.isBlocked(conversation.invitedBy ?? '') &&
+    !(message && chat.messages(conversation.id).some((m) => byTime(m, message) < 0)) &&
+    !isMuted(await chat.settings(REQUESTS_ID)) &&
+    !asked.has(conversation.id);
+  if (isWantedNow) asked.add(conversation.id);
+  return isWantedNow;
+};
+
+/** By the user's answer to the chat; `asked`: requests that notified already */
+const WANTS = {
+  accepted: isWanted,
+  pending: isWantedRequest,
+  declined: async () => false,
+};
+
+type Notify = (notification: ChatNotification) => void;
+
+/** Tells the news of one account's chats */
+function follow(chat: Chat, tell: Notify): () => void {
+  const asked = new Set<string>();
+  return chat.subscribe(async ({ conversation: id, message }) => {
+    const conversation = chat.conversation(message?.conversation ?? id ?? '');
+    if (!conversation) return;
+    if (!(message ? isNews(chat, message) : isFreshInvitation(conversation))) return;
+    const settings = await chat.settings(conversation.id);
+    const wants = WANTS[settings.request ?? 'accepted'];
+    if (!(await wants(chat, conversation, message, settings, asked))) return;
+    tell({ pubkey: chat.pubkey, conversation, ...(message ? { message } : {}) });
+  });
+}
 
 /**
  * Calls `notify` for each new message to any of the accounts, except one's own, those read or
@@ -98,28 +131,14 @@ const isWantedRequest = async (
  */
 export function notifyMessages(
   chats: readonly Chat[],
-  notify: (notification: ChatNotification) => void,
+  notify: Notify,
   isShown: (notification: ChatNotification) => boolean = () => false
 ): () => void {
-  const stops = chats.map((chat) => {
-    const asked = new Set<string>();
-    return chat.subscribe(async ({ conversation: id, message }) => {
-      const conversation = chat.conversation(message?.conversation ?? id ?? '');
-      if (!conversation) return;
-      const isInvitation = !!conversation.invitedBy && isFresh(conversation.invitedAt);
-      if (!(message ? isNews(chat, message) : isInvitation)) return;
-      const settings = await chat.settings(conversation.id);
-      const { request = 'accepted' } = settings;
-      if (request === 'declined') return;
-      if (request === 'pending') {
-        if (!(await isWantedRequest(chat, conversation, message, settings))) return;
-        if (asked.has(conversation.id)) return;
-        asked.add(conversation.id);
-      } else if (!message || !(await isWanted(chat, conversation, message, settings))) return;
-      const notification = { pubkey: chat.pubkey, conversation, ...(message ? { message } : {}) };
+  const stops = chats.map((chat) =>
+    follow(chat, (notification) => {
       if (!isShown(notification)) notify(notification);
-    });
-  });
+    })
+  );
   return () => {
     for (const stop of stops) stop();
   };

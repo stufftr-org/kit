@@ -58,8 +58,7 @@ describe('icsDescription', () => {
           ],
         },
       ],
-      undefined,
-      refs
+      { refs }
     ).replace(/\r\n /g, '');
     expect(ics).toContain(
       'Performers: Inspirative (https://open.spotify.com/artist/5Q3l)\\, Faustus\\, Summer Dress'

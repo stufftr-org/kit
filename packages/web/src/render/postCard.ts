@@ -24,6 +24,7 @@ import {
   withUpdates,
 } from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
+import { isWithin } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from '../baseComponent';
@@ -190,6 +191,7 @@ export class StrPostCard extends NostrPostElement {
     );
     if (sent.defaultPrevented) return;
     this._editing = !this._editing;
+    if (this._editing) void this._showEditor();
     // The author republishes an addressable event; others' edits are update comments
     if (this._editing && this._editPubkey === undefined) {
       this._editor = getPublicKey().then(
@@ -218,6 +220,20 @@ export class StrPostCard extends NostrPostElement {
     return !!form;
   }
 
+  /** Brings the form into view: it is below the post, and the menu that opens it above (#1006) */
+  async _showEditor(): Promise<void> {
+    await this.updateComplete;
+    await this._editor;
+    await this.updateComplete;
+    this.renderRoot.querySelector('.view-inline-composer')?.scrollIntoView({ block: 'start' });
+  }
+
+  /** Whether the ⋯ menu has Edit: else the card has a button for it, if it is `editable` */
+  _hasMenuEdit(event: DisplayableEvent): boolean {
+    const hasMenu = !this.hiddenParts.has('menu') && !!event.sig;
+    return hasMenu && !!this._menuEdit(event) && !isWithin(this, 'no-edit');
+  }
+
   _author(event: DisplayableEvent) {
     const { created_at, pubkey } = event;
     const technical = this.showKind || this.showTags;
@@ -242,7 +258,7 @@ export class StrPostCard extends NostrPostElement {
         ${shows('private') ? html`<str-post-private .event=${event}></str-post-private>` : nothing}
         ${shows('actions') ? renderEventActions(event, this.post) : nothing}
       </div>
-      ${shows('menu') ? renderPostMenu(event, this.menuMessages, this._menuEdit(event)) : nothing}
+      ${shows('menu') ? renderPostMenu(event, this.menuMessages, this._menuEdit(event), this.post) : nothing}
     </div>`;
   }
 
@@ -297,7 +313,7 @@ export class StrPostCard extends NostrPostElement {
   _edit(event: DisplayableEvent) {
     const m = this._m;
     return html`
-      ${renderEditButton(event, this.editable, this._editing, (ev) => this._editRequest(ev), m)}
+      ${renderEditButton(event, this.editable && !this._hasMenuEdit(event), this._editing, (ev) => this._editRequest(ev), m)}
       ${renderInlineComposer(event, {
         showInlineComposer: this._editing,
         editPubkey: this._editPubkey,

@@ -2,6 +2,7 @@
 
 import { fail, ok } from '@stufftr/core/helpers/result';
 import type { Chat } from './chat';
+import { disappearingOf } from './disappearing';
 import type { KeptChatSettings } from './keptSettings';
 import type { ChatTransport, Conversation, TransportSession } from './types';
 
@@ -26,12 +27,7 @@ export function chatTimers({
       const at = of(id);
       const scope = at?.transport.capabilities.disappearing;
       if (!at || !scope) return undefined;
-      if (scope === 'message') {
-        const after = (await settings.read(id)).disappearAfter;
-        return { ...(after ? { after } : {}), scope, canChange: true };
-      }
-      const { disappearAfter: after, admins } = at.conversation;
-      return { ...(after ? { after } : {}), scope, canChange: admins?.includes(pubkey) ?? false };
+      return disappearingOf(scope, at.conversation, await settings.read(id), pubkey);
     },
     setDisappearing: async (id, seconds) => {
       const at = of(id);

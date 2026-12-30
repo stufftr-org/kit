@@ -48,6 +48,8 @@ interface RequestsContext {
   messages: ReadonlyMap<string, ReadonlyMap<string, ChatMessage>>;
   transportOf: (id: TransportId) => ChatTransport | undefined;
   read: (conversation: string) => Promise<ChatSettings>;
+  /** Never known: what blocked people send or invite to isn't wanted by itself */
+  isBlocked: (pubkey: string) => boolean;
   /** Whether the user knows this person, whoever they chat with */
   knows: (pubkey: string) => Promise<boolean>;
   /** A person turned out to be known */
@@ -66,7 +68,7 @@ export interface Requests {
 }
 
 export function chatRequests(context: RequestsContext): Requests {
-  const { pubkey, conversations, messages, transportOf, read, knows, changed } = context;
+  const { pubkey, conversations, messages, transportOf, read, isBlocked, knows, changed } = context;
   const known = new Map<string, boolean>();
   const asked = new Set<string>();
 
@@ -119,6 +121,16 @@ export function chatRequests(context: RequestsContext): Requests {
     };
   };
 
+  const isFromKnown = async (
+    { invitedBy }: Conversation,
+    from: readonly string[],
+    chatPeople: People
+  ): Promise<boolean> => {
+    if (invitedBy) return false; // known people's are joined by themselves (`answerTo`)
+    const inChats = await chatPeople();
+    return from.some((p) => !isBlocked(p) && (inChats.has(p) || isKnown(p)));
+  };
+
   return {
     people,
     settings: async (id, chatPeople = people()) => {
@@ -130,15 +142,13 @@ export function chatRequests(context: RequestsContext): Requests {
       if (request && !(request === 'accepted' && conversation.invitedBy))
         return { ...settings, request };
       const from = askers(conversation);
-      if (from.length === 0) return settings;
-      if (!conversation.invitedBy) {
-        const inChats = await chatPeople();
-        if (from.some((person) => inChats.has(person) || isKnown(person))) return settings;
-      }
-      return { ...settings, request: 'pending' };
+      const isWelcome = from.length === 0 || (await isFromKnown(conversation, from, chatPeople));
+      return isWelcome ? settings : { ...settings, request: 'pending' };
     },
     answerTo: async (conversation, from) => {
-      const isExpected = from === pubkey || (await people()()).has(from) || (await lookUp(from));
+      const isExpected =
+        from === pubkey ||
+        (!isBlocked(from) && ((await people()()).has(from) || (await lookUp(from))));
       const { request } = isExpected ? {} : await read(conversation);
       return isExpected ? 'accepted' : request === 'pending' ? undefined : request;
     },

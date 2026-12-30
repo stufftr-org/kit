@@ -24,14 +24,14 @@ import {
   webauthnPasskeys,
 } from '@evolustr/core';
 import { knownPublicKey } from '@stufftr/signer';
+import { storageDetails } from '../evolu/details';
 import { type EpochOptions, type Epochs, openEpochs } from '../evolu/epochs';
+import { onOtherTabClosed, onWorkerEnd } from '../evolu/workerWatch';
 import { type ConnectStep, stepTracker, trackedCapable, trackedSigner } from './connectSteps';
 import { evoluItemStore, evoluSettingsStore, ownEpochs, type SyncEvolu } from './evoluStores';
 import { type LocalSyncSchema, localSyncSchema } from './schema';
-import { syncDetails } from './syncDetails';
 import type { SyncDetails } from './syncTypes';
 import { type VaultLookup, watchVaultLookups } from './vaultLookup';
-import { onOtherTabClosed, onWorkerEnd } from './workerWatch';
 
 export { evoluItemStore, evoluSettingsStore };
 
@@ -243,12 +243,12 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
     details: async () => {
       const evolu = databases.current();
       if (!evolu) return undefined;
-      return syncDetails(
+      const storage = await storageDetails(
         deps.syncState.get(),
         { name: evolu.name, owner: epochs?.owner ?? evolu.appOwner, id: evolu.appOwner.id },
-        options.relayUrls,
         await epochs?.bytes()
       );
+      return { ...storage, keyRelays: options.relayUrls };
     },
     onDetails: (listener) => deps.syncState.subscribe(listener),
     openEpochs: async (evolu, given) => {

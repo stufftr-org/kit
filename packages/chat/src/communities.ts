@@ -30,6 +30,13 @@ export const communityKey = ({
 }: Pick<Conversation, 'transport' | 'community'>): string | undefined =>
   community ? `community:${transport}:${community.id}` : undefined;
 
+/** What goes from the device with a closed chat: with one the user was removed from, its community's */
+export function closedWith(id: string, all: readonly Conversation[]): Conversation[] {
+  const chat = all.find((c) => c.id === id);
+  const key = chat?.closed === 'removed' && communityKey(chat);
+  return all.filter((c) => c.closed && (c.id === id || (key && communityKey(c) === key)));
+}
+
 const nameOf = ({ conversation, settings }: ConversationSummary): string =>
   settings.title || conversation.title || conversation.target;
 

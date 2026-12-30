@@ -7,6 +7,8 @@
  * user's servers are listed in their kind 10063 event (BUD-03).
  */
 
+import { toBase64 } from '../helpers/base64';
+import { utf8 } from '../helpers/utf8';
 import { isPublicHttpsUrl } from './relays';
 
 /** Blossom authorization event (BUD-01/02) */
@@ -144,34 +146,9 @@ export const blossomDeleteAuth = ({
   content,
 });
 
-const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
-/** UTF-8 bytes (core has no DOM or Node types for TextEncoder) */
-const utf8 = (text: string): number[] =>
-  [...text].flatMap((char) => {
-    const c = char.codePointAt(0) as number;
-    if (c < 0x80) return [c];
-    if (c < 0x800) return [0xc0 | (c >> 6), 0x80 | (c & 63)];
-    if (c < 0x10000) return [0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)];
-    return [0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)];
-  });
-
-const base64 = (bytes: number[]): string => {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const [a = 0, b = 0, c = 0] = [bytes[i], bytes[i + 1], bytes[i + 2]];
-    const n = (a << 16) | (b << 8) | c;
-    out += BASE64[(n >> 18) & 63];
-    out += BASE64[(n >> 12) & 63];
-    out += i + 1 < bytes.length ? BASE64[(n >> 6) & 63] : '=';
-    out += i + 2 < bytes.length ? BASE64[n & 63] : '=';
-  }
-  return out;
-};
-
 /** The `Authorization` header of a signed event: `Nostr <base64 JSON>` (Blossom and NIP-98) */
 export const nostrAuthorization = (signedEvent: unknown): string =>
-  `Nostr ${base64(utf8(JSON.stringify(signedEvent)))}`;
+  `Nostr ${toBase64(utf8(JSON.stringify(signedEvent)))}`;
 
 /** What a Blossom server says about a stored file (its blob descriptor) */
 export interface BlobDescriptor {

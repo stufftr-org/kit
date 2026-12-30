@@ -227,7 +227,13 @@ export interface RunConditions {
   device?: string;
   /** The private spaces open here, by id: an item for another one waits, also with `force` */
   spaces?: readonly string[];
+  /** False: nobody is known to be signed in, so what the signer has to sign first waits */
+  signer?: boolean;
 }
+
+/** The post or a file's upload still has to be signed */
+const isUnsigned = (item: OutboxItem): boolean =>
+  item.events.length === 0 || item.uploads.some((u) => !u.uploaded && !u.auth);
 
 /** The private space an item is sent to, by id; undefined: the relays */
 export const itemSpace = (item: OutboxItem): string | undefined => item.draft?.space || undefined;
@@ -257,9 +263,11 @@ export const isInterrupted = (item: OutboxItem, now = nowSeconds()): boolean =>
   (item.state === 'uploading' || item.state === 'publishing') &&
   now - item.updatedAt > INTERRUPTED_AFTER_SECONDS;
 
-/** Its private space isn't open here, or its time hasn't come (unless the user asked) */
-const isHeld = (item: OutboxItem, now: number, { force, spaces }: RunConditions): boolean =>
-  !isSpaceOpen(item, spaces) || (!force && item.sendAt !== undefined && item.sendAt > now);
+/** Its private space isn't open here, no signer for it, or its time hasn't come (unless the user asked) */
+const isHeld = (item: OutboxItem, now: number, { force, spaces, signer }: RunConditions): boolean =>
+  !isSpaceOpen(item, spaces) ||
+  (signer === false && isUnsigned(item)) ||
+  (!force && item.sendAt !== undefined && item.sendAt > now);
 
 export const nextStep = (item: OutboxItem, conditions: RunConditions = {}): OutboxStep => {
   const { now = nowSeconds(), wifi, force = false, device } = conditions;

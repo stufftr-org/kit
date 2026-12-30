@@ -33,8 +33,10 @@ import { groupFiles } from './files';
 import { invitations } from './invitations';
 import { fetchKeyPackages, withOldKeyPackages } from './keyPackages';
 import { isUnreachable, marmotNetwork } from './network';
+import type { TabRun, TabTurn } from './oneTab';
 import { packDevice, unpackDevice } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
+import { pending, tabState } from './tabState';
 import { takeTurns } from './turns';
 import { moveV09Groups, V09_STORES } from './v09';
 
@@ -65,10 +67,10 @@ export interface MarmotOptions {
    */
   relays?: readonly string[];
   /**
-   * Runs `run` while no other tab does (`oneTab`): two tabs changing the same group break it.
-   * The other tabs show what is kept on the device.
+   * Lets one tab at a time run the groups (`oneTab`): two tabs changing the same group break it.
+   * The other tabs show what is kept on the device, and can take over.
    */
-  exclusive?: (name: string, run: () => Promise<void>) => (() => void) | undefined;
+  exclusive?: (name: string, run: TabRun) => TabTurn;
   /** Let others add the user to Marmot chats (publishes a key package); default true */
   reachable?: boolean;
   /** Media servers members may keep encrypted files on */
@@ -136,8 +138,12 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
   const connect = async (context: TransportContext): Promise<TransportSession> => {
     const storage = (options.storage ?? (() => memoryStorage()))(context.pubkey);
     const stops: Array<() => void> = [];
+    /** Of what runs while this tab has the groups */
+    const runStops: Array<() => void> = [];
+    let isOver = false;
     const attached = new WeakSet<Group>();
     let client: Client | undefined;
+    const { tab, show, settled, hadOther } = tabState(context.onChange);
     const devices = deviceLinks({ context, storage, client: () => client });
     stops.push(devices.stop);
 
@@ -200,13 +206,15 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
 
     const run = async (): Promise<void> => {
       const started = await createClient(context, storage, relays);
+      if (hadOther()) await context.reread();
+      if (isOver) return;
       client = started;
       for (const group of await started.groups.loadAll()) attach(group);
       // Before it connects: what it reads right after joining can be read once
       started.groups.on('joined', keepEarly);
       started.groups.connectAll({ fallbackRelays: [...relays] });
       const timer = setInterval(() => void invited.look(), PENDING_CHECK_MS);
-      stops.push(
+      runStops.push(
         () => started.groups.disconnectAll(),
         () => clearInterval(timer)
       );
@@ -215,6 +223,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
       if (options.reachable !== false) {
         // The user may say no: then others can't add them yet
         void Promise.resolve(context.ready)
+          .then(() => (client === started ? undefined : Promise.reject(new Error(OTHER_TAB))))
           .then(() => started.keyPackages.ensurePublished({ relays: [...relays] }))
           .then(() => context.inbox.announce()) // where invitations (and NIP-17 messages) go
           .then(() => devices.start(async () => (await devicesOf(started, [])).length > 0))
@@ -228,24 +237,47 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         await invited.look();
       })
     );
-    if (options.exclusive) {
-      const release = options.exclusive(`stufftr-marmot:${context.pubkey}`, run);
-      if (release) stops.push(release);
-    } else await run();
-
-    /** Stops for good: nothing is written to the stores afterwards */
-    const end = async (): Promise<void> => {
-      for (const stop of stops.splice(0)) stop();
-      for (const group of [...(client?.groups.loaded ?? [])]) {
-        await client?.groups.unload(group.id).catch(() => undefined);
+    const inUse = pending();
+    /** Lets go of the groups, after what is being sent: nothing is written to them afterwards */
+    const halt = async (): Promise<void> => {
+      const c = client;
+      client = undefined;
+      await inUse.done();
+      for (const stop of runStops.splice(0)) stop();
+      for (const group of [...(c?.groups.loaded ?? [])]) {
+        await c?.groups.unload(group.id).catch(() => undefined);
       }
-      client?.dispose();
+      c?.dispose();
+    };
+    let turn: TabTurn | undefined;
+    if (options.exclusive) {
+      turn = options.exclusive(`stufftr-marmot:${context.pubkey}`, {
+        start: run,
+        stop: halt,
+        show,
+      });
+    } else {
+      await run();
+      show({ state: 'here' });
+    }
+
+    /** Stops for good */
+    const end = async (): Promise<void> => {
+      isOver = true;
+      for (const stop of stops.splice(0)) stop();
+      await halt();
+      turn?.end();
     };
 
-    const withClient = async <T>(use: (c: Client) => Promise<Result<T>>): Promise<Result<T>> => {
-      if (!client) return fail(OTHER_TAB);
-      return use(client).catch((error: unknown) => fail(asError(error)));
+    /** The groups, once they started here; throws why not */
+    const running = async (): Promise<Client> => {
+      if (!client) await settled();
+      if (client) return client;
+      const now = tab.state();
+      throw new Error(now.state === 'failed' ? now.reason : OTHER_TAB);
     };
+    const withClient = <T>(use: (c: Client) => Promise<Result<T>>): Promise<Result<T>> =>
+      inUse.add(running().then(use)).catch((error: unknown) => fail(asError(error)));
     const groupOf = (c: Client, conversation: Conversation): Promise<Group> =>
       c.groups.get(conversation.target);
     /** A device that can't be added (its keys are too old) doesn't keep the others out */
@@ -265,8 +297,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
     };
 
     const files = groupFiles(async (conversation) => {
-      if (!client) throw new Error('These chats are open in another tab');
-      return groupOf(client, conversation);
+      return groupOf(await running(), conversation);
     }, storage('files'));
 
     return {
@@ -335,9 +366,8 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
             : fail('Something else in the chat changed at the same time. Try again.');
         }),
       deleteClosed: async (conversation) => {
-        if (!client) throw new Error(OTHER_TAB);
-        if (await client.groups.has(conversation.target))
-          await client.groups.destroy(conversation.target);
+        const c = await running();
+        if (await c.groups.has(conversation.target)) await c.groups.destroy(conversation.target);
       },
       canBeAdded: async () => {
         if (client && options.reachable !== false) {
@@ -375,6 +405,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
       },
       outdated: (pubkeys) => withOldKeyPackages(pubkeys, relays),
       devices: devices.links,
+      ...(turn ? { tab: { ...tab, takeOver: turn.takeOver } } : {}),
       forget: async (stay) => {
         if (!stay) await devices.remove();
         await end();

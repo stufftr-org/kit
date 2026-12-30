@@ -208,6 +208,14 @@ describe('<str-app-nav>', () => {
     expect(pinned).toHaveBeenCalledWith({ pinned: [key] });
     await nav.updateComplete;
     expect(trees()[0]?.items).toMatchObject([{ label: 'Beers', note: 'Wiki', children: [] }]);
+    nav.setPinned([navKey('wiki')]);
+    await nav.updateComplete;
+    // A pinned page keeps its sections
+    expect(trees()[0]?.items).toMatchObject([
+      { label: 'Wiki', children: [{ label: 'Beers' }, { label: 'Maps' }] },
+    ]);
+    nav.setPinned([key]);
+    await nav.updateComplete;
     const folded = heard('str-menu-fold');
     trees()[1]?.dispatchEvent(
       new CustomEvent('str-fold', { detail: { id: navKey('wiki'), folded: false } })
@@ -252,9 +260,15 @@ describe('<str-app-nav>', () => {
       chat: '',
       manifest: '30078:a:gigs',
       section: 'next',
+      post: '',
     });
     nav._open({ page: 'chats', item: 'marmot:ab' });
-    expect(selected).toHaveBeenLastCalledWith({ chat: 'marmot:ab', manifest: '', section: '' });
+    expect(selected).toHaveBeenLastCalledWith({
+      chat: 'marmot:ab',
+      manifest: '',
+      section: '',
+      post: '',
+    });
   });
 
   it('finds what isn’t in it with New: a manifest opens, a person starts in the component', async () => {
@@ -288,7 +302,12 @@ describe('<str-app-nav>', () => {
     expect(box?.searches.map(({ label }) => label)).toEqual(['People', 'Manifests']);
     const selected = heard('str-menu-select');
     box?._pick({ search: MANIFEST_SEARCH, result: beer });
-    expect(selected).toHaveBeenLastCalledWith({ chat: '', manifest: beer.id, section: '' });
+    expect(selected).toHaveBeenLastCalledWith({
+      chat: '',
+      manifest: beer.id,
+      section: '',
+      post: '',
+    });
     box?._pick({ search: 'people', result: eva });
     expect(started).toHaveBeenCalledWith(eva);
     // One button for all of it: the component's own is gone

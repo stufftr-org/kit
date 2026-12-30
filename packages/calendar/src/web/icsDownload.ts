@@ -1,8 +1,8 @@
 /**
  * @stufftr/plugin-date - <str-ics-download>
  *
- * Downloads a calendar event as an `.ics` file, for calendar apps. An event action of
- * calendar manifests, next to RSVP. Accepts .target (the event's address) and .relays.
+ * Downloads a calendar event as an `.ics` file, for calendar apps: a button for an app's own
+ * page; a post's card has it in its "⋯" menu (`eventMenuItems.ts`). Accepts .target (the event's address) and .relays.
  */
 
 import { StrElement, strStyles } from '@stufftr/ui/web';

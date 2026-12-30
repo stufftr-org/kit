@@ -41,6 +41,13 @@ export const listStyles = css`
     right: 0;
   }
 
+  :host([panel]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--str-space-2);
+    padding-bottom: var(--str-space-4);
+  }
+
   .list-option {
     display: flex;
     align-items: center;

@@ -13,12 +13,11 @@ export const listFiltersStyles = css`
     gap: var(--str-space-2);
     margin-block-end: var(--str-space-3);
   }
-  /* One filter needs no line of its own: its chips flow with the rest */
-  .only {
-    display: contents;
-  }
-  .line {
-    flex-basis: 100%;
+  /* What belongs together: "(a and b) or c" */
+  .all {
+    padding: var(--str-space-1) var(--str-space-2);
+    border: 1px dashed var(--str-color-outline-variant);
+    border-radius: var(--str-radius);
   }
   details {
     flex-basis: 100%;
@@ -27,7 +26,7 @@ export const listFiltersStyles = css`
   summary {
     cursor: pointer;
   }
-  .line,
+  .filter,
   .add {
     display: flex;
     flex-wrap: wrap;

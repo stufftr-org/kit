@@ -52,6 +52,7 @@ import { renderStyles } from './renderStyles';
 import './fieldFrame';
 import { defaultLookup } from './lookup';
 import type { StateChangeDetail } from './renderTypes';
+import './waitingPosts';
 
 @customElement('str-render')
 export class StrRender extends StrElement {

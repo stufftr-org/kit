@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chatMenuSource } from './browser/menuSource';
 import { type ChatOptions, createChat } from './chat';
 import { textMessage } from './messages';
+import type { MuteList } from './muteList';
 import { notifyMessages } from './notifications';
 import { REQUESTS_ID } from './requests';
 import { memoryRelays, type TestAccount, testAccount } from './testing';
@@ -114,6 +115,34 @@ describe('first messages of a stranger', () => {
     await has(stranger, alone);
     // Alice is in the stranger's group: that makes neither of them known
     expect((await ids(stranger)).requests).toEqual(expect.arrayContaining([wants, alone]));
+  });
+
+  it('are no request from a blocked person, even one the user follows, until unblocked', async () => {
+    let people: readonly string[] = [alice.pubkey];
+    const read = async () => ({ people, at: 1, isWhole: true });
+    const muteList: MuteList = {
+      read,
+      change: async () => {
+        people = [];
+        return { success: true, data: await read() };
+      },
+    };
+    const a = await start(alice);
+    const b = await start(bob, { muteList });
+    await vi.waitFor(() => expect(b.isBlocked(alice.pubkey)).toBe(true));
+    const alone = await write(a, [bob], 'Hi');
+    const group = await write(a, [bob, carol], 'All of you');
+    await vi.waitFor(() => expect(b.messages(group, { blocked: true })).toHaveLength(1));
+    await vi.waitFor(() => expect(b.messages(alone, { blocked: true })).toHaveLength(1));
+    // The list can show blocked people's chats, to unblock them
+    expect(await ids(b)).toEqual({ list: [alone], requests: [] });
+    expect((await b.list())[0]?.isBlocked).toBe(true);
+    const follows = await start(bob, { muteList, knows: async () => true });
+    await vi.waitFor(() => expect(follows.messages(group, { blocked: true })).toHaveLength(1));
+    expect((await ids(follows)).list).not.toContain(group);
+    await b.block(alice.pubkey, false);
+    const now = await ids(b);
+    expect([now.list, now.requests.sort()]).toEqual([[], [alone, group].sort()]);
   });
 
   it('don’t notify, and are one folded, uncounted entry above the chats', async () => {

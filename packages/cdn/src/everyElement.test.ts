@@ -5,6 +5,7 @@ import '@stufftr/calendar/components';
 import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
+import '@stufftr/plugin-payment/components';
 import '@stufftr/plugin-venue/components';
 import '@stufftr/web/components';
 import '@stufftr/wiki/components';
@@ -24,6 +25,7 @@ const PARTS = [
   'str-chat-list',
   // In `StrPostLocal`
   'str-kept-settings',
+  'str-post-backup',
   'str-post-outbox',
   'str-post-relay-health',
   'str-post-storage',
@@ -51,6 +53,7 @@ const PARTS = [
   'str-chat-community',
   'str-chat-details',
   'str-chat-disappearing',
+  'str-chat-storage',
   'str-chat-file',
   'str-chat-forward',
   'str-chat-history',
@@ -72,6 +75,9 @@ const PARTS = [
   'str-chat-sync',
   'str-chat-waiting',
   'str-completing-textarea',
+  // In text fields and after a post's reactions
+  'str-emoji-button',
+  'str-emoji-picker',
   'str-compose-linked',
   // In a Concord community's details
   'str-concord-access',
@@ -83,7 +89,6 @@ const PARTS = [
   'str-dry-run-publish',
   'str-embed',
   'str-entity',
-  'str-event-enhance',
   'str-field-action-panel',
   'str-field-frame',
   'str-ics-download',
@@ -106,6 +111,8 @@ const PARTS = [
   'str-post-embed',
   'str-post-fields',
   'str-post-menu',
+  // In a post's "⋯" menu, from the app's menu
+  'str-post-pin',
   'str-qr',
   'str-relays-ask',
   'str-render',
@@ -136,7 +143,6 @@ const PARTS = [
   'str-reorder',
   'str-search-box',
   'str-search-list',
-  'str-segmented',
   'str-snackbar',
   'str-split-button',
   'str-tick-list',

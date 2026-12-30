@@ -41,6 +41,8 @@ jobs:
       - run: pnpm build:pages
         env:
           PAGES_BASE_PATH: /kit
+      # A page that is open during a release still finds the parts it knows
+      - run: node scripts/keepOldChunks.mjs .pages-local https://stufftr.org/kit
 
       - uses: actions/upload-pages-artifact@v5
         with:

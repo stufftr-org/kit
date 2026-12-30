@@ -75,6 +75,21 @@ export class StrMarkdownLive extends StrElement {
     this._apply(formatMarkdown({ text: this.value, ...at }, format));
   }
 
+  /** Puts plain text (e.g. an emoji) where the caret is, or was when the box was left */
+  insert(text: string): void {
+    const box = this._box;
+    if (!box) return;
+    const end = this.value.length;
+    const at = selectionIn(box) ?? this._left ?? { start: end, end };
+    box.focus();
+    const caret = at.start + text.length;
+    const value = this.value.slice(0, at.start) + text + this.value.slice(at.end);
+    this._apply({ text: value, start: caret, end: caret });
+  }
+
+  /** The selection when the box was left */
+  _left?: { start: number; end: number };
+
   _focused(): boolean {
     return this.shadowRoot?.activeElement === this._box;
   }
@@ -185,6 +200,9 @@ export class StrMarkdownLive extends StrElement {
       aria-label=${this.label || this.placeholder}
       placeholder=${this.placeholder}
       aria-placeholder=${this.placeholder}
+      @blur=${() => {
+        this._left = this._box && selectionIn(this._box);
+      }}
       @input=${() => this._onInput(false)}
       @beforeinput=${(e: InputEvent) => this._onBeforeInput(e)}
       @keydown=${(e: KeyboardEvent) => this._onKey(e)}

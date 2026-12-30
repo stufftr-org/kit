@@ -113,6 +113,8 @@ async function update() {
   ];
   const active = accounts.active();
   panel.chat = active && chats.get(active.pubkey);
+  $('backup').pubkey = active?.pubkey ?? '';
+  $('backup').signer = active && accounts.signer(active.pubkey);
   // Messages that came while another account was signed in
   if (active && accounts.ready(active.pubkey)) void panel.chat?.unlock();
   await fetchProfiles(accounts.list().map((a) => a.pubkey));

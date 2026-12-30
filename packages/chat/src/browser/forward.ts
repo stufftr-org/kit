@@ -1,7 +1,7 @@
 /** Forwarding messages to another chat, and saving their files */
 
 import { ok, type Result } from '@stufftr/core/helpers/result';
-import { copyText as copyToClipboard } from '@stufftr/ui';
+import { copyText as copyToClipboard, saveFile } from '@stufftr/ui';
 import type { Chat } from '../chat';
 import { textMessage, typedContent, typedMessage } from '../messages';
 import type { ChatMessage } from '../types';
@@ -69,10 +69,8 @@ export async function saveFiles(chat: Chat, message: ChatMessage): Promise<Resul
   for (const attachment of chat.attachments(message)) {
     const file = await loadFile(chat, message, attachment);
     if (!file.success) return file;
-    const url = URL.createObjectURL(file.data);
     const name = attachment.name ?? new URL(attachment.url).pathname.split('/').at(-1) ?? 'file';
-    Object.assign(document.createElement('a'), { href: url, download: name }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    saveFile(file.data, name);
   }
   return ok(undefined);
 }

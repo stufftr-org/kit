@@ -72,7 +72,10 @@ export const starsPlugin: FieldPlugin = {
 
   jsonSchema: (field: PostField) => {
     const { min, max } = starsRange(field);
-    return { type: 'number', description: `From ${min} to ${max}` };
+    return {
+      type: 'number',
+      description: `From ${min} to ${max}, only as the author rates it: never a judgement of your own`,
+    };
   },
 
   formatValue: (value: unknown, field?: PostField): string => {

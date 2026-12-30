@@ -3,6 +3,7 @@
 import type { PageMenu, PageMenuSection } from '@stufftr/render/pageMenu';
 import type { MenuItem } from '@stufftr/ui/web/menu-button';
 import type { TreeItem } from '@stufftr/ui/web/tree';
+import { livePins, type NavPin, PIN_ACTION, postItem, postKey, postOfKey } from './pins';
 
 /** A page of the app, as its menu gets it */
 export interface NavPage {
@@ -27,11 +28,16 @@ export interface NavPage {
   sections?: readonly { id: string; label: string; icon?: string; parent?: string }[];
 }
 
-/** What the menu opens, and marks as open: a page, a section of it, an entry in it (a chat) */
+/**
+ * What the menu opens, and marks as open: a page, a section of it, an entry in it (a chat); or a
+ * pinned post, where `page` is `''`
+ */
 export interface NavTarget {
   page: string;
   section?: string;
   item?: string;
+  /** A post's address or id */
+  post?: string;
 }
 
 /** A page with what its manifest says */
@@ -44,8 +50,14 @@ export interface NavEntry {
 export const navKey = (page: string, section?: string): string =>
   JSON.stringify(section === undefined ? [page] : [page, section]);
 
-/** What `navKey` made, else undefined */
+/** The entry that is open */
+export const targetKey = ({ page, section, post }: NavTarget): string =>
+  post ? postKey(post) : navKey(page, section);
+
+/** What `navKey` or `postKey` made, else undefined */
 export function navTarget(key: string): NavTarget | undefined {
+  const post = postOfKey(key);
+  if (post) return { page: '', post };
   try {
     const [page, section] = JSON.parse(key) as unknown[];
     if (typeof page !== 'string') return undefined;
@@ -100,10 +112,8 @@ export interface NavItemsContext {
   isFolded: (key: string, fallback: boolean) => boolean;
   pinLabel: string;
   unpinLabel: string;
+  until: (date: string) => string;
 }
-
-/** The menu's own action, beside the app's */
-export const PIN_ACTION = 'str-pin';
 
 const pinAction = (key: string, context: NavItemsContext): MenuItem => ({
   id: PIN_ACTION,
@@ -150,22 +160,21 @@ const findSection = (
   return undefined;
 };
 
-/** The pins in their order; one whose page or section is gone is left out, not forgotten */
+/** The pins in their order, each with what is in it; one whose page or section is gone is left out, not forgotten */
 export function pinnedItems(
-  pinned: readonly string[],
+  pinned: readonly NavPin[],
   entries: readonly NavEntry[],
   context: NavItemsContext
 ): TreeItem[] {
-  return pinned.flatMap((key) => {
+  return livePins(pinned).flatMap((key) => {
+    if (typeof key !== 'string') return [postItem(key, context.unpinLabel, context.until)];
     const target = navTarget(key);
     const entry = entries.find((e) => e.page.id === target?.page);
     if (!target || !entry) return [];
-    if (target.section === undefined) return [{ ...pageItem(entry, context), children: [] }];
+    if (target.section === undefined) return [pageItem(entry, context)];
     const section = findSection(entry.menu.sections, target.section);
     if (!section) return [];
-    return [
-      { ...sectionItem(target.page, section, context), note: pageLabel(entry), children: [] },
-    ];
+    return [{ ...sectionItem(target.page, section, context), note: pageLabel(entry) }];
   });
 }
 

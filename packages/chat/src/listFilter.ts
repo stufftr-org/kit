@@ -14,27 +14,31 @@ export interface ChatFilter {
   /** Only chats with anyone of these people */
   anyOf?: readonly string[];
   archived?: boolean;
+  /** Only chats with a blocked person; else none of them */
+  blocked?: boolean;
   /** Only this community's channels: `<transport>:<its id>` */
   community?: string;
 }
 
-/** `nip17,unread`: transports and `unread` or `archived`, as an attribute lists them */
+/** `nip17,unread`: transports and `unread`, `archived` or `blocked`, as an attribute lists them */
 export function parseChatFilter(text: string): ChatFilter {
   const words = text.split(/[\s,]+/).filter(Boolean);
-  const flags = ['unread', 'archived'];
+  const flags = ['unread', 'archived', 'blocked'];
   const transports = words.filter((word) => !flags.includes(word));
   return {
     ...(transports.length > 0 ? { transports } : {}),
     ...(words.includes('unread') ? { unread: true } : {}),
     ...(words.includes('archived') ? { archived: true } : {}),
+    ...(words.includes('blocked') ? { blocked: true } : {}),
   };
 }
 
 export const matchesFilter = (
-  { conversation, settings, unread, threads }: ConversationSummary,
+  { conversation, settings, unread, threads, isBlocked = false }: ConversationSummary,
   filter: ChatFilter
 ): boolean =>
   (settings.archived ?? false) === (filter.archived ?? false) &&
+  isBlocked === (filter.blocked ?? false) &&
   (!filter.unread || unread > 0 || !!settings.unread || threads.some((t) => t.unread > 0)) &&
   (!filter.transports || filter.transports.includes(conversation.transport)) &&
   (!filter.community || filter.community === communityId(conversation)) &&

@@ -66,3 +66,13 @@ export {
   type ZapRequestOptions,
   zapReceiptFilter,
 } from './zap';
+export {
+  fetchZaps,
+  readZaps,
+  type Zap,
+  type ZapTarget,
+  zapsFilter,
+  zapTargetFrom,
+  zapTargetOf,
+  zapTotal,
+} from './zaps';

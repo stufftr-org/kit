@@ -1,4 +1,11 @@
-import { type Chat, createChat, nip17Transport, notifyMessages, textMessage } from '@stufftr/chat';
+import {
+  type Chat,
+  type ChatOptions,
+  createChat,
+  nip17Transport,
+  notifyMessages,
+  textMessage,
+} from '@stufftr/chat';
 import type { SignedEvent } from '@stufftr/signer';
 import { unwrap } from '@stufftr/test-fixtures/account';
 import { installTestRelay } from '@stufftr/test-fixtures/relay';
@@ -7,8 +14,13 @@ import { type TestAccount, testAccount } from './testAccount';
 import { marmotTransport } from './transport';
 
 const SLOW = 20_000;
-const start = (who: TestAccount, known: readonly string[] = []): Promise<Chat> =>
+const start = (
+  who: TestAccount,
+  known: readonly string[] = [],
+  muteList?: ChatOptions['muteList']
+): Promise<Chat> =>
   createChat({
+    ...(muteList ? { muteList } : {}),
     signer: who.signer,
     transports: [marmotTransport({ storage: () => who.storage }), nip17Transport()],
     knows: async (person) => known.includes(person),
@@ -108,5 +120,23 @@ describe('an invitation to a Marmot group', () => {
       expect((await b.list()).map((s) => s.conversation.id)).toEqual([id])
     );
     expect(await b.requests()).toEqual([]);
+  }, 60_000);
+
+  it('by a blocked person is neither joined nor a request, though the user follows them', async () => {
+    const [ann, ben] = [testAccount(), testAccount()];
+    const a = await start(ann);
+    const read = async () => ({ people: [ann.pubkey], at: 1, isWhole: true });
+    const change = async () => ({ success: true as const, data: await read() });
+    const b = await start(ben, [ann.pubkey], { read, change });
+    await eventually(() => expect(b.isBlocked(ann.pubkey)).toBe(true));
+    const notify = vi.fn();
+    notifyMessages([b], notify);
+    await b.configure('requests', { muted: false });
+    const id = await invite(a, ben);
+    await eventually(() => expect(b.conversation(id)?.invitedBy).toBe(ann.pubkey));
+    // Only the list's filter for blocked people has it
+    expect((await b.list()).map((s) => s.isBlocked)).toEqual([true]);
+    expect(await b.requests()).toEqual([]);
+    expect(notify).not.toHaveBeenCalled();
   }, 60_000);
 });

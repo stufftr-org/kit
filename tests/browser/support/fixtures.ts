@@ -119,10 +119,10 @@ export const notTestable = (reason: string): void => {
 };
 
 /**
- * The innermost element in `scope` with `text` and an Edit (or other) button: one item of a list
+ * The innermost element in `scope` with `text` and a ⋯ menu (or another button): one item of a list
  * (document order puts ancestors first)
  */
-export const itemOf = (scope: Locator, text: string, button = 'Edit'): Locator =>
+export const itemOf = (scope: Locator, text: string, button = 'More'): Locator =>
   scope
     .locator('*')
     .filter({ hasText: text, has: scope.page().getByRole('button', { name: button, exact: true }) })

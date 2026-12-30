@@ -20,6 +20,8 @@ const key = (author: string, id: string): string => `${author}:${id}`;
 export interface KeptMessages {
   /** By conversation, then by id */
   all: Map<string, Map<string, ChatMessage>>;
+  /** Puts the messages the store has in, at the start */
+  restore: (stored: readonly ChatMessage[]) => void;
   /** Adds or replaces it; returns it as kept, and whether it's a new one with something to show */
   keep: (message: ChatMessage) => { kept: ChatMessage; isNew: boolean };
   /**
@@ -33,6 +35,20 @@ export interface KeptMessages {
   ) => ChatMessage[];
   /** The conversation is gone from the device */
   forget: (conversation: string) => void;
+}
+
+/** Takes the messages `isGone` names out of memory; returns them by conversation */
+export function takeMessages(
+  all: KeptMessages['all'],
+  isGone: (message: ChatMessage) => boolean
+): Map<string, ChatMessage[]> {
+  const taken = new Map<string, ChatMessage[]>();
+  for (const [conversation, of] of all) {
+    const gone = [...of.values()].filter(isGone);
+    for (const { id } of gone) of.delete(id);
+    if (gone.length > 0) taken.set(conversation, gone);
+  }
+  return taken;
 }
 
 export function createKeptMessages(store: Pick<ChatStore, 'putMessage'>): KeptMessages {
@@ -72,22 +88,29 @@ export function createKeptMessages(store: Pick<ChatStore, 'putMessage'>): KeptMe
     const { hidden: _, ...shown } = message;
     return reason ? { ...shown, hidden: reason } : shown;
   };
+  const keep: KeptMessages['keep'] = (message) => {
+    const of = all.get(message.conversation) ?? new Map<string, ChatMessage>();
+    all.set(message.conversation, of);
+    const before = of.get(message.id);
+    // A copy that comes again doesn't know of the mark
+    const known = marked(emptied(message), message.hidden ?? before?.hidden);
+    const kept = marked(known, reasonOf(known));
+    const isNew = !before && !isGone(message);
+    of.set(message.id, kept);
+    // Not while it's on its way: others would still have what is gone here
+    const { kind, state } = message;
+    if (kind === DELETION_KIND && state !== 'sending' && state !== 'failed') empty(message, of);
+    return { kept, isNew };
+  };
   return {
     all,
-    keep: (message) => {
-      const of = all.get(message.conversation) ?? new Map<string, ChatMessage>();
-      all.set(message.conversation, of);
-      const before = of.get(message.id);
-      // A copy that comes again doesn't know of the mark
-      const known = marked(emptied(message), message.hidden ?? before?.hidden);
-      const kept = marked(known, reasonOf(known));
-      const isNew = !before && !isGone(message);
-      of.set(message.id, kept);
-      // Not while it's on its way: others would still have what is gone here
-      const { kind, state } = message;
-      if (kind === DELETION_KIND && state !== 'sending' && state !== 'failed') empty(message, of);
-      return { kept, isNew };
+    restore: (stored) => {
+      for (const message of stored) {
+        const { kept } = keep(message);
+        if (kept !== message) void store.putMessage(kept);
+      }
     },
+    keep,
     hidden: (conversation, reason, isHidden) => {
       const of = rules.get(conversation) ?? new Map();
       rules.set(conversation, of.set(reason, isHidden));

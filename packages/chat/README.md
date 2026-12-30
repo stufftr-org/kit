@@ -40,6 +40,7 @@ if (opened.type === 'open') {
   `remove(id, pubkey)` takes somebody out of a Marmot group, for its admins.
   `removeFromGroup(chat, id, pubkey, text)` also does so in a NIP-17 group, for any member: such a group is its members, so it goes on as a new chat of the others, and returns that. They read `text` there, the group's private space moves along (`keys.moveTo`), and the person removed isn't told. `movedTo(chat, conversation)` finds the new chat from the old one.
 - `prepareFile` and `openFile` encrypt and decrypt files in private chats.
+- `tab(transport)` says whether chats that one tab at a time can use (Marmot) are used here or in another tab, and takes them over (`takeOver()`).
 - `devices` adds another device of the account to chats that are on each device (Marmot): `ask` there, `answer` here.
   `<str-chat-list>` shows both.
   `forget()` removes the chats from this device.
@@ -58,6 +59,7 @@ Opened, it has Accept and Decline in place of the input.
   In code: `configure('requests', { muted: false })`. An invitation's notification has no `message`, but `conversation.invitedBy`.
 - The answer is one of the chat's settings (`request`), so it holds on the user's other devices that sync them.
 
+A blocked person has no requests, also one the user follows; the list's `blocked` filter shows their chat.
 A chat from before the user had requests, in which only strangers wrote, is a request too.
 
 **Disappearing messages.** `disappearing(id)` says how a chat's messages disappear and whether the user may change it; `setDisappearing(id, seconds)` changes it (0 is off, `DISAPPEAR_CHOICES` are the usual times).
@@ -90,7 +92,12 @@ An entry's id is a chat's, or a thread's: `chatEntryTarget(id)` gives `{ convers
 
 `pubkeysFromText(text)` reads the people a typed text names (hex keys, `npub`s, `nprofile`s, separated by spaces, commas or `+`; each person once), or undefined when something in it isn't a person; one person's pubkey is `toPubkey` of `@stufftr/signer`.
 
-**Public channels.** The user can hide a message or a person for themselves (`hide`, `mute`; NIP-28), in the message's menu.
+**Blocking a person.** `chat.block(pubkey, true)` hides everything they send, in every chat and transport, and `false` shows it again; `chat.isBlocked(pubkey)` says whether they are. Nothing stops them from sending.
+They go on the user's mute list on Nostr (NIP-51, kind 10000), into its encrypted part, so other apps hide them too; `createChat` takes it as `muteList: muteList(signer)`, and `accountChat` does so by itself.
+The chat with a blocked person leaves the list (`filter="blocked"` shows only those); opened, e.g. by finding them in "New chat", it offers to unblock them.
+`<str-chat>` has it in a message's menu and in a person's details.
+
+**Public channels.** The user can hide a message for themselves (`hide`, NIP-28), in the message's menu. What hides a person there only (`mute`) is still followed.
 
 **The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or `chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`) for them only.
 `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees; `nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own.
@@ -297,7 +304,10 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
 - `leaveChat(pubkey)`: after signing out, asks what happens to the account's chats here (`<str-chat-leave>`): move them to the user's sync, keep them for the next sign-in, or remove them.
   It doesn't ask when the user already keeps all messages that can be read once in their sync: they move there (`saveChat(pubkey)`, if `canSaveChat(pubkey)`; when it fails they stay in this browser).
   `pageChat` calls it by itself when there are messages that would be lost. `setLeavePrompt(ask)`: your own question instead of `/web`'s.
-- `shareIntoChat(chat, { text?, files? })` (`/web`): asks which chat, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page.
+  The question also offers a backup file.
+- Backup file: an account's chats (messages, names, settings) go into the one `@stufftr/local` saves ([`/web/backup`](../local/README.md#webbackup)), and come back from it without doubles.
+  Not in it: disappearing messages, and the keys of Marmot groups and communities. Those can be read after loading, and written in once the device is added to the group again or the community joined.
+- `shareIntoChat(chat, { text?, files? }, messages?, into?)` (`/web`): asks which chat, unless `into` is its id, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page. With `search: chatSearch(chat)` (main entry) that asks for the chat itself, and `run(shared, found)` gets it: `into` is `found.id`.
 - `addDraftFiles(chat, conversation, files, { thread?, config?, max? })`: adds photos and files to a chat's draft; returns the names of those too large.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
 - A manifest sent as JSON, a `.json` file, an app's link or an `naddr1…` shows as a card with its name; "Open" hands it to your app (`registerManifestOpener` of `@stufftr/posts/browser`), and nothing of it is drawn or loaded before.
@@ -351,12 +361,12 @@ Without sync they stay on the device, for the next sign-in.
   `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
 - `<str-chat-people>`: picking people for a chat (`.chat`, `.picked` to start with), part of "New chat" and of a group's "Add people". With a group as `.conversation` its members aren't offered, and who can't be added yet is marked. Fires `chat-people` with the pubkeys of those picked who can be in the chat.
 - `<str-ask-to-join>`: ["Ask to join"](#asking-to-join-a-group) a group, for a public page.
-- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
+- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them, mute and block.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
   - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show(person?)` opens it, with a person picked, `openLink(link)` shows where an invite link leads, and with `invites` it does so for one the page was opened with, `#invite=/invite/…`, which leaves the address at once; `no-button`: only the dialogs, for a menu with its own "New"). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
-  - `<str-chat-notices>`: messages to unlock, sync, another device to add; nothing when there is nothing to do. `starting` says that a chat is being started.
+  - `<str-chat-notices>`: messages to unlock, sync, another device to add, chats in use in another tab; nothing when there is nothing to do. `starting` says that a chat is being started.
   - `<str-chat-list-details>`: "Details" of the chat or community whose entry's id is in `.action` (`{ id, action }`).
 - `@stufftr/chat/menu` (import it for its effect) shows the chats in an app's menu, `<str-app-nav>` of `@stufftr/web`, in the section that places the chat list.
 - `<str-chat-details>`: [Details](#details) of a community, chat, message or person, a panel at the side and on a phone a page; the list and the chat show it.
@@ -379,7 +389,7 @@ Without sync they stay on the device, for the next sign-in.
 | `heading` | chat | Its title |
 | `config` | chat | The attributes above as JSON |
 | `layout` | panel | `auto` (default), `split`, `stacked` |
-| `filter` | list, panel | e.g. `marmot,unread`, or `archived` |
+| `filter` | list, panel | e.g. `marmot,unread`, `archived`, or `blocked` |
 | `create` | list, panel | What can be started: some of `dm,group,channel,community`, or `none` (default `dm,group,community`; a community only where a transport can found one) |
 | `theme` | all | `light`, `dark`; default: the page's |
 
@@ -400,6 +410,8 @@ The chat list's last line and notifications show it as plain text.
 
 Typing `@` and a name in the text box lists the chat's people who match (`<str-search-list>`, in either text box).
 While the list shows, ↑/↓ move through it, Enter (or a click) puts the mention in and Esc closes it until the text changes.
+A `:` and the start of a name (`:beer`) lists emoji the same way; 🙂 beside the text box has all of them (not on touch screens, whose keyboards do).
+A message's menu has six reactions, and + for any other emoji.
 With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
 Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 
@@ -410,6 +422,7 @@ With `startChatHistory`, a chat's Details have "Message history", and the list s
 Its Unlock asks the signer (or passkey) at once and shows the sync's progress in place; a recovery phrase or another choice is asked there.
 While the sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the same way.
 Such a chat's Details also have "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.id()`, the same after a group moved) and starts again after publishing.
+"Shared storage" (`<str-chat-storage>`) shows what the members share beside the messages: a code that is the same for each member, the size, and [Evolu's relays](../local/README.md#evolu) with how they do, also when they refuse the data.
 A post its author deletes leaves the open list at once, on every member's device.
 While the group isn't open on this device yet it says so, with Try again.
 

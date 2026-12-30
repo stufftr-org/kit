@@ -19,7 +19,10 @@ export const GROUPS = [
       'StrNotice',
     ],
   ],
-  ['Controls', ['StrButton', 'StrDialogButton', 'StrCombo', 'StrDatePicker', 'StrThemeEditor']],
+  [
+    'Controls',
+    ['StrButton', 'StrDialogButton', 'StrCombo', 'StrSegmented', 'StrDatePicker', 'StrThemeEditor'],
+  ],
   ['Posts and lists', ['StrPost', 'StrDashboard', 'StrAggregate', 'StrFeed', 'StrGallery']],
   [
     'Fields',
@@ -65,6 +68,7 @@ export const GROUPS = [
   ['Chat', ['StrChatPanel', 'StrChat', 'StrAskToJoin']],
   ['Map', ['StrMap', 'StrMapSettings']],
   ["The reader's device", ['StrPostLocal', 'StrStoreSettings', 'StrAiSettings']],
+  ['Payments', ['StrZap']],
   ['Lists and articles', ['StrListView', 'StrArticle']],
 ];
 

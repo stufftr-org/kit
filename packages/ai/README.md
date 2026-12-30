@@ -26,8 +26,8 @@ if (filled.success) composer.restart(filled.data.formData);
 - `fillWithAi` asks and reads the answer. In steps, to let the user confirm links:
   - `askFill(manifest, { provider, apiKey, text, image?, exclude?, values?, onStatus? })`: the AI's answer (`fillPrompt(manifest, text, { exclude?, values?, hasImage?, today?, instructions? })` with `fillSchema(manifest, exclude?)`, the form as JSON Schema from the field plugins' `jsonSchema`).
   - `suggestedFillLinks(manifest, answer, { text, hasImage?, exclude?, values? })`: the links in it that the text doesn't have, checked with their site where that can be asked (`checkSuggestedLinks` of `@stufftr/plugin-links`).
-  - `readFill(manifest, answer, { text?, hasImage?, confirmed?, exclude?, values? })`: the answer as form data, each field's `resolve` action applied. With `text`, a link it doesn't have is left out unless it's in `confirmed`, as AIs make links up.
-  - `unusedAnswers(manifest, answer, formData, { exclude?, values? })`: what the AI gave that isn't in `formData`, e.g. a place that wasn't found (`{ label, text }[]`).
+  - `readFill(manifest, answer, { text?, hasImage?, confirmed?, exclude?, values? })`: the answer as form data, each field's `resolve` action applied; what a field can't hold (a word for a number) is in `refused` with why, by field id. With `text`, a link it doesn't have is left out unless it's in `confirmed`, as AIs make links up.
+  - `unusedAnswers(manifest, answer, formData, { exclude?, values?, refused? })`: what the AI gave that isn't in `formData` (`{ label, text, reason?, isUnknown? }[]`): a place that wasn't found, what a field refused (`reason`, with `refused` of `readFill`), a name the form has no field for (`isUnknown`).
   - `values` is what the form has: the AI gets it as facts and is asked only for the empty fields, so put the result over it. Defaults the user didn't change count as empty.
     Without a text and an image, the AI uses what it knows for certain about those facts, e.g. a band's name.
   - To make a page better, not only fill it: `improve: string[]` (of `askFill` and `fillPrompt`) names fields that have a text the AI may write better.
@@ -89,6 +89,7 @@ Parts: `input`, `button`, `primary`.
 ## `/components` and `/stub`
 
 `/components` offers both without loading them: `StrAiSettings` for pages and "Fill with AI" in the forms' menus; `/web` loads when somebody opens one.
+Both also put the AI picked last and the keys remembered on this device into the user's [backup file](../local/README.md#webbackup).
 `registerAi(load)` of `/stub` does it with your own `load`, e.g. one that also imports the providers:
 
 ```ts

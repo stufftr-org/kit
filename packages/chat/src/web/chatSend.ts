@@ -16,10 +16,11 @@ import type { NavCommand } from '../keyboardNav';
 import { edit, textMessage } from '../messages';
 import { nameOf } from '../people';
 import { movedTo } from '../removeFromGroup';
-import { transportName } from '../security';
+import { isOneToOne, transportName } from '../security';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { requestNote } from './requestNote';
+import { tabNotice } from './tabNotice';
 import { goTo } from './threadView';
 
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
@@ -119,6 +120,34 @@ export const closedNote = (
   return html`<div class="notice str-message" role="status">${text[closed ?? 'readOnly']}</div>`;
 };
 
+/** Blocks a person, or not anymore; the chat says what went wrong */
+export async function setBlocked(
+  element: NostrChat,
+  person: string,
+  isBlocked: boolean
+): Promise<void> {
+  const result = await element._chat?.block(person, isBlocked);
+  if (result) element._report(result);
+}
+
+/** In the input's place in the user's chat with a person they blocked */
+export function blockedNote(element: NostrChat, conversation: Conversation) {
+  const { _chat: chat, _m: m } = element;
+  const person = conversation.members.find((p) => chat?.isBlocked(p));
+  if (!person || !isOneToOne(conversation)) return undefined;
+  return html`<div class="notice str-message" role="status">
+    ${m.blocked}
+    <button
+      type="button"
+      class="str-button str-outlined str-small"
+      part="button"
+      @click=${() => void setBlocked(element, person, false)}
+    >
+      ${m.unblock}
+    </button>
+  </div>`;
+}
+
 /** In a group that goes on without somebody: what is written here still reaches them */
 function movedNote(element: NostrChat, conversation: Conversation) {
   const { _chat: chat, _m: m } = element;
@@ -144,6 +173,10 @@ export function chatInputView(
   level: SecurityLevel
 ) {
   const m = element._m;
+  const chat = element._chat;
+  // What was written stays: it's back once this tab has the chat
+  const elsewhere = chat ? tabNotice(chat, conversation.transport, m) : nothing;
+  if (elsewhere !== nothing) return elsewhere;
   if (element._settings.request === 'pending') return requestNote(element, conversation);
   const { _replyTo: to, _editing: editing } = element;
   const context = editing
