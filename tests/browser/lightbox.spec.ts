@@ -89,3 +89,35 @@ test('A photo zooms, is dragged without closing, and the next one starts unzoome
   await page.keyboard.press('-');
   await expect(zoomOut).toBeDisabled();
 });
+
+test("An image in a note's text opens large, with the note's others before and after", async ({
+  page,
+  shot,
+}) => {
+  await page.goto('/examples/');
+  await page.evaluate(async () => {
+    await import(`${location.origin}/split/dashboard.js`);
+    await customElements.whenDefined('str-note-text');
+    const image = (name: string) => `${location.origin}/examples/chat-pwa/${name}`;
+    const note = Object.assign(document.createElement('str-note-text'), {
+      value: `Two pictures\n${image('icon-192.png')}\n${image('icon-512.png')}`,
+    });
+    note.style.cssText =
+      'position:fixed;inset:0;z-index:9;background:var(--str-color-surface);overflow:auto';
+    document.body.append(note);
+  });
+  const note = page.locator('str-note-text');
+  const images = note.locator('a.note-media');
+  await expect(images).toHaveCount(2);
+  expect(await page.evaluate(() => !!customElements.get('str-lightbox'))).toBe(false);
+  await images.last().click();
+  const box = note.locator('str-lightbox');
+  await expect(box.getByText('2 / 2')).toBeVisible();
+  await shot('of a note');
+  await page.keyboard.press('ArrowLeft');
+  await expect(box.getByText('1 / 2')).toBeVisible();
+  await expect(box.locator('img')).toHaveAttribute('src', /icon-192/);
+  await page.keyboard.press('Escape');
+  await expect(box.locator('dialog')).toBeHidden();
+  expect(page.context().pages()).toHaveLength(1);
+});

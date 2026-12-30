@@ -49,6 +49,8 @@ export type NoteContentOptions = {
   profiles?: ReadonlyMap<string, NostrProfile>;
   /** The post's author: their Blossom servers are tried when an image fails to load */
   author?: string;
+  /** Opens an image large; without it, and in a new tab or window, its link does */
+  openImage?: (image: Element) => void;
 };
 
 /** `@name` for a mentioned profile, else the short NIP-19 id */
@@ -82,6 +84,13 @@ const tryOtherServers = async (e: Event, author: string | undefined): Promise<vo
 const shownSrc = (url: string, author: string | undefined) =>
   shownUrl(url) ?? until(loadShownUrl(url, author), nothing);
 
+/** A plain click opens it large; Ctrl, Shift or the middle button stay the link's */
+const openLarge = (e: MouseEvent, { openImage }: NoteContentOptions): void => {
+  if (!openImage || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  openImage(e.currentTarget as Element);
+};
+
 const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateResult => {
   switch (token.type) {
     case 'text':
@@ -89,7 +98,12 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
     case 'url':
       if (token.media === 'image') {
         const src = shownSrc(token.url, options.author);
-        return html`<a class="note-media" href=${src} target="_blank" rel="noopener noreferrer"
+        return html`<a
+          class="note-media"
+          href=${src}
+          target="_blank"
+          rel="noopener noreferrer"
+          @click=${(e: MouseEvent) => openLarge(e, options)}
           ><img
             part="media"
             src=${src}

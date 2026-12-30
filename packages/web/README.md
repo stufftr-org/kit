@@ -344,7 +344,9 @@ Parts: `container`, `message`, `error`.
 ### `<str-note-text>`
 
 Plain text as Nostr clients show a note's: links, images and videos, #hashtags and `nostr:` references in place, mentioned people by name.
+A click on an image opens it in `<str-lightbox>` (loaded then), with the text's other images and videos before and after.
 It is the view of the built-in `textarea` field (`StrTextarea`), so a kind 1 note drawn from its post type reads as it did in the card.
 
 Properties: `value` (the text), `author` (their Blossom servers are tried when an image fails to load), `nostr-link-base` (where `nostr:` references link to; default `https://njump.me/`).
+Parts: `media`, and the lightbox's `dialog` and `button`.
 
