@@ -22,9 +22,11 @@ These rules come before all others here, and hold for apps, sites, examples and 
 5. **A component works in a manifest.**
    An element that people use by itself is registered with `registerComponent` in the PR that adds it; then it also works on a page made for nsite.
 6. **The PR says** what you searched, what you reused, and for each new file why nothing existing fits.
+   Under `## Reuse`, a line for each new element, component, option and package export names it in backticks and says what you tried with what exists, and why that wasn't enough.
+   Try it before you write the code, not when the check asks.
 
-Checked on every PR: no new copies of code or text (`pnpm check:copies`).
-The check doesn't see the same thing said in other words: that is up to you.
+Checked on every PR: no new copies of code or text (`pnpm check:copies`), and that `## Reuse` names what is new (`pnpm check:reuse`).
+The checks don't see the same thing said in other words, nor whether what you wrote is true: that is up to you.
 
 Code by design: the PWA (service worker, install, offline, notifications) and the signer.
 

@@ -1,9 +1,12 @@
 name: Reuse
 
-# "Reuse before you write" (AGENTS.md, #887): a pull request adds no copies of code or text.
+# "Reuse before you write" (AGENTS.md, #887): a pull request adds no copies of code or text,
+# and its description says why what is new in it is needed.
 
 on:
   pull_request:
+    # The description too: `described` reads it
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -27,3 +30,18 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm check:copies
+
+  described:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/checkReuse.mjs "origin/$BASE"
+        env:
+          BASE: ${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}

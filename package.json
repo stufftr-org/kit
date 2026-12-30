@@ -27,6 +27,7 @@
     "check:copies": "pnpm check:copies:code && pnpm check:copies:text",
     "check:copies:code": "jscpd --baseline-from-ref origin/main --fail-on-new-clones --new-only packages docs examples tools",
     "check:copies:text": "jscpd --format markdown --min-tokens 30 --min-lines 3 --baseline-from-ref origin/main --fail-on-new-clones --new-only .",
+    "check:reuse": "node scripts/checkReuse.mjs",
     "test:install": "node scripts/installTest.mjs",
     "changeset": "changeset",
     "version:packages": "changeset version && pnpm install --lockfile-only",
