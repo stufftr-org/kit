@@ -62,7 +62,6 @@ export const peopleStyles = css`
     gap: var(--str-space-1);
   }
   .person .str-avatar {
-    display: block;
     width: 1.5em;
     height: 1.5em;
   }
