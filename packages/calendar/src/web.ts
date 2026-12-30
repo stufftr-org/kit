@@ -9,7 +9,7 @@
  * - <str-event-duplicates>: in an event's form, events that may be the same one
  * - <str-calendar-import>: publishes a calendar file's events
  * - event actions on events made with calendar manifests: RSVP (<str-rsvp>), Add to calendar
- *   (<str-calendar-save>), `.ics` (<str-ics-download>), Enhance with AI (<str-event-enhance>)
+ *   (<str-calendar-save>), and in the "⋯" menu `.ics` and Enhance with AI
  */
 
 // The calendar manifest's fields `@stufftr/web` doesn't register, loaded on demand
@@ -25,7 +25,7 @@ import './web/calendarImport';
 import './web/calendarSave';
 import './web/eventDuplicates';
 import './web/icsDownload';
-import './web/eventEnhance';
+import './web/eventMenuItems';
 // What a dashboard can place
 import './components';
 import { registerView } from '@stufftr/plugins/views';
@@ -48,19 +48,6 @@ registerAction({
   tagName: 'str-calendar-save',
   matches: publishesCalendarEvents,
 });
-registerAction({
-  id: 'str-ics-download',
-  place: 'event-header',
-  tagName: 'str-ics-download',
-  matches: publishesCalendarEvents,
-});
-
-registerAction({
-  id: 'str-event-enhance',
-  place: 'event-header',
-  tagName: 'str-event-enhance',
-  matches: publishesCalendarEvents,
-});
 
 export { NostrCalendarAgenda } from './web/agenda';
 export { NostrCalendarDays } from './web/agendaDays';
@@ -72,12 +59,7 @@ export {
 } from './web/importMessages';
 export { StrCalendarImport } from './web/calendarImport';
 export { StrCalendarSave } from './web/calendarSave';
-export {
-  DEFAULT_CALENDAR_SAVE_MESSAGES,
-  DEFAULT_EVENT_ENHANCE_MESSAGES,
-  type EventEnhanceMessages,
-} from './web/calendarMessages';
-export { StrEventEnhance } from './web/eventEnhance';
+export { DEFAULT_CALENDAR_SAVE_MESSAGES } from './web/calendarMessages';
 export { StrEventDuplicates } from './web/eventDuplicates';
 export { StrIcsDownload } from './web/icsDownload';
 export { DEFAULT_ICS_MESSAGES, type IcsMessages } from './web/icsMessages';

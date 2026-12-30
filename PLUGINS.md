@@ -681,10 +681,11 @@ Places:
 - `event-header`: a control shown with events made with the manifests `matches` accepts, a custom element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and `manifest` properties.
   With `takesIds: true` a thing without a page (a place) offers it too: `target` is then its `i` value (`osm:node:1`), `url` the page about it and `others` its other ids.
   `StrPost`'s card (in its header), the wiki page's `StrWikiHeader` (next to the title) and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save button, for manifests with `lists`, is one.
-- `event-menu`: an item in posts' and the composer's "⋯" menu (`label`, `tagName`, `load?`, `attributes?`, `count?`, `note?`, `publicOnly?`) that opens a dialog with the element.
+- `event-menu`: an item in posts' and the composer's "⋯" menu (`label`, `tagName`, `load?`, `attributes?`, `count?`, `note?`, `publicOnly?`, `offered?`, `run?`) that opens a dialog with the element.
   From a post it gets the post as `event`; from a composer, `component: 'composer'` and `initial` (its post type).
   `count` shows a number after the label; `note(event)` a word about the post, asked each time its menu opens ("Saved").
-  `publicOnly: true` offers it only for a published post anyone can read.
+  `publicOnly: true` offers it only for a published post anyone can read; `offered({ event, menu })` decides itself, asked each time the menu opens.
+  With `run({ event, menu })` instead of `tagName` (`MenuAction`) it does something at once, e.g. a download; what it throws is shown.
   An element the post's header offers already (`event-header`) isn't in the menu again.
   `load` loads the element when it's first chosen.
   `no-<id>` on the component, or on anything around it, leaves the item out.

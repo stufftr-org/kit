@@ -148,7 +148,7 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) isPrivate = false;
   /** In view mode, after the post: its comments and reactions */
   @property({ type: Boolean }) thread = false;
-  /** In view mode, an Edit button on its card */
+  /** In view mode, it may be edited here: an Edit button where its ⋯ menu has none */
   @property({ type: Boolean }) editable = false;
   // The card's, in view mode (<str-post-card>)
   /** Replies of the event: update comments among them are applied or suggested */

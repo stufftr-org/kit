@@ -89,12 +89,13 @@ A post type shows and hides its fields with `visible` ([Manifest reference](/ref
 ## Showing a post
 
 In view mode `<str-post>` shows the post in its card: author and time, the event's actions and the "⋯" menu, its source line, linked posts, update comments and suggested changes.
-`show-tags` adds the event's raw data, `editable` an Edit button, `hide-parts` leaves parts out ([in full](#str-post-in-full)).
+`show-tags` adds the event's raw data, `hide-parts` leaves parts out ([in full](#str-post-in-full)).
 
 ## Editing a post
 
-Set `editable` to show an "Edit" button.
-The button's behaviour depends on the event kind:
+The "⋯" menu has "Edit", or "Suggest changes" for somebody else's post, and brings the form below the post into view.
+Where the menu is hidden, `editable` shows an "Edit" button on the card instead.
+What it does depends on the event kind:
 
 | Event kind                    | Edit mechanism                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

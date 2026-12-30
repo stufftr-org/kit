@@ -320,6 +320,26 @@ describe('the thread’s post type (review 6482859972)', () => {
     unregister();
   });
 
+  it('has an Edit button only where its menu has none, and Close while editing (#1006)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const button = (card: StrPostCard) =>
+      card.shadowRoot?.querySelector('.view-edit-button')?.textContent?.trim();
+    const { el, card } = await shown({ event: review, editable: true });
+    await vi.waitFor(() => expect(card.post).toBeDefined());
+    await card.updateComplete;
+    expect(button(card)).toBeUndefined();
+    const into = vi.spyOn(Element.prototype, 'scrollIntoView');
+    await card.openEditor();
+    expect(button(card)).toBe('Close');
+    await vi.waitFor(() => expect(into).toHaveBeenCalled());
+    into.mockRestore();
+    el.remove();
+    const without = await shown({ event: review, editable: true, hideParts: ['menu'] });
+    expect(button(without.card)).toBe('Edit');
+    without.el.remove();
+    unregister();
+  });
+
   it('edits somebody else’s manifest as an extension of it, not by a comment (#944)', async () => {
     const event: SignedEvent = {
       ...review,

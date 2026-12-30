@@ -88,6 +88,12 @@ export async function openMenu(scope: Locator): Promise<void> {
   await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
 
+/** "Edit" (or "Suggest changes") in the ⋯ menu of a post */
+export async function editInMenu(post: Locator): Promise<void> {
+  await openMenu(post);
+  await menuItem(post, /^(Edit|Suggest changes)$/).click();
+}
+
 /** Opens the demo, with a pretend group space unless `keeper` is false */
 export async function openDemo(page: Page, { keeper = true } = {}): Promise<void> {
   await page.goto(DEMO);

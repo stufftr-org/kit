@@ -378,8 +378,8 @@ Composing or editing a page is `StrPost` with the entity's post type: `<str-post
 | `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source); while editing, "Edit from this version" sets the `StrPost`'s `event` to that version and clears the `values` the app gave, so the form shows that version |
 | `StrWikiSlug` | `<str-wiki-slug>` | While composing: whether the page's d-tag is free; when taken, a distinguishing detail (suggestions from the fields) that sets the `StrPost`'s `dTag` to the qualified d-tag and its `eventTitle` to the title with the detail in its name part (`entityTitleFor`), at once when the values change, and clears both while there's no name. Publishing asks the same again: the wiki's kind publisher refuses a new page whose d-tag is taken (`wikiPageCheck(messages?)`, `DEFAULT_WIKI_CHECK_MESSAGES`; Q23 on #698); text in `DEFAULT_WIKI_SLUG_MESSAGES` (`messages`) |
 
-`<str-wiki-enhance>` ("Enhance with AI", #509) is the action `wiki-enhance` at `event-header`: a wiki page's card has it where the app imports `@stufftr/ai/web`.
-It opens the page to edit in a dialog, with AI fill in its `improve` mode: what other people's versions have, then what the AI suggests, each ticked by the user, who then publishes their own version.
+`<str-wiki-enhance>` ("Enhance with AI", #509) is the action `wiki-enhance` at `event-menu`: a wiki page's "⋯" menu has it where the app imports `@stufftr/ai/web`.
+The menu's dialog has the page to edit, with AI fill in its `improve` mode: what other people's versions have, then what the AI suggests, each ticked by the user, who then publishes their own version.
 A page an AI filled in parts of has the badge "Drafted with AI, checked by the author" (ADR-0029). It is ranked like any other version.
 
 The slug reads the values of the `<str-render>` drawing it and checks with `checkEntitySlug` (main entry), taking `relays`.

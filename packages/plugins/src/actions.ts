@@ -83,10 +83,28 @@ export interface Action {
    * not for a private one, nor in a composer's menu
    */
   publicOnly?: boolean;
+  /** At a post's `event-menu`: whether it's offered, asked each time the menu opens */
+  offered?: (context: MenuActionContext) => boolean;
   /** Runs it; each trigger has its own context (`ExtractAction`, `PublishStepAction`, …) */
   run?: (context: never) => unknown;
   /** Loads it (its element) when first used */
   load?: () => Promise<unknown>;
+}
+
+/** What an item of a post's "⋯" menu gets */
+export interface MenuActionContext {
+  event: DisplayableEvent;
+  /** The menu's element, to find what is around it (the post's card) */
+  menu: Element;
+}
+
+/**
+ * `place: 'event-menu'` with `run` instead of an element: does something at once, e.g. a download.
+ * What it throws is shown to the user
+ */
+export interface MenuAction extends Action {
+  place: 'event-menu';
+  run: (context: MenuActionContext) => unknown;
 }
 
 /** What an action gets to publish an event: checked against its output, then signed */
