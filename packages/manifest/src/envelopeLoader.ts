@@ -443,7 +443,12 @@ export async function resolveEnvelope(
       authorOfRef(ref) ?? author
     );
     if (parent.merged) parents.push(parent.merged);
-    issues.push(...parent.issues.filter((issue) => issue.severity === 'fatal'));
+    // A parent's own missing parent leaves out fields here too
+    issues.push(
+      ...parent.issues.filter(
+        (issue) => issue.severity === 'fatal' || issue.code === 'parent-missing'
+      )
+    );
   }
   if (issues.some((issue) => issue.severity === 'fatal')) return { fields: [], issues };
   const loaded = loadEnvelope(raw, { ...options, parents });
