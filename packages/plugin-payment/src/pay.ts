@@ -123,8 +123,11 @@ export interface PaymentRequest {
   comment?: string;
   /** Make it a zap (needs `canZap` and a signer); false for a plain invoice */
   zap: boolean;
-  /** What is zapped besides the payee, e.g. the support page's address */
+  /** What is zapped besides the payee, e.g. the support page's address, or a post's id */
   address?: string;
+  eventId?: string;
+  /** Its kind */
+  kind?: number;
 }
 
 /** An invoice to pay, and how to know it was paid */
@@ -138,6 +141,10 @@ export interface Payment extends Invoice {
   since: number;
 }
 
+/** The relays a payee's zap receipts go to: theirs, a few of them */
+export const receiptRelays = async (pubkey: string, deps: PayDeps): Promise<string[]> =>
+  (await deps.userRelays(pubkey).catch(() => DEFAULT_RELAYS)).slice(0, MAX_ZAP_RELAYS);
+
 /** Asks the payee's service for an invoice: a zap (signed by the payer) or a plain one */
 export const requestPayment = async (
   payee: Payee,
@@ -149,10 +156,7 @@ export const requestPayment = async (
   let zapRequest: NostrEventLike | undefined;
   let relays: string[] = [];
   if (request.zap && canZap(payee) && deps.signEvent && payee.pubkey) {
-    relays = (await deps.userRelays(payee.pubkey).catch(() => DEFAULT_RELAYS)).slice(
-      0,
-      MAX_ZAP_RELAYS
-    );
+    relays = await receiptRelays(payee.pubkey, deps);
     try {
       zapRequest = await deps.signEvent(
         buildZapRequest({
@@ -162,6 +166,8 @@ export const requestPayment = async (
           lnurl: encodeLnurl(payee.url),
           content: request.comment?.trim() ?? '',
           address: request.address,
+          eventId: request.eventId,
+          kind: request.kind,
         })
       );
     } catch {

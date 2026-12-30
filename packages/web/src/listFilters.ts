@@ -1,7 +1,7 @@
 /**
  * <str-list-filters>: the scope of a list (a feed, an agenda) as the reader sees and changes it, to
- * see beyond a community, and "Reset to the community" (#700). It says which posts are shown: a line
- * per filter ("or" between them), each with its conditions ("and"), and the place all are at. × takes
+ * see beyond a community, and "Reset to the community" (#700). It says which posts are shown: the
+ * filters ("or" between them), one with several conditions ("and") in a frame, and the place all are at. × takes
  * one value away; "+ Filter" adds one: also what somebody is going to, and a post type. What few need
  * (kinds, times, what the page sets for all, `within`) is behind "Details". The list keeps what the reader changed as its own override
  * (`ScopeOverride`), not in the page's state; this element shows it and fires `str-scope-change`
@@ -169,15 +169,17 @@ export class StrListFilters extends StrElement {
     return html`<span class="str-hint">${word}</span>`;
   }
 
-  /** The filters, one under another, and the place */
+  /** The filters, one after another, those with several conditions framed; and the place */
   _lines() {
     const m = this._m;
     const scope = this._shown;
     const lines = scopeLines(scope);
     const place = placeOf(scope);
     return html`${lines.map(
-      ({ index, conditions }, line) => html`<div class=${lines.length > 1 ? 'line' : 'only'}>
-        ${line > 0 ? this._word(m.or) : nothing}
+      (
+        { index, conditions },
+        line
+      ) => html`${line > 0 ? this._word(m.or) : nothing}<div class=${conditions.length > 1 ? 'filter all' : 'filter'}>
         ${conditions.map(
           (condition, nth) =>
             html`${nth > 0 ? this._word(m.and) : nothing}${condition.values.map(
@@ -190,12 +192,10 @@ export class StrListFilters extends StrElement {
       </div>`
     )}${
       place
-        ? html`<div class=${lines.length > 1 ? 'line' : 'only'}>
-            ${lines.length > 0 ? this._word(lines.length > 1 ? m.andAll : m.and) : nothing}
+        ? html`${lines.length > 0 ? this._word(lines.length > 1 ? m.andAll : m.and) : nothing}
             ${this._chip({ name: 'area', key: 'place', values: [place] }, place, () =>
               this._change(removePlace(scope))
-            )}
-          </div>`
+            )}`
         : nothing
     }`;
   }

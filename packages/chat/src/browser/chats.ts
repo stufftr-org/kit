@@ -5,13 +5,16 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
+import { registerBackupPart } from '@stufftr/local';
 import { addKeptData, browserOutbox, indexedDbUsage } from '@stufftr/local/browser';
-import { getPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
+import { getPublicKey, knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { type Chat, createChat } from '../chat';
+import { muteList } from '../muteList';
 import { nip17Transport } from '../transports/nip17';
 import { nip28Transport } from '../transports/nip28';
 import { nip29Transport } from '../transports/nip29';
 import type { ChatSigner, ChatTransport } from '../types';
+import { loadChats, savedChats } from './backup';
 import {
   chatSettingsStore,
   followHistory,
@@ -36,7 +39,15 @@ const saving = new Map<string, Promise<Result<unknown>>>();
 let guest: Promise<Chat> | undefined;
 let listed = false;
 
-/** "On this device" lists the chats and files waiting to be sent, with their size (#604) */
+/** The account's chat for its backup file: open already, or the signed-in user's */
+async function openFor(pubkey: string): Promise<Chat> {
+  const open = chats.get(pubkey) ?? (knownPublicKey() === pubkey ? pageChat() : undefined);
+  const chat = await open;
+  if (chat?.pubkey !== pubkey) throw new Error('The chats of this account are not open');
+  return chat;
+}
+
+/** "On this device" lists the chats and files waiting to be sent, with their size (#604), and its backup file has them (#852) */
 function listKeptData(): void {
   if (listed) return;
   listed = true;
@@ -49,6 +60,12 @@ function listKeptData(): void {
     id: 'chatFiles',
     label: 'Files waiting to be sent',
     usage: () => indexedDbUsage(['stufftr-chat-files']),
+  });
+  registerBackupPart({
+    id: 'chats',
+    label: 'Chats',
+    save: async (pubkey) => savedChats(await openFor(pubkey)),
+    restore: async (pubkey, data) => loadChats(await openFor(pubkey), data),
   });
 }
 
@@ -113,6 +130,7 @@ export function accountChat(pubkey: string, signer: ChatSigner): Promise<Chat> {
         store: indexedDbChatStore(pubkey),
         settings: chatSettingsStore(),
         outbox: browserOutbox(),
+        muteList: muteList(signer),
         ready,
       });
       const unfollow = followConnection(chat);

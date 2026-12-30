@@ -7,6 +7,7 @@ import type {
 } from './web';
 import type { StrLightning as StrLightningElement } from './web/lightning';
 import type { StrPaymentQr as StrPaymentQrElement } from './web/paymentQr';
+import type { StrZap as StrZapElement } from './web/zap';
 
 /** The input of a `StrPayment` field */
 export const StrPaymentInput = /* @__PURE__ */ fieldInput<StrPaymentInputElement>(
@@ -30,4 +31,10 @@ export const StrLightning = /* @__PURE__ */ strComponent<StrLightningElement>(
 export const StrPaymentQr = /* @__PURE__ */ strComponent<StrPaymentQrElement>(
   'str-payment-qr',
   () => import('./web/paymentQr')
+);
+
+/** A button to zap a post, a person or a page, and who zapped it */
+export const StrZap = /* @__PURE__ */ strComponent<StrZapElement>(
+  'str-zap',
+  () => import('./web/zap')
 );

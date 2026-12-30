@@ -3,16 +3,17 @@
 import { clock } from '@stufftr/core/helpers/dayTime';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { isDryRun } from '@stufftr/signer';
-import { avatar } from '@stufftr/ui/web';
+import { avatar, icon } from '@stufftr/ui/web';
 import { copyText } from '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
+import type { EmojiPick } from '@stufftr/ui/web/emoji-picker';
 import { html, nothing } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
 import { type MessageAction, messageActionsFor } from '../actions';
 import { readersOf } from '../browser/history';
 import type { ChatMessages } from '../chatMessages';
 import { expiresAt } from '../disappearing';
-import { hide, mute, repliedTo, typedContent } from '../messages';
+import { hide, repliedTo, typedContent } from '../messages';
 import { nameOf, pictureOf } from '../people';
 import { isOneToOne } from '../security';
 import type { TimelineEntry } from '../timeline';
@@ -45,7 +46,9 @@ export interface RowContext extends BodyContext {
     select?: (id: string) => void;
     person?: (pubkey: string) => void;
     details: (entry: TimelineEntry) => void;
-    /** Sends the user's choice not to see the message, or its author */
+    /** Hides everything a person sends; undefined for a guest */
+    block?: (pubkey: string) => void;
+    /** Sends the user's choice not to see the message */
     send: (draft: MessageDraft) => void;
     shareAgain: (message: ChatMessage) => void;
     retry: (message: ChatMessage) => void;
@@ -70,8 +73,20 @@ const item = (label: string, run: () => void, danger = false) =>
     ${label}
   </button>`;
 
-const quickReactions = (message: ChatMessage, { messages: m, on }: RowContext) =>
-  html`<div class="quick">
+/** All emoji, in the chat's dialog: the menu closes with a choice, so it can't hold them */
+const pickReaction = (message: ChatMessage, { messages: m, on }: RowContext) => {
+  void import('@stufftr/ui/web/emoji-picker');
+  const picker = document.createElement('str-emoji-picker');
+  picker.addEventListener('str-emoji', (e) => {
+    on.react(message, (e as CustomEvent<EmojiPick>).detail.emoji);
+    picker.dispatchEvent(new Event('close'));
+  });
+  on.show(m.reactMore, picker);
+};
+
+const quickReactions = (message: ChatMessage, context: RowContext) => {
+  const { messages: m, on } = context;
+  return html`<div class="quick">
     ${QUICK_REACTIONS.map(
       (emoji) =>
         html`<button
@@ -83,7 +98,17 @@ const quickReactions = (message: ChatMessage, { messages: m, on }: RowContext) =
           ${emoji}
         </button>`
     )}
+    <button
+      type="button"
+      class="str-icon-button"
+      aria-label=${m.reactMore}
+      title=${m.reactMore}
+      @click=${() => pickReaction(message, context)}
+    >
+      ${icon('add')}
+    </button>
   </div>`;
+};
 
 const replyItems = (entry: TimelineEntry, { messages: m, on, canWrite }: RowContext) => {
   if (!canWrite) return nothing;
@@ -107,7 +132,8 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
     ${canWrite && typedContent(message) ? item(m.shareAgain, () => on.shareAgain(message)) : nothing}
     ${messageActionsFor(message, level).map((a) => item(a.label, () => on.act(a, message)))}
     ${canWrite && own && isText && level !== 'public' ? item(m.edit, () => on.edit(entry)) : nothing}
-    ${canWrite && !own && context.conversation.transport === 'nip28' ? [item(m.hide, () => on.send(hide(message))), item(m.hidePerson(nameOf(message.pubkey, chat.nicknames())), () => on.send(mute(message.pubkey)))] : nothing}
+    ${canWrite && !own && context.conversation.transport === 'nip28' ? item(m.hide, () => on.send(hide(message))) : nothing}
+    ${on.block && !own ? item(m.block(nameOf(message.pubkey, chat.nicknames())), () => on.block?.(message.pubkey)) : nothing}
     ${item(m.showDetails, () => on.details(entry))}
     ${item(m.deleteForMe, () => on.hideForMe(message), true)}
     ${canWrite && own ? item(m.delete, () => on.remove(message), true) : nothing}

@@ -1,5 +1,6 @@
 /** The gigs example: a gig's life in the app, published for real to the local relay only */
 import type { Locator, Page } from '@playwright/test';
+import { editInMenu, menuItem, openMenu } from './support/demo';
 import { expect, test } from './support/fixtures';
 import type { RelayEvent } from './support/localRelay';
 import { exampleManifest, seedEvent, seedManifest } from './support/seed';
@@ -39,7 +40,7 @@ test('A gig without performers can be edited and saved (#750)', async ({
     ],
   });
   await openGigs(page, `#/event/${TIMED}:${keys.a.pubkey}:no-performers`);
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await editInMenu(page.locator('str-post-card').first());
   const form = page.locator('.view-inline-composer');
   await form.getByRole('textbox', { name: 'Title' }).fill('Gig B');
   await form.getByRole('button', { name: 'Publish the changes' }).click();
@@ -249,7 +250,9 @@ test('A city shows the gigs around it, not those of its map cell (#675)', async 
   await expect(agenda.getByText('Elsewhere gig')).toBeHidden();
   // Somebody else's gig can be edited where it is opened in the list too
   await agenda.locator('.agenda-row').filter({ hasText: 'Tagged gig' }).getByRole('button').click();
-  await expect(agenda.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+  await openMenu(agenda);
+  await expect(menuItem(agenda, 'Suggest changes')).toBeVisible();
+  await expect(menuItem(agenda, 'Download .ics')).toBeVisible();
   await shot('Prague');
 
   // A link with a part of the filter only isn't filled up with what was used last
@@ -342,8 +345,11 @@ for (const isAuthor of [true, false]) {
     const owner = isAuthor ? keys.a : keys.b;
     seedEvent(relay, owner, { ...gig, tags: [...tags, ['L', 'stufftr']] });
     await openGigs(page, `#/event/31922:${owner.pubkey}:no-page`);
-    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    await editInMenu(page.locator('str-post-card').first());
     const form = page.locator('.view-inline-composer');
+    // It is below the gig, and the menu above it
+    await expect(form.locator('str-post').first()).toBeInViewport();
+    await shot('opened');
     const box = form.getByRole('checkbox', { name: "Also create/update the venue's wiki page" });
     await expect(box).not.toBeChecked();
     await box.check();

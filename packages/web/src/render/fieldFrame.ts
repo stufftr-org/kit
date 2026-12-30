@@ -50,6 +50,7 @@ import {
   attachedFields,
   belowText,
   canEncryptFiles,
+  emojiCompleter,
   type FieldPost,
   fieldPostOf,
   framesOf,
@@ -314,25 +315,18 @@ export class StrFieldFrame extends StrElement {
   }
 
   /**
-   * A text: with the completions and paste or drop handling of the fields attached to it. Kept as
+   * A text: with emoji after a `:`, the completions and paste or drop handling of the fields attached to it. Kept as
    * it's typed, not on leaving it: a pasted photo adds to the value, and a redraw shows the value
    */
   _textarea(field: PostField, id: string): TemplateResult {
     const at = this._at;
-    const completers = at ? textCompleters(at, field) : [];
+    const completers = [...(at ? textCompleters(at, field) : []), emojiCompleter(field)];
     const paste = at ? textEventHandler(at, field, 'paste') : undefined;
     const drop = at ? textEventHandler(at, field, 'drop') : undefined;
-    if (completers.length > 0) {
-      // Loaded on first use: the element upgrades and takes the properties set before
-      void import('../composerCompletion');
-      return html`<str-completing-textarea field-id=${id} part="input" placeholder=${placeholder(field)} .value=${shown(this.value)} .completers=${completers}
-        .onInput=${(text: string) => this._changed(text)} .onPaste=${paste} .onDrop=${drop}></str-completing-textarea>`;
-    }
-    return html`<textarea id=${id} class="str-input" part="input" placeholder=${placeholder(field)} .value=${live(shown(this.value))}
-      @input=${(e: Event) => this._changed((e.target as HTMLTextAreaElement).value)}
-      @paste=${(e: ClipboardEvent) => paste?.(e)}
-      @drop=${(e: DragEvent) => drop?.(e)}
-      @dragover=${(e: DragEvent) => (drop ? e.preventDefault() : undefined)}></textarea>`;
+    // Loaded on first use: the element upgrades and takes the properties set before
+    void import('../composerCompletion');
+    return html`<str-completing-textarea field-id=${id} part="input" placeholder=${placeholder(field)} .value=${shown(this.value)} .completers=${completers}
+      .onInput=${(text: string) => this._changed(text)} .onPaste=${paste} .onDrop=${drop}></str-completing-textarea>`;
   }
 
   /** A number's input: within the field's `minimum`, `maximum` and `step` */

@@ -8,9 +8,9 @@
  */
 
 import { createRegistry } from '@stufftr/core/helpers/registry';
-import { getPublicKey } from '@stufftr/signer';
+import { getPublicKey, knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import type { DeferredUpload } from '../deferred';
-import type { OutboxUpload, RunConditions } from '../item';
+import type { OutboxItem, OutboxUpload, RunConditions } from '../item';
 import { createOutbox, type Outbox, type OutboxJobs, type OutboxLock } from '../outbox';
 import { onSpacesChange, openSpaceIds, spaceSender } from '../private/spaces';
 import { combineStorage, type OutboxItemStore } from '../storage';
@@ -150,6 +150,23 @@ export interface OutboxRunnerOptions {
   pubkey?: string;
   /** How often to look for due items (timed posts), ms; default 30 s */
   intervalMs?: number;
+  /**
+   * False: never asks the signer who the user is. While the page doesn't know it, what is signed
+   * already is sent, whoever left it on this device; the rest waits
+   */
+  asks?: boolean;
+}
+
+const isWaiting = ({ state }: OutboxItem): boolean =>
+  !['draft', 'failed', 'published'].includes(state);
+
+/** Runs what waits without asking the signer who the user is */
+async function runQuietly(box: Outbox): Promise<void> {
+  const known = knownPublicKey();
+  const owners = known ? [known] : new Set((await box.list()).map(({ pubkey }) => pubkey));
+  for (const owner of owners) {
+    await box.runAll(owner, { ...outboxConditions(), signer: known !== undefined });
+  }
 }
 
 /**
@@ -158,13 +175,14 @@ export interface OutboxRunnerOptions {
  */
 export function startOutboxRunner(
   box: Outbox = browserOutbox(),
-  { pubkey, intervalMs = 30_000 }: OutboxRunnerOptions = {}
+  { pubkey, intervalMs = 30_000, asks = true }: OutboxRunnerOptions = {}
 ): () => void {
   let running = false;
   const tick = async () => {
     if (running || globalThis.navigator?.onLine === false) return;
     running = true;
     try {
+      if (!asks && !pubkey) return await runQuietly(box);
       const owner = pubkey ?? (await getPublicKey().catch(() => undefined));
       if (owner) await box.runAll(owner, outboxConditions());
     } finally {
@@ -186,8 +204,9 @@ export function startOutboxRunner(
   };
 }
 
-// Module state: the page's runner, started once
+// Module state: the page's runner, started once, and the one of a page that only shows posts
 let pageRunnerStarted = false;
+let stopQuiet: (() => void) | undefined;
 
 /**
  * Starts the browser outbox's runner once per page (the queue element and the composer call it);
@@ -196,5 +215,38 @@ let pageRunnerStarted = false;
 export function ensureOutboxRunner(): void {
   if (pageRunnerStarted) return;
   pageRunnerStarted = true;
+  stopQuiet?.();
   startOutboxRunner(browserOutbox());
+}
+
+/**
+ * Whether something waits to be sent. Doesn't make the page's outbox: sync may still set where its
+ * items are kept (`setBrowserOutboxItems`)
+ */
+async function hasWaiting(): Promise<boolean> {
+  const pubkey = knownPublicKey();
+  const items = await (outbox?.list(pubkey) ?? (itemStore ?? indexedDbStorage()).items(pubkey));
+  return items.some(isWaiting);
+}
+
+// Module state: looked for once per page
+let isLooking = false;
+
+/**
+ * Runs the outbox when a post waits, from an earlier visit or another device; with nothing waiting,
+ * nothing starts. It never asks the signer who the user is (`asks: false` of `startOutboxRunner`).
+ * `prepare` loads what sending needs (the jobs) first; when it resolves with false, nothing starts
+ */
+export function runOutboxWhenWaiting(prepare: () => Promise<boolean>): void {
+  if (isLooking) return;
+  isLooking = true;
+  const isRunning = () => pageRunnerStarted || stopQuiet !== undefined;
+  const look = async (): Promise<void> => {
+    if (isRunning() || !(await hasWaiting()) || !(await prepare()) || isRunning()) return;
+    stopQuiet = startOutboxRunner(browserOutbox(), { asks: false });
+  };
+  const run = () => void look().catch(() => undefined);
+  run();
+  onKnownPublicKeyChange(run);
+  globalThis.addEventListener?.(OUTBOX_CHANGED_EVENT, run);
 }

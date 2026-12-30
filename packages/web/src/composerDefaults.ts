@@ -12,6 +12,8 @@ export interface ComposerOutboxDefaults {
   schedule?: boolean;
   /** "Upload later, on wifi" in media fields */
   uploadLater?: boolean;
+  /** Any page with a post sends what waits in the outbox: on unless turned off */
+  sendWaiting?: boolean;
 }
 
 // Module state: the page's choice, read when a composer is created

@@ -5,6 +5,7 @@ import '@stufftr/calendar/components';
 import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
+import '@stufftr/plugin-payment/components';
 import '@stufftr/plugin-profile/components';
 import '@stufftr/plugin-venue/components';
 import '@stufftr/web/components';
@@ -25,6 +26,7 @@ const PARTS = [
   'str-chat-list',
   // In `StrPostLocal`
   'str-kept-settings',
+  'str-post-backup',
   'str-post-outbox',
   'str-post-relay-health',
   'str-post-storage',
@@ -74,6 +76,9 @@ const PARTS = [
   'str-chat-sync',
   'str-chat-waiting',
   'str-completing-textarea',
+  // In text fields and after a post's reactions
+  'str-emoji-button',
+  'str-emoji-picker',
   'str-compose-linked',
   // In a Concord community's details
   'str-concord-access',
@@ -85,7 +90,6 @@ const PARTS = [
   'str-dry-run-publish',
   'str-embed',
   'str-entity',
-  'str-event-enhance',
   'str-field-action-panel',
   'str-field-frame',
   'str-ics-download',
@@ -142,7 +146,6 @@ const PARTS = [
   'str-reorder',
   'str-search-box',
   'str-search-list',
-  'str-segmented',
   'str-snackbar',
   'str-split-button',
   'str-tick-list',

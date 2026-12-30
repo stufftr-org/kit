@@ -3,6 +3,7 @@
  */
 
 import { parseAddress } from '@stufftr/core/nostr/address';
+import { saveFile } from '@stufftr/ui';
 import { fetchEventsAsIcs } from '../icsRelays';
 
 /**
@@ -12,11 +13,7 @@ import { fetchEventsAsIcs } from '../icsRelays';
 export async function downloadEventIcs(address: string, relays?: string[]): Promise<boolean> {
   const ics = await fetchEventsAsIcs([address], { relays });
   if (!ics.includes('BEGIN:VEVENT')) return false;
-  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${parseAddress(address)?.d || 'event'}.ics`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const name = `${parseAddress(address)?.d || 'event'}.ics`;
+  saveFile(new Blob([ics], { type: 'text/calendar' }), name);
   return true;
 }

@@ -6,7 +6,8 @@
  * signer, else a plain invoice. The invoice is paid with the browser's WebLN wallet when there is
  * one, else shown as a QR code with a `lightning:` link; then the zap receipt (or LUD-21 verify
  * link) says it was paid. Says plainly that zaps are public (`private-context`: in a private
- * conversation, that the receipt reveals who paid whom). Parts: `card`, `button`, `input`.
+ * conversation, that the receipt reveals who paid whom). Fires `str-zapped` when a zap's receipt
+ * arrived. Parts: `card`, `button`, `input`.
  */
 
 import '@stufftr/plugin-qr/web';
@@ -54,6 +55,9 @@ export class StrLightning extends StrElement {
   @property() recipient?: string;
   /** What is zapped besides the payee, e.g. a support page's address (`<kind>:<pubkey>:<d>`) */
   @property() address?: string;
+  /** The id of the post zapped, and its kind */
+  @property({ attribute: 'event-id' }) eventId?: string;
+  @property({ type: Number, attribute: 'event-kind' }) eventKind?: number;
   /** Preset amounts in sats */
   @property({ attribute: false }) amounts: number[] = DEFAULT_AMOUNTS;
   /** Shown in a private conversation: warns that a zap's receipt is public */
@@ -129,6 +133,8 @@ export class StrLightning extends StrElement {
         comment: this._comment,
         zap: this._zap && this._canZap,
         address: this.address,
+        eventId: this.eventId,
+        kind: this.eventKind,
       },
       this._deps
     );
@@ -167,6 +173,8 @@ export class StrLightning extends StrElement {
       if (done && this._payment === payment) {
         this._status = payment.zapRequest ? 'zapped' : 'paid';
         this._stopWatching();
+        if (payment.zapRequest)
+          this.dispatchEvent(new Event('str-zapped', { bubbles: true, composed: true }));
       }
     }, WATCH_EVERY_MS);
   }

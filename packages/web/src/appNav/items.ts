@@ -160,7 +160,7 @@ const findSection = (
   return undefined;
 };
 
-/** The pins in their order; one whose page or section is gone is left out, not forgotten */
+/** The pins in their order, each with what is in it; one whose page or section is gone is left out, not forgotten */
 export function pinnedItems(
   pinned: readonly NavPin[],
   entries: readonly NavEntry[],
@@ -171,12 +171,10 @@ export function pinnedItems(
     const target = navTarget(key);
     const entry = entries.find((e) => e.page.id === target?.page);
     if (!target || !entry) return [];
-    if (target.section === undefined) return [{ ...pageItem(entry, context), children: [] }];
+    if (target.section === undefined) return [pageItem(entry, context)];
     const section = findSection(entry.menu.sections, target.section);
     if (!section) return [];
-    return [
-      { ...sectionItem(target.page, section, context), note: pageLabel(entry), children: [] },
-    ];
+    return [{ ...sectionItem(target.page, section, context), note: pageLabel(entry) }];
   });
 }
 

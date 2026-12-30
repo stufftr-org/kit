@@ -92,7 +92,7 @@ What people ask for most:
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
 - **Only one place.** Events carry a geohash in `g`: filter with `"place": { "near": "u2fkb", "names": ["Prague", "Praha"] }`: 25 km around the geohash, and events without coordinates that name it.
 - **Only people the reader follows.** `"filters": [{ "authors": { "$list": { "$template": "3:${/host/user/pubkey}:" } } }]` on a list. Several filters mean any of them, several keys in one filter mean all. Signed out it is empty: say so with a `StrNotice` that has `"visible": { "$state": "/host/signedIn", "not": true }`.
-- **A filter the reader picks.** Keep it in the page's `state` and bind both sides: `"value": { "$bindState": "/topics" }` on a `StrCombo` (or `StrTabs`, `StrSelect`), `"filters": [{ "#t": { "$state": "/topics" } }]` on the list. A list without `authors`, `tags` or the like shows everyone's posts; "+ Filter" above it is only for the reader to add one. notes.json has both.
+- **A filter the reader picks.** Keep it in the page's `state` and bind both sides: `"value": { "$bindState": "/topics" }` on a `StrCombo` (or `StrTabs`, `StrSelect`; `StrSegmented` where one of a few is always chosen, e.g. an agenda's `view`), `"filters": [{ "#t": { "$state": "/topics" } }]` on the list. A list without `authors`, `tags` or the like shows everyone's posts; "+ Filter" above it is only for the reader to add one. notes.json has both.
 - **A filter the reader can't remove.** `lockFilters`. The filters still show above the list.
 
 ## 5. Check it, always

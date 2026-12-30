@@ -275,11 +275,18 @@ export const inputStyles = css`
     gap: var(--str-space-2);
   }
   .line > str-menu-button::part(button),
+  .line > str-emoji-button::part(button),
   .line > str-field-action-panel::part(button),
   .line > .files,
   .line > .send {
     width: 2.75em;
     height: 2.75em;
+  }
+  /* A phone's keyboard has them */
+  @media (hover: none) {
+    .line > str-emoji-button {
+      display: none;
+    }
   }
   .line > .text {
     flex: 1;

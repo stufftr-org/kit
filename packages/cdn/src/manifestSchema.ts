@@ -12,6 +12,7 @@ import '@stufftr/plugin-profile/components';
 import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
+import '@stufftr/plugin-payment/components';
 import '@stufftr/web/components';
 import '@stufftr/wiki/components';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';

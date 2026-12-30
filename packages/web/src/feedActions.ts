@@ -1,6 +1,8 @@
 /** Template parts of <str-post-feed>: a post's reactions and its action buttons */
 
 import type { ReactionSummaryWithAuthors } from '@stufftr/posts';
+import '@stufftr/ui/web/emoji-button';
+import type { EmojiPick } from '@stufftr/ui/web/emoji-picker';
 import { html, type TemplateResult } from 'lit';
 
 /** Reaction chips with counts and who reacted; nothing without reactions */
@@ -72,6 +74,15 @@ export const renderEventActions = ({
             </button>
           `
           )
+        : ''
+    }
+    ${
+      reactionsEnabled
+        ? html`<str-emoji-button
+            label="Other reaction"
+            exportparts="button, menu"
+            @str-emoji=${(e: CustomEvent<EmojiPick>) => onReact(e.detail.emoji)}
+          ></str-emoji-button>`
         : ''
     }
   </div>

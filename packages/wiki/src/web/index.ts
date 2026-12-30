@@ -13,9 +13,10 @@ import './wikiSlug';
 import './wikiVersions';
 // What a dashboard can place
 import '../components';
-import { getFieldTargets } from '@stufftr/manifest/manifestMappings';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerView } from '@stufftr/plugins/views';
+import { hasComposerItem } from '@stufftr/web';
+import { DEFAULT_WIKI_PAGE_MESSAGES } from './wikiPageMessages';
 
 // A post linking a wiki page (`nostr:naddr…`) shows the page
 registerView({ id: 'str-wiki-page', target: { kinds: [WIKI_KIND] }, tagName: 'str-wiki-page' });
@@ -23,10 +24,10 @@ registerView({ id: 'str-wiki-page', target: { kinds: [WIKI_KIND] }, tagName: 'st
 // Shown where the app has AI fill (`@stufftr/ai/web`)
 registerAction({
   id: 'wiki-enhance',
-  place: 'event-header',
+  place: 'event-menu',
+  label: DEFAULT_WIKI_PAGE_MESSAGES.enhance,
   tagName: 'str-wiki-enhance',
-  matches: (manifest) =>
-    manifest.fields.some((f) => getFieldTargets(f).some((t) => t.kind === WIKI_KIND)),
+  offered: ({ event }) => event.kind === WIKI_KIND && hasComposerItem('ai-fill'),
 });
 
 export { StrEntityList } from './entityList';

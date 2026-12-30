@@ -74,6 +74,13 @@ export const pageSearches = (
 const close = (e: Event) =>
   (e.currentTarget as HTMLElement).closest<StrDialogButton>('str-dialog-button')?.close();
 
+/** An empty composer in place of the one that has what was saved */
+const startAgain = (button: StrDialogButton): void => {
+  const old = button.querySelector('str-post');
+  // With the same attributes, but nothing it holds
+  if (old) old.replaceWith(old.cloneNode());
+};
+
 /** The composer as JSON in a dialog of its own; a manifest saved there as a draft opens (#942) */
 const jsonButton = ({ label, saved }: NonNullable<NewSearch['openJson']>): TemplateResult =>
   html`<str-dialog-button
@@ -83,6 +90,7 @@ const jsonButton = ({ label, saved }: NonNullable<NewSearch['openJson']>): Templ
       e.stopPropagation();
       const own = e.currentTarget as StrDialogButton;
       own.close();
+      startAgain(own);
       own.parentElement?.closest<StrDialogButton>('str-dialog-button')?.close();
       saved(e.detail.address);
     }}

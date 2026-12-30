@@ -73,6 +73,8 @@ export interface ChatMessages
   // Message menu
   messageMenu: string;
   react: (emoji: string) => string;
+  /** Opens the picker with all emoji */
+  reactMore: string;
   reply: string;
   replyInThread: string;
   thread: string;
@@ -90,9 +92,12 @@ export interface ChatMessages
   unpinMessage: string;
   pinnedMessage: string;
   pinnedCount: (index: number, total: number) => string;
-  /** Public channels: not showing a message, or a person's, to the user */
+  /** Public channels: not showing a message to the user */
   hide: string;
-  hidePerson: (name: string) => string;
+  /** Everything a person sends, in every chat */
+  block: (name: string) => string;
+  unblock: string;
+  blocked: string;
   copy: string;
   select: string;
   selectMessage: string;
@@ -312,6 +317,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   },
   messageMenu: 'Message options',
   react: (emoji) => `React with ${emoji}`,
+  reactMore: 'React with another emoji',
   reply: 'Reply',
   replyInThread: 'Reply in thread',
   thread: 'Thread',
@@ -331,7 +337,9 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   pinnedMessage: 'Pinned',
   pinnedCount: (index, total) => `Pinned ${index}/${total}`,
   hide: 'Hide for me',
-  hidePerson: (name) => `Hide ${name}`,
+  block: (name) => `Block ${name}`,
+  unblock: 'Unblock',
+  blocked: 'You blocked them: what they send doesn’t show, in any chat.',
   copy: 'Copy text',
   select: 'Select',
   selectMessage: 'Select message',
