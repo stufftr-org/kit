@@ -93,7 +93,12 @@ describe('places in a list', () => {
       ['i', 'gcid:1234'],
     ]);
     const link = { tag: 'r', value: 'https://example.com' };
-    expect(parseList(event)?.items).toEqual([osm, link, { ...google, url: undefined }]);
+    expect(parseList(event)?.items).toEqual([
+      osm,
+      link,
+      { tag: 't', value: 'pubs' },
+      { ...google, url: undefined },
+    ]);
     expect(withoutItem(event, osm, 5).tags).toEqual([
       ['d', 'x'],
       ['r', 'https://example.com'],

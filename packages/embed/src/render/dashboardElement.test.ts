@@ -27,9 +27,9 @@ afterEach(() => document.body.replaceChildren());
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-async function page(host: Record<string, unknown> = {}) {
+async function page(host: Record<string, unknown> = {}, manifest: object = sceneManifest) {
   const el = document.createElement('str-dashboard') as StrDashboard;
-  el.manifest = JSON.parse(JSON.stringify(sceneManifest));
+  el.manifest = JSON.parse(JSON.stringify(manifest));
   el.host = host;
   document.body.append(el);
   for (let i = 0; i < 5; i++) {
@@ -45,9 +45,12 @@ async function page(host: Record<string, unknown> = {}) {
   return { el, renderer, placed, find };
 }
 
+const MEMBERS = { authors: { $list: expect.stringMatching(/^30000:.*:prague-members$/) } };
+
 const isFilter = (p: Placed) => (p.field as { id?: string } | undefined)?.id === 'filter';
 const agendaOf = (p: Placed) =>
-  p.tagFilters !== undefined &&
+  p.filters !== undefined &&
+  p.aggregate === undefined &&
   p.days === undefined &&
   p.view === undefined &&
   !p.id &&
@@ -69,7 +72,8 @@ describe('<str-dashboard> (#696)', () => {
     expect(el.shadowRoot?.textContent).not.toContain('can’t be shown');
     expect(find(isFilter)?.value).toBe('punk');
     const agenda = find(agendaOf);
-    expect(agenda?.tagFilters).toEqual({ '#t': ['punk'], '#l': ['gig'] });
+    expect(agenda?.filters).toEqual([{ ...MEMBERS, '#t': 'punk' }]);
+    expect(agenda?.within).toEqual({ postType: expect.stringMatching(/:stufftr:gig$/) });
     // Signed out: no “Add a gig” section
     expect(
       placed()
@@ -77,9 +81,23 @@ describe('<str-dashboard> (#696)', () => {
         .filter(Boolean)
     ).toEqual(['agendaTab', 'reviewsTab']);
     // The feed shows reviews with their post type's manifest
-    expect(find((p) => p.manifestRef !== undefined)?.tagFilters).toEqual({
-      '#l': ['venue-review'],
+    expect(find((p) => p.manifestRef !== undefined)?.within).toEqual({
+      postType: expect.stringMatching(/:stufftr:venue-review$/),
     });
+  });
+
+  it('reads a page written before lists had `filters`, never showing everything (ADR-0034)', async () => {
+    const old = JSON.parse(JSON.stringify(sceneManifest));
+    delete old.components;
+    const members = '30000:pk:members';
+    const { filters: _filters, ...props } = old.body[0].spec.elements.agenda.props;
+    old.body[0].spec.elements.agenda.props = {
+      ...props,
+      authors: members,
+      tags: { t: { $state: '/genre' } },
+    };
+    const { find } = await page({}, old);
+    expect(find(agendaOf)?.filters).toEqual([{ authors: members, '#t': 'punk' }]);
   });
 
   it('follows the filter: a new genre in state reaches the agenda', async () => {
@@ -89,7 +107,7 @@ describe('<str-dashboard> (#696)', () => {
     await settle();
     await renderer.updateComplete;
     expect(renderer.runtime?.state().genre).toBe('metal');
-    expect(find(agendaOf)?.tagFilters).toEqual({ '#t': ['metal'], '#l': ['gig'] });
+    expect(find(agendaOf)?.filters).toEqual([{ ...MEMBERS, '#t': 'metal' }]);
   });
 
   it('shows the signed-in section when the host says so (/host/signedIn)', async () => {

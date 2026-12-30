@@ -81,10 +81,12 @@ export const rsvpFilter = (addresses: string[]): { kinds: number[]; '#a': string
 const isStatus = (value: string | undefined): value is RsvpStatus =>
   RSVP_STATUSES.includes(value as RsvpStatus);
 
-/** Relay filter for one person's RSVPs, e.g. to list the events they're going to */
-export const rsvpsByFilter = (pubkey: string): { kinds: number[]; authors: string[] } => ({
+/** Relay filter for the RSVPs of one person or several, e.g. to list the events they're going to */
+export const rsvpsByFilter = (
+  pubkey: string | readonly string[]
+): { kinds: number[]; authors: string[] } => ({
   kinds: [RSVP_KIND],
-  authors: [pubkey],
+  authors: [pubkey].flat(),
 });
 
 const statusOf = (event: RsvpLike): RsvpStatus | undefined => {

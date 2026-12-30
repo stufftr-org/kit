@@ -64,7 +64,16 @@ export {
   fetchMyLists,
   onListPublished,
   removeFromList,
+  renameList,
 } from './lists';
+export {
+  createdTypes,
+  itemFromText,
+  LIST_TYPES,
+  type ListType,
+  type ListTypeName,
+  typeOfList,
+} from './listTypes';
 export { loadViewedLists, type ViewedLists } from './viewLists';
 export {
   BOOKMARK_LISTS,
@@ -77,6 +86,8 @@ export {
   type ListItem,
   type ListKind,
   type ListRelayOptions,
+  PEOPLE_LISTS,
+  PEOPLE_SET_KIND,
   WIKI_KIND,
 } from './types';
 

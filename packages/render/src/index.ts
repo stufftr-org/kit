@@ -108,8 +108,6 @@ export {
 export {
   type AggregateOutcome,
   type AggregateSource,
-  aggregateFilter,
-  aggregateFilters,
   aggregateOutcome,
   aggregateRows,
   DEFAULT_MAX_EVENTS,

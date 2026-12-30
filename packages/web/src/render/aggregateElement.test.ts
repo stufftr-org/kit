@@ -56,18 +56,18 @@ describe('<str-aggregate> (#696)', () => {
 
   it('waits for a bound filter to stop changing before it loads again', async () => {
     fetchAggregate.mockResolvedValue({ result: { reviews: 1 }, count: 1, capped: false });
-    const { el } = await numbers({ tags: { t: 'a' } });
+    const { el } = await numbers({ filters: [{ '#t': 'a' }] });
     expect(fetchAggregate).toHaveBeenCalledTimes(1);
     vi.useFakeTimers();
     for (const t of ['ab', 'abc', 'abcd']) {
-      el.tags = { t };
+      el.filters = [{ '#t': t }];
       await el.updateComplete;
       vi.advanceTimersByTime(AGGREGATE_DELAY / 2);
     }
     expect(fetchAggregate).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(AGGREGATE_DELAY);
     expect(fetchAggregate).toHaveBeenCalledTimes(2);
-    expect(fetchAggregate.mock.calls[1]?.[1]).toMatchObject({ tags: { t: 'abcd' } });
+    expect(fetchAggregate.mock.calls[1]?.[1]).toMatchObject({ filters: [{ '#t': 'abcd' }] });
   });
 
   it('loads at once when its aggregate comes after it was placed (#705 review)', async () => {

@@ -32,7 +32,7 @@ const set = (d: string, createdAt: number, tags: string[][] = []): ListEvent => 
 const venue = (pubkey: string, d = 'tap-house-venue') => `30818:${pubkey}:${d}`;
 
 describe('parseList', () => {
-  it('reads a bookmark set: address, title, description and a/e items in order', () => {
+  it('reads a bookmark set: address, title, description and items in order', () => {
     const list = parseList(
       set('pubs', 5, [
         ['description', 'Where to go'],
@@ -49,6 +49,7 @@ describe('parseList', () => {
       createdAt: 5,
       items: [
         { tag: 'a', value: venue('pk1'), relay: 'wss://r' },
+        { tag: 't', value: 'beer' },
         { tag: 'e', value: 'note1', relay: undefined },
       ],
     });

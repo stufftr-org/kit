@@ -1,6 +1,7 @@
 /**
- * Browsing gigs: an agenda, a week or a month of them by city and genre. The filter is in the
- * page's link, so it can be shared, as text or an image.
+ * Browsing gigs: an agenda, a week or a month of them by city and genre. The filter is in the page's
+ * link, so it can be shared, as text or an image. More filters (who's going, people, calendars) are
+ * the agenda's own bar; the link doesn't have them.
  */
 
 import { encodeGeohash } from '@stufftr/core/helpers/geohash';
@@ -9,12 +10,13 @@ import type { VenueData } from '@stufftr/plugin-venue';
 import '@stufftr/plugin-venue/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BAR_MESSAGES,
   cityName,
   type Filter,
+  placeOf,
   readFilter,
   recentCities,
   rememberCity,
-  shortName,
   VIEWS,
   type ViewId,
   writeFilter,
@@ -73,6 +75,9 @@ function CityPicker({ city, onPick }: { city: City; onPick: (city: City) => void
   );
 }
 
+/** What the bar needn't offer */
+const PICKED_ABOVE = ['area', 'topic'];
+
 export function Browse({ query }: { query: string }) {
   // The link's filter when the page opens; afterwards the page writes it
   const [initial] = useState(() => readFilter(query));
@@ -85,9 +90,11 @@ export function Browse({ query }: { query: string }) {
   const [status, setStatus] = useState('');
   const agenda = useRef<HTMLElementTagNameMap['str-calendar-agenda']>(null);
 
-  const tagFilters = useMemo((): Record<string, string[]> => {
-    return genre ? { '#t': [genre] } : {};
-  }, [genre]);
+  // A new one only when the filter changes: the agenda reloads on it
+  const within = useMemo(
+    () => ({ place: placeOf(city), ...(genre ? { '#t': [genre] } : {}) }),
+    [city, genre]
+  );
   const current = (): Filter => ({
     city: city.name,
     g: city.g,
@@ -104,6 +111,7 @@ export function Browse({ query }: { query: string }) {
   const commitGenre = (value: string) => setGenre(value.trim().toLowerCase());
   const shareOptions = () => ({
     ...current(),
+    query: { ...agenda.current?.shownScope, within },
     days: agenda.current?.days,
     view: agenda.current?.view ?? 'list',
   });
@@ -179,10 +187,12 @@ export function Browse({ query }: { query: string }) {
         // Rows link to the gig's page; "Details" opens it in place
         eventHref={eventLink}
         from={initial.from}
-        near={city.g || undefined}
-        nearName={shortName(city.name)}
+        // The city and genre picked above hold for whatever the reader adds in the bar
+        within={within}
+        filterBar
+        lockFilters={PICKED_ABOVE}
+        filterMessages={BAR_MESSAGES}
         editable
-        tagFilters={tagFilters}
         view={selected.view}
         days={'days' in selected ? selected.days : undefined}
         onstr-calendar-agenda-change={() => writeFilter(current())}

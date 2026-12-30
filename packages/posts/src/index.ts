@@ -42,15 +42,15 @@ export { deletePost, deletionRequest, isOwnPost } from './deletePost';
 // Feeds: relay filters for posts and their interactions
 export {
   asksForSomething,
-  buildFeedFilters,
-  buildFetchFilter,
-  buildFetchFilters,
   buildInteractionLoadKey,
   type FeedQuery,
+  feedFilters,
   interactionFilters,
   manifestPostsFilter,
   mergeUniqueEventsById,
   parseFilterTags,
+  type ResolvedFeed,
+  resolveFeed,
 } from './feedFilters';
 
 // Feeds: loading events from the right relays
