@@ -19,7 +19,10 @@ export const GROUPS = [
       'StrNotice',
     ],
   ],
-  ['Controls', ['StrButton', 'StrDialogButton', 'StrCombo', 'StrSegmented', 'StrDatePicker', 'StrThemeEditor']],
+  [
+    'Controls',
+    ['StrButton', 'StrDialogButton', 'StrCombo', 'StrSegmented', 'StrDatePicker', 'StrThemeEditor'],
+  ],
   ['Posts and lists', ['StrPost', 'StrDashboard', 'StrAggregate', 'StrFeed', 'StrGallery']],
   [
     'Fields',
