@@ -403,7 +403,7 @@ An item still `uploading` or `publishing` after `INTERRUPTED_AFTER_SECONDS` (10 
 Also in the same page: a run hanging that long is taken over by the next one (its upload aborts), and stops without saving or sending if it ever goes on.
 
 - `signedItem({ pubkey, events, uploads?, title?, sendAt?, wifiOnly? })`, `draftItem({ pubkey, draft, title? })`
-- `nextStep(item, { now?, wifi?, force?, device?, spaces? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, its files wait for wifi, or its private space isn't among the open ones, `spaces`) or `'none'` (a draft, running, failed, or its files on another device than `device`: `filesElsewhere(item, device)`).
+- `nextStep(item, { now?, wifi?, force?, device?, spaces?, signer? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, its files wait for wifi, or its private space isn't among the open ones, `spaces`, or `signer` is false and something still has to be signed) or `'none'` (a draft, running, failed, or its files on another device than `device`: `filesElsewhere(item, device)`).
   `force` is the user asking: upload now, retry, send now.
 - `withState(item, state, { error? })`, `isLate(item)` (a timed post past its time), `waitingFor(item)` (seconds), `titleOf(event)`
 
@@ -464,9 +464,11 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 - `browserOutbox()`: the page's one outbox, in IndexedDB, with the jobs packages register (`registerOutboxJobs({ upload })`, e.g. plugin-media's upload; a later job of the same name wins, and it returns the function that removes them).
   `setBrowserOutboxItems(store)`, before it's first used, keeps its items in another store (e.g. synced); files stay in IndexedDB.
   Its tabs run an item one at a time (`webLock()`: a Web Lock per item, undefined where the browser has none).
-- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now (not uploading those whose files are on another device), every 30 s (timed posts), when the browser comes online, when the connection changes and when a private space opens; returns `stop()`.
+- `startOutboxRunner(outbox?, { pubkey?, intervalMs?, asks? })`: runs due items now (not uploading those whose files are on another device), every 30 s (timed posts), when the browser comes online, when the connection changes and when a private space opens; returns `stop()`.
   `outboxConditions()`: the conditions it runs items with (the connection, this device, the private spaces open here), for running one yourself.
   `ensureOutboxRunner()` starts it once for the browser outbox: the queue element and the composer call it; call it at app start so timed posts and waiting uploads go before either is shown.
+  `runOutboxWhenWaiting(prepare)` starts one only when something waits, and never asks the signer who the user is (`asks: false`): while the page doesn't know, what is signed already is sent, and the rest waits. `<str-post>` calls it, so pages that only show posts send too.
+  An item whose job isn't registered on the page (`upload`, `sign`) waits on.
 - `mayDownload()`: whether work that costs a download may run now (not on mobile data or with data saving on; yes where the browser can't tell).
   `connectionConditions()`: `{ wifi }` from the Network Information API: true on wifi or ethernet, false on mobile data or with data saving on, unknown elsewhere (Safari, Firefox, desktop Chrome).
   Items with `wifiOnly` then wait for "Upload now".
