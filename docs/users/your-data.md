@@ -34,6 +34,9 @@ They are encrypted for the group, and synced between the members through relays 
 Everyone in the group can read them, and a member could copy them: private to the group, not secret from it.
 Someone removed from the group doesn't see what is written after, but keeps what they already saw.
 
+In the chat's Details, "Shared storage" shows a code.
+Members who see the same code share one storage; after someone was removed it is another one.
+
 ## Settings and values a page keeps
 
 A page may keep things for you: a theme, a filter, your choices in it.
