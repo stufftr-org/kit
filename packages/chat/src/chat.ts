@@ -14,13 +14,14 @@ import {
 import { blockedPeople } from './blocked';
 import { mayRemove } from './chatDetails';
 import { closedWith } from './communities';
-import { CLOSED_ERRORS, createDelivery } from './delivery';
+import { CLOSED, createDelivery } from './delivery';
 import { type Disappearing, disappearingOf, expirationTags, isExpired } from './disappearing';
 import { type ChatDrafts, chatDrafts } from './drafts';
 import { createInbox, type InboxOptions } from './inbox';
-import { createKeptMessages } from './keptMessages';
+import { createKeptMessages, takeMessages } from './keptMessages';
 import { keptSettings } from './keptSettings';
 import type { MuteList } from './muteList';
+import { rereadStore } from './rereadStore';
 import { draftToRumor, now } from './rumor';
 import { chooseFor, type SecurityPolicy, startsWithPeople, type TransportChoice } from './security';
 import {
@@ -47,6 +48,7 @@ import type {
   NewConversation,
   PreparedFile,
   Removals,
+  TabUse,
   TransportId,
   TransportSession,
 } from './types';
@@ -143,6 +145,8 @@ export interface Chat {
   unlock: () => Promise<void>;
   /** Adding the account's devices to chats that are on each device (Marmot) */
   readonly devices: DeviceLinks | undefined;
+  /** Whether this tab or another one uses a transport's chats; undefined: each tab can */
+  tab: (transport: TransportId) => TabUse | undefined;
   /** Communities a moderator removed the user from, until they close the notice */
   readonly removals: Removals;
   /** Adds messages kept elsewhere (a shared history, the user's sync), without notifying */
@@ -187,11 +191,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     list: options.muteList,
     changed: () => notify({}),
   });
-  const { all: messages, keep, hidden, forget } = createKeptMessages(store);
-  for (const message of await store.messages()) {
-    const { kept } = keep(message);
-    if (kept !== message) void store.putMessage(kept);
-  }
+  const { all: messages, restore, keep, hidden, forget } = createKeptMessages(store);
+  restore(await store.messages());
 
   const addConversation = (conversation: Conversation | ClosedConversation): void => {
     const before = conversations.get(conversation.id);
@@ -245,7 +246,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const at = of(id);
       if (!at) return fail(NOT_FOUND);
       const { closed } = at.conversation;
-      return closed ? fail(CLOSED_ERRORS[closed]) : ok(at);
+      return closed ? fail(CLOSED[closed]) : ok(at);
     },
     add: addMessage,
     remove: ({ conversation, id }) => {
@@ -274,6 +275,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         onHidden: (...which) => hidden(...which).forEach(addMessage),
         onLeft: (id) => void drop(id),
         onChange: () => notify({}),
+        reread: () =>
+          rereadStore(store, transport.id, { conversations, addConversation, keep, drop, notify }),
       });
       sessions.set(transport.id, session);
     })
@@ -309,13 +312,9 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   };
   /** Removes the messages whose time is up, here and in the store (hoisted: chats may change it first) */
   function sweep(): void {
-    for (const [id, of] of messages) {
-      const gone = [...of.values()].filter(expired);
-      for (const message of gone) {
-        of.delete(message.id);
-        void store.removeMessage(id, message.id);
-      }
-      if (gone.length > 0) notify({ conversation: id });
+    for (const [conversation, gone] of takeMessages(messages, expired)) {
+      for (const { id } of gone) void store.removeMessage(conversation, id);
+      notify({ conversation });
     }
   }
   sweep();
@@ -457,6 +456,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         listeners.delete(listener);
       };
     },
+    tab: (transport) => sessions.get(transport)?.tab,
     devices: [...sessions.values()].find((session) => session.devices)?.devices,
     removals: {
       list: () => [...sessions.values()].flatMap((s) => s.removals?.list() ?? []),

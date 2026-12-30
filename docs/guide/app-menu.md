@@ -45,7 +45,7 @@ Only the app does this, not the manifest, as the address belongs to the whole pa
 import { registerAddressKeeper } from 'https://stufftr.org/kit/split/dashboard.js';
 
 registerAddressKeeper();
-page.persist = { '/chat': 'address', '/manifest': 'address', '/section': 'address' };
+page.persist = { '/chat': 'address', '/manifest': 'address', '/section': 'address', '/openPost': 'address' };
 page.manifest = app;
 ```
 
@@ -63,6 +63,17 @@ To keep them, name it in the manifest's [`persist`](/reference/manifest#keeping-
 ```
 
 An address stays the same when the author publishes a new version, so updates arrive.
+
+### Pinned posts
+
+Any post can stand under "Pinned", such as the reader's own list of bands during a festival.
+Bind `post` and show it with a `StrPost`, as the example above does (at a path of its own, not `/post`, where a post's own values are); then posts have "Pin to the menu" in their "⋯" menu.
+The reader names the pin and says how long it stays: until they unpin it, for a week, or until the event the post is about is over.
+It is kept in `pinned` beside the other pins:
+
+```json
+["[\"30078:<pubkey>:stufftr:zine\",\"gigs\"]", { "post": "30078:<pubkey>:stufftr:picks", "label": "My picks", "until": 1783900800 }]
+```
 
 ### From JSON or a file
 

@@ -19,6 +19,7 @@ import { movedTo } from '../removeFromGroup';
 import { isOneToOne, transportName } from '../security';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
+import { tabNotice } from './tabNotice';
 import { goTo } from './threadView';
 
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
@@ -171,6 +172,10 @@ export function chatInputView(
   level: SecurityLevel
 ) {
   const m = element._m;
+  const chat = element._chat;
+  // What was written stays: it's back once this tab has the chat
+  const elsewhere = chat ? tabNotice(chat, conversation.transport, m) : nothing;
+  if (elsewhere !== nothing) return elsewhere;
   const { _replyTo: to, _editing: editing } = element;
   const context = editing
     ? m.editing

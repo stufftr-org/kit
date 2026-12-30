@@ -195,6 +195,8 @@ export interface TransportContext extends TransportEvents {
    * back from the user's sync
    */
   ready?: Promise<unknown>;
+  /** Reads what the device keeps of its conversations again: another tab had them until now */
+  reread: () => Promise<void>;
 }
 
 /**
@@ -268,6 +270,19 @@ export interface Removals {
   dismiss: (community: string) => void;
 }
 
+/**
+ * Where chats that one tab at a time can use (Marmot) are in use. `failed`: they couldn't start
+ * here, and why
+ */
+export type TabState =
+  { state: 'starting' | 'here' | 'elsewhere' } | { state: 'failed'; reason: string };
+
+export interface TabUse {
+  state: () => TabState;
+  /** Uses them in this tab; the other one finishes what it sends and lets go. Again after `failed` */
+  takeOver: () => void;
+}
+
 /** A transport working for one account */
 export interface TransportSession {
   create: (input: NewConversation) => Promise<Result<Conversation>>;
@@ -302,6 +317,8 @@ export interface TransportSession {
   outdated?: (pubkeys: readonly string[]) => Promise<readonly string[]>;
   devices?: DeviceLinks;
   removals?: Removals;
+  /** One tab at a time runs its conversations */
+  tab?: TabUse;
   /**
    * Takes this device out of its chats (unless `stay`: its keys were saved) and deletes their keys,
    * without the signer

@@ -4,6 +4,8 @@ import { indexedDBDatabase } from '@internet-privacy/marmot-ts/databases/indexed
 import { moveLegacyDatabase } from '@stufftr/local/browser';
 import type { KeyValueStore, MarmotStorage } from './storage';
 
+export { oneTab, type TabRun, type TabTurn } from './oneTab';
+
 const request = <T>(req: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
@@ -53,26 +55,4 @@ export function indexedDbMarmotStorage(pubkey: string): MarmotStorage {
   };
   // Databases of their own beside this one: `<name>:account` and `<name>:group:<id>`
   return Object.assign(named, { database: indexedDBDatabase({ prefix: name }) });
-}
-
-/**
- * Runs `run` in one tab at a time (Web Locks), until the returned function is called; another tab
- * takes over then, or when this one closes
- */
-export function oneTab(name: string, run: () => Promise<void>): () => void {
-  if (!navigator.locks) {
-    void run();
-    return () => {};
-  }
-  const stop = new AbortController();
-  const stopped = new Promise<void>((resolve) => {
-    stop.signal.addEventListener('abort', () => resolve());
-  });
-  void navigator.locks
-    .request(name, { signal: stop.signal }, async () => {
-      await run();
-      await stopped;
-    })
-    .catch(() => undefined); // stopped while it waited
-  return () => stop.abort();
 }
