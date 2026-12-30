@@ -35,6 +35,7 @@ import { fetchKeyPackages } from './keyPackages';
 import { isUnreachable, marmotNetwork } from './network';
 import { packDevice, unpackDevice } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
+import { takeTurns } from './turns';
 import { moveV09Groups, V09_STORES } from './v09';
 
 const MARMOT_TEXT_KIND = 9;
@@ -145,6 +146,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
     /** Keeps what arrives while joining isn't finished: the chat shows after it (`attach`) */
     const keepEarly = (group: Group): void => {
       if (attached.has(group)) return;
+      takeTurns(group);
       const kept: Uint8Array[] = [];
       const keep = (data: Uint8Array) => void kept.push(data);
       group.on('applicationMessage', keep);
@@ -160,6 +162,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         return;
       }
       attached.add(group);
+      if (!early.has(group)) takeTurns(group);
       const take = (data: Uint8Array): void => {
         if (devices.take(group, data)) return;
         const conversation = conversationOf(group).id;
