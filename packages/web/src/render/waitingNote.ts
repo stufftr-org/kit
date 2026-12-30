@@ -5,6 +5,7 @@
  */
 
 import { type WaitingPosts, watchWaitingPosts } from '@stufftr/local/browser';
+import { DEFAULT_LOCAL_MESSAGES } from '@stufftr/local/web';
 import { StrElement } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog-button';
 import { html, nothing } from 'lit';
@@ -47,6 +48,7 @@ export class StrWaitingNote extends StrElement {
     return html`<str-dialog-button
       variant="text"
       label=${isAny(posts) ? this.text(posts) : ''}
+      heading=${DEFAULT_LOCAL_MESSAGES.heading}
       exportparts="button, dialog, header"
       @str-open=${() => void this._open()}
       @close=${() => {

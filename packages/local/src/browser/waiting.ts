@@ -56,15 +56,15 @@ export function waitingAmong(
 }
 
 /**
- * Tells which of the user's posts wait and why, now and whenever that changes. None while the page
- * doesn't know who the user is: the signer is never asked
+ * Tells which of the user's posts wait and why, now and whenever that changes. The signer is never
+ * asked: while the page doesn't know who the user is, all that waits in this browser counts, as all
+ * of it is sent then (`asks: false` of `startOutboxRunner`)
  */
 export function watchWaitingPosts(listener: (posts: WaitingPosts) => void): () => void {
   let last = 0;
   const read = async (): Promise<void> => {
     const turn = ++last;
-    const pubkey = knownPublicKey();
-    const items = pubkey ? await outboxItems(pubkey).catch(() => []) : [];
+    const items = await outboxItems(knownPublicKey()).catch(() => []);
     // A later look has begun, or the watching ended
     if (turn === last) listener(waitingAmong(items, outboxConditions()));
   };

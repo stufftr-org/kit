@@ -84,7 +84,7 @@ test('A form with "Publish at…" says what waits and why, and opens the queue',
   await page.route('**/write', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<!doctype html><str-post mode="compose" post-type="note" schedule></str-post><script type="module" src="/stufftr.js"></script>',
+      body: '<!doctype html><str-post mode="compose" post-type="article-v1" schedule></str-post><script type="module" src="/stufftr.js"></script>',
     })
   );
   await page.goto('/write');
@@ -103,7 +103,7 @@ test('A form with "Publish at…" says what waits and why, and opens the queue',
   );
   await expect(note).toHaveText(/1 post for /);
   await note.click();
-  const queue = page.getByRole('dialog');
+  const queue = page.locator('str-waiting-note');
   await expect(queue.getByText('In an hour')).toBeVisible();
   await queue.getByRole('button', { name: 'Remove' }).click();
   await expect(queue.getByText('Nothing waiting')).toBeVisible();
