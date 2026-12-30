@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { openChat } from './support/chat';
+import { acceptRequest, openChat, openRequest } from './support/chat';
 import { expect, test } from './support/fixtures';
 import { seedEvent, seedManifest } from './support/seed';
 import { throwawayKey, useTestSigner } from './support/testSigner';
@@ -108,9 +108,10 @@ test("A group's page shows for every member, with the chat in it (#868)", async 
   await box.click();
   await box.pressSequentially('Hello all');
   await chatA.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(panelB.getByRole('button', { name: /Prague zine/ }).first()).toBeVisible({
-    timeout: 20_000,
-  });
+  // B doesn't know A
+  await openRequest(panelB);
+  await acceptRequest(panelB);
+  await expect(panelB.getByRole('button', { name: /Prague zine/ }).first()).toBeVisible();
 
   await chatA.getByRole('button', { name: 'Chat options' }).click();
   await page.getByRole('menuitem', { name: 'Details' }).click();
