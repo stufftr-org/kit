@@ -22,7 +22,9 @@ import {
 } from '@stufftr/manifest/manifestMappings';
 import { valueAtPath } from '@stufftr/manifest/objectPath';
 import { isPostRoleField, readPostRoles } from '@stufftr/manifest/postRoles';
+import { fromScale } from '@stufftr/manifest/ratingScale';
 import { entityFromAddress, refAddress } from '@stufftr/manifest/refValues';
+import { tagsOfTarget } from '@stufftr/manifest/targetTags';
 import { linksPages, thingOf } from '@stufftr/manifest/things';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { allowsSeveral, baseType, isListField, listValue } from '@stufftr/manifest/valueSchema';
@@ -239,10 +241,14 @@ const contentValue = (
  */
 const tagValue = (
   field: PostField,
-  tagName: string,
+  { tagName, scale }: NostrTarget,
   tags: string[][],
   inText: boolean
 ): unknown => {
+  if (scale) {
+    const given = tags.find((t) => t[0] === tagName)?.[1];
+    return given === undefined ? undefined : fromScale(given, field, scale);
+  }
   const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
   // Plugins that aggregate multiple tags (e.g. venue: g + i + location); undefined: the default
   const resolved = readFieldTags(field, tags, inText);
@@ -311,6 +317,8 @@ interface EventParts {
   /** The fields whose values are all in the text: roles and groups */
   inText: ReadonlySet<string>;
   tagsOf: ReturnType<typeof fieldTags>;
+  /** Where all its fields go, to tell tags of the same name apart */
+  targets: readonly NostrTarget[];
 }
 
 /** What `field` says at one of its targets; undefined for nothing */
@@ -319,8 +327,8 @@ function valueAtTarget(field: PostField, target: NostrTarget, parts: EventParts)
   if (target.target === 'content') return contentValue(field, target, json, parts.text);
   if (target.target !== 'tag' || !target.tagName) return undefined;
   // Of several tags the first: a source's `proxy`, not the `r` others write too (#752)
-  const tags = parts.tagsOf(field, target.tagName);
-  const linked = tagValue(field, target.tagName, tags, inText.has(field.id));
+  const tags = tagsOfTarget(parts.tagsOf(field, target.tagName), target, parts.targets);
+  const linked = tagValue(field, target, tags, inText.has(field.id));
   if (target.tagName !== 'a' || inText.has(field.id)) return linked;
   // What has no page isn't in the tag: the text or the JSON names it
   const unlinked = named[field.id] ?? json?.[field.id];
@@ -346,7 +354,8 @@ export function extractPrefillFromEvent(
     )
   );
   const tagsOf = fieldTags(fields, event.kind, json ? withoutStoredIds(fields, json, tags) : tags);
-  const parts: EventParts = { json, text, named, inText, tagsOf };
+  const targets = fields.map((field) => field.target);
+  const parts: EventParts = { json, text, named, inText, tagsOf, targets };
 
   // A field comes once per target: the content counts, else the first tag that says something
   const read: Record<string, unknown> = {};

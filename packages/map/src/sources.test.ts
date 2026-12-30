@@ -47,7 +47,7 @@ describe('nostrSource', () => {
     const answer = await source.query(query());
     const [[filter, data, ...others], relays] = fetchEvents.mock.calls[0] ?? [];
     expect(others).toEqual([]);
-    expect(filter).toMatchObject({ kinds: [1], '#a': ['30078:pk:x'], limit: 200 });
+    expect(filter).toMatchObject({ kinds: [1, 34259], '#a': ['30078:pk:x'], limit: 200 });
     expect(filter['#g'].length).toBeGreaterThan(0);
     expect(data).toEqual({ ...filter, kinds: [30078], '#L': ['stufftr', 'nostr-post'] });
     expect(relays).toEqual(['wss://r']);
@@ -91,7 +91,7 @@ describe('nostrSource', () => {
       const answer = await nostrSource().query(query());
       vi.unstubAllGlobals();
       const [ours, , theirs] = fetchEvents.mock.calls[0]?.[0] ?? [];
-      expect(ours.kinds).toEqual([1]);
+      expect(ours.kinds).toEqual([1, 34259]);
       expect(theirs.kinds).toEqual([30360]);
       expect(theirs['#g'].every((cell: string) => [4, 6].includes(cell.length))).toBe(true);
       expect(lookUp).toHaveBeenCalledTimes(1);

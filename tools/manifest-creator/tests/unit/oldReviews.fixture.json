@@ -1,0 +1,79 @@
+{
+  "venue-review-v1": {
+    "kind": 30078,
+    "tags": [
+      ["d", "test-d"],
+      ["g", "u2fkbcpj"],
+      ["g", "u2fkbcp"],
+      ["g", "u2fkbc"],
+      ["g", "u2fkb"],
+      ["g", "u2fk"],
+      ["g", "u2f"],
+      ["g", "u2"],
+      [
+        "alt",
+        "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
+      ],
+      ["L", "stufftr"],
+      ["l", "venue-review-v1", "stufftr"]
+    ],
+    "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+  },
+  "beer-review-v1": {
+    "kind": 30078,
+    "tags": [
+      ["d", "test-d"],
+      [
+        "a",
+        "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pliny-the-elder"
+      ],
+      ["rating", "4"],
+      [
+        "a",
+        "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}"
+      ],
+      ["t", "tags value"],
+      ["r", "https://example.com/media.jpg"],
+      [
+        "alt",
+        "Beer Review: review value; Beer: Pliny; Save the beer to lists: beer_lists value; Rating: 4/5; Tasted at: Garage; Purchased at: Garage; Tags: tags value"
+      ],
+      ["L", "stufftr"],
+      ["l", "beer-review-v1", "stufftr"]
+    ],
+    "content": "{\"review\":\"review value\",\"tasting_at\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"purchase_at\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}}"
+  },
+  "cafe-review-v1": {
+    "kind": 30078,
+    "tags": [
+      ["d", "test-d"],
+      [
+        "alt",
+        "Cafe Review: review value; Cafe Name: cafeName value; Overall Rating: 4/5; Tags: tags value; WiFi Quality: 4/5; Laptop Friendly: 4/5; Coffee Quality: 4/5; Food Quality: 4/5; Vibe & Atmosphere: 4/5; Quietness: 4/5"
+      ],
+      ["L", "stufftr"],
+      ["l", "cafe-review-v1", "stufftr"]
+    ],
+    "content": "{\"ratings\":{\"wifi\":4,\"laptopFriendly\":4,\"coffee\":4,\"food\":4,\"vibe\":4,\"quietness\":4}}"
+  },
+  "coffee-in-cafe": {
+    "kind": 30078,
+    "tags": [
+      ["d", "test-d"],
+      ["g", "u2fkbcpj"],
+      ["g", "u2fkbcp"],
+      ["g", "u2fkbc"],
+      ["g", "u2fkb"],
+      ["g", "u2fk"],
+      ["g", "u2f"],
+      ["g", "u2"],
+      [
+        "alt",
+        "Coffee-in-Cafe Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value; Coffee Origin: origin value; Roast Level: roast value; Brew Method: brew value"
+      ],
+      ["L", "stufftr"],
+      ["l", "coffee-in-cafe", "stufftr"]
+    ],
+    "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+  }
+}

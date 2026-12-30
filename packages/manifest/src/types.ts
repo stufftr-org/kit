@@ -8,6 +8,7 @@
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { ManifestAction } from './actionTypes';
+import type { RatingScale } from './ratingScale';
 import type { Rule } from './rules';
 import type { Template } from './template';
 import type { ManifestView } from './viewTypes';
@@ -44,10 +45,23 @@ export type NostrTarget = {
   path?: string;
   /**
    * Fixed elements written after the value in the tag, e.g. `['web']` for NIP-48's
-   * `["proxy", <url>, "web"]`. Reading takes the value (the tag's second element) as usual
+   * `["proxy", <url>, "web"]`. Where fields share a tag name (the categories of a rating), each
+   * reads the tags with its own (`targetTags`)
    */
   tagExtra?: string[];
+  /**
+   * A number written on a scale others share, and read back in the field's own (`ratingScale`):
+   * `fraction` of its maximum (`0.800`), or whole `stars` from 1 to 5 (left out in between)
+   */
+  scale?: RatingScale;
 };
+
+/** A tag every event of a kind has, whatever the values are */
+export interface FixedTag {
+  kind: number;
+  /** Its name and its elements, e.g. `["m", "place"]` */
+  tag: string[];
+}
 
 export type FieldMapBehavior = 'first-active' | 'all-active';
 
@@ -278,9 +292,12 @@ export interface NostrPostManifest {
   titleTemplate?: Template;
   /**
    * The `d` tag of its addressable events, filled with the post's values and made a NIP-54 d-tag
-   * (`bitcoin-beer`); without it, the title's (when `titleTemplate` is set)
+   * (`bitcoin-beer`); without it, the title's (when `titleTemplate` is set). With the mode `id` it
+   * says which thing the event is about, by its id, as it is (`place:osm:node:1`)
    */
   dTagTemplate?: Template;
+  /** Tags each of its events of a kind has, e.g. `{ "kind": 34259, "tag": ["m", "place"] }` */
+  fixedTags?: FixedTag[];
   /** Field ids in the order a list shows them in a small box (#801); default: the fields' order */
   preview?: string[];
   /**

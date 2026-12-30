@@ -214,7 +214,8 @@ Its props:
 | `actions`        | What runs besides publishing the post, e.g. creating a venue's wiki page, see [actions](#actions) |
 | `alt`            | The [alt text](#alt-text) template of every kind it publishes |
 | `titleTemplate`  | The `title` tag of its events, filled with the post's values, e.g. `{ "pattern": "${name} (Beer)", "mode": "raw" }`; no field maps to `title` then ([wiki entities](#title-and-d-tag-templates)) |
-| `dTagTemplate`   | The `d` tag of its addressable events, filled and made a NIP-54 d-tag (`bitcoin-beer`); without it, the title's when `titleTemplate` is set |
+| `dTagTemplate`   | The `d` tag of its addressable events, filled and made a NIP-54 d-tag (`bitcoin-beer`); without it, the title's when `titleTemplate` is set. With the mode `id` it names the thing the post is about by its id, kept as it is: `{ "pattern": "place:${venue}", "mode": "id" }` gives `place:osm:node:123` (a place's OpenStreetMap id, else its point; another thing's page address). A second post about the same thing then replaces the author's first |
+| `fixedTags`      | Tags each of its events of a kind has, whatever the values: `[{ "kind": 34259, "tag": ["m", "place"] }]`. Not `d` |
 | `lists`, `listType` | Lists people save its events to, see [saving to lists](#saving-to-lists) (`@stufftr/list`'s part) |
 | `wikiConfig`     | Wiki entity types only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part) |
 | `preview`        | Field ids in the order a list shows them in a small box, most important first, see [previews](#lists-on-an-entity-page); default: the order of its fields |
@@ -300,7 +301,7 @@ The texts are what translations replace.
 | `target`    | Stored in                                                                     | Notes                                                   |
 | ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `'content'` | The event content. For NIP-78 (30078) posts a JSON object, at `path` if given | `path`: dot path, e.g. `"venue.address.city"`           |
-| `'tag'`     | A tag named `tagName`: relay-filterable                                       | e.g. `t`, `a`, `i`, `g`, `title`, `rating`. `tagExtra`: fixed elements after the value, e.g. `{ tagName: "proxy", tagExtra: ["web"] }` writes NIP-48's `["proxy", <url>, "web"]` |
+| `'tag'`     | A tag named `tagName`: relay-filterable                                       | e.g. `t`, `a`, `i`, `g`, `title`, `rating`. `tagExtra`: fixed elements after the value, e.g. `{ tagName: "proxy", tagExtra: ["web"] }` writes NIP-48's `["proxy", <url>, "web"]`. Fields sharing a tag name are told apart by it when read: a review's `["rating", "0.900", "drinks"]` is the field's with `tagExtra: ["drinks"]`. `scale`: a number on a scale other apps share, read back in the field's own (its schema's `maximum`, default 5): `"fraction"` writes 4 of 5 as `0.800`, `"stars"` as `4`, whole stars from 1 to 5 only ([reviews](/guide/reviews.md)) |
 | `'table'`   | A row of the infobox table in a wiki entity's content (kind 30818); a [group](#groups) as a table of its own, on every kind with plain text | Wiki pages are written by `@stufftr/wiki`, not the core coordinator |
 
 Built-in fields: `StrText`, `StrTextarea`, `StrNumber` (`step`, limits from the schema's `minimum`/`maximum`), `StrSelect` (with `options`), `StrCheckbox`.
@@ -556,7 +557,7 @@ Every event an action makes is checked **before signing** against the action's r
 In normal mode, `mapTo` and `publishFormats` may only name an allowlist of kinds: `1`, `1111`, `20`–`22`, `1063`, `9802` and `30000`–`39999` without the NIP-51 sets (`30000`–`30007`, `30015`, `30030`), `37375` (the old Cashu wallet) and `39000`–`39009` (NIP-29 group metadata).
 New kinds fail closed.
 Profiles, contacts, deletions, reactions, reposts, reports, zap requests, wallet and auth kinds are what registered actions make, under their own contracts (`@stufftr/list` saving to `10003`/`30003`), not form fields.
-A `mapTo` may not write the `d` tag of kind 30078 either: such posts get `stufftr:<manifest id>:<uuid>`, so a hidden field can't overwrite a published manifest or another app's data.
+A `mapTo` may not write the `d` tag of kind 30078 either, nor `fixedTags` any `d`: such posts get `stufftr:<manifest id>:<uuid>`, so a hidden field can't overwrite a published manifest or another app's data.
 Advanced mode lifts both: a setting of the device (`setAdvancedMode` of `@stufftr/posts/browser`; the manifest creator's "Advanced mode" switch) that every composer on the site follows, or `advanced` on one composer.
 The signer is the last check (`allowedKind`, `kindIssues` of `@stufftr/manifest/kindPolicy`).
 
@@ -630,13 +631,13 @@ A venue entity's photos, reviews with their numbers, and events, each with "Add"
 },
 "reviews": {
   "type": "StrFeed",
-  "props": { "label": "Reviews", "kinds": [1, 30078], "manifests": ["venue-review-v1"], "links": { "$state": "/host/event/links" } },
+  "props": { "label": "Reviews", "kinds": [1, 34259, 30078], "manifests": ["venue-review-v1"], "links": { "$state": "/host/event/links" } },
   "children": []
 },
 "reviews-numbers": {
   "type": "StrAggregate",
   "props": {
-    "manifests": ["venue-review-v1"], "kinds": [1, 30078], "links": { "$state": "/host/event/links" },
+    "manifests": ["venue-review-v1"], "kinds": [1, 34259, 30078], "links": { "$state": "/host/event/links" },
     "aggregate": [{ "op": "count", "as": "reviewsCount" }, { "op": "mean", "field": "rating", "as": "reviewsMean" }],
     "hideEmpty": true
   },
@@ -658,7 +659,7 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 | ------------ | -------------------------------------------------------------------------------------------------- |
 | `label`      | The list's heading                                                                                 |
 | `links`      | Posts linking one of these: addresses (`a`, and `A` of NIP-22 comments), ids (`e`, `E`) and `i` values (gigs naming an artist's profiles before the artist had a page), one filter per kind of link |
-| `kinds`      | Only these kinds, e.g. `[1, 30078]` for reviews, `[31922, 31923]` for calendar events. Without it, any kind but reactions, deletions and other wiki pages |
+| `kinds`      | Only these kinds, e.g. `[1, 34259]` for [reviews](/guide/reviews.md), `[31922, 31923]` for calendar events. Without it, any kind but reactions, deletions and other wiki pages |
 | `manifests`  | Only posts made with these post types (their ids: the `l` label or the manifest's `a` tag)         |
 | `postType`   | A post type's address: posts carrying its label, shown with it                                     |
 | `filters`    | [Filters](#filters): posts matching any of them |

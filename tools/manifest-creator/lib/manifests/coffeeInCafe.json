@@ -1,10 +1,10 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "coffee-in-cafe",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "metadata": {
     "name": "Coffee-in-Cafe Review",
-    "description": "Review both the coffee and the cafe in one form. Extends venue-review-v1 (venue, location, rating, photos, kind1+nip78 publishing) and adds coffee-specific fields.",
+    "description": "Review both the coffee and the cafe in one form. Extends venue-review-v1 (venue, location, rating, photos, publishing as a note and a review) and adds coffee-specific fields.",
     "tags": ["coffee", "cafe", "review"]
   },
   "extends": "30078:6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d:stufftr:venue-review-v1",
@@ -37,6 +37,10 @@
                   "target": "content"
                 },
                 {
+                  "kind": 34259,
+                  "target": "content"
+                },
+                {
                   "kind": 30078,
                   "target": "content",
                   "path": "review"
@@ -57,8 +61,14 @@
                   "kind": 1,
                   "target": "tag",
                   "tagName": "origin"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "origin"
                 }
-              ]
+              ],
+              "mapBehavior": "all-active"
             },
             "children": []
           },
@@ -73,8 +83,14 @@
                   "kind": 1,
                   "target": "tag",
                   "tagName": "roast"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "roast"
                 }
-              ]
+              ],
+              "mapBehavior": "all-active"
             },
             "children": []
           },
@@ -89,8 +105,14 @@
                   "kind": 1,
                   "target": "tag",
                   "tagName": "brew"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "brew"
                 }
-              ]
+              ],
+              "mapBehavior": "all-active"
             },
             "children": []
           }

@@ -1,12 +1,13 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "cafe-review-v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "metadata": {
     "name": "Cafe Review",
-    "description": "Multi-event cafe review: main review as Kind 1 (visible everywhere) + detailed aspect ratings in NIP-78 (wifi, laptop-friendly, coffee, food, vibe) for advanced discovery",
+    "description": "Review a cafe: the venue review with ratings for its wifi, coffee, food, atmosphere, and how well one can work there. As a note (kind 1) and a review other apps read (kind 34259)",
     "tags": ["cafe", "review", "coworking"]
   },
+  "extends": "30078:6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d:stufftr:venue-review-v1",
   "body": [
     {
       "format": "json-render@0.24",
@@ -15,13 +16,37 @@
         "elements": {
           "post": {
             "type": "StrPost",
-            "props": {},
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "kind1-note",
+                  "label": "Public post",
+                  "description": "A public note (kind 1) that works in any Nostr client.",
+                  "kinds": [1],
+                  "default": false,
+                  "userSelectable": true
+                },
+                {
+                  "id": "review",
+                  "label": "Only the review",
+                  "description": "Only the review (kind 34259), which review apps read and other clients leave out of their feeds.",
+                  "kinds": [34259],
+                  "userSelectable": true,
+                  "default": false
+                },
+                {
+                  "id": "hybrid-review",
+                  "label": "Both",
+                  "description": "A public note (kind 1) and the review (kind 34259) beside it.",
+                  "kinds": [1, 34259],
+                  "userSelectable": true,
+                  "default": true
+                }
+              ]
+            },
             "children": [
-              "review",
+              "...",
               "cafeName",
-              "overallRating",
-              "location",
-              "tags",
               "wifiRating",
               "laptopFriendly",
               "coffeeQuality",
@@ -33,87 +58,34 @@
           "review": {
             "type": "StrTextarea",
             "props": {
-              "label": "Review",
-              "placeholder": "Share your cafe experience...",
-              "type": "string",
-              "required": true,
-              "mapTo": [
-                {
-                  "kind": 1,
-                  "target": "content"
-                }
-              ]
-            },
-            "children": []
+              "placeholder": "Share your cafe experience..."
+            }
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "suggestions": ["cafe", "coffee", "coworking", "wifi", "food"]
+            }
           },
           "cafeName": {
             "type": "StrText",
             "props": {
               "label": "Cafe Name",
-              "placeholder": "Name of the cafe",
               "type": "string",
-              "required": true,
               "mapTo": [
                 {
                   "kind": 1,
                   "target": "tag",
                   "tagName": "venue"
                 }
-              ]
-            },
-            "children": []
-          },
-          "overallRating": {
-            "type": "StrStars",
-            "props": {
-              "label": "Overall Rating",
-              "type": "number",
-              "schema": {
-                "maximum": 5
-              },
-              "required": true,
-              "mapTo": [
-                {
-                  "kind": 1,
-                  "target": "tag",
-                  "tagName": "rating"
-                }
-              ]
-            },
-            "children": []
-          },
-          "location": {
-            "type": "StrGeo",
-            "props": {
-              "label": "Location",
-              "type": "geo",
-              "mapTo": [
-                {
-                  "kind": 1,
-                  "target": "tag",
-                  "tagName": "g"
-                }
               ],
-              "precision": 7
+              "description": "In reviews written before the venue was looked up"
             },
-            "children": []
-          },
-          "tags": {
-            "type": "StrHashtag",
-            "props": {
-              "label": "Tags",
-              "type": "string[]",
-              "mapTo": [
-                {
-                  "kind": 1,
-                  "target": "tag",
-                  "tagName": "t"
-                }
-              ],
-              "attachTo": "review",
-              "suggestions": ["cafe", "coffee", "coworking", "wifi", "food"]
-            },
-            "children": []
+            "children": [],
+            "visible": {
+              "$state": "/host/mode",
+              "eq": "view"
+            }
           },
           "wifiRating": {
             "type": "StrStars",
@@ -124,6 +96,13 @@
                 "maximum": 5
               },
               "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "tagExtra": ["wifi"],
+                  "scale": "fraction"
+                },
                 {
                   "kind": 30078,
                   "target": "content",
@@ -143,6 +122,13 @@
               },
               "mapTo": [
                 {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "tagExtra": ["laptop-friendly"],
+                  "scale": "fraction"
+                },
+                {
                   "kind": 30078,
                   "target": "content",
                   "path": "ratings.laptopFriendly"
@@ -160,6 +146,13 @@
                 "maximum": 5
               },
               "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "tagExtra": ["coffee"],
+                  "scale": "fraction"
+                },
                 {
                   "kind": 30078,
                   "target": "content",
@@ -179,6 +172,13 @@
               },
               "mapTo": [
                 {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "tagExtra": ["food"],
+                  "scale": "fraction"
+                },
+                {
                   "kind": 30078,
                   "target": "content",
                   "path": "ratings.food"
@@ -197,6 +197,13 @@
               },
               "mapTo": [
                 {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "tagExtra": ["atmosphere"],
+                  "scale": "fraction"
+                },
+                {
                   "kind": 30078,
                   "target": "content",
                   "path": "ratings.vibe"
@@ -214,6 +221,13 @@
                 "maximum": 5
               },
               "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "tagExtra": ["quietness"],
+                  "scale": "fraction"
+                },
                 {
                   "kind": 30078,
                   "target": "content",

@@ -69,8 +69,8 @@ describe('a beer without a page', () => {
   it.each([
     ['note', []],
     ['note', ['untappd:beer:5', untappd]],
-    ['app-data', []],
-    ['app-data', ['untappd:beer:5', untappd]],
+    ['review', []],
+    ['review', ['untappd:beer:5', untappd]],
   ])('is read back by name and ids (%s, %j)', (format, ids) => {
     const event = reviewOf(ids, format);
     const values = extractPrefillFromEvent(event, beerReview);

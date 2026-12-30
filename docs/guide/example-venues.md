@@ -8,11 +8,11 @@ This page goes through them; each key is explained in the [manifest reference](/
 | Manifest | Publishes | How it links the venue page |
 | --- | --- | --- |
 | `venue-entity-v1` | The venue's page, kind 30818 | It is the page |
-| `venue-review-v1` | A review: a note (kind 1), its data (kind 30078) or both | Its venue field creates or finds the page and links it |
+| `venue-review-v1` | A review: a note (kind 1), a review other apps read (kind 34259) or both | Its venue field creates or finds the page and links it |
 | `venue-media-v1` | Photos (kind 20) or a video (kind 21, 22) | The same, with nothing but the link |
 | `calendar-event-venue-v1` | A calendar event (kinds 31922, 31923) | Its location field, the same way |
 | `save-place-v1` | Nothing: it saves the place to the author's lists | Its venue field creates or finds the page it saves |
-| `coffee-in-cafe` | A review of the coffee and the cafe | It extends `venue-review-v1` |
+| `coffee-in-cafe`, `cafe-review-v1` | A review of the coffee and the cafe; a cafe's with ratings for its wifi, food and more | They extend `venue-review-v1` |
 
 Open them in the creator (its examples) to try them, or read the files in [tools/manifest-creator/lib/manifests](https://github.com/stufftr-org/kit/tree/main/tools/manifest-creator/lib/manifests).
 
@@ -43,7 +43,8 @@ Last, `posts` lists every post about the place, whatever it was made with: notes
 
 ## The review
 
-`venue-review-v1` writes a public note, its structured data (NIP-78) or both: the author picks one of its `publishFormats`.
+`venue-review-v1` writes a public note, a [review other apps read](/guide/reviews.md) (kind 34259) or both: the author picks one of its `publishFormats`.
+Reviews written before that as app data (kind 30078) are still shown.
 Its `venue` field is a [place](/guide/fields.md#place-strvenue) with `wikiEntity`, the venue page's manifest.
 The post's `create-venue-page` [action](/reference/manifest.md#actions) runs before publishing: it finds the place's page, and with the author's consent creates or updates it.
 `default: false` starts that checkbox unticked.

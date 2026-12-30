@@ -26,7 +26,9 @@ describe('str-map on dashboards', () => {
       signal: new AbortController().signal,
     });
     expect(fetchEvents).toHaveBeenCalledWith(
-      expect.arrayContaining([expect.objectContaining({ '#l': ['venue-review-v1'], kinds: [1] })]),
+      expect.arrayContaining([
+        expect.objectContaining({ '#l': ['venue-review-v1'], kinds: [1, 34259] }),
+      ]),
       undefined,
       expect.anything()
     );

@@ -90,6 +90,9 @@ describe('StrAggregate’s numbers (#696)', async () => {
     const copy = { ...data, kind: 30078, tags: [...data.tags, ['e', note.id]] } as SignedEvent;
     const rows = aggregateRows([copy, note], source, post);
     expect(rows.map((row) => row.values.rating)).toEqual([4]);
+    // The same beside a review of kind 34259 (#1004)
+    const shared = { ...copy, kind: 34259 } as SignedEvent;
+    expect(aggregateRows([shared, note], source, post)).toHaveLength(1);
     const stranger = { ...copy, pubkey: 'c'.repeat(64) } as SignedEvent;
     expect(aggregateRows([stranger, note], source, post)).toHaveLength(2);
   });

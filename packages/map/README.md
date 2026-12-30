@@ -40,9 +40,9 @@ const sources = [
 ];
 ```
 
-- `nostrSource`: `kinds` (default 1, 30078 and the kinds registered as posts about places; without those when `tags` ask for more than `i`), `authors`, `tags`, `relays`, `limit`, `toItem`.
+- `nostrSource`: `kinds` (default 1, 34259, 30078 and the kinds registered as posts about places; without those when `tags` ask for more than `i`), `authors`, `tags`, `relays`, `limit`, `toItem`.
   It asks by the area's geohash cells (`areaFilter` of `@stufftr/core/helpers/geoArea`).
-  Of kind 30078 (a review published as data only) it takes posts made with a post type.
+  Of kind 30078 (an older review published as data only) it takes posts made with a post type.
   A package registers a kind of posts about places with its kind reader's `place` ([PLUGINS.md](../../PLUGINS.md#kind-readers)): the map and places' cards then ask for it. Other apps' place reviews (kind 30360) come so, with `import '@stufftr/place-review/components'`.
   Places whose posts give no name get OpenStreetMap's (`placeNames`), except those of private posts.
   Posts kept in the user's private spaces are included while a space is open (`addSpace` of `@stufftr/local/private`), as in every read.
