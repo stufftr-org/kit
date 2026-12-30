@@ -1,12 +1,17 @@
 /**
  * A post's `titleTemplate` and `dTagTemplate` (Q20 on #698), filled with its values when it is
  * published: the `title` tag of its events, and the `d` tag of its addressable ones as a NIP-54
- * d-tag (`Bitcoin (Beer)` → `bitcoin-beer`), from the d-tag template, else the title.
+ * d-tag (`Bitcoin (Beer)` → `bitcoin-beer`), from the d-tag template, else the title. One with the
+ * mode `id` names the thing the post is about, so there is one post per person and thing.
  */
 
+import { fillPlaceholders } from '@stufftr/core/helpers/placeholders';
 import { nip54DTag } from '@stufftr/core/helpers/textNormalize';
 import { fillTemplate } from '@stufftr/manifest/templateFill';
-import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
+import { thingOf } from '@stufftr/manifest/things';
+import type { EventBundle, NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { baseType, listValue } from '@stufftr/manifest/valueSchema';
+import { pluginCells } from '@stufftr/plugins/cells';
 
 /** The title its template gives; undefined without one or when nothing is left */
 export function templateTitle(
@@ -17,12 +22,40 @@ export function templateTitle(
   return (template && fillTemplate(template, values, post.fields)) || undefined;
 }
 
+/**
+ * What a value names, by the id that stays: a place's on OpenStreetMap, as everyone may have a page
+ * of their own for it, or its point on the map; of others their page's address
+ */
+function idOfValue(value: unknown, field: PostField): string | undefined {
+  const [first] = listValue(value);
+  const { page, ids = [] } = thingOf(first, field, pluginCells) ?? {};
+  const known = ids.filter(({ tag }) => tag !== 'r').map(({ id }) => id);
+  return baseType(field.type) === 'geo' ? (known[0] ?? page) : (page ?? known[0]);
+}
+
+/** `place:osm:node:1`: the same thing gives the same d-tag; undefined when one can't be told */
+function thingDTag(
+  pattern: string,
+  values: Record<string, unknown>,
+  fields: readonly PostField[]
+): string | undefined {
+  let isKnown = true;
+  const filled = fillPlaceholders(pattern, (name) => {
+    const field = fields.find((f) => f.id === name);
+    const id = field && idOfValue(values[name], field);
+    if (!id) isKnown = false;
+    return id ?? '';
+  });
+  return isKnown ? filled : undefined;
+}
+
 /** The d-tag its templates give (the d-tag template's, else the title's) */
 export function templateDTag(
   post: NostrPostManifest,
   values: Record<string, unknown>
 ): string | undefined {
   const template = post.dTagTemplate;
+  if (template?.mode === 'id') return thingDTag(template.pattern, values, post.fields);
   const filled = template ? fillTemplate(template, values, post.fields) : '';
   return nip54DTag(filled || (templateTitle(post, values) ?? '')) || undefined;
 }

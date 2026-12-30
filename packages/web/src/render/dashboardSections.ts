@@ -158,8 +158,20 @@ export function sectionList(value: unknown): string[] {
   return value.split(/[\s,]+/).filter(Boolean);
 }
 
+/**
+ * Leaves out the page's own menu (`on`), as the app's lists its sections; not a menu inside a section,
+ * nor tabs
+ */
+export function leaveOutMenu(root: ParentNode, on: boolean): void {
+  for (const menu of root.querySelectorAll('str-section-menu')) {
+    if (!parentSection(menu)) menu.toggleAttribute('no-nav', on);
+  }
+}
+
 /** What `watchSections` follows and tells */
 export interface SectionWatch {
+  /** The app's menu lists the sections: the page's own is left out */
+  noMenu?: () => boolean;
   /** Show only these sections (`section`); empty: all */
   sections: () => readonly string[];
   /** Anchors on: open `#<id>` and keep the URL on the section in view */
@@ -214,6 +226,7 @@ export function watchSections(
   const apply = () => {
     observer.disconnect();
     showOnlySections(root, watch.sections());
+    if (watch.noMenu) leaveOutMenu(root, watch.noMenu());
     observer.observe(root, OBSERVED);
     soon();
   };

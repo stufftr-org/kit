@@ -9,6 +9,7 @@ import type {
   Conversation,
   MessageDraft,
   NewConversation,
+  RemovedFrom,
   Rumor,
   TransportCapabilities,
   TransportEvents,
@@ -16,6 +17,9 @@ import type {
 } from '../types';
 
 export const [me, ann, ben] = ['1', '2', '3'].map((c) => c.repeat(64)) as [string, string, string];
+
+/** The relay its invite links name */
+export const INVITES = 'wss://invites.example.com';
 
 const channel = (name: string): Conversation => ({
   id: `town:${name}`,
@@ -44,6 +48,9 @@ export async function town({ capabilities, session, ...options }: TownOptions = 
   const founded: NewConversation[] = [];
   /** The links joined with */
   const joined: string[] = [];
+  /** The relays each invite was read from; undefined: the link's */
+  const previewed: Array<readonly string[] | undefined> = [];
+  let removals: RemovedFrom[] = [];
   const transport: ChatTransport = {
     id: 'town',
     level: 'basic',
@@ -58,6 +65,7 @@ export async function town({ capabilities, session, ...options }: TownOptions = 
     textKind: 9,
     tagsFor: () => [],
     opens: (target) => target.includes('/invite/'),
+    inviteRelays: () => [INVITES],
     connect: async (context) => {
       events = context;
       for (const c of Object.values(channels)) context.onConversation(c);
@@ -72,21 +80,26 @@ export async function town({ capabilities, session, ...options }: TownOptions = 
           }
           return { success: true, data: undefined };
         },
-        preview: async (target) => ({
-          success: true,
-          data: {
-            title: 'Village',
-            about: 'Nearby',
-            ...(target.includes('known') ? { joined: channels.general.id } : {}),
-          },
-        }),
+        preview: async (target, relays) => {
+          previewed.push(relays);
+          const known = target.includes('known') ? { joined: channels.general.id } : {};
+          return { success: true, data: { title: 'Village', about: 'Nearby', ...known } };
+        },
         open: async (target) => {
           joined.push(target);
+          events?.onConversation(village);
           return { success: true, data: village };
         },
         send: async (_c, rumor) => {
           sent.push(rumor);
           return { success: true, data: undefined };
+        },
+        removals: {
+          list: () => removals,
+          dismiss: (community) => {
+            removals = removals.filter((r) => r.community !== community);
+            context.onChange();
+          },
         },
         files: { attachments: () => [] } as never,
         stop: () => {},
@@ -115,9 +128,30 @@ export async function town({ capabilities, session, ...options }: TownOptions = 
     if (!events) throw new Error('Not connected');
     return events;
   };
+  /** A moderator removes the user from a community */
+  const remove = (from: RemovedFrom): void => {
+    removals = [from];
+    for (const c of Object.values(channels)) {
+      if (c.community?.id === from.community) tell().onLeft(c.id);
+    }
+    tell().onChange();
+  };
   const says = (pubkey: string, text: string, conversation?: Conversation) =>
     arrives(pubkey, textMessage(text), conversation);
   const replies = (pubkey: string, root: Rumor, text: string, to?: Rumor) =>
     arrives(pubkey, threadReply(root, { content: text }, to));
-  return { chat, channels, village, founded, joined, sent, arrives, says, replies, tell };
+  return {
+    chat,
+    channels,
+    village,
+    founded,
+    joined,
+    previewed,
+    sent,
+    arrives,
+    says,
+    replies,
+    tell,
+    remove,
+  };
 }

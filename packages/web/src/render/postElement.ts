@@ -190,6 +190,7 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) alt?: Template;
   @property({ attribute: false }) titleTemplate?: Template;
   @property({ attribute: false }) dTagTemplate?: Template;
+  @property({ attribute: false }) fixedTags?: unknown[];
   @property({ attribute: false }) preview?: string[];
   @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
 
@@ -198,10 +199,7 @@ export class StrPost extends StrElement {
    * for whoever writes the post type (the manifest creator's preview), off everywhere else
    */
   @property({ type: Boolean }) standards = false;
-  /**
-   * Doesn't look for posts that may be the same one, in its form and before publishing (#956).
-   * The attribute works on anything around it too, e.g. `<body>`
-   */
+  /** Doesn't look for posts that may be the same one (#956); also on anything around it, e.g. `<body>` */
   @property({ type: Boolean, reflect: true, attribute: 'no-similar' }) noSimilar = false;
   /** Those warnings (set by `<str-render>` while `standards` is on) */
   @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];

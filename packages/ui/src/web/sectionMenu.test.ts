@@ -43,6 +43,16 @@ describe('<str-section-menu> (#696, Q35)', () => {
     expect(section('scene').active).toBe(false);
   });
 
+  it('shows only the section, without the menu, where an app lists them itself', async () => {
+    const { el, section } = await menu();
+    el.noNav = true;
+    el.selected = 'month';
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('nav')).toBeNull();
+    expect(section('month').active).toBe(true);
+    expect(section('scene').active).toBe(false);
+  });
+
   it('shows the section a sub-section is in when that is selected', async () => {
     const { el, section } = await menu();
     el.selected = 'venues';

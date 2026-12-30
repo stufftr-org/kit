@@ -620,7 +620,7 @@ html`<str-theme-editor mode="compact" apply="page" keep="device"></str-theme-edi
 - Edits a [theme](#themes): design system, light or dark (`<str-segmented>`: the app's, auto, light, dark), size, font (suggesting `.fonts`, default `themeFonts`), font size, roundness, shadows, spacing, the five seed colors, and the whole theme as JSON (for parts and dark seeds; text that isn't a theme shows an error and changes nothing).
 - `.theme` (`StrTheme`, default `{}`); `.presets` (`{ label, theme }`): a button each to start from; Reset clears the theme.
 - Copies the theme as JSON and as CSS (`themeCss`) with `<str-copy>`; `hide-code` leaves both out (e.g. a settings page for everyone).
-- `mode`: `full` (the default) shows everything; `compact` only one `<str-segmented>` of Auto, Light, Dark and the presets (the preset the theme is, else its light or dark; Auto also when the theme leaves it to the app), and Customize, which opens the full editor in a `<str-popover-panel>` beside it.
+- `mode`: `full` (the default) shows everything; `compact` only one `<str-segmented>` of Auto, Light, Dark and the presets (the preset the theme is, else its light or dark; Auto also when the theme leaves it to the app), and Customize, which opens the full editor in a `<str-popover-panel>` beside it, or with `customize-below` under the switch.
   Light or dark is set on the theme as it is; a preset replaces it.
 - `apply`: where the theme goes.
   `preview` (also `apply` without a value, or `true`): on the page (`applyTheme`) while the editor is, a live preview; it comes off when the editor leaves.
@@ -803,7 +803,7 @@ html`<str-split start-size="30%" collapsible>
   Only the selected section shows.
   Fires `str-select` (`{ selected }`).
   Parts: `header`, `tab`, `content`.
-- **`<str-section-menu>`** (`@stufftr/ui/web/section-menu`; `StrMenu` in a spec): its `<str-section>` children as a menu beside them (above on a narrow screen), one shown at a time; the sections inside each are its sub-entries, and picking one shows its section and scrolls to it.
+- **`<str-section-menu>`** (`@stufftr/ui/web/section-menu`; `StrMenu` in a spec): its `<str-section>` children as a menu beside them (above on a narrow screen), one shown at a time; the sections inside each are its sub-entries, and picking one shows its section and scrolls to it. `no-nav`: only the shown section, for an app whose own menu lists them.
   `selected` (default the first; a sub-section's id shows the section it is in).
   Fires `str-select` (`{ selected }`).
   Messages: `SectionMenuMessages` (`DEFAULT_SECTION_MENU_MESSAGES`: the menu's name for screen readers).

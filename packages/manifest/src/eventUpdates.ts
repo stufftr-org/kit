@@ -6,12 +6,14 @@
  */
 
 import { isCommentKind } from '@stufftr/core/nostr/comments';
-import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import type { DisplayableEvent, NostrTag } from '@stufftr/core/nostr/event';
 import { matchFieldOption } from './enumOptions';
 import { getFieldsByKind, isStructuredContentKind } from './manifestMappings';
 import { setValueAtPath } from './objectPath';
 import { lineFields, parsePostRoles } from './postRoles';
-import type { NostrPostManifest, PostField } from './types';
+import { toScale } from './ratingScale';
+import { tagMatcher } from './targetTags';
+import type { NostrPostManifest, NostrTarget, PostField } from './types';
 
 export const UPDATE_COMMENT_PATTERN = /^update\s*:\s*([^:]+?)\s*:\s*([\s\S]+)$/i;
 
@@ -129,21 +131,44 @@ const applyContentUpdate = (
   return { ...event, content: JSON.stringify(structuredContent) };
 };
 
+/** A rating on the scales others read (`ratingScale`): all its tags change, or the old one counts */
+const applyScaled = (
+  event: DisplayableEvent,
+  field: PostField,
+  value: unknown,
+  all: readonly NostrTarget[]
+): DisplayableEvent => {
+  const scaled = field.mapTo.filter((t) => t.kind === event.kind && t.target === 'tag' && t.scale);
+  const others = event.tags.filter((tag) => !scaled.some((t) => tagMatcher(t, all)(tag)));
+  const own = scaled.flatMap(({ tagName, tagExtra = [], scale }): NostrTag[] => {
+    const text = scale && toScale(value, field, scale);
+    return tagName && text ? [[tagName, text, ...tagExtra]] : [];
+  });
+  return { ...event, tags: [...others, ...own] };
+};
+
 const applyTagUpdate = (
   event: DisplayableEvent,
   field: PostField,
-  value: string | number | boolean | string[]
+  value: string | number | boolean | string[],
+  all: readonly NostrTarget[]
 ): DisplayableEvent => {
   const targets = field.mapTo;
   const target = targets.find(
     (candidate) => candidate.kind === event.kind && candidate.target === 'tag'
   );
   if (!target?.tagName) return event;
+  if (target.scale) return applyScaled(event, field, value, all);
 
-  const filteredTags = event.tags.filter((tag) => tag[0] !== target.tagName);
+  const isOwn = tagMatcher(target, all);
+  const filteredTags = event.tags.filter((tag) => !isOwn(tag));
   const nextValues = Array.isArray(value) ? value : [value];
   const nextTags = nextValues.map(
-    (item) => [target.tagName as string, serializeTagValue(item)] as [string, string]
+    (item): NostrTag => [
+      target.tagName as string,
+      serializeTagValue(item),
+      ...(target.tagExtra ?? []),
+    ]
   );
 
   return { ...event, tags: [...filteredTags, ...nextTags] };
@@ -170,6 +195,7 @@ const applySingleUpdateComment = (
   fieldsById: Map<string, PostField>,
   interactionEvent: DisplayableEvent,
   roleFields: PostField[],
+  all: readonly NostrTarget[],
   applyLine?: ApplyFieldLine
 ): DisplayableEvent => {
   if (!isCommentKind(interactionEvent.kind)) return event;
@@ -200,7 +226,7 @@ const applySingleUpdateComment = (
     current =
       target.target === 'content'
         ? applyContentUpdate(current, field, parsedValue, roleFields)
-        : applyTagUpdate(current, field, parsedValue);
+        : applyTagUpdate(current, field, parsedValue, all);
   }
 
   return current;
@@ -235,9 +261,15 @@ export const applyUpdateCommentsToEvent = (
 ): DisplayableEvent => {
   if (!manifest || !interactionEvents || interactionEvents.length === 0) return event;
 
-  const fieldsById = new Map(
-    getFieldsByKind(manifest, event.kind, [event.kind]).map((field) => [field.id, field])
-  );
+  const fields = getFieldsByKind(manifest, event.kind, [event.kind]);
+  const all = fields.map((field) => field.target);
+  // A field comes once per target: the last counts, of a rating all those on a scale
+  const fieldsById = new Map<string, PostField>();
+  for (const field of fields) {
+    const before = fieldsById.get(field.id)?.mapTo.filter((t) => t.scale) ?? [];
+    const mapTo = field.target.scale ? [...before, field.target] : [field.target];
+    fieldsById.set(field.id, { ...field, mapTo });
+  }
   if (fieldsById.size === 0) return event;
   const roleFields = lineFields(manifest.fields, event.kind);
 
@@ -254,7 +286,7 @@ export const applyUpdateCommentsToEvent = (
 
   return sorted.reduce(
     (current, interaction) =>
-      applySingleUpdateComment(current, fieldsById, interaction, roleFields, applyLine),
+      applySingleUpdateComment(current, fieldsById, interaction, roleFields, all, applyLine),
     event
   );
 };

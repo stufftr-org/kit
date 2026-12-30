@@ -45,6 +45,8 @@ import {
 } from './chatRowContext';
 import { chatInputView, closedNote, loadForm, showFiles } from './chatSend';
 import { chatStyles } from './chatStyles';
+import type { InviteRelays } from './communityElement';
+import { communityView } from './communityView';
 import { type DetailsTarget, detailsView } from './details';
 import type { RowContext } from './messageRow';
 import './inputElement';
@@ -63,6 +65,10 @@ export class NostrChat extends ChatElement {
   static override styles = [...strStyles, fileDropStyles, chatStyles, selectionBarStyles];
 
   @property() conversation?: string;
+  /** Instead of a conversation: a community's id (`concord:…`) or invite link, and one channel of it */
+  @property() community?: string;
+  @property() channel?: string;
+  @property({ attribute: false }) inviteRelays?: InviteRelays;
   @property() transport: TransportId | 'auto' = 'auto';
   @property() target?: string;
   /** The open thread: its first message's id */
@@ -76,16 +82,13 @@ export class NostrChat extends ChatElement {
   /** Which plugins' views show in messages; `*` for all */
   @property({ attribute: 'view-plugins' }) viewPlugins?: string;
   @property() mode: 'read' | 'write' | 'read-write' = 'read-write';
+  @property() heading = '';
   @property({ attribute: 'min-security' }) minSecurity: SecurityLevel = 'public';
-  @property({
-    attribute: 'allow-downgrade',
-    converter: (value) => value !== 'false',
-  })
+  @property({ attribute: 'allow-downgrade', converter: (value) => value !== 'false' })
   allowDowngrade = true;
+  @property({ type: Object }) config?: ChatConfig;
   /** Photos and files get a button of their own next to the + menu, not an item in it */
   @property({ type: Boolean, attribute: 'files-button' }) filesButton = false;
-  @property() heading = '';
-  @property({ type: Object }) config?: ChatConfig;
 
   @state() _opened: OpenedConversation = { type: 'none' };
   @state() _opening = false;
@@ -450,6 +453,7 @@ export class NostrChat extends ChatElement {
 
   override render() {
     const { _chat: chat, _open: conversation, _transport: transport } = this;
+    if (this.community) return communityView(this);
     if (!chat) return this._signIn();
     const notice = this._notice
       ? html`<div class="notice str-message" role="status">${this._notice}</div>`

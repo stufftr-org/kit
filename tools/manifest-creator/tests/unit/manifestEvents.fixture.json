@@ -362,7 +362,7 @@
     }
   },
   "beer-review-v1": {
-    "note": "Recorded again in #472 (ADR-0032): the text names the venues that have no wiki page",
+    "note": "Recorded again in #472 (ADR-0032): the text names the venues that have no wiki page; and in #1004: the review beside the note is kind 34259 instead of 30078",
     "values": {
       "beer": [
         {
@@ -435,22 +435,32 @@
           "content": "review value\nTasted at: Garage\nPurchased at: Garage"
         }
       ],
-      "app-data": [
+      "review": [
         {
-          "kind": 30078,
+          "kind": 34259,
           "tags": [
+            ["m", "beer"],
             ["d", "test-d"],
             [
               "a",
               "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pliny-the-elder"
             ],
-            ["rating", "4"],
+            ["s", "4"],
+            ["rating", "0.800"],
             [
               "a",
-              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}"
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}",
+              "",
+              "stufftr:tasting_at"
+            ],
+            [
+              "a",
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}",
+              "",
+              "stufftr:purchase_at"
             ],
             ["t", "tags value"],
-            ["r", "https://example.com/media.jpg"],
+            ["imeta", "https://example.com/media.jpg"],
             [
               "alt",
               "Beer Review: review value; Beer: Pliny; Save the beer to lists: beer_lists value; Rating: 4/5; Tasted at: Garage; Purchased at: Garage; Tags: tags value"
@@ -458,7 +468,7 @@
             ["L", "stufftr"],
             ["l", "beer-review-v1", "stufftr"]
           ],
-          "content": "{\"review\":\"review value\",\"tasting_at\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"purchase_at\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}}"
+          "content": "review value\nTasted at: Garage\nPurchased at: Garage"
         }
       ]
     }
@@ -642,7 +652,7 @@
     }
   },
   "venue-review-v1": {
-    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values); and in #472: the data copy (kind 30078) has the venue's g tags too, so places find it",
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values); and in #472: the data copy (kind 30078) has the venue's g tags too, so places find it; and in #1004: the review beside the note is kind 34259 instead of 30078",
     "values": {
       "review": "review value",
       "rating": 4,
@@ -687,11 +697,14 @@
           "content": "review value"
         }
       ],
-      "nip78-review": [
+      "review": [
         {
-          "kind": 30078,
+          "kind": 34259,
           "tags": [
+            ["m", "place"],
             ["d", "test-d"],
+            ["s", "4"],
+            ["rating", "0.800"],
             ["g", "u2fkbcpj"],
             ["g", "u2fkbcp"],
             ["g", "u2fkbc"],
@@ -699,6 +712,9 @@
             ["g", "u2fk"],
             ["g", "u2f"],
             ["g", "u2"],
+            ["imeta", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
             [
               "alt",
               "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
@@ -706,7 +722,7 @@
             ["L", "stufftr"],
             ["l", "venue-review-v1", "stufftr"]
           ],
-          "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+          "content": "review value"
         }
       ],
       "hybrid-review": [
@@ -731,9 +747,12 @@
           "content": "review value"
         },
         {
-          "kind": 30078,
+          "kind": 34259,
           "tags": [
+            ["m", "place"],
             ["d", "test-d"],
+            ["s", "4"],
+            ["rating", "0.800"],
             ["g", "u2fkbcpj"],
             ["g", "u2fkbcp"],
             ["g", "u2fkbc"],
@@ -741,6 +760,9 @@
             ["g", "u2fk"],
             ["g", "u2f"],
             ["g", "u2"],
+            ["imeta", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
             [
               "alt",
               "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
@@ -748,7 +770,7 @@
             ["L", "stufftr"],
             ["l", "venue-review-v1", "stufftr"]
           ],
-          "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+          "content": "review value"
         }
       ]
     }
@@ -777,11 +799,26 @@
     }
   },
   "cafe-review-v1": {
+    "note": "Recorded again in #1004: the review beside the note is kind 34259 instead of 30078, and the cafe is a venue looked up instead of a name",
     "values": {
       "review": "review value",
-      "cafeName": "cafeName value",
-      "overallRating": 4,
-      "location": "u2fkbc",
+      "rating": 4,
+      "venue": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "venue_lists": ["venue_lists value"],
+      "photos": ["https://example.com/photos.jpg"],
+      "refs": ["refs value"],
       "tags": ["tags value"],
       "wifiRating": 4,
       "laptopFriendly": 4,
@@ -791,17 +828,76 @@
       "noiseLevel": 4
     },
     "events": {
-      "default": [
+      "kind1-note": [
         {
           "kind": 1,
           "tags": [
-            ["venue", "cafeName value"],
             ["rating", "4"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
             ["g", "u2fkbc"],
             ["g", "u2fkb"],
             ["g", "u2fk"],
             ["g", "u2f"],
             ["g", "u2"],
+            ["lists", "venue_lists value"],
+            ["r", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["L", "stufftr"],
+            ["l", "cafe-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        }
+      ],
+      "review": [
+        {
+          "kind": 34259,
+          "tags": [
+            ["m", "place"],
+            ["d", "test-d"],
+            ["s", "4"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["imeta", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["rating", "0.800", "wifi"],
+            ["rating", "0.800", "laptop-friendly"],
+            ["rating", "0.800", "coffee"],
+            ["rating", "0.800", "food"],
+            ["rating", "0.800", "atmosphere"],
+            ["rating", "0.800", "quietness"],
+            [
+              "alt",
+              "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "cafe-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        }
+      ],
+      "hybrid-review": [
+        {
+          "kind": 1,
+          "tags": [
+            ["rating", "4"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["lists", "venue_lists value"],
+            ["r", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
             ["t", "tags value"],
             ["L", "stufftr"],
             ["l", "cafe-review-v1", "stufftr"]
@@ -809,17 +905,35 @@
           "content": "review value"
         },
         {
-          "kind": 30078,
+          "kind": 34259,
           "tags": [
+            ["m", "place"],
             ["d", "test-d"],
+            ["s", "4"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["imeta", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["rating", "0.800", "wifi"],
+            ["rating", "0.800", "laptop-friendly"],
+            ["rating", "0.800", "coffee"],
+            ["rating", "0.800", "food"],
+            ["rating", "0.800", "atmosphere"],
+            ["rating", "0.800", "quietness"],
             [
               "alt",
-              "Cafe Review: review value; Cafe Name: cafeName value; Overall Rating: 4/5; Tags: tags value; WiFi Quality: 4/5; Laptop Friendly: 4/5; Coffee Quality: 4/5; Food Quality: 4/5; Vibe & Atmosphere: 4/5; Quietness: 4/5"
+              "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
             ],
             ["L", "stufftr"],
             ["l", "cafe-review-v1", "stufftr"]
           ],
-          "content": "{\"ratings\":{\"wifi\":4,\"laptopFriendly\":4,\"coffee\":4,\"food\":4,\"vibe\":4,\"quietness\":4}}"
+          "content": "review value"
         }
       ]
     }
@@ -885,7 +999,7 @@
     }
   },
   "coffee-in-cafe": {
-    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values); and in #472: the data copy (kind 30078) has the venue's g tags too, so places find it",
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values); and in #472: the data copy (kind 30078) has the venue's g tags too, so places find it; and in #1004: the review beside the note is kind 34259 instead of 30078",
     "values": {
       "review": "review value",
       "rating": 4,
@@ -936,11 +1050,14 @@
           "content": "review value"
         }
       ],
-      "nip78-review": [
+      "review": [
         {
-          "kind": 30078,
+          "kind": 34259,
           "tags": [
+            ["m", "place"],
             ["d", "test-d"],
+            ["s", "4"],
+            ["rating", "0.800"],
             ["g", "u2fkbcpj"],
             ["g", "u2fkbcp"],
             ["g", "u2fkbc"],
@@ -948,6 +1065,12 @@
             ["g", "u2fk"],
             ["g", "u2f"],
             ["g", "u2"],
+            ["imeta", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["origin", "origin value"],
+            ["roast", "roast value"],
+            ["brew", "brew value"],
             [
               "alt",
               "Coffee-in-Cafe Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value; Coffee Origin: origin value; Roast Level: roast value; Brew Method: brew value"
@@ -955,7 +1078,7 @@
             ["L", "stufftr"],
             ["l", "coffee-in-cafe", "stufftr"]
           ],
-          "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+          "content": "review value"
         }
       ],
       "hybrid-review": [
@@ -983,9 +1106,12 @@
           "content": "review value"
         },
         {
-          "kind": 30078,
+          "kind": 34259,
           "tags": [
+            ["m", "place"],
             ["d", "test-d"],
+            ["s", "4"],
+            ["rating", "0.800"],
             ["g", "u2fkbcpj"],
             ["g", "u2fkbcp"],
             ["g", "u2fkbc"],
@@ -993,6 +1119,12 @@
             ["g", "u2fk"],
             ["g", "u2f"],
             ["g", "u2"],
+            ["imeta", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["origin", "origin value"],
+            ["roast", "roast value"],
+            ["brew", "brew value"],
             [
               "alt",
               "Coffee-in-Cafe Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value; Coffee Origin: origin value; Roast Level: roast value; Brew Method: brew value"
@@ -1000,7 +1132,7 @@
             ["L", "stufftr"],
             ["l", "coffee-in-cafe", "stufftr"]
           ],
-          "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+          "content": "review value"
         }
       ]
     }

@@ -21,6 +21,7 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { formatAddress } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
+import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { distinctItems, hasItem, itemFor } from '../core';
@@ -48,6 +49,8 @@ export class StrListView extends StrElement {
 
   /** The list to show; empty: the signed-in user's lists */
   @property() address = '';
+  /** What the user's own list at `address` is called while it isn't made yet */
+  @property() label = '';
   /** Relays besides the list owner's own */
   @property({ type: Array }) relays?: string[];
   /** Which of the user's lists; default bookmarks, calendars and venues, with `create` all */
@@ -79,6 +82,21 @@ export class StrListView extends StrElement {
   /** The lists on lists that are open, as `<list> <item>` */
   @state() _opened: ReadonlySet<string> = new Set();
 
+  _stopKnown?: () => void;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Whose list it is shows once the reader is known: their own can be changed
+    this._stopKnown = onKnownPublicKeyChange(() => {
+      if (this.address && this._lists && this._me !== (knownPublicKey() ?? '')) void this._load();
+    });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._stopKnown?.();
+  }
+
   get _created(): ListTypeName[] {
     return this.address ? [] : createdTypes(this.create, this.types);
   }
@@ -101,7 +119,12 @@ export class StrListView extends StrElement {
     this._error = '';
     try {
       const types = this.types ?? (this.create ? LIST_TYPE_NAMES : undefined);
-      const { me, lists } = await loadViewedLists(this.address, { relays: this.relays }, types);
+      const { me, lists } = await loadViewedLists(
+        this.address,
+        { relays: this.relays },
+        types,
+        this.label || undefined
+      );
       if (!current()) return;
       this._me = me;
       if (!lists) {
@@ -296,7 +319,7 @@ export class StrListView extends StrElement {
           <h3>${listTitles(this._lists ?? [], m).get(list.address) ?? listTitle(list, m)}</h3>
           <span class="count str-badge" part="badge">${m.itemCount(items.length)}</span>
           ${
-            own && list.dTag
+            own && list.dTag && list.createdAt > 0
               ? html`<button class="str-button str-text str-small" part="button" ?disabled=${this._busy} @click=${() => this._edit(list, 'title')}>${m.rename}</button>
                 <button class="str-button str-text str-small str-danger" part="button" ?disabled=${this._busy} @click=${() => {
                   this._deleting = list;
@@ -396,7 +419,9 @@ export class StrListView extends StrElement {
       return html`<div class="str-message str-error" part="error">${this._error}</div>`;
     if (!this._lists) return html`<div class="str-hint">${m.loading}</div>`;
     // The bookmarks list is always there; with nothing in it and no sets, say so instead
-    const shown = this._lists.filter((l) => l.items.length > 0 || l.createdAt > 0);
+    const shown = this._lists.filter(
+      (l) => l.items.length > 0 || l.createdAt > 0 || (this.address !== '' && l.pubkey === this._me)
+    );
     return html`
       ${this._error ? html`<div class="str-message str-error" part="error">${this._error}</div>` : nothing}
       ${shown.length === 0 ? html`<div class="str-hint">${m.noLists}</div>` : shown.map((l) => this._renderList(l))}

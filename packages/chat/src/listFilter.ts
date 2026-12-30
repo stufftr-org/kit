@@ -1,5 +1,6 @@
 /** Which chats a list shows */
 
+import { communityId } from './communities';
 import { conversationName } from './people';
 import { isWithPeople } from './security';
 import type { ConversationSummary } from './summary';
@@ -13,6 +14,8 @@ export interface ChatFilter {
   /** Only chats with anyone of these people */
   anyOf?: readonly string[];
   archived?: boolean;
+  /** Only this community's channels: `<transport>:<its id>` */
+  community?: string;
 }
 
 /** `nip17,unread`: transports and `unread` or `archived`, as an attribute lists them */
@@ -34,6 +37,7 @@ export const matchesFilter = (
   (settings.archived ?? false) === (filter.archived ?? false) &&
   (!filter.unread || unread > 0 || !!settings.unread || threads.some((t) => t.unread > 0)) &&
   (!filter.transports || filter.transports.includes(conversation.transport)) &&
+  (!filter.community || filter.community === communityId(conversation)) &&
   (filter.members ?? []).every((m) => conversation.members.includes(m)) &&
   (!filter.anyOf || filter.anyOf.some((m) => conversation.members.includes(m)));
 

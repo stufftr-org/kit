@@ -1,6 +1,6 @@
 /**
  * The compact form of <str-theme-editor>: one switch of auto, light, dark and the presets, and
- * Customize, which opens the full editor beside it. Plain functions; the element keeps the state.
+ * Customize, which opens the full editor beside it, or below. Plain functions; the element keeps the state.
  */
 
 import { html, type TemplateResult } from 'lit';
@@ -43,7 +43,14 @@ export function compactPick(
 
 /** The switch and Customize; `full` is the full editor, in a panel while `open` */
 export const compactTemplate = (
-  view: { choice: string; presets: readonly ThemePreset[]; open: boolean; id: string },
+  view: {
+    choice: string;
+    presets: readonly ThemePreset[];
+    open: boolean;
+    id: string;
+    /** The full editor under the switch, instead of in a panel over the page */
+    below: boolean;
+  },
   full: () => TemplateResult,
   m: ThemeEditorMessages,
   on: { pick: (choice: string) => void; toggle: (open: boolean) => void }
@@ -71,15 +78,21 @@ export const compactTemplate = (
   >
     ${m.customize}
   </button>
-  <str-popover-panel
+  ${view.below ? '' : panelTemplate(view, full, on.toggle)}
+</div>${view.below && view.open ? html`<div id=${`${view.id}-panel`} class="below">${full()}</div>` : ''}`;
+
+const panelTemplate = (
+  view: { open: boolean; id: string },
+  full: () => TemplateResult,
+  toggle: (open: boolean) => void
+): TemplateResult => html`<str-popover-panel
     id=${`${view.id}-panel`}
     class="customize str-card str-elevated"
     part="card"
     anchor=${view.id}
     light-dismiss
     .open=${view.open}
-    @str-popover-panel-close=${() => on.toggle(false)}
+    @str-popover-panel-close=${() => toggle(false)}
   >
     ${view.open ? full() : ''}
-  </str-popover-panel>
-</div>`;
+  </str-popover-panel>`;

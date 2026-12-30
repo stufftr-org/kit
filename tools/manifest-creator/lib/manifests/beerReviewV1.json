@@ -1,7 +1,7 @@
 {
   "$schema": "stufftr:manifest@0.1.0",
   "id": "beer-review-v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "metadata": {
     "name": "Beer Review",
     "description": "Review a beer entity — links to the wiki entity via `a` tag and copies all `i` tags for cross-platform lookup."
@@ -25,10 +25,20 @@
                   "default": true
                 },
                 {
-                  "id": "app-data",
+                  "id": "review",
                   "label": "Only the review",
-                  "description": "Only the structured review data (NIP-78, kind 30078).",
-                  "kinds": [30078]
+                  "description": "Only the review (kind 34259), which review apps read and other clients leave out of their feeds.",
+                  "kinds": [34259]
+                }
+              ],
+              "dTagTemplate": {
+                "pattern": "beer:${beer}",
+                "mode": "id"
+              },
+              "fixedTags": [
+                {
+                  "kind": 34259,
+                  "tag": ["m", "beer"]
                 }
               ],
               "actions": [
@@ -79,6 +89,11 @@
                   "tagName": "a"
                 },
                 {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
                   "kind": 30078,
                   "target": "tag",
                   "tagName": "a"
@@ -120,6 +135,18 @@
                   "tagName": "rating"
                 },
                 {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "s",
+                  "scale": "stars"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "scale": "fraction"
+                },
+                {
                   "kind": 30078,
                   "target": "tag",
                   "tagName": "rating"
@@ -139,6 +166,10 @@
               "mapTo": [
                 {
                   "kind": 1,
+                  "target": "content"
+                },
+                {
+                  "kind": 34259,
                   "target": "content"
                 },
                 {
@@ -166,6 +197,15 @@
                 },
                 {
                   "kind": 1,
+                  "target": "content"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 34259,
                   "target": "content"
                 },
                 {
@@ -205,6 +245,15 @@
                   "target": "content"
                 },
                 {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 34259,
+                  "target": "content"
+                },
+                {
                   "kind": 30078,
                   "target": "tag",
                   "tagName": "a"
@@ -229,6 +278,11 @@
               "mapTo": [
                 {
                   "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                },
+                {
+                  "kind": 34259,
                   "target": "tag",
                   "tagName": "t"
                 },
@@ -265,6 +319,11 @@
                   "kind": 1,
                   "target": "tag",
                   "tagName": "r"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "imeta"
                 },
                 {
                   "kind": 30078,

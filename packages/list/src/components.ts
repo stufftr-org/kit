@@ -16,6 +16,10 @@ registerComponent({
         description:
           "`30003:<pubkey>:<d-tag>`, `30000:…` or `31924:…`; without it the reader's own lists",
       },
+      label: {
+        type: 'string',
+        description: "What the reader's own list at `address` is called until it is made",
+      },
       types: {
         type: 'array',
         items: { enum: ['people', 'events', 'calendars', 'venues', 'bookmarks'] },

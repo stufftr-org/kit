@@ -94,6 +94,7 @@ const POST_PROPS = [
   'alt',
   'titleTemplate',
   'dTagTemplate',
+  'fixedTags',
   'preview',
 ] as const;
 

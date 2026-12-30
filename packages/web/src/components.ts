@@ -383,6 +383,10 @@ registerComponent({
         description:
           '`full` (default): everything; `compact`: a switch of auto, light, dark and the presets, and Customize opening the full editor',
       },
+      customizeBelow: {
+        ...flag,
+        description: '`compact`: Customize opens under the switch, not in a panel over the page',
+      },
       apply: {
         anyOf: [{ enum: ['preview', 'page'] }, { type: 'boolean' }],
         description:

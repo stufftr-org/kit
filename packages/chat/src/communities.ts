@@ -16,6 +16,13 @@ export type ChatListEntry =
       chats: readonly ConversationSummary[];
     };
 
+/** A community's id as a page or a filter names it: `<transport>:<its id>` */
+export const communityId = ({
+  transport,
+  community,
+}: Pick<Conversation, 'transport' | 'community'>): string | undefined =>
+  community ? `${transport}:${community.id}` : undefined;
+
 /** The id a community's settings are kept under: two transports may use the same one */
 export const communityKey = ({
   transport,

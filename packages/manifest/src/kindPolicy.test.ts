@@ -41,6 +41,17 @@ describe('kinds in normal mode (#598)', () => {
     }
   });
 
+  it('holds fixedTags to the same kinds, and lets them write no d', () => {
+    const fixed = (kind: number, tag: string[]) =>
+      kindIssues({ ...manifest(1), fixedTags: [{ kind, tag }] } as NostrPostManifest).map((i) => [
+        i.code,
+        i.path,
+      ]);
+    expect(fixed(34259, ['m', 'place'])).toEqual([]);
+    expect(fixed(3, ['p', 'x'])).toEqual([['kind-restricted', '/fixedTags/0/kind']]);
+    expect(fixed(34259, ['d', 'x'])).toEqual([['d-restricted', '/fixedTags/0/tag']]);
+  });
+
   it('reports a restricted kind and a custom d on 30078; advanced mode lifts them', () => {
     expect(kindIssues(manifest(7)).map((i) => [i.code, i.path])).toEqual([
       ['kind-restricted', '/publishFormats/0/kinds/0'],

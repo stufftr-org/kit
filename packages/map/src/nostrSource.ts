@@ -39,6 +39,8 @@ const NAME_LENGTH = 80;
 const PLACE_ID = /^(osm|gplace|gcid):/;
 
 const APP_DATA_KIND = 30078;
+/** Posts and reviews (34259); those published as data only before are app data */
+export const PLACE_POST_KINDS: readonly number[] = [1, 34259, APP_DATA_KIND];
 
 const tagValue = (event: SignedEvent, name: string): string | undefined =>
   event.tags.find((t) => t[0] === name && t[1])?.[1];
@@ -100,7 +102,7 @@ async function named(items: MapItem[]): Promise<MapItem[]> {
 
 export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'whole'>> {
   /**
-   * Default 1, 30078 (posts made with a post type), and unless `tags` ask for more than places
+   * Default 1, 34259 (reviews), 30078 (posts made with a post type), and unless `tags` ask for more than places
    * (`i`) the kinds registered as posts about places (`placeKinds`)
    */
   kinds?: number[];
@@ -150,7 +152,7 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
     const { kinds: askedKinds, ...filter } = { limit, ...asked };
     // Registered kinds are known only now: their package may load after the source is made
     const kinds = askedKinds ??
-      given ?? [1, APP_DATA_KIND, ...(asksOnlyPlaces(filter) ? placeKinds() : [])];
+      given ?? [...PLACE_POST_KINDS, ...(asksOnlyPlaces(filter) ? placeKinds() : [])];
     const lengthsOf = (kind: number) => readerForKind(kind)?.place?.geohashLengths;
     const others = kinds.filter((kind) => kind !== APP_DATA_KIND && !lengthsOf(kind));
     return [

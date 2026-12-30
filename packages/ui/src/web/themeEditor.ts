@@ -91,6 +91,8 @@ export class StrThemeEditor extends StrElement {
   @property({ attribute: false }) fonts: readonly string[] = themeFonts;
   /** `full` (default): everything; `compact`: the switch and Customize */
   @property() mode: ThemeEditorMode = 'full';
+  /** Compact: Customize opens the full editor under the switch, e.g. in settings, not over the page */
+  @property({ type: Boolean, attribute: 'customize-below' }) customizeBelow = false;
   /**
    * `preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the
    * editor leaves (`applyPageTheme`); `false`: the caller applies it
@@ -299,6 +301,7 @@ export class StrThemeEditor extends StrElement {
         presets: this.presets,
         open: this._open,
         id: `${this._listId}-customize`,
+        below: this.customizeBelow,
       },
       () => html`<div class="str-theme-editor">${this._full()}</div>`,
       this._m,

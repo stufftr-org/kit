@@ -13,7 +13,8 @@
  * state. `StrAggregate` (`str-aggregate`): numbers over the posts of a source.
  */
 
-import { TEMPLATE_SCHEMA } from '@stufftr/manifest/template';
+import { FIXED_TAGS_SCHEMA } from '@stufftr/manifest/fieldProps';
+import { D_TAG_TEMPLATE_SCHEMA, TEMPLATE_SCHEMA } from '@stufftr/manifest/template';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
@@ -131,8 +132,14 @@ registerComponent({
         description: "The `title` tag of its events, filled with the post's values",
       },
       dTagTemplate: {
-        ...TEMPLATE_SCHEMA,
-        description: 'The `d` tag of its addressable events, filled and made a NIP-54 d-tag',
+        ...D_TAG_TEMPLATE_SCHEMA,
+        description:
+          'The `d` tag of its addressable events, filled and made a NIP-54 d-tag; with the mode `id` the ids of the things named, so a second post about one replaces the first',
+      },
+      fixedTags: {
+        ...FIXED_TAGS_SCHEMA,
+        description:
+          'Tags each of its events of a kind has, e.g. `{ "kind": 34259, "tag": ["m", "place"] }`',
       },
     },
     {
@@ -157,6 +164,10 @@ registerComponent({
       },
       relays: { ...texts, description: 'Relay URLs it reads the page from' },
       menu: { ...flag, description: 'true: a "⋯" to copy its JSON and to edit it' },
+      noNav: {
+        ...flag,
+        description: "true: its own `StrMenu` is left out, as the app's menu lists its sections",
+      },
       manifestRelays,
     },
     { required: ['src'], description: 'Another page, drawn here with its own state' }

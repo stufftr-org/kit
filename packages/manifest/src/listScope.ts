@@ -66,6 +66,7 @@ const NAME_OF: Readonly<Record<string, ScopeFilter>> = {
   '#i': 'links',
   '#r': 'links',
   '#p': 'links',
+  '#P': 'links',
   rsvp: 'rsvp',
   postType: 'postType',
   manifests: 'postType',
