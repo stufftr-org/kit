@@ -197,7 +197,8 @@ Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](https:
 `{ "$list": "<address>" }` in a filter stands for what is on a Nostr list, so an app's trusted publishers can be a list others maintain instead of hard-coded keys: [Filters](../../MANIFEST.md#filters).
 `authors` takes a list's address directly.
 The newest versions count; the feed loads again when one changes.
-Only public items are read.
+Public items are read, and on the reader's own lists the private ones too, once it is known who is signed in: their signer opens them (NIP-44; it may ask).
+Whoever else sees the page gets the public ones. The relays asked for the posts see whose they are.
 In code, `resolveLists` of `@stufftr/signer` reads one.
 
 `<str-post-gallery>` (`@stufftr/web/gallery`) is the same feed shown as its posts' photos and videos (`<str-media-gallery>`; import `@stufftr/plugin-media/stub` or `/web` so it loads); `self` (an address or event id) puts that post's own media first.
