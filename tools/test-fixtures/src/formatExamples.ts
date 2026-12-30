@@ -154,6 +154,7 @@ export const sceneManifest = {
   id: 'prague-scene',
   version: '0.1.0',
   metadata: { name: 'Prague scene', description: 'Gigs and venue reviews of the Prague scene.' },
+  components: { StrAgenda: '0.2', StrAggregate: '0.2', StrFeed: '0.2' },
   body: [
     {
       format: 'json-render@0.24',
@@ -195,8 +196,12 @@ export const sceneManifest = {
             type: 'StrAgenda',
             props: {
               postType: `30078:${EXAMPLE_PUBKEY}:stufftr:gig`,
-              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
-              tags: { t: { $state: '/genre' } },
+              filters: [
+                {
+                  authors: { $list: `30000:${EXAMPLE_PUBKEY}:prague-members` },
+                  '#t': { $state: '/genre' },
+                },
+              ],
             },
             children: [],
           },
@@ -209,7 +214,7 @@ export const sceneManifest = {
             type: 'StrFeed',
             props: {
               postType: `30078:${EXAMPLE_PUBKEY}:stufftr:venue-review`,
-              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
+              filters: [{ authors: { $list: `30000:${EXAMPLE_PUBKEY}:prague-members` } }],
             },
             children: [],
           },
@@ -217,7 +222,7 @@ export const sceneManifest = {
             type: 'StrAggregate',
             props: {
               postType: `30078:${EXAMPLE_PUBKEY}:stufftr:venue-review`,
-              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
+              filters: [{ authors: { $list: `30000:${EXAMPLE_PUBKEY}:prague-members` } }],
               maxEvents: 500,
               hideEmpty: true,
               aggregate: [

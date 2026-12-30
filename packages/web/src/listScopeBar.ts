@@ -3,11 +3,12 @@
  * agenda: the scope with the reader's override, the locks, the spam filter, and the bar.
  */
 
+import type { PostFilter } from '@stufftr/manifest/listFilters';
 import {
+  type AddedFilter,
   isChanged,
   type ListScope,
   lockedFilters,
-  type ScopeFilter,
   type ScopeOverride,
   withOverride,
 } from '@stufftr/manifest/listScope';
@@ -29,6 +30,9 @@ export interface ScopeHost {
   _spamOff?: boolean;
   /** Filters spam whatever its own scope (an agenda's widened list in its feed) */
   spamFilter?: boolean;
+  /** What the page sets for all of its filters, and its kinds: the bar's details */
+  within?: PostFilter;
+  kinds?: number[];
 }
 
 /** The scope the list loads: its props with the reader's changes */
@@ -43,7 +47,7 @@ export const scopedEvents = <T extends { pubkey: string }>(host: ScopeHost, even
 export function scopeBar(
   host: ScopeHost,
   scope: ListScope,
-  filters: readonly ScopeFilter[],
+  filters: readonly AddedFilter[],
   changed: (detail: ScopeChangeDetail) => void,
   messages?: Partial<ListFiltersMessages>
 ): TemplateResult | typeof nothing {
@@ -52,6 +56,7 @@ export function scopeBar(
     exportparts="container: filters, button, input"
     .scope=${scope}
     .override=${host._override}
+    .within=${{ ...host.within, ...(host.kinds ? { kinds: host.kinds } : {}) }}
     .filters=${filters}
     .locked=${lockedFilters(host.lockFilters, host.hostLockFilters)}
     ?spam-off=${!!host._spamOff}

@@ -5,12 +5,14 @@
  */
 
 import {
+  type AgendaQuery,
   type AgendaWindow,
   agendaFilters,
   agendaSummary,
   agendaText,
   agendaWindowFor,
-  isInArea,
+  isInAgenda,
+  resolveAgenda,
 } from '@stufftr/calendar';
 import { agendaImage } from '@stufftr/calendar/browser';
 import { fetchEvents } from '@stufftr/signer';
@@ -21,6 +23,8 @@ export interface ShareOptions {
   city: string;
   g: string;
   genre: string;
+  /** What the gigs shown match, as the agenda has it */
+  query: AgendaQuery;
   from?: string;
   days?: number;
   view: 'list' | 'month';
@@ -35,15 +39,14 @@ const titleOf = ({ city, genre }: ShareOptions): string => {
 };
 
 /** The shown window's gigs, as the agenda asks for them */
-const loadGigs = async ({ city, g, genre, from, days, view }: ShareOptions) => {
+const loadGigs = async ({ query, from, days, view }: ShareOptions) => {
   const window: AgendaWindow = {
     ...agendaWindowFor(from, days, undefined, view),
     eventZones: true,
   };
-  const area = { near: g || undefined, nearName: shortName(city) };
-  const filters = agendaFilters({ window, ...area, tagFilters: genre ? { '#t': [genre] } : {} });
-  const events = await fetchEvents(filters).catch(() => []);
-  return { window, events: events.filter((event) => isInArea(event, area)) };
+  const agenda = await resolveAgenda(query);
+  const events = await fetchEvents(agendaFilters(agenda, window)).catch(() => []);
+  return { window, events: events.filter((event) => isInAgenda(event, agenda)) };
 };
 
 const MORE = (n: number) => `+${n} more gigs`;

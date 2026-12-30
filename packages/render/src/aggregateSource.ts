@@ -1,6 +1,6 @@
 /**
  * @stufftr/render - `StrAggregate`'s numbers (#696): its own query for all posts of its source (the
- * same keys as a feed's: `postType`, `manifests`, `links`, `authors`, `kinds`, `tags`), up to
+ * same keys as a feed's: `filters`, `place`, `postType`, `manifests`, `links`, `kinds`), up to
  * `maxEvents` (the newest), so a feed's one page doesn't limit them. Reads go through
  * `fetchEvents`, so an app's local cache (`readThrough` of `@stufftr/local`) serves what it has
  * and keeps what is loaded. Values come from each post's events with its post type's `mapTo`;
@@ -14,24 +14,26 @@ import {
   manifestRanges,
 } from '@stufftr/manifest/aggregate';
 import {
-  type ListSource,
-  listLinkFilters,
-  listTagFilters,
-  matchesList,
+  listElementSource,
+  matchesFilters,
+  type ResolvedFilter,
+  relayFilters,
+  resolveFilters,
+  strings,
 } from '@stufftr/manifest/listFilters';
 import { manifestLabelOf } from '@stufftr/manifest/nip78';
 import type { Aggregation, NostrPostManifest } from '@stufftr/manifest/types';
 import { validateFieldValue } from '@stufftr/manifest/valueSchema';
 import { extractPrefillFromEvent, newestItems } from '@stufftr/posts';
-import { type FetchFilter, fetchEvents, resolvePeople, type SignedEvent } from '@stufftr/signer';
+import { fetchEvents, type SignedEvent } from '@stufftr/signer';
 
 /** How many posts an aggregate reads at most, unless its `maxEvents` says otherwise */
 export const DEFAULT_MAX_EVENTS = 500;
 
-export interface AggregateSource extends ListSource {
-  /** Pubkeys, or addresses of lists of people (`30000:…`) */
-  authors?: unknown;
-  kinds?: unknown;
+type SourceKey = 'filters' | 'place' | 'postType' | 'manifests' | 'links' | 'kinds';
+
+/** Values may come from the page's state, unchecked */
+export interface AggregateSource extends Partial<Record<SourceKey, unknown>> {
   maxEvents?: unknown;
   relays?: unknown;
 }
@@ -45,42 +47,29 @@ export interface AggregateOutcome {
   capped: boolean;
 }
 
-const strings = (value: unknown): string[] =>
-  [value].flat().filter((v): v is string => typeof v === 'string' && v !== '');
-
 /** The posts' limit: `maxEvents` (1–5000), else the default */
 export const maxEventsOf = (source: AggregateSource): number =>
   typeof source.maxEvents === 'number' && source.maxEvents >= 1
     ? Math.min(Math.floor(source.maxEvents), 5000)
     : DEFAULT_MAX_EVENTS;
 
-/**
- * The relay filter of an aggregate's posts, for the authors resolved (undefined: anyone), without
- * its links: `aggregateFilters` asks once per link filter
- */
-export function aggregateFilter(
-  source: AggregateSource,
-  authors: string[] | undefined
-): FetchFilter {
-  const kinds = Array.isArray(source.kinds)
-    ? source.kinds.filter((k): k is number => Number.isInteger(k))
-    : [];
-  return {
-    ...(kinds.length > 0 ? { kinds } : {}),
-    ...(authors ? { authors } : {}),
-    ...listTagFilters(source),
-    limit: maxEventsOf(source),
-  } as FetchFilter;
+/** An aggregate's source with its lists read */
+export interface ResolvedAggregate {
+  filters: readonly ResolvedFilter[];
+  within: ResolvedFilter;
 }
 
-/** The relay filters of an aggregate's posts: one per link filter (posts linking any, #698) */
-export function aggregateFilters(
-  source: AggregateSource,
-  authors: string[] | undefined
-): FetchFilter[] {
-  const filter = aggregateFilter(source, authors);
-  const links = listLinkFilters(source);
-  return links.length > 0 ? links.map((link) => ({ ...filter, ...link }) as FetchFilter) : [filter];
+/** Reads the lists a source names; without filters everything beside them counts */
+export async function resolveAggregate(source: AggregateSource): Promise<ResolvedAggregate> {
+  const { filters, place, postType, manifests, links, kinds } = source;
+  const relays = strings(source.relays);
+  const options = relays.length > 0 ? { relays } : {};
+  const asked = listElementSource({ filters, place, postType, manifests, links, kinds });
+  const [found, [within]] = await Promise.all([
+    resolveFilters(asked.filters ?? [{}], options),
+    resolveFilters([asked.within ?? {}], options),
+  ]);
+  return { filters: within ? found : [], within: within ?? {} };
 }
 
 /** A post's values its fields accept: one out of its field's range or options is left out */
@@ -116,10 +105,10 @@ function withCopies(events: readonly SignedEvent[]): SignedEvent[][] {
  */
 export function aggregateRows(
   events: readonly SignedEvent[],
-  source: AggregateSource,
+  { filters, within }: ResolvedAggregate,
   post: NostrPostManifest | undefined
 ): AggregateRow[] {
-  const newest = newestItems(events.filter((event) => matchesList(event, source)));
+  const newest = newestItems(events.filter((event) => matchesFilters(event, filters, within)));
   return withCopies(newest).map((copies) => {
     const manifest = copies[0] && manifestLabelOf(copies[0].tags);
     return {
@@ -155,15 +144,11 @@ export async function fetchAggregate(
 ): Promise<AggregateOutcome> {
   const relays = strings(source.relays);
   const relayList = relays.length > 0 ? relays : undefined;
-  const people = strings(source.authors);
-  const authors =
-    people.length > 0
-      ? await resolvePeople(people, relayList ? { relays: relayList } : {})
-      : undefined;
-  if (authors?.length === 0) return aggregateOutcome(aggregations, [], post, false);
-  const events = await fetchEvents(aggregateFilters(source, authors), relayList, {
-    waitForAll: true,
-  });
-  const rows = aggregateRows(events, source, post);
+  const resolved = await resolveAggregate(source);
+  const { filters, within } = resolved;
+  const asked = relayFilters(filters, within, { limit: maxEventsOf(source) });
+  if (asked.length === 0) return aggregateOutcome(aggregations, [], post, false);
+  const events = await fetchEvents(asked, relayList, { waitForAll: true });
+  const rows = aggregateRows(events, resolved, post);
   return aggregateOutcome(aggregations, rows, post, events.length >= maxEventsOf(source));
 }

@@ -4,7 +4,6 @@ export { normalizeDTag } from './normalizeDTag';
 export { pageLinkValue } from './pageLink';
 export {
   type EntityListRule,
-  entityListFilters,
   entityListMatches,
   linkedPageTags,
 } from './entityList';

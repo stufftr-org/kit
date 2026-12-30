@@ -9,7 +9,7 @@ The CDN bundle has them all; the [split build](/reference/cdn#split-build-smalle
 | [`@stufftr/wiki`](https://github.com/stufftr-org/kit/blob/main/packages/wiki/README.md) | NIP-54 wiki pages (kind 30818) of entities: a venue, a beer, a band, with the fields their entity manifest names | `<str-wiki-page>`, `<str-entity-list>` |
 | [`@stufftr/calendar`](https://github.com/stufftr-org/kit/blob/main/packages/calendar/README.md) | NIP-52 calendar events, RSVPs and calendars; iCalendar import and export | `<str-calendar-agenda>`, `<str-calendar-event>` |
 | [`@stufftr/article`](https://github.com/stufftr-org/kit/blob/main/packages/article/README.md) | NIP-23 long-form articles (kind 30023), readable in other long-form clients | `<str-post post-type="article-v1">` |
-| [`@stufftr/list`](https://github.com/stufftr-org/kit/blob/main/packages/list/README.md) | NIP-51 bookmark lists: saving posts and entities to the user's lists | `<str-list-save>`, `<str-list-view>` |
+| [`@stufftr/list`](https://github.com/stufftr-org/kit/blob/main/packages/list/README.md) | NIP-51 lists: saving posts and entities to the user's lists, and editing lists of people, events, calendars and venues | `<str-list-save>`, `<str-list-view>` |
 | [`@stufftr/map`](https://github.com/stufftr-org/kit/blob/main/packages/map/README.md) | Places from Nostr, OpenStreetMap and lists on one map; search, details, the user's own map servers | `<str-map>`, `<str-map-search>`, `<str-map-place>` |
 | [`@stufftr/place-review`](https://github.com/stufftr-org/kit/blob/main/packages/place-review/README.md) | Place reviews of other apps (kind 30360), read only | Shown in feeds, on maps and on places' cards |
 

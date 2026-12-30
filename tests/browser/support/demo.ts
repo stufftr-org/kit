@@ -12,6 +12,7 @@ export const KEEPING_PAGE = {
   version: '0.1.0',
   metadata: { name: 'Test keeping' },
   persist: { '/topics': 'private', '/mood': 'private', '/note': 'device' },
+  components: { StrFeed: '0.2' },
   body: [
     {
       format: 'json-render@0.24',
@@ -56,7 +57,7 @@ export const KEEPING_PAGE = {
               kinds: [1],
               limit: 2,
               relays: ['wss://relay.nostr.band', 'wss://offchain.pub'],
-              tags: { t: { $state: '/topics' } },
+              filters: [{ '#t': { $state: '/topics' } }],
             },
           },
         },

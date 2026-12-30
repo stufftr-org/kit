@@ -18,15 +18,17 @@ import { registerAction } from '@stufftr/plugins/actions';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
   flag,
+  listSourceInput,
   manifestRelays,
   schemaObject as object,
-  people,
   postType,
-  tags,
   text,
   texts,
 } from '@stufftr/plugins/contractSchemas';
+import { LIST_VERSION, registerListMigration } from '@stufftr/plugins/listMigration';
 import { POST_PARTS } from './postParts';
+
+const { filters, place, manifests, links, kinds } = listSourceInput;
 
 const eventContract = object({ kind: { type: 'integer', minimum: 0 }, requiredTags: texts }, [
   'kind',
@@ -186,26 +188,21 @@ const aggregation = {
   },
 };
 
+registerListMigration('StrAggregate');
 registerComponent({
   id: 'str-aggregate',
+  version: LIST_VERSION,
   tagName: 'str-aggregate',
   viewOnly: true,
   input: strictInput(
     {
       label: { ...text, description: "The numbers' heading" },
       postType,
-      manifests: { ...texts, description: 'Manifest ids: posts made with any of them' },
-      links: {
-        anyOf: [text, texts],
-        description: 'Addresses, event ids or i values the posts link to, any of them (#698)',
-      },
-      authors: people,
-      kinds: {
-        type: 'array',
-        items: { type: 'integer' },
-        description: 'Event kinds: posts of any of them',
-      },
-      tags,
+      filters,
+      place,
+      manifests,
+      links,
+      kinds,
       maxEvents: {
         type: 'integer',
         minimum: 1,
@@ -236,9 +233,9 @@ registerComponent({
         'postType',
         'manifests',
         'links',
-        'authors',
+        'filters',
+        'place',
         'kinds',
-        'tags',
         'relays',
         'result',
       ],
