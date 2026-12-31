@@ -97,7 +97,11 @@ A chat that is picked is `item` in `str-menu-open`. `chatEntryTarget(item)` give
 A private group can have a manifest, e.g. its plans or its shopping list: "Manifest of the group" in the chat's Details (Marmot and NIP-17 groups).
 An admin sets it, in a group without admins any member, and every member gets it: the menu then shows the group once, as that manifest with its sections and the chat in it.
 It runs in the group's [private space](https://github.com/stufftr-org/kit/blob/main/packages/chat/README.md#private-posts-of-a-group), so its `community` values and posts are the group's.
-The manifest itself is public; only the group knows that it is theirs.
+
+The manifest can be:
+
+- **published:** anybody can open it, only the group knows that it is theirs.
+- **only the group's:** pick one of your drafts and press "Give it to this group only". The members get it with the group's storage, up to about 60 KB. When you change the draft, the same place offers to give the group the changes. The post types it names have to be published or be in it. A public post made with it doesn't name it, and somebody who leaves the group keeps the copy they have.
 
 In `str-menu-open` such a manifest has no entry in `pages`, so `detail` brings its address and space, for `<str-dashboard>`: `{ page, src, space, section?, item? }`. With `item`, its chat was picked.
 
