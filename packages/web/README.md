@@ -330,7 +330,8 @@ Preview it beside the editor with `<str-dashboard .manifest>` for a page, or a `
 
 Opens the composer of a `composeLinked` request in a dialog: put it around the `<str-render>` (or `<str-post>`) of an entity page.
 It looks the post type up by id or address (registered, else relays, an id by any author) and opens a `<str-post>` composing it with the pages that have a field in it (`composeLinkedPrefill`); the pages without one are checkboxes above it ("Also show on", part `also`, named by their titles: `loadPageNames` of `@stufftr/posts`), each ticked one an `a` tag.
-Publishing closes it, and a post queued in the outbox (its files upload later) says so.
+Publishing closes it, and the lists, numbers and galleries of the pages inside it load again (each element with a `refresh()`).
+A post queued in the outbox (its files upload later) says so instead; the lists show it when they load next.
 `open(request)` opens it for a request from elsewhere; `composeLinkedHandler(target, host, values)` is `<str-render>`'s handler (`values`: the viewed post's), for an app that builds its own.
 
 Properties: `relays`, `messages` (`DEFAULT_COMPOSE_LINKED_MESSAGES`).

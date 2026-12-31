@@ -46,7 +46,7 @@ picker.addEventListener('str-value-changed', (event) => {
 document.body.append(picker);
 ```
 
-- `<str-entity>`: the picker. `.value`, `.field`, `.messages`; dispatches `str-value-changed`, and `wiki-entity-create` when someone wants a new page (`preventDefault()` to show your own form).
+- `<str-entity>`: the picker. `.value` (picked entities, or their pages' addresses), `.field`, `.messages`; dispatches `str-value-changed`, and `wiki-entity-create` when someone wants a new page (`preventDefault()` to show your own form).
 - `<str-wiki-entity-view>`: the linked pages of a post. `.value`, `.field`, `.messages`.
 
 The composer and view load it for post types with a `StrEntity` field once its stub is registered: `import '@stufftr/plugin-wiki-entity/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.

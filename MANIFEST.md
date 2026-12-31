@@ -748,6 +748,7 @@ Its label says what it adds ("Add a review"); it shows on the page, not while th
 Each page is offered once, the viewed page first.
 A page with `to` fills its field when ticked, and the author changes it in the form; pages without `to` are checkboxes ("Also show on"), each ticked one an `a` tag on the new post, so it shows on that page's lists too.
 `<str-render>` dispatches it as `str-compose-linked`, and `<str-compose-linked>` around the page opens the composer (`@stufftr/web/render`).
+Once it published, the page's lists and numbers load again.
 
 ## Aggregations
 
