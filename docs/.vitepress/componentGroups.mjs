@@ -33,6 +33,7 @@ export const GROUPS = [
       'StrSelect',
       'StrCheckbox',
       'StrStars',
+      'StrChapterRatings',
       'StrMarkdown',
       'StrHashtag',
       'StrIdentifier',

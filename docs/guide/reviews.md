@@ -63,6 +63,14 @@ A `rating` of 0 means no score.
 
 The keys: [manifest reference](/reference/manifest.md).
 
+## Points for chapters
+
+<!--@include: ../../packages/plugin-stars/README.md#chapters-->
+
+`absinthe-tasting-v1` is one, in Czech. Its `fixedTags` say the language (`["l", "cs", "ISO-639-1"]`, NIP-32):
+
+<!--@manifest: absintheTastingV1#@post.props,ratings-->
+
 ## Finding them
 
 Ask relays by what is reviewed, never by `d` alone: other apps name the same thing in another way there.

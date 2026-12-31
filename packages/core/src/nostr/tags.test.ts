@@ -14,6 +14,8 @@ describe('isCoveredBy', () => {
     expect(isCoveredBy(['e', addr], ['a', addr, '', 'x'])).toBe(false);
     expect(isCoveredBy(['a', addr, 'wss://r'], ['a', addr, 'wss://s', 'x'])).toBe(false);
     expect(isCoveredBy(['a', addr, '', 'x'], ['a', addr])).toBe(false);
+    // The third value names what else is rated: not the overall rating
+    expect(isCoveredBy(['rating', '0.8'], ['rating', '0.8', 'coffee'])).toBe(false);
   });
 });
 

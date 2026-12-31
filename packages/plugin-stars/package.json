@@ -32,9 +32,11 @@
     "./dist/web/**/*.js"
   ],
   "scripts": {
-    "build": "tsc && node ../../scripts/addImportEndings.mjs",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "test:watch": "vitest --dir src",
     "clean": "rm -rf dist"
   },
   "keywords": [
@@ -55,6 +57,7 @@
     "url": "https://github.com/stufftr-org/kit/issues"
   },
   "dependencies": {
+    "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",

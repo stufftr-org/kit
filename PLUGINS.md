@@ -396,7 +396,7 @@ When set, the plugin's [field actions](#actions) work on the target field:
 - `place: 'field-toolbar'` (`ToolbarAction`) puts its buttons in the target's toolbar
 - The plugin's editor is shown inline under the target field when toggled
 
-The `media`, `hashtag`, and `reference` plugins all use `attachTo` for this behaviour.
+The `media`, `hashtag`, `reference` and `chapter-ratings` plugins all use `attachTo` for this behaviour.
 
 ## Background Work
 
@@ -803,6 +803,7 @@ When a plugin reads a new prop, add it there.
 | Package                        | ID          | Type     | Description                                                                      |
 | ------------------------------ | ----------- | -------- | -------------------------------------------------------------------------------- |
 | `@stufftr/plugin-stars`     | `stars`     | `number` | Interactive star rating (its number of stars: the schema's `maximum`)                    |
+| `@stufftr/plugin-stars`     | `chapter-ratings` | `object` | Points for the chapters of a review, read from the text it is attached to |
 | `@stufftr/plugin-group`     | `group`     | `object`, `object[]` | A field made of fields ([groups](./MANIFEST.md#groups)): a form per row with Add, Move and Remove, a table in views, each cell by its field's own plugin |
 | `@stufftr/plugin-spec`      | `spec`      | `object[]` | A manifest's body (#560): `<str-spec-editor>` as its input, a read-only tree as its view; its `check` runs `checkManifest` (fatal issues block, the rest are warnings) |
 | `@stufftr/plugin-geo`       | `geo`       | `geo`    | Map location picker using `@stufftr/map` (NIP-52 geohash; servers and tiles by its `configureMap`), "Use my location" on the map; a place picked from the search comes with its name (`str-value-changed` `detail.label`); `.messages` (`DEFAULT_GEO_MESSAGES`) |
