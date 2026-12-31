@@ -134,3 +134,5 @@ export {
 } from '@stufftr/plugin-profile';
 // QR codes of payment and share URIs (lightning:, bitcoin:, nostr:, https:), made locally
 export { isQrPayload, QR_SCHEMES, qrSvg } from '@stufftr/plugin-qr';
+// The general review, for post types that extend it
+export { REVIEW_ENVELOPE } from '@stufftr/plugin-stars';

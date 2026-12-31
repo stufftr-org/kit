@@ -10,6 +10,7 @@ import { CALENDAR_EVENT_ENVELOPE } from '@stufftr/calendar';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { registeredEnvelope } from '@stufftr/manifest/envelopeRegistry';
 import { MEDIA_POST_ENVELOPE } from '@stufftr/plugin-media';
+import { REVIEW_ENVELOPE } from '@stufftr/plugin-stars';
 import beerEntity from './manifests/beerEntityV1.json';
 import beerReview from './manifests/beerReviewV1.json';
 import beerStyle from './manifests/beerStyleBjcp2021.json';
@@ -59,7 +60,7 @@ export const EXAMPLES: Record<string, Envelope> = {
 };
 
 /** Packages' post types the examples extend, before their components have registered them */
-const PACKAGE_PARENTS: Envelope[] = [CALENDAR_EVENT_ENVELOPE, MEDIA_POST_ENVELOPE];
+const PACKAGE_PARENTS: Envelope[] = [CALENDAR_EVENT_ENVELOPE, MEDIA_POST_ENVELOPE, REVIEW_ENVELOPE];
 
 /**
  * Every post type an example may extend: the examples and the packages' parents. The one list for
@@ -73,7 +74,7 @@ export const EXAMPLE_PARENTS: readonly Envelope[] = [
 /**
  * A parent by reference: an example by its id or an address ending with it
  * (`30078:<pubkey>:stufftr:<id>`), else a post type registered by id (the standard kind 1 post,
- * a package's built-in ones; the calendar event, the photos and videos post)
+ * a package's built-in ones; the calendar event, the photos and videos post, the review)
  */
 export const exampleByRef = (ref: string): Envelope | undefined =>
   EXAMPLE_PARENTS.find((example) => example.id === ref || ref.endsWith(`:${example.id}`)) ??

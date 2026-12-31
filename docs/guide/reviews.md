@@ -61,6 +61,78 @@ A `rating` of 0 means no score.
 
 <!--@manifest: cafeReviewV1#wifiRating-->
 
+### Extend the general review
+
+`review-v1` (`REVIEW_ENVELOPE` of `@stufftr/plugin-stars`) is a review of anything: what, stars, a text, photos.
+A review of one sort of thing `extends` it and adds what is its own, here the mark `album` and a year:
+
+```json
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "album-review-v1",
+  "version": "1.0.0",
+  "extends": "review-v1",
+  "metadata": {
+    "name": "Album review"
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "elements": {
+          "post": {
+            "props": {
+              "title": "Album review",
+              "fixedTags": [
+                {
+                  "kind": 34259,
+                  "tag": [
+                    "m",
+                    "album"
+                  ]
+                }
+              ],
+              "dTagTemplate": {
+                "pattern": "${title}-(album)",
+                "mode": "raw"
+              }
+            },
+            "children": [
+              "...",
+              "year"
+            ]
+          },
+          "title": {
+            "props": {
+              "label": "Which album"
+            }
+          },
+          "year": {
+            "type": "StrNumber",
+            "props": {
+              "label": "Year",
+              "type": "number",
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "year"
+                }
+              ]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+`"..."` keeps the fields of the general one.
+The thing has only a title here, so its `d` is made from that: a second review of the same title replaces the author's first, and two spellings are two things.
+For a thing with an address or an id, give the post its own `dTagTemplate` with the mode `id`, as `venue-review-v1` does.
+
 The keys: [manifest reference](/reference/manifest.md).
 
 ## Finding them
