@@ -19,13 +19,21 @@ import { manifestIn } from '../manifestIn';
 import { typedContent } from '../messages';
 import { messageViewFor } from '../messageViews';
 import { nameOf } from '../people';
+import { questionOf } from '../questions';
 import type { TimelineEntry } from '../timeline';
-import type { ChatMessage, Conversation, HiddenReason, SecurityLevel } from '../types';
+import type {
+  ChatMessage,
+  Conversation,
+  HiddenReason,
+  MessageDraft,
+  SecurityLevel,
+} from '../types';
 import './fileElement';
 import './joinRequestElement';
 import './lazyElement';
 import './manifestCard';
 import { fieldView, manifestView } from './plugins';
+import { questionChoices } from './questionBody';
 
 export interface BodyContext {
   chat: Chat;
@@ -37,6 +45,8 @@ export interface BodyContext {
   messages: ChatMessages;
   /** Shows a message someone else took away */
   reveal?: (id: string) => void;
+  /** Sends the user's answer to a question; undefined where they can't react */
+  answer?: (drafts: readonly MessageDraft[]) => void;
 }
 
 const MENTION = /(?:nostr:|@)*(n(?:pub|profile)1[02-9ac-hj-np-z]+)/g;
@@ -156,6 +166,10 @@ export const messageBody = (entry: TimelineEntry, context: BodyContext): unknown
       })
     );
     return html`${shown}${resharedNote(entry, m)}`;
+  }
+  const question = questionOf(message);
+  if (question) {
+    return html`${plainBody(question.text, context)}${questionChoices(question, entry, context)}${resharedNote(entry, m)}`;
   }
   const asked = joinRequestOf(message);
   if (asked) {

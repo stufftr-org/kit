@@ -49,7 +49,7 @@ describe('NIP-17 chats', () => {
     if (!message) throw new Error('no message');
     await b.send(id, reaction(message, '🍕'));
     await vi.waitFor(() =>
-      expect(timeline(a.messages(id))[0]?.reactions).toEqual([
+      expect(timeline(a.messages(id))[0]?.reactions).toMatchObject([
         { emoji: '🍕', pubkeys: [bob.pubkey] },
       ])
     );

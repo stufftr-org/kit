@@ -71,6 +71,16 @@ export interface ChatMessages
   cancel: string;
   /** Under a date, rating…: what it's about */
   fieldAbout: string;
+  /** A question answered by emoji: its menu item and dialog */
+  ask: string;
+  question: string;
+  yes: string;
+  no: string;
+  choice: (number: number) => string;
+  choiceEmoji: (number: number) => string;
+  addChoice: string;
+  removeChoice: (number: number) => string;
+  sameEmoji: string;
   plugins: Record<string, string>;
   // Message menu
   messageMenu: string;
@@ -308,6 +318,15 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   editing: 'Edit message',
   cancel: 'Cancel',
   fieldAbout: 'What is it about? (optional)',
+  ask: 'Ask a question',
+  question: 'Question',
+  yes: 'Yes',
+  no: 'No',
+  choice: (number) => `Choice ${number}`,
+  choiceEmoji: (number) => `Emoji of choice ${number}`,
+  addChoice: 'Add a choice',
+  removeChoice: (number) => `Remove choice ${number}`,
+  sameEmoji: 'Two choices have the same emoji. Give each its own.',
   plugins: {
     geo: 'Location',
     media: 'Photo or file',

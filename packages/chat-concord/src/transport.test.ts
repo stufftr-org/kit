@@ -134,7 +134,7 @@ describe('concordTransport', () => {
     await vi.waitFor(() => {
       const [entry] = shown();
       expect(entry).toMatchObject({ text: 'Rye or wheat?', edited: true });
-      expect(entry?.reactions).toEqual([{ emoji: '🍞', pubkeys: [owner.pubkey] }]);
+      expect(entry?.reactions).toMatchObject([{ emoji: '🍞', pubkeys: [owner.pubkey] }]);
       expect(entry?.message).toMatchObject({ id: first, pubkey: owner.pubkey });
     }, WAIT);
     await general.deleteMessage(second);

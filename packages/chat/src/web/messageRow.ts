@@ -15,6 +15,7 @@ import type { ChatMessages } from '../chatMessages';
 import { expiresAt } from '../disappearing';
 import { hide, repliedTo, typedContent } from '../messages';
 import { nameOf, pictureOf } from '../people';
+import { otherReactions, questionOf } from '../questions';
 import { isOneToOne } from '../security';
 import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, MessageDraft, Result } from '../types';
@@ -202,7 +203,9 @@ const status = ({ message, edited, hidden }: TimelineEntry, context: RowContext)
 };
 
 const reactions = (entry: TimelineEntry, context: RowContext) => {
-  const { message, reactions: all, replies } = entry;
+  const { message, replies } = entry;
+  const question = questionOf(message);
+  const all = question ? otherReactions(question, entry.reactions) : entry.reactions;
   const open = replies > 0 ? context.on.thread : undefined;
   return all.length === 0 && !open
     ? nothing

@@ -417,6 +417,13 @@ Typing `@` and a name in the text box lists the chat's people who match (`<str-s
 While the list shows, ↑/↓ move through it, Enter (or a click) puts the mention in and Esc closes it until the text changes.
 A `:` and the start of a name (`:beer`) lists emoji the same way; 🙂 beside the text box has all of them (not on touch screens, whose keyboards do).
 A message's menu has six reactions, and + for any other emoji.
+
+"Ask a question" in the + menu asks one with choices, answered by emoji: Yes 👍 and No 👎 to start with, up to ten, each with its own emoji.
+Under the question each choice is a button with how many chose it.
+A person has one choice: another one takes the earlier back, and the same again takes it back too.
+Other apps show the question as a text with a line per choice (`👍 Yes`), and their users answer with a reaction (NIP-25).
+In code: `questionMessage({ text, choices })`, `questionOf(message)` and `answersTo(question, entry.reactions)`.
+A chat with its own form (`input`) doesn't offer it.
 With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
 Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 

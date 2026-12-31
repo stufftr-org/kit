@@ -200,6 +200,7 @@ function inputPart(
       ?uploading=${element._uploading}
       ?navigating=${!!element._navId}
       ?files-button=${element.filesButton}
+      ?questions=${!element.input && !!element._transport?.capabilities.reactions}
       .messages=${m}
       @chat-text=${(e: CustomEvent<string>) => element._setDraft(e.detail)}
       @chat-nav=${(e: CustomEvent<NavCommand>) => element._onNav(e.detail)}
