@@ -18,14 +18,16 @@ const event = (pubkey: string, id: string): SignedEvent => ({
   sig: '',
 });
 
-const fetchFeedEvents = vi.fn(async (_filters: unknown, _options: unknown) => ({
-  events: [event(A, 'member'), event(SPAMMER, 'spam')],
+let found = [event(A, 'member'), event(SPAMMER, 'spam')];
+type FetchOptions = { posts: (events: SignedEvent[]) => SignedEvent[] };
+const fetchFeedEvents = vi.fn(async (_filters: unknown, { posts }: FetchOptions) => ({
+  events: posts(found),
   readRelays: undefined,
 }));
 
 vi.mock('@stufftr/posts', async (original) => ({
   ...(await original<typeof import('@stufftr/posts')>()),
-  fetchFeedEvents: (filters: unknown, options: unknown) => fetchFeedEvents(filters, options),
+  fetchFeedEvents: (filters: unknown, options: FetchOptions) => fetchFeedEvents(filters, options),
   fetchFeedInteractions: async () => ({ interactionEvents: [], profileMap: {} }),
 }));
 
@@ -89,6 +91,18 @@ const shown = (el: HTMLElement) =>
 afterEach(() => {
   document.body.innerHTML = '';
   fetchFeedEvents.mockClear();
+});
+
+it('a feed leaves out answers to other posts, until `replies` is set (#1100)', async () => {
+  const all = found;
+  const answer: SignedEvent = { ...event(A, 'answer'), tags: [['e', 'elsewhere', '', 'root']] };
+  found = [event(A, 'member'), answer];
+  const el = await feed({ tagFilters: undefined, within: undefined });
+  expect(shown(el)).toEqual(['member']);
+  Object.assign(el, { replies: true });
+  await settle(el);
+  expect(shown(el)).toEqual(['member', 'answer']);
+  found = all;
 });
 
 describe('removable filters of a feed (#700)', () => {
