@@ -311,7 +311,7 @@
 - [x] Venue hub: the wiki view links the entity's external IDs (OpenStreetMap, Google Maps); a post's venue view shows the linked venue wiki page (collapsed, loaded when opened)
 - [ ] plugin-venue: creating venue wiki page can be voluntary(depends on manifest settings)
 
-### Venue Reviews (from INTEGRATION.md)
+### Venue Reviews
 
 - [ ] Search/filter reviews by venue
 - [ ] Show reviews on map

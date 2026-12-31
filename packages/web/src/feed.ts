@@ -61,6 +61,7 @@ export const FEED_LOAD_PROPERTIES = [
   'filters',
   'within',
   'place',
+  'replies',
   'commentsEnabled',
   'reactionsEnabled',
 ];
@@ -105,6 +106,9 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Boolean, attribute: 'comments-enabled' }) commentsEnabled?: boolean;
 
+  /** Answers to posts that aren't in the feed too (#1100); those to its posts are under them */
+  @property({ type: Boolean }) replies?: boolean;
+
   @property({ type: Boolean, attribute: 'reactions-enabled' }) reactionsEnabled?: boolean;
 
   /** The reply box's post type: an envelope is drawn as written, a flat manifest by its id */
@@ -117,8 +121,8 @@ export class NostrPostFeed extends NostrPostElement {
   @state() events: SignedEvent[] = [];
   /** What the shown posts were asked for with: the reader's drafts that match are added (#980) */
   _filters?: FetchFilter[];
-  /** Whether an event is one of the list's: relays can't check everything (a place, #1028) */
-  _matches?: (event: SignedEvent) => boolean;
+  /** Its posts among events: relays can't check everything (a place, #1028; answers, #1100) */
+  _posts?: (events: readonly SignedEvent[]) => SignedEvent[];
   @state() _onlyDrafts = false;
   private _stopDrafts?: () => void;
 
@@ -171,9 +175,9 @@ export class NostrPostFeed extends NostrPostElement {
 
   /** What the feed loads: with the reader's changes */
   private get _query(): FeedQuery {
-    const { within, ids, kinds, manifest, search, limit, since, until } = this;
+    const { within, ids, kinds, manifest, search, limit, since, until, replies } = this;
     const { filters, place } = effectiveScope(this, this._ownScope);
-    return { filters, place, within, ids, kinds, manifest, search, limit, since, until };
+    return { filters, place, within, ids, kinds, manifest, search, limit, since, until, replies };
   }
 
   @property({ type: Array, attribute: 'exclude-fields' })
@@ -290,9 +294,7 @@ export class NostrPostFeed extends NostrPostElement {
       this.interactionEvents = [];
       this.interactionLoadKey = '';
     }
-    this.events = scopedEvents(this, events).filter(
-      (event) => (this._matches?.(event) ?? true) && (this.itemFilter?.(event) ?? true)
-    );
+    this.events = scopedEvents(this, events).filter((event) => this.itemFilter?.(event) ?? true);
     this.isLoading = false;
     if (final) this.scheduleInteractionsAndProfiles(events);
     return true;
@@ -305,9 +307,9 @@ export class NostrPostFeed extends NostrPostElement {
     try {
       const { relays } = this;
       const onChange = () => load === this._loadCount && void this.loadEvents();
-      const { filters, matches, authors } = await resolveFeed(this._query, { relays, onChange });
+      const { filters, posts, authors } = await resolveFeed(this._query, { relays, onChange });
       if (load !== this._loadCount) return;
-      this._matches = matches;
+      this._posts = posts;
       this._filters = filters;
       // Lists with nothing on them: nothing, not everything
       if (filters.length === 0) {
@@ -321,6 +323,7 @@ export class NostrPostFeed extends NostrPostElement {
       const { events, readRelays } = await fetchFeedEvents(filters, {
         relays: this.relays,
         authors,
+        posts,
         onUpdate: partial.update,
       });
 

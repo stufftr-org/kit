@@ -51,7 +51,7 @@ export class NostrPostLocal extends StrElement {
   /** Only these parts (#1015); default all */
   @property({ attribute: false }) parts?: readonly LocalPart[];
 
-  /** Text of "Relays named by pages" (#705) */
+  /** Text of "Relays named by manifests" (#705) */
   @property({ attribute: false }) relaysMessages?: Partial<ManifestRelaysMessages>;
 
   /** Storage refused a change of the relays setting */

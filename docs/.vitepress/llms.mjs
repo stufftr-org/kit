@@ -10,7 +10,7 @@ import { strPart } from '@stufftr/ui';
 import { examples as appList } from '../guide/apps.data.mjs';
 import { CDN, componentGroups, contractOf, loadSchema } from './componentData.mjs';
 import { componentPage } from './componentPage.mjs';
-import { GUIDE, GUIDE_GROUPS, REFERENCE_PAGES, USAGE, USERS } from './guidePages.mjs';
+import { GUIDE, GUIDE_GROUPS, REFERENCE_PAGES, USERS } from './guidePages.mjs';
 import { expandManifestExcerpts } from './manifestExcerpts.mjs';
 import { packagesMarkdown } from './packages.mjs';
 import { withRepoLinks } from './repoLinks.mjs';
@@ -41,9 +41,7 @@ export function llmsIndex(schema = loadSchema()) {
     for (const page of pages) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
     lines.push('');
   }
-  lines.push('### Functions by package', '');
-  for (const page of USAGE) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
-  lines.push('', '## For users', '');
+  lines.push('## For users', '');
   for (const page of USERS) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
   lines.push('', '## Components', '');
   lines.push(
@@ -165,14 +163,14 @@ const pageText = ({ path }) => {
   return plain(text, posix.dirname(`docs/${path}`));
 };
 
-const PAGES = [...GUIDE, ...USAGE, ...USERS, ...REFERENCE_PAGES];
+const PAGES = [...GUIDE, ...USERS, ...REFERENCE_PAGES];
 
 const componentText = (schema, type) => plain(componentPage(schema, type).content);
 
 /** llms-full.txt: the guide, for users, every component's page and the reference as one text */
 export function llmsFull(schema = loadSchema()) {
   const parts = [intro.join('\n')];
-  for (const page of [...GUIDE, ...USAGE, ...USERS]) parts.push(nested(pageText(page)));
+  for (const page of [...GUIDE, ...USERS]) parts.push(nested(pageText(page)));
   parts.push('# Components');
   for (const [, types] of componentGroups(schema)) {
     for (const type of types) parts.push(nested(componentText(schema, type)));

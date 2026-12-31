@@ -17,12 +17,16 @@ function formOf(placed: ReadonlySet<EventTarget>, path: readonly EventTarget[]) 
   return from?.localName === 'str-post' && from.mode === 'compose' ? from : undefined;
 }
 
+/** The lists a page's `<str-render>` placed load again, but for those in `except` */
+export function refreshLists(render: StrRender, except: readonly EventTarget[] = []): void {
+  for (const element of render._elements.values()) {
+    if (!except.includes(element)) (element as { refresh?: () => unknown }).refresh?.();
+  }
+}
+
 /** The page's lists load again but for the one the event came from, which shows it itself */
 export function loadListsAgain(event: Event): void {
-  const path = event.composedPath();
-  for (const element of (event.currentTarget as StrRender)._elements.values()) {
-    if (!path.includes(element)) (element as { refresh?: () => unknown }).refresh?.();
-  }
+  refreshLists(event.currentTarget as StrRender, event.composedPath());
 }
 
 /** Handles the page's `str-post-published` and `str-post-queued` (on its `<str-render>`) */

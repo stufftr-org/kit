@@ -5,12 +5,13 @@ import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { storeGroups } from '@stufftr/local';
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import { isWithin } from '@stufftr/ui/web';
-import { groupRows } from '../browser/history';
+import { chatManifestsOf, groupRows } from '../browser/history';
 import type { Chat } from '../chat';
 import { isQuickAction, quickChange } from '../chatDetails';
+import { maySetManifest } from '../chatManifest';
 import type { ChatMessages } from '../chatMessages';
 import { chatRef } from '../chatStores';
-import { hasPrivateSpace } from '../security';
+import { hasPrivateSpace, isOneToOne } from '../security';
 import type { ChatTransport, Conversation, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { chatHeader } from './chatHeader';
@@ -34,6 +35,7 @@ const OWN = [
   'str-chat-media',
   'str-chat-disappearing',
   'str-chat-posts',
+  'str-chat-group-manifest',
   'str-chat-storage',
 ];
 
@@ -82,6 +84,20 @@ export const menuItems = (
           label: m.sharedStorage,
           tagName: 'str-chat-storage',
           load: () => import('./storageElement'),
+        },
+      ]
+    : []),
+  // A group's own page (#868), for who may set it
+  ...(chatManifestsOf(chat.pubkey) &&
+  hasPrivateSpace(chat, conversation) &&
+  !isOneToOne(conversation) &&
+  maySetManifest(conversation, chat.pubkey)
+    ? [
+        {
+          id: 'group-page',
+          label: m.chatManifest,
+          tagName: 'str-chat-group-manifest',
+          load: () => import('./chatManifestElement'),
         },
       ]
     : []),

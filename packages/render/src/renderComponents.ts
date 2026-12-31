@@ -178,6 +178,12 @@ registerComponent({
         stores: 'open',
         description: 'Only this section of it (its id); default all',
       },
+      space: {
+        type: 'string',
+        stores: 'open',
+        description:
+          "The private space it runs in, by its id: `/host/space` of the page, e.g. from `StrAppNav`'s `space`. Only one that is open here",
+      },
       relays: { ...texts, description: 'Relay URLs it reads the page from' },
       menu: {
         ...flag,

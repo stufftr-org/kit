@@ -98,8 +98,8 @@ const tagValue = (tags: readonly string[][], name: string, marker?: string): str
 
 /**
  * The root of a comment: NIP-22 `E`/`A` of a kind-1111 comment, the NIP-10 `e` root (else the
- * first `e`) of a kind-1 reply. Undefined for other events and for comments on something else
- * (NIP-22 `I` scopes)
+ * first `e` that isn't only a `mention`) of a kind-1 reply. Undefined for other events and for
+ * comments on something else (NIP-22 `I` scopes)
  */
 export const commentRootOf = (event: {
   kind: number;
@@ -114,7 +114,8 @@ const rootTags = (event: { kind: number; tags: readonly string[][] }): CommentRo
     return { id: tagValue(event.tags, 'E'), address: tagValue(event.tags, 'A') };
   }
   if (event.kind === NOTE_KIND) {
-    return { id: tagValue(event.tags, 'e', 'root') ?? tagValue(event.tags, 'e') };
+    const answered = event.tags.filter((tag) => tag[3] !== 'mention');
+    return { id: tagValue(event.tags, 'e', 'root') ?? tagValue(answered, 'e') };
   }
   return undefined;
 };

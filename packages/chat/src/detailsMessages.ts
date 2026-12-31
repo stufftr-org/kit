@@ -25,13 +25,25 @@ export interface DetailsMessages {
   notYetHint: string;
   removeFromGroup: string;
   removeFromGroupConfirm: (name: string) => string;
+  /** A group's own page (#868) */
+  chatManifest: string;
+  chatManifestAbout: string;
+  chatManifestHint: string;
+  chatManifestNone: string;
+  chatManifestDraft: string;
+  chatManifestRemove: string;
+  /** What the search for it finds */
+  chatManifestSearch: string;
   /** Where the group goes on as a new chat (NIP-17) */
   groupMoveConfirm: (name: string) => string;
   /** The message to the others in it; `group`: its title, if it had one */
   groupMoved: (name: string, group: string | undefined) => string;
-  /** Above the input of the earlier one */
+  /** In the place of the earlier one's input, and above it once the user writes there anyway */
   groupMovedNote: (name: string) => string;
   openMoved: string;
+  /** What is written in the earlier chat reaches the person taken out too */
+  movedStillReads: (name: string) => string;
+  writeAnyway: string;
   /** In the input's place, in a chat that isn't a community's */
   noLongerInChat: string;
   /** What the members share beside the messages (`<str-chat-storage>`) */
@@ -64,11 +76,21 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   removeFromGroup: 'Remove from the group',
   removeFromGroupConfirm: (name) =>
     `Remove ${name} from the group? They can't read new messages. What they already have, they keep.`,
+  chatManifest: 'Manifest of the group',
+  chatManifestAbout:
+    'Everyone in the group gets this manifest in their menu, with the chat in it. The manifest itself is public.',
+  chatManifestHint: 'Find a manifest by its name, or paste its address',
+  chatManifestNone: 'The group has no manifest.',
+  chatManifestDraft: 'This is a draft, which only you can open. Publish it first.',
+  chatManifestRemove: 'Remove the manifest',
+  chatManifestSearch: 'Manifests',
   groupMoveConfirm: (name) =>
     `Remove ${name} from the group? It goes on as a new chat of the others. ${name} isn’t told, and keeps this one.`,
   groupMoved: (name, group) => `${group || 'The group'} goes on here, without ${name}.`,
   groupMovedNote: (name) => `This group goes on in a new chat, without ${name}.`,
   openMoved: 'Open it',
+  movedStillReads: (name) => `What is written here still reaches ${name}.`,
+  writeAnyway: 'Write here anyway',
   noLongerInChat: "You're no longer in this chat",
   sharedStorage: 'Shared storage',
   sharedStorageAbout:

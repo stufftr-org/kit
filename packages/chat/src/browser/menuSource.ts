@@ -4,7 +4,7 @@
  */
 
 import { peopleSearch } from '@stufftr/plugin-profile';
-import type { MenuEntry, MenuSource } from '@stufftr/plugins/menu';
+import type { MenuEntry, MenuManifest, MenuSource } from '@stufftr/plugins/menu';
 import { fetchProfiles, onKnownPublicKeyChange } from '@stufftr/signer';
 import type { Chat } from '../chat';
 import { isQuickAction, quickChange } from '../chatDetails';
@@ -20,6 +20,8 @@ import type { ChatSettings } from '../settings';
 import type { ConversationSummary } from '../summary';
 import { threadChange } from '../threadActions';
 import { onPageChatChange } from './chats';
+import { openGroupSpace } from './groupSpaces';
+import { chatManifestsOf, onHistorySync } from './history';
 import { signedInChat } from './signedInChat';
 
 /** What an app sets for the chats in its menu */
@@ -69,6 +71,7 @@ export function chatMenuSource(): MenuSource {
   let isStopped = false;
   let loaded = NOTHING;
   let entries: readonly MenuEntry[] = [];
+  let manifests: readonly MenuManifest[] = [];
   let loads = 0;
   /** The load the entries are of */
   let shown = 0;
@@ -97,6 +100,26 @@ export function chatMenuSource(): MenuSource {
     for (const listener of [...listeners]) listener();
   };
 
+  /** The groups' manifests; the space of a group with one opens, so the manifest runs in it */
+  const readManifests = async () => {
+    const of = chat;
+    const known = of && chatManifestsOf(of.pubkey);
+    const found = loaded.summaries.flatMap(({ conversation: { id } }) => {
+      const src = known?.manifest(id);
+      return src ? [{ entry: id, src }] : [];
+    });
+    const next = await Promise.all(
+      found.map(async (manifest): Promise<MenuManifest> => {
+        const space =
+          of && (await openGroupSpace(of, manifest.entry, messages().you).catch(() => undefined));
+        return { ...manifest, ...(space ? { space: space.id() } : {}) };
+      })
+    );
+    if (of !== chat || JSON.stringify(next) === JSON.stringify(manifests)) return;
+    manifests = next;
+    for (const listener of [...listeners]) listener();
+  };
+
   const reload = async () => {
     const of = chat;
     if (!of) return;
@@ -108,6 +131,7 @@ export function chatMenuSource(): MenuSource {
     shown = own;
     loaded = next;
     changed();
+    void readManifests();
     const people = [...next.summaries, ...next.requests].flatMap((s) =>
       s.conversation.members.slice(0, 8)
     );
@@ -126,11 +150,13 @@ export function chatMenuSource(): MenuSource {
     unfollow?.();
     chat = next;
     loaded = NOTHING;
+    manifests = [];
     unfollow = chat?.subscribe(() => void reload());
     changed();
     void reload();
   };
 
+  const stopManifests = onHistorySync(() => void readManifests());
   const stopShown = onPageChatChange(() => void connect());
   const stopFollowing = onKnownPublicKeyChange((pubkey) => {
     isSignedOut = !pubkey;
@@ -148,6 +174,7 @@ export function chatMenuSource(): MenuSource {
       if (!isSame) queueMicrotask(changed);
     },
     entries: () => entries,
+    manifests: () => manifests,
     empty: () => {
       const m = messages();
       if (!isReady) return [m.loading];
@@ -200,6 +227,7 @@ export function chatMenuSource(): MenuSource {
     stop: () => {
       isStopped = true;
       stopFollowing();
+      stopManifests();
       stopShown();
       unfollow?.();
       listeners.clear();

@@ -50,6 +50,12 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 ### Names
 
+- **One word for one thing.** Use the word a thing already has in MANIFEST.md, the app and the code, and no synonym: in names, texts, docs, issues and PRs.
+  Search for it before you name something; a new word for something that has none is the user's choice.
+  - *Manifest*: what people make, share and add to their menu. Not page, form, template or dashboard.
+  - *Post type*: a manifest whose root is a `StrPost`.
+  - *Page*: only a wiki page, a web page, or what is put online ("Share as a page").
+  Older names and texts that say otherwise are listed in #1132 and #1131: don't copy them.
 - Elements, primitive classes and tokens use the `str-` prefix (`<str-post>`, `str-button`, `--str-color-primary`; ADR-0017); TypeScript names that carry it too (`StrElement`, `strStyles`).
 - Data written to relays uses the `stufftr` namespace (`NAMESPACE` in `@stufftr/manifest/nip78`); code that reads it also accepts `nostr-post` from before the rename (`NAMESPACES`, #648).
 - DOM events of elements use the element prefix (`str-post-published`); events on `window` the namespace (`stufftr:signing`).
@@ -234,7 +240,7 @@ Open work is tracked in the repository's [GitHub Issues](https://github.com/stuf
 ## Keep the issues in sync
 
 GitHub Issues are the single list of open work.
-Docs (DEVELOPMENT_GUIDE.md, INTEGRATION.md, READMEs) link to issues instead of keeping their own TODO lists.
+Docs (DEVELOPMENT_GUIDE.md, `docs/`, READMEs) link to issues instead of keeping their own TODO lists.
 ROADMAP.md is obsolete: kept for a while as the record from before issues (its items are the issues labelled `roadmap`), not updated anymore.
 
 - A bug or request reported in chat gets an issue before the fix: the report in the user's words, what you found, the area's label (`bug` for bugs).

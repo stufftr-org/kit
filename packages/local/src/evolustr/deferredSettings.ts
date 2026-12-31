@@ -68,8 +68,11 @@ export const deferredSettings = (
   };
 
   const store: SettingsStore = {
-    get: async (name) =>
-      target ? ((await local.get(name)) ?? target.get(name)) : waiting.get(name),
+    get: async (name) => {
+      const mine = await local.get(name);
+      // Looked at after the wait: sync may have paused meanwhile (#1116)
+      return mine ?? (target ?? waiting).get(name);
+    },
     all: async () => (target ? { ...(await target.all()), ...(await local.all()) } : waiting.all()),
     set: async (name, value) => {
       if (same(await store.get(name), value)) return ok(undefined);
@@ -81,6 +84,7 @@ export const deferredSettings = (
       if (!target) return waiting.remove(name);
       settle.drop(name);
       await local.remove(name);
+      if (!target) return waiting.remove(name);
       await target.remove(name).catch(() => waiting.remove(name));
     },
     subscribe: (listener) => {

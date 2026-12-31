@@ -26,17 +26,25 @@ import {
   withAdded,
   withAddedPages,
 } from '@stufftr/render/addedPages';
-import type { PageMenu, PageMenuSection } from '@stufftr/render/pageMenu';
+import type { PageMenu } from '@stufftr/render/pageMenu';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import type { TreeItem } from '@stufftr/ui/web/tree';
 import '@stufftr/ui/web/tree';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { countOf, entryPlaces, matchingEntries, pinnedEntries, pinnedFirst } from './entries';
+import { entryPlaces, matchingEntries, pinnedEntries, pinnedFirst } from './entries';
+import {
+  type EntryPage,
+  entriesFor,
+  entryPages,
+  openTarget,
+  targetIn,
+  withEntry,
+  withoutEntryPages,
+} from './entryPages';
 import {
   flattened,
-  hasEntries,
   isSameRead,
   matchingItems,
   type NavEntry,
@@ -46,19 +54,18 @@ import {
   navKey,
   navTarget,
   type PageRead,
-  pageItem,
   pageLabel,
   pinnedItems,
-  sectionItem,
   targetKey,
   withOpenSections,
 } from './items';
 import { selectedValues } from './manifest';
 import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './messages';
-import { type NewSearch, newButton, ownSearches, pageSearches } from './newButton';
+import { newButton, newSearches } from './newButton';
+import { pageParts } from './pageParts';
 import { followPins } from './pinMenus';
 import { isPinned, type NavPin, PIN_ACTION, withoutPin, withPin } from './pins';
-import { entryRows, groupLine, noEntries, type RowsContext } from './rows';
+import { entryRows, noEntries, type RowsContext } from './rows';
 import { appNavStyles } from './styles';
 
 export { type NavPage, type NavTarget, navKey } from './items';
@@ -109,6 +116,8 @@ export class StrAppNav extends StrElement {
   /** What each page's menu was read from */
   _read = new Map<string, PageRead>();
   _loads = 0;
+  /** Pages of components' entries, e.g. groups' own, as they were read */
+  _entryPages: readonly EntryPage[] = [];
   _stop?: () => void;
   _pins = followPins(this);
 
@@ -156,7 +165,7 @@ export class StrAppNav extends StrElement {
     const withEntries = listMenuEntries().map((entries) => entries.id);
     const key = `${withEntries} ${this.relays}`;
     await Promise.all(
-      this._allPages.map(async (page) => {
+      [...this._allPages, ...this._entryPages].map(async (page) => {
         if (
           isSameRead(page, this._read.get(page.id), key) ||
           (page.manifest === undefined && !page.src)
@@ -179,13 +188,14 @@ export class StrAppNav extends StrElement {
   }
 
   _open(target: NavTarget): void {
-    this._tell('str-menu-open', target);
-    this._tell('str-menu-select', selectedValues(target, this._allPages));
+    const open = openTarget(target, this._shownEntryPages);
+    this._tell('str-menu-open', open);
+    this._tell('str-menu-select', selectedValues(open, this._allPages));
   }
 
   _isFolded(key: string, fallback: boolean): boolean {
     // The open page shows its sections
-    const isOpen = key === navKey(this.selected?.page ?? '');
+    const isOpen = key === navKey(this._target?.page ?? '');
     return this.folded[key] ?? (isOpen ? false : fallback);
   }
 
@@ -225,6 +235,11 @@ export class StrAppNav extends StrElement {
     };
   }
 
+  _entryPageMenu(page: EntryPage): NavEntry {
+    const menu = withEntry(this._menus.get(page.id) ?? plainMenu(page), page);
+    return { page, menu: flattened(menu) };
+  }
+
   _entries(): NavEntry[] {
     return this._allPages.map((page) => ({
       page,
@@ -232,10 +247,40 @@ export class StrAppNav extends StrElement {
     }));
   }
 
+  /** Those whose menu could be read: they show in place of their entry */
+  get _shownEntryPages(): readonly EntryPage[] {
+    return this.flat ? [] : this._entryPages.filter(({ id }) => this._menus.has(id));
+  }
+
+  /** What is open, in the menu's own pages */
+  get _target(): NavTarget | undefined {
+    return targetIn(this.selected, this._allPages, this._shownEntryPages, this._sourceOf);
+  }
+
+  _sourceOf = (at: NavTarget, own: MenuEntries): MenuSource => this._source(at, own);
+
+  _entryPageAt({ page }: NavTarget): EntryPage | undefined {
+    return this._entryPages.find(({ id }) => id === page);
+  }
+
+  /** The entries' pages may be others now: reads the new ones' menus */
+  _followEntryPages(): void {
+    if (this.flat) return;
+    const next = entryPages(this._entries(), this._sourceOf);
+    const isKnown = ({ id, src }: EntryPage) =>
+      this._entryPages.some((page) => page.id === id && page.src === src);
+    const others = next.filter((page) => !isKnown(page));
+    this._entryPages = next;
+    if (others.length === 0) return;
+    // Until the new one is read, its entry shows as before
+    this._menus = new Map([...this._menus].filter(([id]) => !others.some((p) => p.id === id)));
+    void this._load();
+  }
+
   _tree(items: readonly TreeItem[], label: string): TemplateResult | typeof nothing {
     const shown = matchingItems(items, this._query);
     if (shown.length === 0) return nothing;
-    const { selected } = this;
+    const selected = this._target;
     const at = selected && !selected.item ? targetKey(selected) : '';
     return html`<str-tree
       exportparts=${strExportParts}
@@ -260,7 +305,8 @@ export class StrAppNav extends StrElement {
   }
 
   /** Where a component's entries come from, made once for its place in the menu */
-  _source({ page, section }: NavTarget, own: MenuEntries): MenuSource {
+  _source(at: NavTarget, own: MenuEntries): MenuSource {
+    const { page, section } = this._entryPageAt(at)?.from.at ?? at;
     const place = `${navKey(page, section)} ${own.id}`;
     const known = this._sources.get(place);
     if (known) return known;
@@ -268,6 +314,7 @@ export class StrAppNav extends StrElement {
     this._sources.set(place, source);
     source.set(this.entryProps[own.id] ?? {});
     source.subscribe(() => {
+      this._followEntryPages();
       this._changes += 1;
     });
     return source;
@@ -310,7 +357,9 @@ export class StrAppNav extends StrElement {
 
   _rowsContext(at: NavTarget, own: MenuEntries): RowsContext {
     const source = this._source(at, own);
-    const { selected } = this;
+    const selected = this._target;
+    // An entry's page: its actions are where its entry comes from
+    const from = this._entryPageAt(at)?.from.at ?? at;
     const item = selected?.page === at.page ? (selected.item ?? '') : '';
     return {
       messages: this._m,
@@ -321,94 +370,28 @@ export class StrAppNav extends StrElement {
       },
       act: (id, action) => {
         if (source.act?.(id, action)) return;
-        const place = `${navKey(at.page, at.section)} ${own.id}`;
+        const place = `${navKey(from.page, from.section)} ${own.id}`;
         this._shown = new Map(this._shown).set(place, { id, action });
       },
       fold: (id, folded) => source.fold?.(id, folded),
     };
   }
 
+  _entriesAt(at: NavTarget, own: MenuEntries) {
+    const all = this._source(at, own).entries();
+    return entriesFor(all, this._entryPageAt(at), this._shownEntryPages);
+  }
+
   /** A component's entries in their place; in a flat menu the pinned ones are first */
   _rows(at: NavTarget, own: MenuEntries): TemplateResult {
     const source = this._source(at, own);
-    const found = matchingEntries(source.entries(), this._query);
+    const entries = this._entriesAt(at, own);
+    const found = matchingEntries(entries, this._query);
+    // All of them are in their own pages: that isn't "none yet"
+    if (entries.length === 0 && source.entries().length > 0) return html``;
     const shown = this.flat ? pinnedFirst(found) : found;
     return html`${entryRows(shown, this._rowsContext(at, own))}
     ${shown.length === 0 ? noEntries(source.empty?.() ?? []) : nothing}`;
-  }
-
-  /** A page or a section with components' own entries: a line of its own, and what is in it */
-  _group(
-    page: NavPage,
-    at: Pick<PageMenuSection, 'label' | 'icon' | 'entries' | 'children'> & { id?: string }
-  ): TemplateResult {
-    const m = this._m;
-    const target: NavTarget = { page: page.id, ...(at.id ? { section: at.id } : {}) };
-    const key = navKey(page.id, at.id);
-    // What is searched for must show
-    const folded = !this._query.trim() && this._isFolded(key, false);
-    const owns = at.entries.flatMap((id) => getMenuEntries(id) ?? []);
-    for (const own of owns) void loadMenuEntries(own.id).catch(() => undefined);
-    const inside = entryPlaces(page.id, { entries: at.entries, sections: at.children }, at.id);
-    const count = folded
-      ? inside.reduce((all, i) => all + countOf(this._source(i.at, i.own).entries()), 0)
-      : 0;
-    const isPlain = (s: PageMenuSection) =>
-      !hasEntries({ entries: s.entries, sections: s.children });
-    const pin = { id: PIN_ACTION, label: isPinned(this.pinned, key) ? m.unpin : m.pin };
-    return html`<section aria-label=${at.label}>
-      ${groupLine({
-        label: at.label,
-        icon: at.icon,
-        folded,
-        count,
-        messages: m,
-        header: owns.map((own) => this._header(target, own)),
-        actions: [pin, ...(at.id ? [] : (page.actions ?? []))],
-        fold: () => this._fold(key, !folded),
-        open: () => this._open(target),
-        act: (action) => this._act(key, action),
-      })}
-      ${
-        folded
-          ? nothing
-          : html`${owns.map((own) => html`${this._above(target, own)}${this._rows(target, own)}`)}
-              ${this._tree(
-                at.children.filter(isPlain).map((s) => sectionItem(page.id, s, this._context)),
-                at.label
-              )}
-              ${at.children.filter((s) => !isPlain(s)).map((s) => this._group(page, s))}`
-      }
-    </section>`;
-  }
-
-  /** The pages in their order: those that are plain trees next to each other as one */
-  _pages(entries: readonly NavEntry[]): TemplateResult[] {
-    const parts: TemplateResult[] = [];
-    let plain: TreeItem[] = [];
-    const flush = () => {
-      const tree = this._tree(plain, this._m.label);
-      if (tree !== nothing) parts.push(tree as TemplateResult);
-      plain = [];
-    };
-    for (const entry of entries) {
-      if (!hasEntries(entry.menu)) {
-        plain.push(pageItem(entry, this._context));
-        continue;
-      }
-      flush();
-      const { page, menu } = entry;
-      parts.push(
-        this._group(page, {
-          label: pageLabel(entry),
-          ...(page.icon ? { icon: page.icon } : {}),
-          entries: menu.entries,
-          children: menu.sections,
-        })
-      );
-    }
-    flush();
-    return parts;
   }
 
   /** What is pinned: pages and sections, then the components' own; found in its place on a search */
@@ -417,22 +400,12 @@ export class StrAppNav extends StrElement {
     const items = pinnedItems(this.pinned, entries, this._context);
     const own = entries
       .flatMap(({ page, menu }) => entryPlaces(page.id, menu))
-      .map(({ at, own }) => ({ at, own, pins: pinnedEntries(this._source(at, own).entries()) }))
+      .map(({ at, own }) => ({ at, own, pins: pinnedEntries(this._entriesAt(at, own)) }))
       .filter(({ pins }) => pins.length > 0);
     if (items.length + own.length === 0) return nothing;
     return html`<h3>${this._m.pinned}</h3>
       ${this._tree(items, this._m.pinned)}
       ${own.map(({ at, own, pins }) => entryRows(pins, this._rowsContext(at, own)))}`;
-  }
-
-  /** What "New" finds: the components' own first, each once, then the page's searches */
-  _newSearches(entries: readonly NavEntry[]): NewSearch[] {
-    const own = ownSearches(
-      entries.flatMap(({ page, menu }) => entryPlaces(page.id, menu)),
-      (at, own) => this._source(at, own),
-      (at, own) => this._header(at, own)
-    );
-    return [...own, ...pageSearches((name, detail) => this._tell(name, detail), this._m.openJson)];
   }
 
   _searchBox(): TemplateResult {
@@ -473,13 +446,18 @@ export class StrAppNav extends StrElement {
     const entries = this._entries();
     const [first] = entries;
     if (this.flat) return first ? this._flat(first) : nothing;
+    const own = this._shownEntryPages;
+    const shown = [
+      ...withoutEntryPages(entries, own),
+      ...own.map((page) => this._entryPageMenu(page)),
+    ];
     return html`<div class="top" part="header">
         <slot name="start"></slot>
-        ${this._searchBox()} ${newButton(this._m.new, this._newSearches(entries))}
+        ${this._searchBox()} ${newButton(this._m.new, newSearches(this, entries))}
         <slot name="end"></slot>
       </div>
       <nav class="content" part="content" aria-label=${this._m.label}>
-        ${this._pinned(entries)} ${this._pages(entries)}
+        ${this._pinned(shown)} ${pageParts(this, shown)}
       </nav>
       ${entries.flatMap(({ page, menu }) =>
         entryPlaces(page.id, menu).map(({ at, own }) => this._panel(at, own))

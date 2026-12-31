@@ -15,10 +15,39 @@ export interface EmojiPick {
   emoji: string;
 }
 
+/** How long the picker waits for an idle moment, in milliseconds */
+const IDLE_LIMIT = 200;
+
+/**
+ * The library shows its emoji, and what a search finds, in an idle moment. A busy page (chats
+ * that load) has none: the picker stays empty and says nothing. The library has no option for it
+ * and takes the browser's function once, while it loads, so it gets one with a limit then
+ */
+const loadLibrary = async (): Promise<typeof import('emoji-picker-element')> => {
+  const idle = window.requestIdleCallback;
+  // Safari has none: the library uses a timer there
+  if (typeof idle !== 'function') return import('emoji-picker-element');
+  const limited: typeof idle = (run, options) =>
+    idle.call(window, run, { timeout: IDLE_LIMIT, ...options });
+  window.requestIdleCallback = limited;
+  try {
+    return await import('emoji-picker-element');
+  } finally {
+    if (window.requestIdleCallback === limited) window.requestIdleCallback = idle;
+  }
+};
+
+/** Once for all pickers of the page */
+let library: ReturnType<typeof loadLibrary> | undefined;
+
 /** The library with our emoji: it takes them by address only */
 const makePicker = async (): Promise<Picker> => {
+  library ??= loadLibrary();
+  library.catch(() => {
+    library = undefined;
+  });
   const [{ Picker: EmojiPicker }, { emojiData }] = await Promise.all([
-    import('emoji-picker-element'),
+    library,
     import('../emojiData'),
   ]);
   const dataSource = `data:application/json,${encodeURIComponent(JSON.stringify(emojiData))}`;

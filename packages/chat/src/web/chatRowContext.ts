@@ -10,7 +10,7 @@ import { deletion, reaction, reshare } from '../messages';
 import { joinSelectedText, toggleSelected } from '../selection';
 import { hideMessages, togglePinnedMessage } from '../settings';
 import { type TimelineEntry, timeline } from '../timeline';
-import type { Conversation, SecurityLevel } from '../types';
+import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { setBlocked } from './chatSend';
 import { showDetails } from './details';
@@ -40,6 +40,7 @@ export function buildRowContext(
   const entries = shownEntries(element, chat, conversation.id);
   const thread = element._threadRoot?.id;
   const { threads } = element._transport?.capabilities ?? {};
+  const canReact = element.mode !== 'read' && !conversation.closed;
   return {
     chat,
     conversation,
@@ -48,7 +49,14 @@ export function buildRowContext(
     messages: element._m,
     trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
     canWrite: element.mode !== 'read' && !conversation.closed && !conversation.readOnly,
-    canReact: element.mode !== 'read' && !conversation.closed,
+    canReact,
+    ...(canReact
+      ? {
+          answer: (drafts: readonly MessageDraft[]) => {
+            for (const draft of drafts) void element._send(draft);
+          },
+        }
+      : {}),
     reveal: (id) => {
       element._revealed = new Set([...element._revealed, id]);
     },

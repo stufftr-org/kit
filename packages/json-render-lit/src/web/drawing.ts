@@ -92,6 +92,8 @@ export interface Drawing<R extends SpecRuntime = SpecRuntime> {
   reset: () => void;
   /** Forgets the states opened inside the page (`StateScope`) */
   dropScopes: () => void;
+  /** The id in the spec of an element it drew; none for any other */
+  idOf: (element: Element) => string | undefined;
   /** The elements drawn, by their place in the tree */
   readonly elements: ReadonlyMap<string, Element>;
   /** The states opened inside the page, by the place of the element that opened them */
@@ -100,6 +102,7 @@ export interface Drawing<R extends SpecRuntime = SpecRuntime> {
 
 /** What a drawn element answers its events with: its spec element as last drawn */
 interface Drawn<C, R> {
+  id: string;
   component: C;
   runtime: R;
   on: Readonly<Record<string, unknown>>;
@@ -277,6 +280,7 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
   ): Drawn<C, R> => {
     const before = drawnAs.get(element);
     const drawn: Drawn<C, R> = {
+      id: resolved.id,
       component,
       runtime,
       on: (resolved.element.on ?? {}) as Record<string, unknown>,
@@ -371,6 +375,7 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
       loopStopped = false;
     },
     dropScopes: () => scopes.clear(),
+    idOf: (element) => drawnAs.get(element)?.id,
     elements,
     scopes,
   };

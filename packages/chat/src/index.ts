@@ -58,6 +58,13 @@ export {
 } from './disappearing';
 export { createDraftSync, type DraftSync, shouldApplySyncedDraft } from './draftSync';
 export { type GroupKeys, groupKeys } from './groupKeys';
+export {
+  type ChatManifests,
+  type ChatManifestsOptions,
+  chatManifests,
+  isManifestAddress,
+  maySetManifest,
+} from './chatManifest';
 export { type GroupSpace, groupSpace } from './groupSpace';
 export { type ChatHistory, chatHistory, type HistoryOptions } from './history';
 export type { OpenRows } from './historyLog';
@@ -106,6 +113,14 @@ export {
   type MessageViewContext,
   messageViewFor,
 } from './messageViews';
+export {
+  type Answer,
+  answersTo,
+  type Choice,
+  type Question,
+  questionMessage,
+  questionOf,
+} from './questions';
 export {
   type ConversationRequest,
   existingChat,

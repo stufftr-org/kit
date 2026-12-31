@@ -9,7 +9,7 @@ import { publicFiles } from '../files';
 import { HIDE_KIND, MUTE_KIND, REACTION_KIND } from '../messages';
 import { now } from '../rumor';
 import type { ChatTransport, Conversation, TransportContext, TransportSession } from '../types';
-import { readMetadata, signAndSend, watchMessages } from './publicEvents';
+import { readMetadata, signAndSend, watchAbout, watchMessages } from './publicEvents';
 
 const NIP28_TEXT_KIND = 42;
 const CREATE = 40;
@@ -70,16 +70,27 @@ export function nip28Transport(options: Nip28Options = {}): ChatTransport {
         const sent = await signAndSend(rumor, to.relays ?? relays, context);
         return sent.success ? ok(undefined) : sent;
       },
-      watch: (to) =>
-        watchMessages(
+      watch: (to) => {
+        const about = watchAbout(to, [REACTION_KIND, DELETION_KIND], context);
+        const stop = watchMessages(
           to,
           [
             { kinds: [NIP28_TEXT_KIND], '#e': [to.target], limit: 200 },
-            { kinds: [REACTION_KIND, DELETION_KIND], '#e': [to.target], limit: 200 },
             { kinds: [HIDE_KIND, MUTE_KIND], authors: [context.pubkey], limit: 200 },
           ],
-          context
-        ),
+          {
+            ...context,
+            onMessage: (message) => {
+              if (message.kind === NIP28_TEXT_KIND) about.add(message.id);
+              context.onMessage(message);
+            },
+          }
+        );
+        return () => {
+          stop();
+          about.stop();
+        };
+      },
       files: publicFiles,
       stop: () => {},
     };

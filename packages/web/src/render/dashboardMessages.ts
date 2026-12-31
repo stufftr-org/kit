@@ -18,8 +18,8 @@ export interface DashboardMessages extends LinkRelaysMessages {
 export const DEFAULT_DASHBOARD_MESSAGES: DashboardMessages = {
   ...DEFAULT_LINK_RELAYS_MESSAGES,
   loading: 'Loading…',
-  notFound: 'This page could not be loaded',
+  notFound: 'This manifest could not be loaded',
   draft:
     'A draft: only you have it. Publish it before others can use it, or read what is posted with it.',
-  cantShow: 'This page can’t be shown:',
+  cantShow: 'This manifest can’t be shown:',
 };

@@ -74,6 +74,7 @@ registerComponent({
       chat: shown("The open chat: a `StrChat`'s `conversation`", 'chat'),
       manifest: shown("The open manifest: a `StrDashboard`'s `src`", 'manifest'),
       section: shown("The open manifest's section: its `section`", 'manifest'),
+      space: shown("The space a group's page runs in: its `space`", 'manifest'),
       post: shown(
         'The open post, a pinned one: the `address` of a `StrPost`; bind it, and posts\' "⋯" menus offer "Pin to the menu"',
         'post'
@@ -119,6 +120,7 @@ registerComponent({
     chat: text,
     manifest: text,
     section: text,
+    space: text,
     added: texts,
     pinned: { type: 'array' },
     post: text,
@@ -128,6 +130,7 @@ registerComponent({
     chat: 'str-menu-select',
     manifest: 'str-menu-select',
     section: 'str-menu-select',
+    space: 'str-menu-select',
     post: 'str-menu-select',
     added: 'str-menu-added',
     pinned: 'str-menu-pin',

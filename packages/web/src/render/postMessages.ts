@@ -3,6 +3,7 @@
  * `messages` property (e.g. translations).
  */
 
+import type { WaitingPosts } from '@stufftr/local/browser';
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
 import { DEFAULT_LINK_RELAYS_MESSAGES, type LinkRelaysMessages } from './linkRelaysMessages';
@@ -10,6 +11,7 @@ import {
   DEFAULT_UNENCRYPTED_FILES_MESSAGES,
   type UnencryptedFilesMessages,
 } from './unencryptedFilesMessages';
+import { DEFAULT_WAITING_NOTE } from './waitingNoteMessages';
 
 export interface PostMessages extends LinkRelaysMessages {
   publish: string;
@@ -70,6 +72,8 @@ export interface PostMessages extends LinkRelaysMessages {
   publishAt: string;
   /** ▾'s "On Wi-Fi only": files wait and upload on Wi-Fi (one setting with the photo field's) */
   onWifiOnly: string;
+  /** Beside the send button: the posts that wait in the outbox, and why (#467) */
+  waitingPosts: (posts: WaitingPosts) => string;
   everyone: string;
   publishTo: (space: string) => string;
   draftSaved: string;
@@ -139,6 +143,7 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   publishNow: 'Publish now',
   publishAt: 'Publish at…',
   onWifiOnly: 'On Wi-Fi only',
+  waitingPosts: DEFAULT_WAITING_NOTE,
   everyone: 'Everyone',
   publishTo: (space) => `Publish to ${space}`,
   draftSaved: 'Draft saved. Only you see it.',
