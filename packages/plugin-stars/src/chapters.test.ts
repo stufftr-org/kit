@@ -67,7 +67,10 @@ describe('the points in a text', () => {
     const points = pointsInText('## Barva\n0/10\n## Aroma\n10/20', chapters);
     expect(points).toEqual({ color: 0, aroma: 10 });
     expect(chapterAverage(points, field)).toBe(0.25);
-    expect(chapterRatingsPlugin.check?.(points, field)).toEqual({ errors: [], warnings: [] });
+    expect(chapterRatingsPlugin.check?.(points, field, { values: {} })).toEqual({
+      errors: [],
+      warnings: [],
+    });
     expect(chapterRatingsPlugin.formatValue?.(points, field)).toBe('Barva 0/10, Aroma 10/20');
     const tags = chapterRatingsPlugin.extraTags?.(points, field) ?? [];
     expect(tags).toEqual([
