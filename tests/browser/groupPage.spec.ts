@@ -115,7 +115,7 @@ test("A group's page shows for every member, with the chat in it (#868)", async 
 
   await chatA.getByRole('button', { name: 'Chat options' }).click();
   await page.getByRole('menuitem', { name: 'Details' }).click();
-  await page.getByRole('button', { name: 'Page of the group' }).click();
+  await page.getByRole('button', { name: 'Manifest of the group' }).click();
   const setting = page.locator('str-chat-group-page');
   // A pasted address is taken at once
   await setting.getByRole('searchbox').fill(src);
@@ -153,8 +153,8 @@ test("A group's page shows for every member, with the chat in it (#868)", async 
   await shot('Chat of B', pageB);
 
   // Taken away: the chat is among the others again
-  await setting.getByRole('button', { name: 'Remove the page' }).click();
-  await expect(setting.getByText('The group has no page.')).toBeVisible();
+  await setting.getByRole('button', { name: 'Remove the manifest' }).click();
+  await expect(setting.getByText('The group has no manifest.')).toBeVisible();
   if (await back.isVisible()) await back.click();
   await expect(nav.getByText('Gigs')).toHaveCount(0, { timeout: 20_000 });
   await expect(nav.getByText('Prague zine', { exact: true })).toHaveCount(1);

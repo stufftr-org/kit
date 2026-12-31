@@ -60,7 +60,7 @@ export const DEFAULT_SPEC_EDITOR_MESSAGES: SpecEditorMessages = {
     'unknown-element': (id) => `There's no element "${id}"`,
     'unknown-parent': (id) => `There's no element "${id}" to add to`,
     cycle: (id) => `"${id}" can't go inside itself`,
-    root: (id) => `"${id}" is the page's outermost element`,
+    root: (id) => `"${id}" is the manifest's outermost element`,
   },
   warnings: {
     'drops-inherited': (path, ids) =>

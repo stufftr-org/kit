@@ -1,5 +1,5 @@
 /**
- * "Relays named by pages" in <str-post-local> (#705): Allow all / Ask, and the answers per relay
+ * "Relays named by manifests" in <str-post-local> (#705): Allow all / Ask, and the answers per relay
  * as a tick list (ticked: connect)
  * (`@stufftr/local/browser`'s `manifestRelaysMode`, `relayAnswers`)
  */

@@ -234,7 +234,7 @@ Generation numbers others posted may move the next one's up, by at most 100.
 A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr-org/kit/issues/720)): any member makes a random secret (not one derived from the members' npubs, which are public) and may change it.
 If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
 
-**The group's page** ([guide](../../docs/guide/app-menu.md#a-group-s-own-page)) is an address in the same storage, so only members know it.
+**The group's manifest** ([guide](../../docs/guide/app-menu.md#a-group-s-own-manifest)) is an address in the same storage, so only members know it.
 In code: `groupPages(chat, { open, settings, onChange })` has `page(id)` and `set(id, address)`; `maySetPage(conversation, pubkey)` says who may.
 It stays when who set it is no admin anymore, until an admin sets another; a device that joins after that doesn't see it.
 The member who shared the keys last answers requests from members who joined later.

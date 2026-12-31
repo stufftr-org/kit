@@ -73,14 +73,14 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   removeFromGroup: 'Remove from the group',
   removeFromGroupConfirm: (name) =>
     `Remove ${name} from the group? They can't read new messages. What they already have, they keep.`,
-  groupPage: 'Page of the group',
+  groupPage: 'Manifest of the group',
   groupPageAbout:
-    'Everyone in the group gets this page in their menu, with the chat in it. The page itself is public.',
-  groupPageHint: 'Find a page by its name, or paste its address',
-  groupPageNone: 'The group has no page.',
+    'Everyone in the group gets this manifest in their menu, with the chat in it. The manifest itself is public.',
+  groupPageHint: 'Find a manifest by its name, or paste its address',
+  groupPageNone: 'The group has no manifest.',
   groupPageDraft: 'This is a draft, which only you can open. Publish it first.',
-  groupPageRemove: 'Remove the page',
-  groupPageSearch: 'Pages',
+  groupPageRemove: 'Remove the manifest',
+  groupPageSearch: 'Manifests',
   groupMoveConfirm: (name) =>
     `Remove ${name} from the group? It goes on as a new chat of the others. ${name} isn’t told, and keeps this one.`,
   groupMoved: (name, group) => `${group || 'The group'} goes on here, without ${name}.`,
