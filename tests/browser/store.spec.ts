@@ -1,7 +1,8 @@
 /** The store of published manifests, made of manifests alone (#851, docs/guide/example-store.md) */
 
 import { expect, test } from './support/fixtures';
-import { exampleManifest, seedManifest } from './support/seed';
+import { exampleManifest, seedEvent, seedManifest } from './support/seed';
+import { type TestKey, throwawayKey } from './support/testSigner';
 
 test('A reader finds a manifest in the store, opens it and reviews it once', async ({
   page,
@@ -11,10 +12,36 @@ test('A reader finds a manifest in the store, opens it and reviews it once', asy
   shot,
 }) => {
   await signIn(keys.a);
-  const reviewed = seedManifest(relay, keys.b, exampleManifest('beerReviewV1.json'));
+  const beer = exampleManifest('beerReviewV1.json');
+  const reviewed = seedManifest(relay, keys.b, beer);
+  const versionId = () =>
+    relay
+      .events()
+      .filter(({ tags }) => tags.some(([k, v]) => k === 'd' && reviewed.endsWith(`:${v}`)))
+      .sort((a, b) => b.created_at - a.created_at)[0]?.id;
   for (const file of ['manifestReviewV1.json', 'manifestPageV1.json'])
     seedManifest(relay, keys.b, exampleManifest(file));
   const src = seedManifest(relay, keys.b, exampleManifest('manifestStoreV1.json'));
+
+  // Reviews of an earlier version, and by an app that doesn't say of which one
+  const written = (content: string, person: TestKey, tags: string[][]) =>
+    seedEvent(relay, person, {
+      kind: 34259,
+      created_at: Math.floor(Date.now() / 1000) - 60,
+      content,
+      tags: [
+        ['d', `manifest:${reviewed}`],
+        ['a', reviewed],
+        ['s', '3'],
+        ['l', 'manifest-review-v1', 'stufftr'],
+        ...tags,
+      ],
+    });
+  written('Too many fields', keys.b, [
+    ['e', 'a'.repeat(64)],
+    ['version', String(beer.version)],
+  ]);
+  written('From another app', throwawayKey(), []);
 
   await page.goto('/examples/dashboard-demo/');
   await page.evaluate(async (address) => {
@@ -55,10 +82,21 @@ test('A reader finds a manifest in the store, opens it and reviews it once', asy
   // Both name the manifest in their d tag, so the second replaces the first
   const dTags = reviews().map(({ tags }) => tags.find(([name]) => name === 'd')?.[1]);
   expect(new Set(dTags)).toEqual(new Set([`manifest:${reviewed}`]));
-  expect(reviews().at(-1)?.tags).toContainEqual(['s', '4']);
+  const { tags = [] } = reviews().at(-1) ?? {};
+  expect(tags).toContainEqual(['s', '4']);
+  // Which version it is about: the event's id, and the number for people
+  expect(tags).toContainEqual(['e', versionId()]);
+  expect(tags).toContainEqual(['version', beer.version]);
   await page.getByRole('button', { name: 'Close' }).first().click();
   await store.getByText('Beer Review').first().click();
   // Drawn as a review, not as the beer review it is about (#1113)
   await expect(page.getByText('Good for tastings, less for bars').first()).toBeVisible();
+  const list = (name: string) => page.locator('str-feed').filter({ hasText: name });
+  await expect(list('All reviews').getByText('Too many fields').first()).toBeVisible();
+  await expect(list('All reviews').getByText('From another app').first()).toBeVisible();
+  const current = list('Reviews of this version');
+  await expect(current.getByText('Good for tastings, less for bars').first()).toBeVisible();
+  await expect(current.getByText('Too many fields')).toHaveCount(0);
+  await expect(current.getByText('From another app')).toHaveCount(0);
   await shot('reviews');
 });

@@ -3,8 +3,8 @@
   "id": "manifest-review-v1",
   "version": "1.0.0",
   "metadata": {
-    "name": "Review of a page or post type",
-    "description": "Stars and a text about a published page or post type. One per person: a second one replaces the first."
+    "name": "Review of a manifest",
+    "description": "Stars and a text about a published manifest. One per person: a second one replaces the first. It says which version it was written for."
   },
   "body": [
     {
@@ -15,7 +15,7 @@
           "post": {
             "type": "StrPost",
             "props": {
-              "preview": ["rating", "review"],
+              "preview": ["rating", "review", "version"],
               "dTagTemplate": {
                 "pattern": "manifest:${about}",
                 "mode": "id"
@@ -31,12 +31,12 @@
                 "mode": "text"
               }
             },
-            "children": ["about", "rating", "review"]
+            "children": ["about", "reviewed", "rating", "review", "version", "unknown"]
           },
           "about": {
             "type": "StrText",
             "props": {
-              "label": "Page or post type",
+              "label": "Manifest",
               "type": "string",
               "required": true,
               "mapTo": [
@@ -44,6 +44,22 @@
                   "kind": 34259,
                   "target": "tag",
                   "tagName": "a"
+                }
+              ]
+            },
+            "visible": false,
+            "children": []
+          },
+          "reviewed": {
+            "type": "StrText",
+            "props": {
+              "label": "The version, by its hash",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "e"
                 }
               ]
             },
@@ -91,6 +107,42 @@
                 }
               ]
             },
+            "children": []
+          },
+          "version": {
+            "type": "StrText",
+            "props": {
+              "label": "Version",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "version"
+                }
+              ]
+            },
+            "visible": {
+              "$state": "/host/mode",
+              "eq": "view"
+            },
+            "children": []
+          },
+          "unknown": {
+            "type": "StrMarkdown",
+            "props": {
+              "text": "Version not known"
+            },
+            "visible": [
+              {
+                "$state": "/host/mode",
+                "eq": "view"
+              },
+              {
+                "$state": "/post/reviewed",
+                "not": true
+              }
+            ],
             "children": []
           }
         }

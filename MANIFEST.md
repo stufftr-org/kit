@@ -746,6 +746,10 @@ Its label says what it adds ("Add a review"); it shows on the page, not while th
 | `to`      | The new post's field the page fills (a field taking several gets a list); without it, the page is an extra `a` tag |
 | `checked` | Ticked to start with (default `false`) |
 
+`copy` fills fields of the new post with what the viewed one says, e.g. which version a review is about: `"copy": [{ "from": "page.id", "to": "reviewed" }, { "from": "version", "to": "version" }]`.
+`page.id` is the id of the version viewed, its hash; any other `from` is a field of the viewed page's post type with a text or a number.
+Nothing is copied from a private post.
+
 Each page is offered once, the viewed page first.
 A page with `to` fills its field when ticked, and the author changes it in the form; pages without `to` are checkboxes ("Also show on"), each ticked one an `a` tag on the new post, so it shows on that page's lists too.
 `<str-render>` dispatches it as `str-compose-linked`, and `<str-compose-linked>` around the page opens the composer (`@stufftr/web/render`).

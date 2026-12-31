@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "metadata": {
     "name": "Store",
-    "description": "Pages and post types people published, with their reviews."
+    "description": "Manifests people published, with their reviews."
   },
   "body": [
     {
@@ -23,7 +23,7 @@
           "list": {
             "type": "StrFeed",
             "props": {
-              "label": "Pages and post types",
+              "label": "Manifests",
               "kinds": [30078],
               "filters": [
                 {

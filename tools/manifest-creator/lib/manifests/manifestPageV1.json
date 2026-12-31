@@ -3,8 +3,8 @@
   "id": "manifest-page-v1",
   "version": "1.0.0",
   "metadata": {
-    "name": "A page or post type in the store",
-    "description": "What a published page or post type is for, what others think of it, and one's own review."
+    "name": "A manifest in the store",
+    "description": "What a published manifest is for, what others think of it, and one's own review."
   },
   "body": [
     {
@@ -18,7 +18,7 @@
               "preview": ["name", "description", "tags"],
               "linkManifest": false
             },
-            "children": ["name", "description", "tags", "version", "add", "reviews"]
+            "children": ["name", "description", "tags", "version", "add", "current", "reviews"]
           },
           "name": {
             "type": "StrText",
@@ -98,21 +98,53 @@
                       "to": "about",
                       "checked": true
                     }
+                  ],
+                  "copy": [
+                    {
+                      "from": "page.id",
+                      "to": "reviewed"
+                    },
+                    {
+                      "from": "version",
+                      "to": "version"
+                    }
                   ]
                 }
               }
             }
           },
+          "current": {
+            "type": "StrFeed",
+            "props": {
+              "label": "Reviews of this version",
+              "kinds": [34259],
+              "filters": [
+                {
+                  "#e": [
+                    {
+                      "$state": "/host/event/id"
+                    }
+                  ]
+                }
+              ],
+              "links": {
+                "$state": "/host/event/links"
+              },
+              "manifests": ["manifest-review-v1"],
+              "itemHide": ["about", "reviewed", "version"]
+            },
+            "children": []
+          },
           "reviews": {
             "type": "StrFeed",
             "props": {
-              "label": "Reviews",
+              "label": "All reviews, also of earlier versions",
               "kinds": [34259],
               "links": {
                 "$state": "/host/event/links"
               },
               "manifests": ["manifest-review-v1"],
-              "itemHide": ["about"]
+              "itemHide": ["about", "reviewed"]
             },
             "children": []
           }
