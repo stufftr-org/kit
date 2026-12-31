@@ -1,5 +1,5 @@
 /**
- * <str-chat-manifest>: a group's own manifest (#868), from its "Details", for who may set it: the
+ * <str-chat-group-manifest>: a group's own manifest (#868), from its "Details", for who may set it: the
  * manifest it has, and a search for another one. It finds manifests with the app's search for manifests
  * (`registerMenuSearch`), and takes a pasted address without it. Parts: `error`, `button`, `input`,
  * `menu`.
@@ -18,8 +18,8 @@ import type { Chat } from '../chat';
 import { isManifestAddress } from '../chatManifest';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 
-@customElement('str-chat-manifest')
-export class StrChatManifest extends StrElement {
+@customElement('str-chat-group-manifest')
+export class StrChatGroupManifest extends StrElement {
   static override styles = [
     ...strStyles,
     css`
@@ -133,6 +133,6 @@ export class StrChatManifest extends StrElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'str-chat-manifest': StrChatManifest;
+    'str-chat-group-manifest': StrChatGroupManifest;
   }
 }

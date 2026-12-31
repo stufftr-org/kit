@@ -116,7 +116,7 @@ test("A group's page shows for every member, with the chat in it (#868)", async 
   await chatA.getByRole('button', { name: 'Chat options' }).click();
   await page.getByRole('menuitem', { name: 'Details' }).click();
   await page.getByRole('button', { name: 'Manifest of the group' }).click();
-  const setting = page.locator('str-chat-manifest');
+  const setting = page.locator('str-chat-group-manifest');
   // A pasted address is taken at once
   await setting.getByRole('searchbox').fill(src);
   await expect(setting.getByText('Zine page')).toBeVisible();

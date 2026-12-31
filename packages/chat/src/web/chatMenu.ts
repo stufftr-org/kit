@@ -35,7 +35,7 @@ const OWN = [
   'str-chat-media',
   'str-chat-disappearing',
   'str-chat-posts',
-  'str-chat-manifest',
+  'str-chat-group-manifest',
   'str-chat-storage',
 ];
 
@@ -96,7 +96,7 @@ export const menuItems = (
         {
           id: 'group-page',
           label: m.chatManifest,
-          tagName: 'str-chat-manifest',
+          tagName: 'str-chat-group-manifest',
           load: () => import('./chatManifestElement'),
         },
       ]

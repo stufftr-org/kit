@@ -199,7 +199,7 @@ export function followHistory(chat: Chat, onRestored: () => void = () => {}): ()
     unlisten();
     history.stop();
     reads.stop();
-    pages.stop();
+    manifests.stop();
     if (histories.get(chat.pubkey) === entry) histories.delete(chat.pubkey);
   };
 }
@@ -253,7 +253,7 @@ export const historyOf = (pubkey: string): ChatHistory | undefined =>
 export const readersOf = (pubkey: string, message: ChatMessage): string[] =>
   histories.get(pubkey)?.reads.readers(message) ?? [];
 
-/** The pages of an account's groups (#868), if the app keeps their storage (`startChatHistory`) */
+/** The manifests of an account's groups (#868), if the app keeps their storage (`startChatHistory`) */
 export const chatManifestsOf = (pubkey: string): ChatManifests | undefined =>
   histories.get(pubkey)?.manifests;
 
