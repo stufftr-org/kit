@@ -23,7 +23,7 @@ The file has every component and field of the kit; for smaller pages it comes [i
 | Use it in React, or with your own UI | [React and Next.js](/guide/react), [your own UI](/guide/headless) |
 | Look up a key of a manifest | [Manifest reference](/reference/manifest), or the [JSON Schema](https://stufftr.org/kit/manifest.schema.json) |
 
-## From npm
+## In a project with a bundler
 
 ```bash
 npm install @stufftr/web
@@ -32,6 +32,8 @@ npm install @stufftr/web
 ```ts
 import '@stufftr/web';
 ```
+
+The packages aren't on npm yet: [In your own project](/guide/quickstart) shows how to use them from the repository, and which one you need.
 
 React and Next.js: [`@stufftr/react`](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md) and the [React](https://github.com/stufftr-org/kit/tree/main/examples/react-demo) and [Next.js](https://github.com/stufftr-org/kit/tree/main/examples/nextjs-demo) examples.
 
