@@ -106,7 +106,8 @@ export const DEFAULT_MANIFEST_MESSAGES: ManifestMessages = {
   noIssues: 'No problems found',
   issue: (issue) => sentence((issueTexts[issue.code] ?? wrongValue)(issue)),
   publishPart: (name) => `Publish “${name}” as its own post type`,
-  partPublished: (name) => `“${name}” is published; this manifest now names it. Publish this manifest too.`,
+  partPublished: (name) =>
+    `“${name}” is published; this manifest now names it. Publish this manifest too.`,
   signIn: 'Sign in to publish',
   failed: 'No relay took it',
   outdated: (type, recorded, current) =>
