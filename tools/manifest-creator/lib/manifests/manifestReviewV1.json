@@ -1,0 +1,100 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "manifest-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Review of a page or post type",
+    "description": "Stars and a text about a published page or post type. One per person: a second one replaces the first."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "preview": ["rating", "review"],
+              "dTagTemplate": {
+                "pattern": "manifest:${about}",
+                "mode": "id"
+              },
+              "fixedTags": [
+                {
+                  "kind": 34259,
+                  "tag": ["m", "manifest"]
+                }
+              ],
+              "alt": {
+                "pattern": "Review: ${rating} stars",
+                "mode": "text"
+              }
+            },
+            "children": ["about", "rating", "review"]
+          },
+          "about": {
+            "type": "StrText",
+            "props": {
+              "label": "Page or post type",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "a"
+                }
+              ]
+            },
+            "visible": false,
+            "children": []
+          },
+          "rating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Rating",
+              "description": "Your overall impression",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "s",
+                  "scale": "stars"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "scale": "fraction"
+                }
+              ],
+              "showNumber": true
+            },
+            "children": []
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "What is it good for? What is missing?",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

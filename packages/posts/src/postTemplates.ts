@@ -7,8 +7,9 @@
 
 import { fillPlaceholders } from '@stufftr/core/helpers/placeholders';
 import { nip54DTag } from '@stufftr/core/helpers/textNormalize';
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { fillTemplate } from '@stufftr/manifest/templateFill';
-import { thingOf } from '@stufftr/manifest/things';
+import { linksPages, thingOf } from '@stufftr/manifest/things';
 import type { EventBundle, NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { baseType, listValue } from '@stufftr/manifest/valueSchema';
 import { pluginCells } from '@stufftr/plugins/cells';
@@ -24,10 +25,12 @@ export function templateTitle(
 
 /**
  * What a value names, by the id that stays: a place's on OpenStreetMap, as everyone may have a page
- * of their own for it, or its point on the map; of others their page's address
+ * of their own for it, or its point on the map; of others their page's address, or the address in a
+ * field that links it (an `a` tag), such as the manifest a review is about (#851)
  */
 function idOfValue(value: unknown, field: PostField): string | undefined {
   const [first] = listValue(value);
+  if (typeof first === 'string' && linksPages(field) && parseAddress(first)) return first;
   const { page, ids = [] } = thingOf(first, field, pluginCells) ?? {};
   const known = ids.filter(({ tag }) => tag !== 'r').map(({ id }) => id);
   return baseType(field.type) === 'geo' ? (known[0] ?? page) : (page ?? known[0]);

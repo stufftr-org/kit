@@ -1,0 +1,123 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "manifest-page-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "A page or post type in the store",
+    "description": "What a published page or post type is for, what others think of it, and one's own review."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "preview": ["name", "description", "tags"],
+              "linkManifest": false
+            },
+            "children": ["name", "description", "tags", "version", "add", "reviews"]
+          },
+          "name": {
+            "type": "StrText",
+            "props": {
+              "label": "Name",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "metadata.name"
+                }
+              ]
+            },
+            "children": []
+          },
+          "description": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Description",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "metadata.description"
+                }
+              ]
+            },
+            "children": []
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Topics",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "metadata.tags"
+                }
+              ]
+            },
+            "children": []
+          },
+          "version": {
+            "type": "StrText",
+            "props": {
+              "label": "Version",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "version"
+                }
+              ]
+            },
+            "children": []
+          },
+          "add": {
+            "type": "StrButton",
+            "props": {
+              "label": "Write a review",
+              "variant": "outlined"
+            },
+            "children": [],
+            "on": {
+              "press": {
+                "action": "composeLinked",
+                "params": {
+                  "manifest": "manifest-review-v1",
+                  "links": [
+                    {
+                      "from": "page",
+                      "to": "about",
+                      "checked": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "reviews": {
+            "type": "StrFeed",
+            "props": {
+              "label": "Reviews",
+              "kinds": [34259],
+              "links": {
+                "$state": "/host/event/links"
+              },
+              "manifests": ["manifest-review-v1"],
+              "itemHide": ["about"]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

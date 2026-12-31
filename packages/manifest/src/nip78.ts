@@ -36,6 +36,9 @@ export const NAMESPACE = 'stufftr';
 /** NIP-32 namespace of the label saying what a stufftr event is (`manifest`, or `dashboard` for a page of components: `envelopeToEvent`) */
 export const TYPE_LABEL_NAMESPACE = 'stufftr.type';
 
+/** NIP-32 namespace of the label naming the part of a dashboard a post's type is */
+export const PART_LABEL_NAMESPACE = 'stufftr.part';
+
 /** The type label's tags, e.g. for `manifest` */
 export const typeLabelTags = (type: string): [string, ...string[]][] => [
   ['L', TYPE_LABEL_NAMESPACE],
@@ -168,9 +171,25 @@ export const manifestLabelTags = (manifestId: string): [string, ...string[]][] =
 export const manifestLabelOf = (tags: readonly string[][]): string | undefined =>
   tags.find((t) => t[0] === 'l' && !!t[2] && NAMESPACES.includes(t[2]))?.[1];
 
-/** The address of the published manifest an event links (`a` tag `30078:…:stufftr:<id>`) */
-export const manifestATagOf = (tags: readonly string[][]): string | undefined =>
-  tags.find((t) => t[0] === 'a' && !!t[1] && !!parseManifestATag(t[1]))?.[1];
+/** The part a post's labels name, if any */
+export const partLabelOf = (tags: readonly (readonly string[])[]): string | undefined =>
+  tags.find((tag) => tag[0] === 'l' && tag[2] === PART_LABEL_NAMESPACE && tag[1])?.[1];
+
+/**
+ * The address of the published manifest an event was made with (`a` tag `30078:…:stufftr:<id>`):
+ * the one its label names, as a post may link another manifest too, such as a review of one
+ */
+export const manifestATagOf = (tags: readonly string[][]): string | undefined => {
+  const id = manifestLabelOf(tags);
+  const linked = tags.flatMap(([name, value = '']) => {
+    const dTag = name === 'a' ? parseManifestATag(value)?.dTag : undefined;
+    return dTag ? [{ value, id: parseManifestDTag(dTag) }] : [];
+  });
+  const named = linked.find((link) => link.id === id);
+  // A page's part has its own id, and the `a` tag is the page's
+  const isOther = id !== undefined && partLabelOf(tags) === undefined;
+  return (named ?? (isOther ? undefined : linked[0]))?.value;
+};
 
 /** Whether an event names this manifest id, by label or by its `a` tag */
 export const eventUsesManifest = (tags: readonly string[][], manifestId: string): boolean => {
