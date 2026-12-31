@@ -290,6 +290,9 @@ test('NIP-17 groups: private posts and removing someone (#720, #728)', async ({
   await acceptRequest(panelB);
   const chatB = panelB.locator('str-chat');
   await expect(chatB.getByText('Hello all')).toBeVisible();
+  const draftB = chatB.getByRole('textbox', { name: 'Message' });
+  await draftB.click();
+  await draftB.pressSequentially('A draft');
   await openPrivatePosts(page, panelA);
   await writePrivatePost(page, 'Before the move');
   await page.keyboard.press('Escape');
@@ -317,6 +320,14 @@ test('NIP-17 groups: private posts and removing someone (#720, #728)', async ({
     timeout: 20_000,
   });
   await shot('B, old chat', pageB);
+  // Writing here, where Carol still reads, takes one more press (#1081)
+  const boxB = chatB.getByRole('textbox', { name: 'Message' });
+  await expect(boxB).toHaveCount(0);
+  await chatB.getByRole('button', { name: 'Write here anyway' }).click();
+  await expect(boxB).toBeFocused();
+  await expect(boxB).toHaveText('A draft');
+  await expect(chatB.getByRole('button', { name: 'Write here anyway' })).toHaveCount(0);
+  await shot('B, writes anyway', pageB);
   await chatB.getByRole('button', { name: 'Open it' }).click();
   await expect(chatB.getByText(text)).toBeVisible();
   const posts = await openPrivatePosts(pageB, panelB);

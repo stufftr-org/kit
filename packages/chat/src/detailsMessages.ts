@@ -38,9 +38,12 @@ export interface DetailsMessages {
   groupMoveConfirm: (name: string) => string;
   /** The message to the others in it; `group`: its title, if it had one */
   groupMoved: (name: string, group: string | undefined) => string;
-  /** Above the input of the earlier one */
+  /** In the place of the earlier one's input, and above it once the user writes there anyway */
   groupMovedNote: (name: string) => string;
   openMoved: string;
+  /** What is written in the earlier chat reaches the person taken out too */
+  movedStillReads: (name: string) => string;
+  writeAnyway: string;
   /** In the input's place, in a chat that isn't a community's */
   noLongerInChat: string;
   /** What the members share beside the messages (`<str-chat-storage>`) */
@@ -86,6 +89,8 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   groupMoved: (name, group) => `${group || 'The group'} goes on here, without ${name}.`,
   groupMovedNote: (name) => `This group goes on in a new chat, without ${name}.`,
   openMoved: 'Open it',
+  movedStillReads: (name) => `What is written here still reaches ${name}.`,
+  writeAnyway: 'Write here anyway',
   noLongerInChat: "You're no longer in this chat",
   sharedStorage: 'Shared storage',
   sharedStorageAbout:
