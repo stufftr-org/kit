@@ -297,7 +297,10 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
   Give an invite link as `target`, never as `conversation`: behind its `#` is a secret, and the address stays in the browser's history. A `conversation` with a `#` isn't kept there; `{ keeps: (conversation) => boolean }` says otherwise which are.
 - **A link to a person** (`<app>#chat=npub1…`, also `nprofile1…` or hex) opens the chat with them, or starts one; nothing is sent.
   Signed out, `<str-chat>` shows who it is and opens the chat after signing in.
-  `personChatLink(pubkey)` makes one. "Copy chat link" in a person's details, and the user's own link with a QR code in "New chat", show once a page is known that opens it: the one with `keepChatInAddress`, or `setChatAddress('https://app.example/')` in an app that reads the address itself.
+  `personChatLink(pubkey)` makes one. "Copy chat link" in a person's details, and the user's own link with a QR code in "New chat", show once a page is known that opens it: the one with `keepChatInAddress`, or `setChatAddress('https://app.example/')` in an app that reads the address itself or has `<str-chat-new invites>`.
+- <a id="a-link-in-the-address"></a>**An app that doesn't keep the open chat in its address**, such as one made of a manifest, has `<str-chat-new no-button invites>` on its page instead.
+  It opens an invite link (`#invite=/invite/…`), or a link to a person: the chat with them if there is one, else "New chat" with them picked, so the user starts it.
+  Signed out it shows who the person is. Open the chat it says in `chat-select`.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
   `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
@@ -370,7 +373,7 @@ Without sync they stay on the device, for the next sign-in.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
-  - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show(person?)` opens it, with a person picked, `openLink(link)` shows where an invite link leads, and with `invites` it does so for one the page was opened with, `#invite=/invite/…`, which leaves the address at once; `no-button`: only the dialogs, for a menu with its own "New"). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
+  - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show(person?)` opens it, with a person picked, `openLink(link)` shows where an invite link leads, and with `invites` it opens [the link the page was opened with](#a-link-in-the-address), which leaves the address at once; `no-button`: only the dialogs, for a menu with its own "New"). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
   - `<str-chat-notices>`: messages to unlock, sync, another device to add, chats in use in another tab; nothing when there is nothing to do. `starting` says that a chat is being started.
   - `<str-chat-list-details>`: "Details" of the chat or community whose entry's id is in `.action` (`{ id, action }`).
 - `@stufftr/chat/menu` (import it for its effect) shows the chats in an app's menu, `<str-app-nav>` of `@stufftr/web`, in the section that places the chat list.
