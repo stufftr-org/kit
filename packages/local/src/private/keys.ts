@@ -46,6 +46,11 @@ export interface SpaceKeyProvider {
    * events count only if their authors are among them (#719)
    */
   members?: () => readonly string[] | undefined;
+  /**
+   * Whether this member made a generation: their app copies the space to it, the others' apps
+   * only what is still missing later (#1091). Without it every app copies at once
+   */
+  isMine?: (secret: GenerationSecret) => boolean;
   subscribe: (listener: () => void) => () => void;
 }
 

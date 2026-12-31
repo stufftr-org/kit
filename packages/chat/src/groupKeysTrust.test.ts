@@ -75,3 +75,19 @@ describe('an admin’s keys and a member’s made-up ones (review 6471350205)', 
     keys.stop();
   });
 });
+
+describe('who made a generation (#1091)', () => {
+  it('is who shared its secret first, not who handed it on', () => {
+    const members = [ADMIN, MEMBER];
+    const messages: ChatMessage[] = [];
+    const [admin, member] = [ADMIN, MEMBER].map((as) => fakeChat(as, messages));
+    admin?.post(ADMIN, { secrets: [secret(1, 'a')], members });
+    member?.post(MEMBER, { secrets: [secret(1, 'a')], members });
+    const isMine = [admin, member].map((fake) => {
+      const keys = groupKeys(fake?.chat as Chat, GROUP);
+      keys.stop();
+      return keys.isMine?.(secret(1, 'a'));
+    });
+    expect(isMine).toEqual([true, false]);
+  });
+});

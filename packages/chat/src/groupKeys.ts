@@ -165,6 +165,10 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
       others.filter((s) => s.generation < topOf(fromTrusted))
     );
   };
+  /** Whoever shared a secret first made it; later ones hand it on */
+  const isMine = ({ secret }: GenerationSecret): boolean =>
+    allShares().find((s) => s.secrets.some((other) => other.secret === secret))?.message.pubkey ===
+    chat.pubkey;
   const spaceId = () =>
     shares()
       .filter((s) => s.space)
@@ -317,6 +321,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     ring,
     // Older generations' events count only if their authors are still members (#719)
     members,
+    isMine,
     canRotate: mayManage,
     spaceId,
     moveTo,
