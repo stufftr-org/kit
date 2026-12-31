@@ -108,7 +108,7 @@ test('Publishing manifests: A form inside a page', async ({ page, signIn, keys, 
     .getByRole('button', { name: 'Publish anyway' })
     .click({ timeout: 3000 })
     .catch(() => undefined);
-  await expect(creator.editor.getByText(/is published; the page now names it/)).toBeVisible();
+  await expect(creator.editor.getByText(/is published; this manifest now names it/)).toBeVisible();
 
   // The page's JSON names the form by postType
   await editAs(creator, 'JSON');
