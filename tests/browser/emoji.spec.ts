@@ -18,9 +18,12 @@ test('Emoji in a chat message, and any emoji as a reaction', async ({
     if (/emoji/i.test(request.url()) && !request.url().startsWith(new URL(page.url()).origin))
       if (!request.url().startsWith('data:')) elsewhere.push(request.url());
   });
-  // A busy page has no idle moment: the picker must not wait for one
+  // A busy page has no idle moment: only what sets a limit is called
   await page.addInitScript(() => {
-    window.requestIdleCallback = () => 0;
+    window.requestIdleCallback = (run, options) =>
+      options?.timeout
+        ? window.setTimeout(run, options.timeout, { didTimeout: true, timeRemaining: () => 0 })
+        : 0;
   });
   await signIn(keys.a);
   const pageB = await secondPage();
