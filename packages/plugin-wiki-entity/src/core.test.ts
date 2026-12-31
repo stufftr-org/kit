@@ -8,6 +8,7 @@ import {
   entityTypeDTag,
   matchesEntityQuery,
   matchesEntityType,
+  pickedEntities,
   type WikiEntityData,
   wikiEntityPickerPlugin,
 } from './core';
@@ -97,6 +98,24 @@ describe('wikiEntityPickerPlugin.serializeValue', () => {
 });
 
 // ── extraTags ───────────────────────────────────────────────────────────────
+
+describe('an entity given as its page’s address (#1118)', () => {
+  const address = `30818:${PUBKEY}:test-lager-beer`;
+
+  it('is checked and published as that page', () => {
+    expect(validate([address], makeField({ required: true })).success).toBe(true);
+    expect(validate(address, makeField({ required: true })).success).toBe(true);
+    expect(serializeValue(address, makeField())).toBe(address);
+    expect(pickedEntities([address])).toEqual([
+      { dTag: 'test-lager-beer', resolvedPubkey: PUBKEY, externalIds: [] },
+    ]);
+  });
+
+  it('refuses text and the address of something else', () => {
+    for (const value of ['Test Lager', `31923:${PUBKEY}:gig`])
+      expect(validate([value], makeField()).success).toBe(false);
+  });
+});
 
 describe('wikiEntityPickerPlugin.extraTags', () => {
   it('returns i-tags for each external ID', () => {

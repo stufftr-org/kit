@@ -11,6 +11,16 @@ import './renderElement';
 import type { StrRender } from './renderElement';
 
 customElements.define('test-add', class extends HTMLElement {});
+/** How often the list below was asked to load again */
+let loads = 0;
+customElements.define(
+  'test-list',
+  class extends HTMLElement {
+    refresh() {
+      loads += 1;
+    }
+  }
+);
 
 const button: RenderComponent = {
   type: 'StrButton',
@@ -100,6 +110,39 @@ describe('composeLinked in <str-compose-linked>', () => {
     await settle(frame);
     const after = frame.shadowRoot?.querySelector('str-post') as { extraTags?: string };
     expect(after.extraTags).toBeUndefined();
+    frame.remove();
+  });
+
+  it('the lists of the page load again once its form published, not while it waits (#1114)', async () => {
+    registerManifest(media);
+    const list: RenderComponent = { ...button, type: 'StrFeed', tagName: () => 'test-list' };
+    const frame = document.createElement('str-compose-linked') as StrComposeLinked;
+    const render = document.createElement('str-render') as StrRender;
+    render.components = (type) => (type === 'StrFeed' ? list : button);
+    render.spec = {
+      root: 'page',
+      elements: {
+        page: { type: 'StrButton', props: {}, children: ['posts', 'add'] },
+        posts: { type: 'StrFeed', props: {} },
+        add: spec.elements.add,
+      },
+    } as unknown as Spec;
+    render.host = { mode: 'view', event: { address, links: [address] } };
+    frame.append(render);
+    document.body.append(frame);
+    await settle(frame, render);
+    const add = async (said: string) => {
+      await frame.open({ manifest: 'linked-media-v1', link: address, pages: [] });
+      await settle(frame);
+      frame.shadowRoot?.querySelector('str-post')?.dispatchEvent(new CustomEvent(said));
+      await settle(frame);
+      expect(frame.shadowRoot?.querySelector('str-dialog')?.hasAttribute('open')).toBe(false);
+    };
+    loads = 0;
+    await add('str-post-queued');
+    expect(loads).toBe(0);
+    await add('str-post-published');
+    expect(loads).toBe(1);
     frame.remove();
   });
 
