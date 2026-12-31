@@ -16,7 +16,7 @@ export const DEFAULT_CHAPTER_RATINGS_MESSAGES: ChapterRatingsMessages = {
   average: 'Average of the chapters',
   missing: 'No such heading in the text',
   noPoints: (max) => `No line like 1/${max} yet`,
-  outOfRange: (max) => `Not counted: more than 0 and at most ${max}/${max}`,
+  outOfRange: (max) => `Not counted: only 0/${max} to ${max}/${max}`,
   twice: 'This heading is there twice: the first points count',
   unknown: (headings) => `Not rated, as this post type has no such chapter: ${headings.join(', ')}`,
 };

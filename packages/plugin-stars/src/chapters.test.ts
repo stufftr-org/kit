@@ -49,13 +49,37 @@ describe('the points in a text', () => {
       'outOfRange',
       'missing',
     ]);
-    // Of another full score, or 0, which other apps read as no rating
-    expect(problems('## Barva\n9/20\n## Aroma\n0/20\n## Celkový dojem\nmluví se o 6/10')).toEqual([
+    // Of another full score
+    expect(problems('## Barva\n9/20\n## Aroma\n/20\n## Celkový dojem\nmluví se o 6/10')).toEqual([
       'outOfRange',
-      'outOfRange',
+      'noPoints',
       'noPoints',
     ]);
     expect(pointsInText('## Barva\n/10', chapters)).toBeUndefined();
+  });
+
+  it('may be 0, which is a rating', () => {
+    expect(problems('## Barva\n0/10\n## Aroma\n10/20\n## Celkový dojem\n/10')).toEqual([
+      undefined,
+      undefined,
+      'noPoints',
+    ]);
+    const points = pointsInText('## Barva\n0/10\n## Aroma\n10/20', chapters);
+    expect(points).toEqual({ color: 0, aroma: 10 });
+    expect(chapterAverage(points, field)).toBe(0.25);
+    expect(chapterRatingsPlugin.check?.(points, field)).toEqual({ errors: [], warnings: [] });
+    expect(chapterRatingsPlugin.formatValue?.(points, field)).toBe('Barva 0/10, Aroma 10/20');
+    const tags = chapterRatingsPlugin.extraTags?.(points, field) ?? [];
+    expect(tags).toEqual([
+      ['rating', '0.250', 'average'],
+      ['rating', '0.000', 'color'],
+      ['rating', '0.500', 'aroma'],
+    ]);
+    expect(chapterRatingsPlugin.resolveFromTags?.(tags, field)).toEqual(points);
+    expect(chapterRatingsPlugin.extraTags?.({ color: 0 }, field)).toEqual([
+      ['rating', '0.000', 'average'],
+      ['rating', '0.000', 'color'],
+    ]);
   });
 
   it('under an unknown heading count for no chapter', () => {

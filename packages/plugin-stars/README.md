@@ -116,7 +116,7 @@ A `StrChapterRatings` element is attached to the text field and names the chapte
 - `label` is the heading in the text. `value` is published, and reviews are compared by it: a second post type in another language uses the same ones.
 - The points are published as fractions, after their average: `["rating", "0.825", "average"]`, `["rating", "0.900", "color"]`, `["rating", "0.750", "aroma"]`. Leave out `scale` in `mapTo`.
 - Give the text field a `default` in its `schema` with the headings and a `/10` under each, so nobody types them.
-- Under the text, a list shows what was read, and why a chapter has no points: no heading, no line like `9/10`, or points that are 0, too many or of another full score. Such a review can be published, without that rating. Points under a heading that is no chapter count for none.
+- Under the text, a list shows what was read, and why a chapter has no points: no heading, no line like `9/10`, or points that are too many or of another full score. `0/10` is a rating like any other. Such a review can be published, without that rating. Points under a heading that is no chapter count for none.
 - An edit reads the points from the text again.
 - The writer's own main rating is a `StrStars` field, placed before this one: other apps take the `rating` without a name.
 <!-- #endregion chapters -->

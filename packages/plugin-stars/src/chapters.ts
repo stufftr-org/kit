@@ -67,9 +67,9 @@ function parts(text: string): { heading: string; points?: [given: number, of: nu
   return found;
 }
 
-/** 0 points are no rating: other apps read a `rating` of 0 as none */
+/** 0 points are a rating too: not rated is only a chapter without points */
 const inRange = ([given, of]: [number, number], max: number): boolean =>
-  of === max && given > 0 && given <= max;
+  of === max && given >= 0 && given <= max;
 
 /**
  * What a review's text says about each chapter, and the headings that are none of them (a heading
@@ -111,7 +111,7 @@ export const ratedChapters = (
 ): { chapter: RatedChapter; points: number }[] =>
   chaptersOf(field).flatMap((chapter) => {
     const points = isObject(value) ? value[chapter.value] : undefined;
-    return typeof points === 'number' && points > 0 ? [{ chapter, points }] : [];
+    return typeof points === 'number' && points >= 0 ? [{ chapter, points }] : [];
   });
 
 /** The average of the chapters, 0 to 1, each counting the same; undefined without any */
@@ -130,7 +130,7 @@ const outOf = (field: PostField, max: number): PostField => ({
 
 /** Points from a published fraction, which has three decimals: whole or half ones where it can be */
 function pointsOf(raw: string, field: PostField, max: number): number | undefined {
-  const points = fromScale(raw, outOf(field, max), 'fraction');
+  const points = fromScale(raw, outOf(field, max), 'fraction', true);
   if (points === undefined) return undefined;
   const near = Math.round(points * 2) / 2;
   return Math.abs(near - points) <= max * 0.0005 + 0.005 ? near : Number(points.toFixed(1));
@@ -159,11 +159,11 @@ export const chapterRatingsPlugin: FieldPlugin = {
   check: checked((value: unknown, field: PostField) => {
     const wrong = chaptersOf(field).find(({ value: name, max }) => {
       const points = isObject(value) ? value[name] : undefined;
-      return points !== undefined && !(typeof points === 'number' && points > 0 && points <= max);
+      return points !== undefined && !(typeof points === 'number' && points >= 0 && points <= max);
     });
     if (isObject(value) && !wrong) return { success: true, data: undefined };
     const message = wrong
-      ? `${wrong.label} must be above 0 and at most ${wrong.max}`
+      ? `${wrong.label} must be from 0 to ${wrong.max}`
       : 'Chapter ratings must be the points by chapter';
     return { success: false, error: { field: field.id, message, code: 'OUT_OF_RANGE' } };
   }),
@@ -175,11 +175,12 @@ export const chapterRatingsPlugin: FieldPlugin = {
     const tagName = field.mapTo.find((target) => target.tagName)?.tagName ?? 'rating';
     const rated = ratedChapters(value, field);
     const tag = (score: number, max: number, name: string): [string, ...string[]][] => {
-      const scaled = toScale(score, outOf(field, max), 'fraction');
+      const scaled = toScale(score, outOf(field, max), 'fraction', true);
       return scaled ? [[tagName, scaled, name]] : [];
     };
+    const average = chapterAverage(value, field);
     return [
-      ...tag(chapterAverage(value, field) ?? 0, 1, AVERAGE),
+      ...(average === undefined ? [] : tag(average, 1, AVERAGE)),
       ...rated.flatMap(({ chapter, points }) => tag(points, chapter.max, chapter.value)),
     ];
   },

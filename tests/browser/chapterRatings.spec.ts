@@ -87,11 +87,12 @@ test('The points in the text are listed while writing, published by name and rea
   await shot('shown');
   await editInMenu(tasting);
   await put('10/10', '', 2);
-  await put('15/20', '16', 2);
+  await put('15/20', '0', 2);
   await tasting.getByRole('button', { name: 'Publish the changes' }).click();
   await expect.poll(ratings).toEqual([
     ['rating', '0.800'],
-    ['rating', '0.800', 'average'],
-    ['rating', '0.800', 'aroma'],
+    ['rating', '0.000', 'average'],
+    ['rating', '0.000', 'aroma'],
   ]);
+  await expect(points).toContainText('0/20');
 });
