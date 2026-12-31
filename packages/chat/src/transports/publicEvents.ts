@@ -2,6 +2,7 @@
 
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
+import { REACTION_KIND } from '../messages';
 import { accountLogin, followRelays, sendTo } from '../relays';
 import type { ChatMessage, Conversation, EventTemplate, TransportContext } from '../types';
 
@@ -44,6 +45,50 @@ export const watchMessages = (
     (event) => context.onMessage(asMessage(event, conversation.id)),
     accountLogin(context.pubkey, context.signer)
   );
+
+/** Together, as relays send a channel's messages one by one */
+const GATHER_MS = 300;
+/** The ids that one subscription names: relays limit its size */
+const MOST_IDS = 500;
+
+/**
+ * Follows what is about messages (reactions, deletions) by their ids, for transports whose
+ * reactions name the message only, not the conversation: `add` says which. Also about those
+ * reactions, as people take them back.
+ */
+export function watchAbout(
+  conversation: Conversation,
+  kinds: readonly number[],
+  context: TransportContext
+): { add: (id: string) => void; stop: () => void } {
+  const ids = new Set<string>();
+  let stopLast = (): void => {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const follow = (): void => {
+    timer = undefined;
+    stopLast();
+    const about = [...ids].slice(-MOST_IDS);
+    stopLast = watchMessages(conversation, [{ kinds: [...kinds], '#e': about }], {
+      ...context,
+      onMessage: (message) => {
+        if (message.kind === REACTION_KIND) add(message.id);
+        context.onMessage(message);
+      },
+    });
+  };
+  const add = (id: string): void => {
+    if (ids.has(id)) return;
+    ids.add(id);
+    timer ??= setTimeout(follow, GATHER_MS);
+  };
+  return {
+    add,
+    stop: () => {
+      clearTimeout(timer);
+      stopLast();
+    },
+  };
+}
 
 /** JSON metadata (`name`, `about`, `picture`) of a channel or group */
 export function readMetadata(json: string): Pick<Conversation, 'title' | 'about' | 'picture'> {

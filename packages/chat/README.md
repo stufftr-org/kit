@@ -98,6 +98,7 @@ The chat with a blocked person leaves the list (`filter="blocked"` shows only th
 `<str-chat>` has it in a message's menu and in a person's details.
 
 **Public channels.** The user can hide a message for themselves (`hide`, NIP-28), in the message's menu. What hides a person there only (`mute`) is still followed.
+Reactions and deletions name only the message there, so the chat asks the relays for those of the messages it has.
 
 **The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or `chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`) for them only.
 `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees; `nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own.
