@@ -5,13 +5,21 @@
  */
 
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 
 @customElement('str-chat-lazy')
 export class StrChatLazy extends StrElement {
-  static override styles = [...strStyles];
+  static override styles = [
+    ...strStyles,
+    css`
+      /* A line per value, as other apps show it */
+      .text {
+        white-space: pre-line;
+      }
+    `,
+  ];
 
   /** Makes the view; undefined when there is none */
   @property({ attribute: false }) load?: () => Promise<HTMLElement | undefined>;
@@ -40,8 +48,8 @@ export class StrChatLazy extends StrElement {
       return html`${this.heading ? html`<div class="str-label">${this.heading}</div>` : nothing}
         ${this._view}`;
     }
-    if (this._asked) return html`<div>${this.text}</div>`;
-    return html`<div>${this.text}</div>
+    if (this._asked) return html`<div class="text">${this.text}</div>`;
+    return html`<div class="text">${this.text}</div>
       <button
         type="button"
         class="str-button str-tonal str-small"

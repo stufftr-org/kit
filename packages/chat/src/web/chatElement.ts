@@ -79,6 +79,8 @@ export class NostrChat extends ChatElement {
   @property() plugins?: string;
   /** What the input offers (`ChatForm`): JSON, a manifest's `30078:` address, or the object */
   @property() input?: string | ChatForm;
+  /** The app's own form in the input's place: a manifest's address. The user can still write */
+  @property() form?: string;
   /** Which plugins' views show in messages; `*` for all */
   @property({ attribute: 'view-plugins' }) viewPlugins?: string;
   @property() mode: 'read' | 'write' | 'read-write' = 'read-write';

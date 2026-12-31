@@ -14,6 +14,7 @@ import type { Chat } from '../chat';
 import { showsPlugin } from '../chatForm';
 import type { ChatMessages } from '../chatMessages';
 import { fieldValueOf, loadsNothing } from '../fieldMessages';
+import { askedForm } from '../forms';
 import { joinRequestOf } from '../joinRequests';
 import { manifestIn } from '../manifestIn';
 import { typedContent } from '../messages';
@@ -29,6 +30,7 @@ import type {
   SecurityLevel,
 } from '../types';
 import './fileElement';
+import './formElement';
 import './joinRequestElement';
 import './lazyElement';
 import './manifestCard';
@@ -47,6 +49,8 @@ export interface BodyContext {
   reveal?: (id: string) => void;
   /** Sends the user's answer to a question; undefined where they can't react */
   answer?: (drafts: readonly MessageDraft[]) => void;
+  /** Sends the user's answer to a form; undefined where they can't write */
+  fillIn?: (draft: MessageDraft) => void;
 }
 
 const MENTION = /(?:nostr:|@)*(n(?:pub|profile)1[02-9ac-hj-np-z]+)/g;
@@ -170,6 +174,21 @@ export const messageBody = (entry: TimelineEntry, context: BodyContext): unknown
   const question = questionOf(message);
   if (question) {
     return html`${plainBody(question.text, context)}${questionChoices(question, entry, context)}${resharedNote(entry, m)}`;
+  }
+  const form = askedForm(message);
+  if (form) {
+    return html`${plainBody(text, context)}${
+      context.fillIn
+        ? html`<str-chat-form
+            exportparts="button, primary, input, error"
+            .address=${form}
+            .message=${message}
+            .messages=${m}
+            ?auto=${isPublic && !own}
+            @chat-answer=${(e: CustomEvent<MessageDraft>) => context.fillIn?.(e.detail)}
+          ></str-chat-form>`
+        : nothing
+    }${resharedNote(entry, m)}`;
   }
   const asked = joinRequestOf(message);
   if (asked) {

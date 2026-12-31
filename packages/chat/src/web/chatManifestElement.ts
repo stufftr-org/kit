@@ -6,17 +6,16 @@
  */
 
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
-import { listMenuSearches, MANIFEST_SEARCH } from '@stufftr/plugins/menu';
 import { isManifestDraft } from '@stufftr/posts/browser';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/search-box';
-import type { BoxSearch, SearchPick } from '@stufftr/ui/web/search-box';
+import type { SearchPick } from '@stufftr/ui/web/search-box';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { chatManifestsOf } from '../browser/history';
 import type { Chat } from '../chat';
-import { isManifestAddress } from '../chatManifest';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
+import { manifestSearch } from './manifestSearch';
 
 @customElement('str-chat-group-manifest')
 export class StrChatGroupManifest extends StrElement {
@@ -86,19 +85,6 @@ export class StrChatGroupManifest extends StrElement {
     await this._load();
   }
 
-  get _search(): BoxSearch {
-    const manifests = listMenuSearches().find(({ id }) => id === MANIFEST_SEARCH);
-    return {
-      id: MANIFEST_SEARCH,
-      label: this.messages.chatManifestSearch,
-      search: async (query) => (await manifests?.search(query)) ?? [],
-      exact: (query) => {
-        const id = query.trim();
-        return isManifestAddress(id) ? { id, label: id } : undefined;
-      },
-    };
-  }
-
   override render() {
     const { messages: m, _manifest: manifest, _busy: busy } = this;
     return html`<p class="str-hint">${m.chatManifestAbout}</p>
@@ -119,7 +105,7 @@ export class StrChatGroupManifest extends StrElement {
           : html`<p>${m.chatManifestNone}</p>`
       }
       <str-search-box
-        .searches=${[this._search]}
+        .searches=${[manifestSearch(m.chatManifestSearch)]}
         placeholder=${m.chatManifestHint}
         exportparts="input, menu, avatar"
         @str-search-pick=${(e: CustomEvent<SearchPick>) => {

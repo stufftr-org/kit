@@ -231,6 +231,8 @@ Version 1:
   Messages from before the rename have `nostr-post-type`, `nostr-post-data` and `nostr-post-reshared`, still read.
 - **Asking to join a group** (#803) is a typed message to an admin, `stufftr/join-request`: `{ group, page?, list?, ready }`, the group's name on the page, the page's address, its public list of people (`30000:<pubkey>:<name>`), and whether the asker can be added now (has a key package).
   An admin who added them answers with `stufftr/join-answer`: `{ request: <the request's id> }`.
+- **A form in a chat** (#1008) is a typed message `stufftr/ask` without data (`null`): `content` is the question, `["a", "30078:<pubkey>:stufftr:<id>"]` the manifest whose fields are the form.
+  An answer is `stufftr/answer` with the values by field id (`{ "answer": "yes" }`), the same `a` tag, and `["q", <the question's id>, "", <its author>]`; `content` has the question and the values as text.
 - Messages carry `["ms", <0-999>]`, the milliseconds of their time: it orders those of the same second.
 - **Kind 78** inside a private chat is data for apps and never shown: a space's keys (`stufftr/space-keys`) and the request for them (`stufftr/space-keys-request`).
   The keys' data is `{ secrets, members, history?, space? }`: the ring, who was in the group, since when history is shared, and the space's lasting id.

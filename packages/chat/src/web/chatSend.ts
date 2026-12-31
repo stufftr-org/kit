@@ -6,7 +6,7 @@
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import { type MediaPluginConfig, maxFiles } from '@stufftr/plugin-media';
 import { toPubkey } from '@stufftr/signer';
-import { html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { addDraftFiles, draftFilesIn, loadDraftFiles, setDraftFiles } from '../browser/draftFiles';
 import { sendWithFiles } from '../browser/sendFile';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
@@ -21,6 +21,7 @@ import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { requestNote } from './requestNote';
 import { tabNotice } from './tabNotice';
+import './formElement';
 import { goTo } from './threadView';
 
 type Moved = NonNullable<ReturnType<typeof movedTo>>;
@@ -201,6 +202,7 @@ function inputPart(
       ?navigating=${!!element._navId}
       ?files-button=${element.filesButton}
       ?questions=${!element.input && !!element._transport?.capabilities.reactions}
+      ?forms=${!element.input}
       .messages=${m}
       @chat-text=${(e: CustomEvent<string>) => element._setDraft(e.detail)}
       @chat-nav=${(e: CustomEvent<NavCommand>) => element._onNav(e.detail)}
@@ -215,6 +217,21 @@ function inputPart(
       @chat-cancel=${() => element._cancel()}
     ></str-chat-input>`;
 }
+
+/** The app's own form in the input's place; `isWriting`: a reply or an edit, which need the input */
+const withForm = (element: NostrChat, input: TemplateResult, isWriting: boolean) =>
+  element.form
+    ? html`<str-chat-form
+        class="own-form"
+        exportparts="button, primary, input, error"
+        auto
+        .address=${element.form}
+        .messages=${element._m}
+        ?aside=${isWriting}
+        @chat-answer=${(e: CustomEvent<MessageDraft>) => void element._send(e.detail)}
+        >${input}</str-chat-form
+      >`
+    : input;
 
 /** Renders the waiting-files banner and <str-chat-input> for an open conversation */
 export function chatInputView(
@@ -247,5 +264,5 @@ export function chatInputView(
       .conversation=${conversation.id}
       .messages=${m}
     ></str-chat-waiting>
-    ${isAsked ? nothing : inputPart(element, conversation, level, context, people)}`;
+    ${isAsked ? nothing : withForm(element, inputPart(element, conversation, level, context, people), !!context)}`;
 }

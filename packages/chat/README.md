@@ -389,6 +389,7 @@ Without sync they stay on the device, for the next sign-in.
 | `files-button` | chat, panel | Photos and files as a button next to + instead of in its menu |
 | `plugins` | chat, panel | Shorthand for the input's form and the views, e.g. `markdown,media,geo` |
 | `input` | chat, panel | The input's form: JSON, a manifest's `30078:` address, or (`.input`) the object |
+| `form` | chat | The app's own form in the text box's place: a manifest's `30078:` address |
 | `view-plugins` | chat, panel | Which plugins' views show in messages, e.g. `markdown,media,stars`, or `*` |
 | `selected`, `selected-thread` | list | The open conversation, and thread in it |
 | `heading` | chat | Its title |
@@ -424,6 +425,17 @@ A person has one choice: another one takes the earlier back, and the same again 
 Other apps show the question as a text with a line per choice (`👍 Yes`), and their users answer with a reaction (NIP-25).
 In code: `questionMessage({ text, choices })`, `questionOf(message)` and `answersTo(question, entry.reactions)`.
 A chat with its own form (`input`) doesn't offer it.
+
+"Send a form" asks one that is answered by a form: a manifest's fields, searched or by its address.
+The form stands under the question with Send and "Not now"; the text box stays, so nobody has to answer, and "Not now" sends nothing.
+In a private chat it loads after a click on "Answer", as it comes from relays.
+Only the manifest's fields show there (`<str-post-fields>`): no buttons, lists or pictures its author put around them, and nothing is published. Its fields don't need a `mapTo`, but then a `type` (`"type": "number"`), as that is what makes them fields.
+A form with a field for photos or files can't be sent or answered yet.
+The answer is a message with its text ("Are you coming?: Yes", or a line per field), which other apps show; "Show details" shows it with the form.
+An app's own form (`<str-chat form="30078:…">`, e.g. an order or a bot's question) stands in the text box's place and sends the same answer, without a question.
+"Write a message" always brings the text box back, and a reply or an edit shows it too: a form never keeps anybody from writing.
+In code: `formQuestion(text, address)`, `askedForm(message)`, `answerText(question, manifest, values, { yes, no })` and `formAnswer(message, address, values, text)`; an answer's values are the `data` of its `typedContent(message)`, its type `FORM_ANSWER`.
+
 With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
 Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 

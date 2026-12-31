@@ -13,6 +13,8 @@ export interface ChatConfig {
   plugins?: string | readonly string[];
   /** The input's form: JSON, a manifest's `30078:` address, or the object */
   input?: string | ChatForm;
+  /** The app's own form in the input's place: a manifest's `30078:` address */
+  form?: string;
   viewPlugins?: string | readonly string[];
   mode?: 'read' | 'write' | 'read-write';
   minSecurity?: SecurityLevel;

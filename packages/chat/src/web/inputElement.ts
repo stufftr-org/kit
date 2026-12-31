@@ -91,6 +91,8 @@ export class StrChatInput extends StrElement {
   @property({ type: Boolean, attribute: 'files-button' }) filesButton = false;
   /** The + menu has a question answered by emoji (`<str-chat-ask>`) */
   @property({ type: Boolean }) questions = false;
+  /** The + menu has a question answered by a form (`<str-chat-ask-form>`) */
+  @property({ type: Boolean }) forms = false;
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
 
   /** The field whose input is open, and what was entered */
@@ -106,8 +108,8 @@ export class StrChatInput extends StrElement {
     const pubkey = toPubkey(uri);
     return pubkey ? `@${nameOf(pubkey)}` : undefined;
   };
-  /** The dialog for a question is open */
-  @state() _asking = false;
+  /** The dialog for a question is open: one with choices, or one with a form */
+  @state() _asking?: 'choices' | 'form';
   /** The media plugin has loaded: the photo and file panel can show */
   @state() _mediaReady = false;
   /** The emoji matching the `:shortcode` being typed */

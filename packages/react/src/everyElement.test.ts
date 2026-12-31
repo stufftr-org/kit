@@ -8,12 +8,14 @@ import { describe, expect, it } from 'vitest';
 const NONE: Record<string, readonly string[]> = {
   'parts of a chat, which draws them': [
     'str-chat-ask',
+    'str-chat-ask-form',
     'str-chat-community',
     'str-chat-details',
     'str-chat-disappearing',
     'str-chat-group-manifest',
     'str-chat-storage',
     'str-chat-file',
+    'str-chat-form',
     'str-chat-forward',
     'str-chat-history',
     'str-chat-info',

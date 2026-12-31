@@ -81,6 +81,19 @@ export interface ChatMessages
   addChoice: string;
   removeChoice: (number: number) => string;
   sameEmoji: string;
+  /** A question answered by a form: its menu item, dialog and buttons */
+  askForm: string;
+  askFormAbout: string;
+  formSearch: string;
+  formHint: string;
+  /** Why the manifest chosen can't be sent as a form */
+  formDraft: string;
+  noForm: string;
+  formFiles: string;
+  answerForm: string;
+  /** An app's own form in the text box's place, and the way back to the text box */
+  openForm: string;
+  writeMessage: string;
   plugins: Record<string, string>;
   // Message menu
   messageMenu: string;
@@ -327,6 +340,18 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   addChoice: 'Add a choice',
   removeChoice: (number) => `Remove choice ${number}`,
   sameEmoji: 'Two choices have the same emoji. Give each its own.',
+  askForm: 'Send a form',
+  askFormAbout:
+    'Everybody here can fill in the form under your question. Their answers come as messages.',
+  formSearch: 'Forms',
+  formHint: 'Search a manifest, or paste its address',
+  formDraft:
+    'This manifest is a draft on this device. Publish it first, so that others can load it.',
+  noForm: 'No form was found at this address.',
+  formFiles: 'This form asks for a photo or file. Forms in a chat can’t send those yet.',
+  answerForm: 'Answer',
+  openForm: 'Fill in the form',
+  writeMessage: 'Write a message',
   plugins: {
     geo: 'Location',
     media: 'Photo or file',

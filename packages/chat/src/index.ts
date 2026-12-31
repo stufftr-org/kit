@@ -57,6 +57,14 @@ export {
   isExpired,
 } from './disappearing';
 export { createDraftSync, type DraftSync, shouldApplySyncedDraft } from './draftSync';
+export {
+  answerText,
+  askedForm,
+  FORM_ANSWER,
+  type FormValues,
+  formAnswer,
+  formQuestion,
+} from './forms';
 export { type GroupKeys, groupKeys } from './groupKeys';
 export {
   type ChatManifests,

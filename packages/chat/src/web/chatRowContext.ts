@@ -40,6 +40,7 @@ export function buildRowContext(
   const entries = shownEntries(element, chat, conversation.id);
   const thread = element._threadRoot?.id;
   const { threads } = element._transport?.capabilities ?? {};
+  const canWrite = element.mode !== 'read' && !conversation.closed && !conversation.readOnly;
   const canReact = element.mode !== 'read' && !conversation.closed;
   return {
     chat,
@@ -48,7 +49,8 @@ export function buildRowContext(
     plugins: element._viewPlugins,
     messages: element._m,
     trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
-    canWrite: element.mode !== 'read' && !conversation.closed && !conversation.readOnly,
+    canWrite,
+    ...(canWrite ? { fillIn: (draft: MessageDraft) => void element._send(draft) } : {}),
     canReact,
     ...(canReact
       ? {

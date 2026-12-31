@@ -4,6 +4,7 @@ import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import { getField } from '@stufftr/plugins/fields';
 import { type FieldValue, fieldForm } from '../fieldMessages';
+import { FORM_ANSWER } from '../forms';
 import type { TypedContent } from '../messages';
 import type { ChatMessage } from '../types';
 
@@ -23,15 +24,25 @@ export async function fieldView(value: FieldValue): Promise<HTMLElement | undefi
 /** The message's data as a post made with its manifest would look; nothing is published */
 export async function manifestView(
   message: ChatMessage,
-  { data, manifest: address }: TypedContent
+  { type, data, manifest: address }: TypedContent
 ): Promise<HTMLElement | undefined> {
   if (!address || typeof data !== 'object' || data === null) return undefined;
   await import('@stufftr/web/post');
   const manifest = (await fetchManifestByATag(address))?.manifest;
   if (!manifest) return undefined;
+  const { id, pubkey, created_at } = message;
+  if (type === FORM_ANSWER) {
+    // A form has no event of its own: the message stands for it, with the values as they are
+    return Object.assign(document.createElement('str-post'), {
+      mode: 'view',
+      postType: address,
+      event: { kind: message.kind, content: '', tags: [], sig: '', id, pubkey, created_at },
+      values: data,
+      hideParts: ['card', 'author', 'menu'],
+    });
+  }
   const made = coordinateEvents(manifest, data as Record<string, unknown>);
   if (!made.success) return undefined;
-  const { id, pubkey, created_at } = message;
   const [event, ...linkedEvents] = made.data.events.map((e) => ({ ...e, id, pubkey, created_at }));
   if (!event) return undefined;
   const view = document.createElement('str-post');
