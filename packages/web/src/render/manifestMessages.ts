@@ -57,7 +57,7 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
     `What is at ${i.detail} is the reader’s own: this only gets “true” when something is there`,
   'too-large': () => 'There’s too much: the rest is left out',
   'too-deep': (i) => `It nests too deep (more than ${i.limit ?? i.detail} levels)`,
-  'parent-missing': (i) => `The page it extends (“${i.detail}”) wasn’t found`,
+  'parent-missing': (i) => `The manifest it extends (“${i.detail}”) wasn’t found`,
   'extends-cycle': () => 'It extends itself',
   'schema-ref': () => 'A $ref leads nowhere or in a circle',
   'relay-not-used': (i) => `This relay isn’t asked (only public wss:// relays are): ${i.detail}`,
@@ -79,14 +79,14 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
   'contract-inline': (i) =>
     `The field “${i.detail}” has its contract inline, but with more than one body it belongs in the envelope’s "fields"`,
   'field-unused': (i) => `The envelope’s field “${i.detail}” has no element with its id`,
-  'removed-in-use': (i) => `“${i.detail}” is removed, but the page still uses it`,
+  'removed-in-use': (i) => `“${i.detail}” is removed, but the manifest still uses it`,
   rule: (i) => `A rule uses “${i.detail}”, which isn’t a supported operator`,
   'persist-fallback': (i) =>
     i.detail === 'community'
-      ? 'Kept in the group space the page runs in (the host names it); where it runs without one, in your private space or on this device'
+      ? 'Kept in the group space the manifest runs in (the host names it); where it runs without one, in your private space or on this device'
       : `“${i.detail}” isn’t available here: kept in your private space or on this device`,
   'persist-nostr': () =>
-    'A page’s values aren’t kept in the settings all your apps share: those are harmless preferences, written only by a component’s own button (“Use for all apps”)',
+    'A manifest’s values aren’t kept in the settings all your apps share: those are harmless preferences, written only by a component’s own button (“Use for all apps”)',
   'component-newer': (i) =>
     `It was written for a newer version of this component than this app has (${i.detail}): drawn as well as it can`,
   'component-migration': (i) =>
@@ -106,7 +106,8 @@ export const DEFAULT_MANIFEST_MESSAGES: ManifestMessages = {
   noIssues: 'No problems found',
   issue: (issue) => sentence((issueTexts[issue.code] ?? wrongValue)(issue)),
   publishPart: (name) => `Publish “${name}” as its own post type`,
-  partPublished: (name) => `“${name}” is published; the page now names it. Publish the page too.`,
+  partPublished: (name) =>
+    `“${name}” is published; this manifest now names it. Publish this manifest too.`,
   signIn: 'Sign in to publish',
   failed: 'No relay took it',
   outdated: (type, recorded, current) =>

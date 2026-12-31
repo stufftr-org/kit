@@ -1,6 +1,6 @@
 /**
- * <str-chat-group-page>: a group's own page (#868), from its "Details", for who may set it: the
- * page it has, and a search for another one. It finds pages with the app's search for manifests
+ * <str-chat-group-manifest>: a group's own manifest (#868), from its "Details", for who may set it: the
+ * manifest it has, and a search for another one. It finds manifests with the app's search for manifests
  * (`registerMenuSearch`), and takes a pasted address without it. Parts: `error`, `button`, `input`,
  * `menu`.
  */
@@ -13,13 +13,13 @@ import '@stufftr/ui/web/search-box';
 import type { BoxSearch, SearchPick } from '@stufftr/ui/web/search-box';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { groupPagesOf } from '../browser/history';
+import { chatManifestsOf } from '../browser/history';
 import type { Chat } from '../chat';
+import { isManifestAddress } from '../chatManifest';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
-import { isPageAddress } from '../groupPage';
 
-@customElement('str-chat-group-page')
-export class StrChatGroupPage extends StrElement {
+@customElement('str-chat-group-manifest')
+export class StrChatGroupManifest extends StrElement {
   static override styles = [
     ...strStyles,
     css`
@@ -31,7 +31,7 @@ export class StrChatGroupPage extends StrElement {
       p {
         margin: 0;
       }
-      .page {
+      .manifest {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -45,7 +45,7 @@ export class StrChatGroupPage extends StrElement {
   @property() conversation = '';
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
 
-  @state() _page?: string;
+  @state() _manifest?: string;
   @state() _name = '';
   @state() _busy = false;
   @state() _error = '';
@@ -57,26 +57,26 @@ export class StrChatGroupPage extends StrElement {
   }
 
   async _load(): Promise<void> {
-    const page = this.chat && groupPagesOf(this.chat.pubkey)?.page(this.conversation);
-    this._page = page;
+    const manifest = this.chat && chatManifestsOf(this.chat.pubkey)?.manifest(this.conversation);
+    this._manifest = manifest;
     this._name = '';
-    if (!page) return;
-    const name = (await fetchManifestAt(page).catch(() => undefined))?.metadata?.name;
-    if (page === this._page) this._name = name ?? '';
+    if (!manifest) return;
+    const name = (await fetchManifestAt(manifest).catch(() => undefined))?.metadata?.name;
+    if (manifest === this._manifest) this._name = name ?? '';
   }
 
-  async _set(page: string | undefined): Promise<void> {
+  async _set(manifest: string | undefined): Promise<void> {
     const { chat, messages: m } = this;
-    const pages = chat && groupPagesOf(chat.pubkey);
-    if (!pages || this._busy) return;
-    if (page && isManifestDraft(page)) {
-      this._error = m.groupPageDraft;
+    const manifests = chat && chatManifestsOf(chat.pubkey);
+    if (!manifests || this._busy) return;
+    if (manifest && isManifestDraft(manifest)) {
+      this._error = m.chatManifestDraft;
       return;
     }
     this._busy = true;
     this._error = '';
     try {
-      const set = await pages.set(this.conversation, page);
+      const set = await manifests.set(this.conversation, manifest);
       if (!set.success) this._error = m.failed(set.error.message);
     } catch (error) {
       // The signer said no
@@ -90,22 +90,22 @@ export class StrChatGroupPage extends StrElement {
     const manifests = listMenuSearches().find(({ id }) => id === MANIFEST_SEARCH);
     return {
       id: MANIFEST_SEARCH,
-      label: this.messages.groupPageSearch,
+      label: this.messages.chatManifestSearch,
       search: async (query) => (await manifests?.search(query)) ?? [],
       exact: (query) => {
         const id = query.trim();
-        return isPageAddress(id) ? { id, label: id } : undefined;
+        return isManifestAddress(id) ? { id, label: id } : undefined;
       },
     };
   }
 
   override render() {
-    const { messages: m, _page: page, _busy: busy } = this;
-    return html`<p class="str-hint">${m.groupPageAbout}</p>
+    const { messages: m, _manifest: manifest, _busy: busy } = this;
+    return html`<p class="str-hint">${m.chatManifestAbout}</p>
       ${
-        page
-          ? html`<div class="page">
-              <span>${this._name || page}</span>
+        manifest
+          ? html`<div class="manifest">
+              <span>${this._name || manifest}</span>
               <button
                 type="button"
                 class="str-button str-outlined str-small"
@@ -113,14 +113,14 @@ export class StrChatGroupPage extends StrElement {
                 ?disabled=${busy}
                 @click=${() => void this._set(undefined)}
               >
-                ${m.groupPageRemove}
+                ${m.chatManifestRemove}
               </button>
             </div>`
-          : html`<p>${m.groupPageNone}</p>`
+          : html`<p>${m.chatManifestNone}</p>`
       }
       <str-search-box
         .searches=${[this._search]}
-        placeholder=${m.groupPageHint}
+        placeholder=${m.chatManifestHint}
         exportparts="input, menu, avatar"
         @str-search-pick=${(e: CustomEvent<SearchPick>) => {
           e.stopPropagation();
@@ -133,6 +133,6 @@ export class StrChatGroupPage extends StrElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'str-chat-group-page': StrChatGroupPage;
+    'str-chat-group-manifest': StrChatGroupManifest;
   }
 }
