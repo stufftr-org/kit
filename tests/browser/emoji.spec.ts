@@ -18,6 +18,13 @@ test('Emoji in a chat message, and any emoji as a reaction', async ({
     if (/emoji/i.test(request.url()) && !request.url().startsWith(new URL(page.url()).origin))
       if (!request.url().startsWith('data:')) elsewhere.push(request.url());
   });
+  // A busy page has no idle moment: only what sets a limit is called
+  await page.addInitScript(() => {
+    window.requestIdleCallback = (run, options) =>
+      options?.timeout
+        ? window.setTimeout(run, options.timeout, { didTimeout: true, timeRemaining: () => 0 })
+        : 0;
+  });
   await signIn(keys.a);
   const pageB = await secondPage();
   await useTestSigner(pageB.context(), keys.b);
@@ -55,6 +62,7 @@ test('Emoji in a chat message, and any emoji as a reaction', async ({
     .click();
   await page.getByRole('button', { name: 'React with another emoji' }).click();
   await expect(page.getByRole('tab').first()).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /grinning face/ }).first()).toBeVisible();
   await shot('picker for a reaction');
   await page.getByRole('combobox', { name: 'Search' }).fill('party');
   await page.getByRole('option', { name: /party popper/ }).click();
