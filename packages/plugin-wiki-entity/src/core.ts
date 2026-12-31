@@ -123,7 +123,6 @@ export const entityDataOf = (event: WikiEvent): WikiEntityData => {
   };
 };
 
-/** The picked entities as a list, whether the field holds one or several */
 /**
  * The end of the d-tags the field's entity type gets from its `dTagTemplate` (`{title}-(musician)`
  * → `-musician`); undefined when the template ends in a placeholder or the type isn't known
@@ -136,8 +135,14 @@ const entityTypeSuffix = (field: PostField): string | undefined => {
   return normalized ? `-${normalized}` : undefined;
 };
 
+/**
+ * The picked entities as a list, whether the field holds one or several. One given as its page's
+ * address ("Add" on the page, an app's `values`) is read as that page
+ */
 export const pickedEntities = (value: unknown): WikiEntityData[] =>
-  (Array.isArray(value) ? value : [value]).filter((v): v is WikiEntityData => isObject(v));
+  (Array.isArray(value) ? value : [value])
+    .map((v) => (typeof v === 'string' ? parseWikiAddress(v) : v))
+    .filter((v): v is WikiEntityData => isObject(v));
 
 /**
  * Form data that puts `name` into the entity's name field: the first
@@ -219,7 +224,7 @@ function parseWikiAddress(raw: string): WikiEntityData | undefined {
 
 /** Why a picked entity is incomplete, as a validation failure */
 function entityProblem(
-  entity: Record<string, unknown>,
+  entity: Partial<WikiEntityData>,
   fieldId: string
 ): Result<void, ValidationError> | undefined {
   const fail = (message: string): Result<void, ValidationError> => ({
@@ -268,18 +273,20 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
       return { success: true, data: undefined };
     }
 
-    if (typeof value !== 'object') {
+    const given = Array.isArray(value) ? value : [value];
+    const entities = pickedEntities(value);
+    if (entities.length < given.length) {
       return {
         success: false,
         error: {
           field: field.id,
-          message: 'Entity picker value must be an object',
+          message: 'Entity picker value must be an object or the address of a wiki page',
           code: 'INVALID_TYPE',
         },
       };
     }
 
-    for (const entity of (Array.isArray(value) ? value : [value]) as Record<string, unknown>[]) {
+    for (const entity of entities) {
       const problem = entityProblem(entity, field.id);
       if (problem) return problem;
     }
@@ -296,9 +303,8 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
    * supplemental `i` tags copied from the entity.
    */
   serializeValue: (value: unknown): string => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return '';
-    const entity = value as WikiEntityData;
-    if (entity.unlinked) return '';
+    const [entity] = Array.isArray(value) ? [] : pickedEntities(value);
+    if (!entity || entity.unlinked) return '';
     return `30818:${entity.resolvedPubkey}:${entity.dTag}`;
   },
 

@@ -14,7 +14,7 @@ import type { OutboxItem, OutboxUpload, RunConditions } from '../item';
 import { createOutbox, type Outbox, type OutboxJobs, type OutboxLock } from '../outbox';
 import { onSpacesChange, openSpaceIds, spaceSender } from '../private/spaces';
 import { combineStorage, type OutboxItemStore } from '../storage';
-import { connectionConditions, networkInformation } from './connection';
+import { connectionConditions, onConnectionChange } from './connection';
 import { deviceId, OUTBOX_CHANGED_EVENT } from './device';
 import { indexedDbStorage, requestPersistentStorage } from './indexedDb';
 
@@ -111,6 +111,8 @@ let outbox: Outbox | undefined;
 
 let itemStore: OutboxItemStore | undefined;
 
+const changeListeners = new Set<() => void>();
+
 /**
  * Keeps the browser outbox's items elsewhere (e.g. synced between devices); its files stay in
  * IndexedDB. Call before the outbox is first used
@@ -126,6 +128,9 @@ export function browserOutbox(): Outbox {
     const local = indexedDbStorage();
     const box = createOutbox(itemStore ? combineStorage(itemStore, local) : local, registeredJobs, {
       lock: webLock(),
+    });
+    box.subscribe(() => {
+      for (const listener of changeListeners) listener();
     });
     outbox = {
       ...box,
@@ -193,14 +198,14 @@ export function startOutboxRunner(
   run();
   const timer = setInterval(run, intervalMs);
   globalThis.addEventListener?.('online', run);
-  networkInformation()?.addEventListener('change', run);
+  const stopConnection = onConnectionChange(run);
   // Posts for a private space wait until it is open
   const stopSpaces = onSpacesChange(run);
   return () => {
     clearInterval(timer);
     stopSpaces();
     globalThis.removeEventListener?.('online', run);
-    networkInformation()?.removeEventListener('change', run);
+    stopConnection();
   };
 }
 
@@ -220,14 +225,24 @@ export function ensureOutboxRunner(): void {
 }
 
 /**
- * Whether something waits to be sent. Doesn't make the page's outbox: sync may still set where its
- * items are kept (`setBrowserOutboxItems`)
+ * The outbox's items without making the page's outbox: sync may still set where they are kept
+ * (`setBrowserOutboxItems`)
  */
-async function hasWaiting(): Promise<boolean> {
-  const pubkey = knownPublicKey();
-  const items = await (outbox?.list(pubkey) ?? (itemStore ?? indexedDbStorage()).items(pubkey));
-  return items.some(isWaiting);
+export const outboxItems = async (pubkey?: string): Promise<OutboxItem[]> =>
+  outbox?.list(pubkey) ?? (itemStore ?? indexedDbStorage()).items(pubkey);
+
+/** Calls `listener` when an item changes, here or by sync; as `outboxItems`, makes no outbox */
+export function onOutboxItemsChange(listener: () => void): () => void {
+  changeListeners.add(listener);
+  globalThis.addEventListener?.(OUTBOX_CHANGED_EVENT, listener);
+  return () => {
+    changeListeners.delete(listener);
+    globalThis.removeEventListener?.(OUTBOX_CHANGED_EVENT, listener);
+  };
 }
+
+const hasWaiting = async (): Promise<boolean> =>
+  (await outboxItems(knownPublicKey())).some(isWaiting);
 
 // Module state: looked for once per page
 let isLooking = false;

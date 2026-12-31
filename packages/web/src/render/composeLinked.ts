@@ -28,6 +28,8 @@ import {
   type ComposeLinkedMessages,
   DEFAULT_COMPOSE_LINKED_MESSAGES,
 } from './composeLinkedMessages';
+import { refreshLists } from './dashboardPublished';
+import type { StrRender } from './renderElement';
 
 /**
  * `<str-render>`'s handler of `composeLinked`: dispatches `str-compose-linked` from `target` with
@@ -142,6 +144,12 @@ export class StrComposeLinked extends StrElement {
     </fieldset>`;
   }
 
+  /** The new post shows in the page's lists, which are beside the form and don't hear of it */
+  _published(): void {
+    this._close();
+    for (const render of this.querySelectorAll('str-render')) refreshLists(render as StrRender);
+  }
+
   _close(): void {
     this._request = undefined;
     this._post = undefined;
@@ -162,7 +170,7 @@ export class StrComposeLinked extends StrElement {
       .relays=${this.relays}
       .values=${composeLinkedPrefill(this._post, request.pages)}
       .extraTags=${composeLinkedTags(request.pages, this._ticked) || undefined}
-      @str-post-published=${() => this._close()}
+      @str-post-published=${() => this._published()}
       @str-post-queued=${() => {
         this._close();
         this._queued = true;

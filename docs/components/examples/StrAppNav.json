@@ -4,6 +4,7 @@
     "chat": "",
     "manifest": "",
     "section": "",
+    "space": "",
     "openPost": "",
     "added": [],
     "pinned": []
@@ -65,6 +66,9 @@
         "section": {
           "$bindState": "/section"
         },
+        "space": {
+          "$bindState": "/space"
+        },
         "added": {
           "$bindState": "/added"
         },
@@ -100,6 +104,9 @@
         },
         "section": {
           "$state": "/section"
+        },
+        "space": {
+          "$state": "/space"
         }
       },
       "visible": {

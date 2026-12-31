@@ -49,16 +49,15 @@ All phases of development complete:
 
 - **tools/manifest-creator** - Visual manifest editor (Next.js) with 9 example templates
 
-### Documentation (8 files) - All Complete ✅
+### Documentation (5 files) - All Complete ✅
+
+The guide is in `docs/` ([online](https://stufftr.org/kit/docs/)).
 
 | Document                 | Purpose                                       |
 | ------------------------ | --------------------------------------------- |
 | **README.md**            | Project overview, key features, quick start   |
-| **QUICKSTART.md**        | Setup guides (Web Components, React, Next.js) |
-| **USAGE_GUIDE.md**       | Complete API reference for all packages       |
 | **ARCHITECTURE.md**      | Design decisions, NIP support, patterns       |
 | **DEVELOPMENT_GUIDE.md** | Contributing guide, technical standards       |
-| **EXAMPLES.md**          | Real-world code examples                      |
 | **PLUGINS.md**           | Custom plugin creation guide                  |
 | **PROJECT_SUMMARY.md**   | This file                                     |
 
@@ -344,7 +343,6 @@ kit/
 ├── package.json                    # Root package
 ├── README.md                       # Project overview
 ├── DEVELOPMENT_GUIDE.md            # Dev guide
-├── EXAMPLES.md                     # Usage examples
 └── PROJECT_SUMMARY.md              # This file
 ```
 

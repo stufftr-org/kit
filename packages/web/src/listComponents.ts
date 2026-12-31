@@ -48,6 +48,11 @@ const feedProperties = ({
 /** A feed's and a gallery's inputs: a list's source, and posts by id, text and time */
 const listInput = {
   ...listSourceInput,
+  replies: {
+    ...flag,
+    description:
+      'true: answers to posts that aren’t in the list too (default false; a list that asks for the answers to something, by `links`, `ids`, `#e` or `#a`, shows them anyway)',
+  },
   ids: { ...texts, description: 'Event ids: only these posts' },
   search: { ...text, description: 'Posts with this text (NIP-50 search, on relays that offer it)' },
   since: { type: 'integer', description: 'Posts from this time on (Unix seconds)' },

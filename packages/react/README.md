@@ -111,7 +111,7 @@ Where an element's event has data, it is in `event.detail`.
 | `StrTickList` | `<str-tick-list>` | Several of a few options | `onChange` |
 | `StrTree` | `<str-tree>` | Items in a tree, one picked | `onSelect`, `onFold`, `onAdd`, `onAction` |
 | `StrKeptPlace`, `StrKeptSettings` | | From [`@stufftr/local/react`](https://github.com/stufftr-org/kit/blob/main/packages/local/README.md#react) | |
-| `StrSpecEditor` | | From [`@stufftr/plugin-spec/react`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-spec/README.md#react) | `onSpecChange` |
+| `StrSpecEditor` | | From [`@stufftr/plugin-spec/react`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-spec/README.md#react) | `onSpecChange`, `onSpecViewChange` |
 
 For your own custom element, `strComponent(tagName, load, events)` (`@stufftr/ui/react`) makes one: `load` imports the module that defines it, `events` names its `on…` props.
 

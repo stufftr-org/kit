@@ -68,6 +68,8 @@ export interface GroupKeys extends SpaceKeyProvider {
    * readable, the one who left can't read the new one
    */
   moveTo: (conversation: string) => Promise<Result<GenerationSecret>>;
+  /** Gives the keys to members added since they were shared last, if the user may */
+  handOut: () => Promise<Result<void>>;
   stop: () => void;
 }
 
@@ -241,6 +243,12 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     return shared.success ? ok(next.data.made) : shared;
   };
 
+  const handOut = async (): Promise<Result<void>> => {
+    const last = shares().at(-1);
+    const isMissing = !!last && members().some((m) => !last.members.includes(m));
+    return mayManage() && isMissing ? share(sharedRing()) : ok(undefined);
+  };
+
   /** Requests this device made or answered; another device of the account may ask too */
   const answered = new Set<string>();
   const request = async (): Promise<Result<void>> => {
@@ -278,7 +286,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     }
     // Who was added later can read the shared history
     if (last.history && here.some((m) => !last.members.includes(m))) {
-      await share(sharedRing());
+      await handOut();
       return;
     }
     if (!isAsked || !answers) return;
@@ -312,6 +320,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     canRotate: mayManage,
     spaceId,
     moveTo,
+    handOut,
     rotate,
     request,
     history,

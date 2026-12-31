@@ -35,6 +35,16 @@ export interface ThreadSettings {
   draftFiles?: DraftFile[];
 }
 
+/** A group's manifest as it was set (`chatManifest.ts`) */
+export interface KeptManifest {
+  /** Its address; null: none anymore */
+  manifest: string | null;
+  /** The pubkey of who set it */
+  by: string;
+  /** When (ms) */
+  at: number;
+}
+
 export interface ChatSettings {
   /** Messages up to this time are read (s) */
   readAt?: number;
@@ -67,6 +77,8 @@ export interface ChatSettings {
   disappearAfter?: number;
   /** Of a community: the public parts of the links it was joined by (`communityOfLink`) */
   invites?: string[];
+  /** The group's manifest that counted last: it stays when who set it is no admin anymore */
+  chatManifest?: KeptManifest;
   /** In the list: a community's channels, or a channel's threads, are hidden */
   folded?: boolean;
   /** The user chose a less secure transport here, knowing it, or closed the offer of a better one */

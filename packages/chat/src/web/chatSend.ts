@@ -23,6 +23,8 @@ import { requestNote } from './requestNote';
 import { tabNotice } from './tabNotice';
 import { goTo } from './threadView';
 
+type Moved = NonNullable<ReturnType<typeof movedTo>>;
+
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   const { _editing: editing, _replyTo: to } = chat;
   if (editing) return edit(editing.message, text);
@@ -148,22 +150,70 @@ export function blockedNote(element: NostrChat, conversation: Conversation) {
   </div>`;
 }
 
-/** In a group that goes on without somebody: what is written here still reaches them */
-function movedNote(element: NostrChat, conversation: Conversation) {
+/**
+ * In a group that goes on without somebody: what is written here still reaches them, so the note
+ * stands in the input's place until the user says to write here anyway (#1081)
+ */
+function movedNote(element: NostrChat, moved: Moved, asked?: { id: string; context: string }) {
   const { _chat: chat, _m: m } = element;
-  const moved = chat && movedTo(chat, conversation);
-  if (!moved) return nothing;
+  const name = nameOf(moved.without, chat?.nicknames());
+  const button = (label: string, look: string, press: () => void) =>
+    html`<button type="button" class="str-button ${look} str-small" part="button" @click=${press}>
+      ${label}
+    </button>`;
+  const writeHere = async (id: string) => {
+    element._writesAnyway = id;
+    await element.updateComplete;
+    const input = element.renderRoot.querySelector('str-chat-input');
+    await input?.updateComplete;
+    input?.focus();
+  };
   return html`<div class="notice str-message" role="status">
-    ${m.groupMovedNote(nameOf(moved.without, chat.nicknames()))}
-    <button
-      type="button"
-      class="str-button str-outlined str-small"
-      part="button"
-      @click=${() => goTo(element, moved.conversation)}
-    >
-      ${m.openMoved}
-    </button>
+    <p>${m.groupMovedNote(name)} ${m.movedStillReads(name)}</p>
+    ${asked?.context ? html`<p>${asked.context}</p>` : nothing}
+    <div class="str-toolbar">
+      ${button(m.openMoved, 'str-outlined', () => goTo(element, moved.conversation))}
+      ${asked ? button(m.writeAnyway, 'str-text', () => void writeHere(asked.id)) : nothing}
+    </div>
   </div>`;
+}
+
+function inputPart(
+  element: NostrChat,
+  conversation: Conversation,
+  level: SecurityLevel,
+  context: string,
+  people: readonly string[]
+) {
+  const m = element._m;
+  return html`<str-chat-input
+      exportparts="input, button, primary, hint"
+      .text=${element._text}
+      .context=${context}
+      .files=${element._files}
+      .problem=${element._fileProblem}
+      .people=${people.filter((p) => p !== element._chat?.pubkey)}
+      .form=${element._form}
+      .mentions=${showsPlugin(element._viewPlugins, 'profile')}
+      .security=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
+      .securityHint=${m.levelHints[level]}
+      ?uploading=${element._uploading}
+      ?navigating=${!!element._navId}
+      ?files-button=${element.filesButton}
+      ?questions=${!element.input && !!element._transport?.capabilities.reactions}
+      .messages=${m}
+      @chat-text=${(e: CustomEvent<string>) => element._setDraft(e.detail)}
+      @chat-nav=${(e: CustomEvent<NavCommand>) => element._onNav(e.detail)}
+      @chat-send=${({
+        detail,
+      }: CustomEvent<{ draft?: MessageDraft; text?: string; files?: File[] }>) =>
+        detail.draft
+          ? void element._send(detail.draft)
+          : void sendFromInput(element, detail.text ?? '', detail.files)}
+      @chat-files-add=${(e: CustomEvent<File[]>) => void addFiles(element, e.detail)}
+      @chat-file-remove=${(e: CustomEvent<string>) => void removeFile(element, e.detail)}
+      @chat-cancel=${() => element._cancel()}
+    ></str-chat-input>`;
 }
 
 /** Renders the waiting-files banner and <str-chat-input> for an open conversation */
@@ -188,37 +238,14 @@ export function chatInputView(
     conversation.members.length > 0
       ? conversation.members
       : [...new Set(element._chat?.messages(conversation.id).map((e) => e.pubkey))];
-  return html`${movedNote(element, conversation)}
+  const moved = chat && movedTo(chat, conversation);
+  // An edit is of a message they have already
+  const isAsked = moved && !editing && element._writesAnyway !== conversation.id;
+  return html`${moved ? movedNote(element, moved, isAsked ? { id: conversation.id, context } : undefined) : nothing}
     <str-chat-waiting
       .chat=${element._chat}
       .conversation=${conversation.id}
       .messages=${m}
     ></str-chat-waiting>
-    <str-chat-input
-      exportparts="input, button, primary, hint"
-      .text=${element._text}
-      .context=${context}
-      .files=${element._files}
-      .problem=${element._fileProblem}
-      .people=${people.filter((p) => p !== element._chat?.pubkey)}
-      .form=${element._form}
-      .mentions=${showsPlugin(element._viewPlugins, 'profile')}
-      .security=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
-      .securityHint=${m.levelHints[level]}
-      ?uploading=${element._uploading}
-      ?navigating=${!!element._navId}
-      ?files-button=${element.filesButton}
-      .messages=${m}
-      @chat-text=${(e: CustomEvent<string>) => element._setDraft(e.detail)}
-      @chat-nav=${(e: CustomEvent<NavCommand>) => element._onNav(e.detail)}
-      @chat-send=${({
-        detail,
-      }: CustomEvent<{ draft?: MessageDraft; text?: string; files?: File[] }>) =>
-        detail.draft
-          ? void element._send(detail.draft)
-          : void sendFromInput(element, detail.text ?? '', detail.files)}
-      @chat-files-add=${(e: CustomEvent<File[]>) => void addFiles(element, e.detail)}
-      @chat-file-remove=${(e: CustomEvent<string>) => void removeFile(element, e.detail)}
-      @chat-cancel=${() => element._cancel()}
-    ></str-chat-input>`;
+    ${isAsked ? nothing : inputPart(element, conversation, level, context, people)}`;
 }

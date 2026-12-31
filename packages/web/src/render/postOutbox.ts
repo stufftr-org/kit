@@ -26,6 +26,7 @@ import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerO
 import { composerSpace } from '../composerSpace';
 import { renderSendAt } from '../composerSubmit';
 import './unencryptedFiles';
+import './waitingNote';
 import { otherVersions } from './otherVersions';
 import { MANIFEST_DRAFT_EVENT } from './postEvents';
 import { postFormat } from './postFormat';
@@ -266,11 +267,21 @@ const item = (
     ${checked ? '✓ ' : ''}${label}
   </button>`;
 
+/** Which posts wait already, where this one could */
+const waitingNote = (canWait: boolean, m: PostMessages) =>
+  canWait
+    ? html`<str-waiting-note
+        exportparts="button, dialog, header"
+        .text=${m.waitingPosts}
+      ></str-waiting-note>`
+    : nothing;
+
 /**
  * One send button with its options in ▾ (#721): publish now (a chosen time is dropped);
  * "Publish at…" (`schedule`), which shows the time below and "Schedule" on the button; "Save draft" (`drafts`); "On Wi-Fi only" (`uploadLater`); and where it goes: everyone or each open
  * private space, the chosen one on the button ("Publish to Prague punks"). Without options, a
- * plain button. `warning`: files of a post for a private space that anyone could open (#790)
+ * plain button. `warning`: files of a post for a private space that anyone could open (#790);
+ * `waiting`: which posts wait already
  */
 export function renderSendButton(
   post: OutboxPost,
@@ -279,6 +290,7 @@ export function renderSendButton(
   button: TemplateResult;
   sendAt: TemplateResult | typeof nothing;
   warning: TemplateResult | typeof nothing;
+  waiting: TemplateResult | typeof nothing;
 } {
   const around = postsAround<OutboxPost>(post);
   const m = post._m;
@@ -369,5 +381,5 @@ export function renderSendButton(
         >
           ${item(m.publishNow, publishNow)} ${options}
         </str-split-button>`;
-  return { button, sendAt, warning };
+  return { button, sendAt, warning, waiting: waitingNote(schedule || wifi, m) };
 }

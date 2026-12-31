@@ -18,7 +18,10 @@ export const StrSpecView = /* @__PURE__ */ strComponent<StrSpecViewElement>(
   () => import('./web')
 );
 
-const SPEC_EDITOR_EVENTS = { onSpecChange: 'str-spec-change' } as const;
+const SPEC_EDITOR_EVENTS = {
+  onSpecChange: 'str-spec-change',
+  onSpecViewChange: 'str-spec-view-change',
+} as const;
 
 /** Edits a json-render spec */
 export const StrSpecEditor = /* @__PURE__ */ strComponent<

@@ -7,9 +7,11 @@ import { describe, expect, it } from 'vitest';
  */
 const NONE: Record<string, readonly string[]> = {
   'parts of a chat, which draws them': [
+    'str-chat-ask',
     'str-chat-community',
     'str-chat-details',
     'str-chat-disappearing',
+    'str-chat-group-manifest',
     'str-chat-storage',
     'str-chat-file',
     'str-chat-forward',
@@ -57,6 +59,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-post-previews',
     'str-relays-ask',
     'str-unencrypted-files',
+    'str-waiting-note',
   ],
   'parts of a text field or a post’s reactions, which draw them': [
     'str-emoji-button',
@@ -80,6 +83,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-map-settings',
   ],
   'a part of `StrPersonScan`, which draws it': ['str-qr-scan'],
+  'a part of `StrSpecEditor`, which draws it': ['str-spec-page'],
 };
 
 const PACKAGES = new URL('../../', import.meta.url);

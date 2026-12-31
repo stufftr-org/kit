@@ -17,6 +17,8 @@ export interface ReactionCount {
   /** The image of a custom emoji (NIP-30) */
   image?: string;
   pubkeys: readonly string[];
+  /** The reactions themselves, oldest first */
+  messages: readonly ChatMessage[];
 }
 
 export interface TimelineEntry {
@@ -66,16 +68,20 @@ const countReactions = (
   reactions: readonly ChatMessage[],
   gone: (reaction: ChatMessage) => boolean
 ): ReactionCount[] => {
-  const counts = new Map<string, { image?: string; pubkeys: Set<string> }>();
+  const counts = new Map<string, { image?: string; messages: ChatMessage[] }>();
   for (const reaction of reactions) {
     if (gone(reaction)) continue;
     const emoji = reaction.content === '+' || !reaction.content ? '❤️' : reaction.content;
     const image = webUrl(reaction.tags.find((t) => t[0] === 'emoji')?.[2]);
-    const count = counts.get(emoji) ?? { ...(image ? { image } : {}), pubkeys: new Set<string>() };
-    count.pubkeys.add(reaction.pubkey);
+    const count = counts.get(emoji) ?? { ...(image ? { image } : {}), messages: [] };
+    count.messages.push(reaction);
     counts.set(emoji, count);
   }
-  return [...counts].map(([emoji, count]) => ({ emoji, ...count, pubkeys: [...count.pubkeys] }));
+  return [...counts].map(([emoji, count]) => ({
+    emoji,
+    ...count,
+    pubkeys: [...new Set(count.messages.map((m) => m.pubkey))],
+  }));
 };
 
 /** Without what the reader hid in public channels (NIP-28) */

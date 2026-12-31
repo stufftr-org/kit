@@ -46,6 +46,7 @@ document.body.append(el);
 
 - Each element becomes the custom element of its type's component, with its resolved props set as properties, or as attributes where the component lists them.
   Its `children` go inside it, and its named `slots` too, with the `slot` attribute.
+- `drawnElements()` lists the elements it drew with their ids in the spec (`[{ id, element }]`, one id several times when it is repeated), for an editor that marks them.
 - A bound prop (a field's value in a post, or `$bindState`, `$bindItem`) is written back when the component's event for that prop comes (a field's `str-value-changed`), and the field is checked again.
 - `on` runs actions: the component declares which DOM event each of its events comes with (a button's `press` is `click`).
   `publish` and registered actions run only from `press` and `submit`.
@@ -128,7 +129,7 @@ One send button publishes (#721): "Publish" (or "Save changes"), with ▾ for it
 The chosen space shows on the button ("Publish to Prague punks"); the default is the post's `space`, else its page's group (`/host/space`, the reader's "Shared with" choice on a dashboard) when that space is open here, else everyone.
 An edited post stays where it is.
 While a private space is open, media fields and "Add media" offer "Encrypt, for a private space" (#790): the files wait until Publish, which uploads them encrypted for a space (`messages.uploading`) and as usual for everyone. With "On Wi-Fi only" a private post waits in the outbox, and its files are encrypted too. A private post that links files anyone could open says so above the button, and for those on a Blossom server a button asks that server to delete the file, after a question; a deleted file is taken out of the post (`messages.unencryptedFiles`, `UnencryptedFilesMessages`).
-The outbox (`setComposerDefaults` sets its defaults for every post): `schedule` offers "Publish at…" (`sendAt`, unix seconds; once chosen the time shows with a button that removes it, and the send button says "Schedule": `messages.schedule`, `messages.clearSendAt`), and a timed post waits in the outbox; `upload-later` offers "Upload later" at file fields, and the post waits until its files are uploaded; `drafts` (on by default) offers "Save draft" (the values saved in the browser outbox, the form's files with them until it is published; `<str-post-feed>` and the agenda show it among their posts, [Drafts](https://stufftr.org/kit/docs/guide/offline)), and `draft-id` names the draft the post was opened from, replaced when saved and removed once published. What waits is sent on every page that shows a post, also before the page knows who is signed in, except what still has to be signed (`setComposerDefaults({ sendWaiting: false })` leaves that to the app).
+The outbox (`setComposerDefaults` sets its defaults for every post): `schedule` offers "Publish at…" (`sendAt`, unix seconds; once chosen the time shows with a button that removes it, and the send button says "Schedule": `messages.schedule`, `messages.clearSendAt`), and a timed post waits in the outbox; `upload-later` offers "Upload later" at file fields, and the post waits until its files are uploaded; `drafts` (on by default) offers "Save draft" (the values saved in the browser outbox, the form's files with them until it is published; `<str-post-feed>` and the agenda show it among their posts, [Drafts](https://stufftr.org/kit/docs/guide/offline)), and `draft-id` names the draft the post was opened from, replaced when saved and removed once published. With `schedule` or `upload-later`, a line beside the send button says how many posts wait and why (their time, Wi-Fi, a private space that isn't open here, or not sent: `messages.waitingPosts`), and opens the queue. What waits is sent on every page that shows a post, also before the page knows who is signed in, except what still has to be signed (`setComposerDefaults({ sendWaiting: false })` leaves that to the app).
 The Publish button publishes with `publishPost` of `@stufftr/posts`, plugins' publish hooks included (actions that publish linked pages, after-publish steps); an app that wants the unsigned event or to publish itself sets `publisher` (a function receiving `{ post, values, ... }` and returning `{ events, afterPublishErrors }`).
 While publishing it shows the running step (uploads, linked pages, signing), waits for running uploads, says when it waits for the signer, and "Published, but: …" for after-publish steps that failed (`DEFAULT_RENDER_MESSAGES`).
 Events: `str-post-loaded` (`{ found, manifest, values }`, in view mode, not bubbling: whether the post and its post type could be loaded, and with what it is drawn), `str-post-published` (`{ events, afterPublishErrors }`), `str-post-queued` (the outbox item, instead of `str-post-published`, for a post that waits in the outbox), `str-post-status` (`{ state, message?, sendAt? }`), and `str-state-change` from the post type's `<str-render>` with the values as typed.
@@ -185,6 +186,7 @@ Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](https:
 - `ids`, `since`, `until`, `limit`, `search` - Standard filter fields
 - `filter-tags` - Tag filters as a string (e.g. `"#g:u09tvw"`); `tagFilters` takes an object
 - `filters`, `place` - [Filters](../../MANIFEST.md#filters) of which a post matches any, with `$list`, and a [place](../../MANIFEST.md#a-place); `filters` replaces `authors` and the tags, which are short for one filter. `within` (property) holds for all of them, not shown to the reader
+- `replies` - Notes that answer a post which isn't in the feed too. Without it they are left out; answers to a post of the feed are under it, and a feed that asks for answers (`ids`, `links`, `#e`, `#a`) shows them
 - `manifest-ref` - Address of a published manifest to render posts with
 - `show-tags` (or `show-kind`) - Show each post's collapsed "All data" section
 - `comments-enabled`, `reactions-enabled` - Comments (kind-1 replies to notes, NIP-22 comments on other kinds) and reactions (NIP-25, with `k` and, on addressable events, `a`)
@@ -256,7 +258,7 @@ Sections (#696, Q35): the page's `StrSection`s, with the navigation the manifest
 - `str-sections` (`SectionsDetail`: `{ sections, inView }`, each section `{ id, label, icon?, parent? }`): fired when the sections or the one in view change, so an app shell can build its own navigation (#718).
 - Anchors, on unless `anchors="false"` (e.g. several dashboards on one URL): `#<id>` opens that section (every navigation it is in chooses it, as if picked, so a bound `selected` follows) and scrolls to it, also when the hash changes; once the reader scrolls or picks, the URL follows the section in view (`history.replaceState`, #654), only while the dashboard covers the reading line (a third down the viewport) and the hash is empty or one of its sections, so the page's other anchors and an app's hash routes stay (`anchorFollows`).
 
-Properties: `src`, `manifest`, `relays` (other relays load the page again), `host`, `persist`, `keepAs` (`keep-as`: the name the values are kept under instead of the address or id, for a manifest the user saved, whose id another may have too), `section`, `anchors`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
+Properties: `src`, `manifest`, `relays` (other relays load the page again), `host`, `persist`, `keepAs` (`keep-as`: the name the values are kept under instead of the address or id, for a manifest the user saved, whose id another may have too), `section`, `space` (the id of a private space that is open here: the page runs in it, as with `host.space`), `anchors`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
 `.state` is the page's state now; `str-state-change` comes from it when it changed.
 Parts: `container`, `message`, `error`.
 <!-- #endregion dashboard -->
@@ -283,6 +285,7 @@ nav.addEventListener('str-menu-open', (e) => {
 - `pages` (`NavPage`): `id` (the app's own), `manifest` or `src`, and optionally `label` (instead of the manifest's name), `icon`, `actions` (the app's items in its "⋯" menu) and `sections` (those of the open page, from `str-sections`: a page may show some only at times).
   A page with one section is one line.
 - A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries. They are plain data and the menu draws them: an entry with `children` as a tree, another as a row (picture, `detail`, `time`, `count`), each with its own "⋯" items. While the section is folded, its line shows what they count. `entryProps` are the component's properties, by its id.
+- An entry can have a manifest of its own (`MenuSource.manifests`), as [a group's](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#a-group-s-own-manifest): the menu shows the entry once, as that manifest with the entry in it. `str-menu-open` then has its `src`, and `space` where it runs in one.
 - The search box filters pages, sections and components' entries. "New" beside it finds what isn't in the menu yet: people, where the chats are in it (picking one starts a chat; a button there starts a group or community), so the chats have no "New chat" of their own, and what searches registered with `registerMenuSearch` find (`manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own).
 
 - A page can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when a page has one.
@@ -292,7 +295,7 @@ nav.addEventListener('str-menu-open', (e) => {
 
 Properties: `pages`, `flat`, `selected`, `posts`, `pinned` (keys, `navKey(page, section?)`, and posts), `folded` (by key), `added` (addresses of the manifests the reader added; unset, the menu doesn't offer it), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
 In a manifest: `StrAppNav`, see [the guide](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#in-a-manifest).
-Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section, post }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
+Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section, space, post }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
 Slots: `start`, `end`, beside the search box.
 Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
 
@@ -330,7 +333,8 @@ Preview it beside the editor with `<str-dashboard .manifest>` for a page, or a `
 
 Opens the composer of a `composeLinked` request in a dialog: put it around the `<str-render>` (or `<str-post>`) of an entity page.
 It looks the post type up by id or address (registered, else relays, an id by any author) and opens a `<str-post>` composing it with the pages that have a field in it (`composeLinkedPrefill`); the pages without one are checkboxes above it ("Also show on", part `also`, named by their titles: `loadPageNames` of `@stufftr/posts`), each ticked one an `a` tag.
-Publishing closes it, and a post queued in the outbox (its files upload later) says so.
+Publishing closes it, and the lists, numbers and galleries of the pages inside it load again (each element with a `refresh()`).
+A post queued in the outbox (its files upload later) says so instead; the lists show it when they load next.
 `open(request)` opens it for a request from elsewhere; `composeLinkedHandler(target, host, values)` is `<str-render>`'s handler (`values`: the viewed post's), for an app that builds its own.
 
 Properties: `relays`, `messages` (`DEFAULT_COMPOSE_LINKED_MESSAGES`).

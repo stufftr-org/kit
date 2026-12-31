@@ -104,6 +104,8 @@ export class NostrChat extends ChatElement {
   @state() _notice = '';
   @state() _upgrade?: TransportId;
   @state() _switching = false;
+  /** The chat that went on without somebody (`movedTo`) the user writes in all the same (#1081) */
+  @state() _writesAnyway = '';
   /** Of what the details show */
   @state() _details?: DetailsTarget;
   @state() _pinIndex = 0;

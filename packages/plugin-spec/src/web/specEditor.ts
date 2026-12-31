@@ -5,7 +5,8 @@
  * of an `extends`), each element shows whether it's inherited, changed or added, and what's
  * written is only the changes (`ownChanges`). Each change fires `str-spec-change` (detail
  * `{ manifest }`, the envelope as written). The renderer's body (`json-render`) is edited; other
- * bodies are kept. Parts: `container`, `button`, `input`, `error`.
+ * bodies are kept. `view` "page" shows the page itself instead of the tree (`<str-spec-page>`,
+ * #947), and `str-spec-view-change` says when the user switches. Parts: `container`, `button`, `input`, `error`.
  */
 
 import type { Envelope, Spec } from '@stufftr/manifest/envelope';
@@ -41,9 +42,12 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import '@stufftr/web/render';
 import { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
+import '@stufftr/ui/web/segmented';
 import '@stufftr/ui/web/tree';
+import './specPage';
 import { issueLine, movedIndex, renderForm, treeItems } from './specEditorParts';
 import { specEditorStyles } from './specEditorStyles';
+import type { PageTextDetail } from './specPage';
 
 // The subpath `@stufftr/plugin-spec/spec-editor` gives its texts too
 export { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
@@ -72,6 +76,9 @@ export class StrSpecEditor extends StrElement {
    * the other, `tree` or `element` only that one (a phone's tabs); unset, by the editor's width
    */
   @property({ reflect: true }) layout?: 'columns' | 'stacked' | 'tree' | 'element';
+
+  /** The elements as a tree, or on the page as it is drawn */
+  @property() view: 'tree' | 'page' = 'tree';
 
   @state() _selected?: string;
   @state() _drafts = new Map<string, { text: string; problem: string }>();
@@ -147,6 +154,17 @@ export class StrSpecEditor extends StrElement {
     }
     this._drafts = new Map([...this._drafts].filter(([name]) => name !== draft));
     return { value: parsed.data };
+  }
+
+  /** A text typed on the page: the element's own form shows it after */
+  _setText({ id, name, value }: PageTextDetail): void {
+    const spec = this._spec;
+    if (spec) this._apply(setProp(spec, id, name, value.trim() === '' ? undefined : value));
+  }
+
+  _setView(view: string): void {
+    this.view = view === 'page' ? 'page' : 'tree';
+    this.dispatchEvent(new CustomEvent('str-spec-view-change', { detail: { view: this.view } }));
   }
 
   _setProp(name: string, kind: ControlKind, text: string, checked?: boolean): void {
@@ -329,9 +347,12 @@ export class StrSpecEditor extends StrElement {
     const { byElement, rest } = issuesByElement(edited, this.issues, bodyIndex(edited));
     const { origin, warnings } = this._inheritance(spec);
     const selected = this._selected && spec.elements[this._selected] ? this._selected : undefined;
-    return html`<div class="editor" part="container">
-      <section class="tree-panel" aria-label=${m.elements}>
-        <str-tree
+    const onPage = this.view === 'page';
+    const picked = (e: CustomEvent<{ selected: string }>) => {
+      this._select(e.detail.selected);
+      this._drafts = new Map();
+    };
+    const tree = () => html`<str-tree
           label=${m.elements}
           exportparts="container: tree"
           .items=${treeItems({
@@ -344,12 +365,33 @@ export class StrSpecEditor extends StrElement {
           })}
           selected=${selected ?? ''}
           .messages=${{ addTo: m.addTo }}
-          @str-select=${(e: CustomEvent<{ selected: string }>) => {
-            this._select(e.detail.selected);
-            this._drafts = new Map();
-          }}
+          @str-select=${picked}
           @str-tree-add=${(e: CustomEvent<{ id: string }>) => this._startAdding(e.detail.id)}
-        ></str-tree>
+        ></str-tree>`;
+    const page = () => html`<str-spec-page
+          exportparts="container: page"
+          .manifest=${edited}
+          .spec=${spec}
+          .catalog=${this.catalog}
+          .messages=${m}
+          selected=${selected ?? ''}
+          @str-select=${picked}
+          @str-page-text=${(e: CustomEvent<PageTextDetail>) => this._setText(e.detail)}
+        ></str-spec-page>`;
+    const classes = `editor ${onPage ? 'on-page' : ''} ${selected ? 'picked' : ''}`;
+    return html`<div class=${classes} part="container">
+      <section class="tree-panel" aria-label=${m.elements}>
+        <str-segmented
+          exportparts="button"
+          label=${m.view}
+          .options=${[
+            { value: 'tree', label: m.views.tree },
+            { value: 'page', label: m.views.page },
+          ]}
+          value=${this.view}
+          @str-segmented-change=${(e: CustomEvent<{ value: string }>) => this._setView(e.detail.value)}
+        ></str-segmented>
+        ${onPage ? page() : tree()}
         ${this._addForm(spec)}
         ${this._error ? html`<p class="str-message str-error" part="error" role="alert">${this._error}</p>` : nothing}
         ${

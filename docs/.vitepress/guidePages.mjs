@@ -44,10 +44,9 @@ export const GUIDE_GROUPS = [
   {
     title: 'In code',
     pages: [
-      { title: 'Install from npm', path: 'guide/quickstart' },
+      { title: 'In your own project', path: 'guide/quickstart' },
       { title: 'React and Next.js', path: 'guide/react' },
       { title: 'Code examples', path: 'guide/examples' },
-      { title: 'In a project of its own', path: 'guide/integration' },
       { title: 'Your own UI', path: 'guide/headless' },
       { title: 'Plugins', path: 'guide/plugins' },
     ],
@@ -57,20 +56,6 @@ export const GUIDE_GROUPS = [
 
 /** Every page of the guide, in order */
 export const GUIDE = GUIDE_GROUPS.flatMap((group) => group.pages);
-
-/**
- * The usage guide (USAGE_GUIDE.md), a page per part: each includes a region of the file, which
- * stays where it is
- */
-export const USAGE = [
-  { title: 'Core', path: 'guide/usage/core' },
-  { title: 'Web components', path: 'guide/usage/web' },
-  { title: 'React', path: 'guide/usage/react' },
-  { title: 'Plugins', path: 'guide/usage/plugins' },
-  { title: 'Common patterns', path: 'guide/usage/patterns' },
-  { title: 'Best practices', path: 'guide/usage/best-practices' },
-  { title: 'Troubleshooting', path: 'guide/usage/troubleshooting' },
-];
 
 /** For people using apps made with the kit */
 export const USERS = [

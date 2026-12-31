@@ -74,3 +74,39 @@ for (const [name, sendWaiting] of [
     }
   });
 }
+
+test('A form with "Publish at…" says what waits and why, and opens the queue', async ({
+  page,
+  signIn,
+  keys,
+}) => {
+  await signIn(keys.a);
+  await page.route('**/write', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><str-post mode="compose" post-type="article-v1" schedule></str-post><script type="module" src="/stufftr.js"></script>',
+    })
+  );
+  await page.goto('/write');
+  const note = page.getByRole('button', { name: /^Waiting: / });
+  await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeVisible();
+  await expect(note).toHaveCount(0);
+
+  await page.evaluate(
+    async ({ later, pubkey }) => {
+      const kit = await import(`${location.origin}/stufftr.js`);
+      const sendAt = Math.floor(Date.now() / 1000) + 3600;
+      const events = [{ event: later, relays: ['wss://relay.example/'] }];
+      await kit.browserOutbox().add(kit.signedItem({ pubkey, events, sendAt }));
+    },
+    { later: signed(keys.a, 'In an hour'), pubkey: keys.a.pubkey }
+  );
+  await expect(note).toHaveText(/1 post for /);
+  await note.click();
+  const queue = page.locator('str-waiting-note');
+  await expect(queue.getByText('In an hour')).toBeVisible();
+  await queue.getByRole('button', { name: 'Remove' }).click();
+  await expect(queue.getByText('Nothing waiting')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('str-waiting-note str-dialog-button')).toHaveCount(0);
+});

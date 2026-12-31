@@ -38,7 +38,7 @@ if (opened.type === 'open') {
 - `create(transport, { members, title })`, `open(transport, target)`, `invite`, `leave`.
   `canInvite(id, pubkeys)` says whom `invite` can add now.
   `remove(id, pubkey)` takes somebody out of a Marmot group, for its admins.
-  `removeFromGroup(chat, id, pubkey, text)` also does so in a NIP-17 group, for any member: such a group is its members, so it goes on as a new chat of the others, and returns that. They read `text` there, the group's private space moves along (`keys.moveTo`), and the person removed isn't told. `movedTo(chat, conversation)` finds the new chat from the old one.
+  `removeFromGroup(chat, id, pubkey, text)` also does so in a NIP-17 group, for any member: such a group is its members, so it goes on as a new chat of the others, and returns that. They read `text` there, the group's private space moves along (`keys.moveTo`), and the person removed isn't told. `movedTo(chat, conversation)` finds the new chat from the old one, where `<str-chat>` shows a note with "Open it" in the input's place, and the input only after "Write here anyway".
 - `prepareFile` and `openFile` encrypt and decrypt files in private chats.
 - `tab(transport)` says whether chats that one tab at a time can use (Marmot) are used here or in another tab, and takes them over (`takeOver()`).
 - `devices` adds another device of the account to chats that are on each device (Marmot): `ask` there, `answer` here.
@@ -98,6 +98,7 @@ The chat with a blocked person leaves the list (`filter="blocked"` shows only th
 `<str-chat>` has it in a message's menu and in a person's details.
 
 **Public channels.** The user can hide a message for themselves (`hide`, NIP-28), in the message's menu. What hides a person there only (`mute`) is still followed.
+Reactions and deletions name only the message there, so the chat asks the relays for those of the messages it has.
 
 **The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or `chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`) for them only.
 `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees; `nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own.
@@ -233,6 +234,10 @@ Generation numbers others posted may move the next one's up, by at most 100.
 
 A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr-org/kit/issues/720)): any member makes a random secret (not one derived from the members' npubs, which are public) and may change it.
 If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
+
+**The group's manifest** ([guide](../../docs/guide/app-menu.md#a-group-s-own-manifest)) is an address in the same storage, so only members know it.
+In code: `chatManifests(chat, { open, settings, onChange })` has `manifest(id)` and `set(id, address)`; `maySetManifest(conversation, pubkey)` says who may.
+It stays when who set it is no admin anymore, until an admin sets another; a device that joins after that doesn't see it.
 The member who shared the keys last answers requests from members who joined later.
 A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
 Removing someone from a NIP-17 group (`removeFromGroup`) makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
@@ -412,6 +417,13 @@ Typing `@` and a name in the text box lists the chat's people who match (`<str-s
 While the list shows, ↑/↓ move through it, Enter (or a click) puts the mention in and Esc closes it until the text changes.
 A `:` and the start of a name (`:beer`) lists emoji the same way; 🙂 beside the text box has all of them (not on touch screens, whose keyboards do).
 A message's menu has six reactions, and + for any other emoji.
+
+"Ask a question" in the + menu asks one with choices, answered by emoji: Yes 👍 and No 👎 to start with, up to ten, each with its own emoji.
+Under the question each choice is a button with how many chose it.
+A person has one choice: another one takes the earlier back, and the same again takes it back too.
+Other apps show the question as a text with a line per choice (`👍 Yes`), and their users answer with a reaction (NIP-25).
+In code: `questionMessage({ text, choices })`, `questionOf(message)` and `answersTo(question, entry.reactions)`.
+A chat with its own form (`input`) doesn't offer it.
 With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
 Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 
@@ -435,7 +447,7 @@ A chat's Details have packages' items too, as posts' menus do: "On this device",
 The "⋯" menus keep what is used often (reply, react, copy, search, mark as unread) and have "Details", a panel for everything else; the chat's name in its header opens it too.
 
 - **Community**: people, protocol and security, notifications (muting it mutes its later channels too), leaving it.
-- **Chat or channel**: people (add some, found by name; who has no app for this kind of chat yet is marked), protocol and security (switching), notifications, name, disappearing messages, search, media, archive, leaving it.
+- **Chat or channel**: people (add some, found by name; who has no app for this kind of chat yet is marked), protocol and security (switching), notifications, name, disappearing messages, the group's page, search, media, archive, leaving it.
 - **Message**: who sent it, when and how, reactions, raw data.
 - **Person**: as `<str-chat-person>`; an admin of a Marmot group, or any member of a NIP-17 one, removes them here.
 

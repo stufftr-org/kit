@@ -3,6 +3,7 @@ import {
   type ListPlace,
   matchesFilters,
   type PostFilter,
+  type ResolvedFilter,
   type ResolveOptions,
   relayFilters,
   resolveFilters,
@@ -10,7 +11,7 @@ import {
 import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
-import { addressOf } from './threads';
+import { addressOf, withoutAnswers } from './threads';
 
 export const parseFilterTags = (input?: string): Record<string, string[]> => {
   if (!input) return {};
@@ -72,6 +73,8 @@ export interface FeedQuery {
   until?: number;
   filterTags?: string;
   tagFilters?: Readonly<Record<string, readonly string[]>>;
+  /** Answers to posts that aren't in the feed too (#1100) */
+  replies?: boolean;
 }
 
 const isGiven = (value: unknown): boolean =>
@@ -117,8 +120,28 @@ export interface ResolvedFeed {
   filters: FetchFilter[];
   /** Whether an event is one of the feed's: relays can't check everything */
   matches: (event: SignedEvent) => boolean;
+  /** The feed's posts among these: those that match, answers only as the query wants them */
+  posts: (events: readonly SignedEvent[]) => SignedEvent[];
   /** Whose posts these are, when every filter says so */
   authors?: string[];
+}
+
+/** Whether a filter asks for the answers to something, or for posts by their id */
+const asksForAnswers = ({ ids, links, tags = {} }: ResolvedFilter): boolean =>
+  ids !== undefined || links !== undefined || '#e' in tags || '#a' in tags;
+
+/** A feed's posts among events, for its filters as read */
+function postsOf(
+  filters: readonly ResolvedFilter[],
+  within: ResolvedFilter,
+  replies = false
+): ResolvedFeed['posts'] {
+  const asking = asksForAnswers(within) ? filters : filters.filter(asksForAnswers);
+  return (events) => {
+    const matching = events.filter((event) => matchesFilters(event, filters, within));
+    if (replies) return matching;
+    return withoutAnswers(matching, (event) => matchesFilters(event, asking, within));
+  };
 }
 
 /**
@@ -133,7 +156,7 @@ export async function resolveFeed(
     resolveFilters(feedFilters(query), options),
     resolveFilters([feedWithin(query)], options),
   ]);
-  if (!within) return { filters: [], matches: () => false };
+  if (!within) return { filters: [], matches: () => false, posts: () => [] };
   const authors = filters.map((filter) => filter.authors ?? within.authors);
   return {
     filters: relayFilters(filters, within, {
@@ -141,6 +164,7 @@ export async function resolveFeed(
       limit: query.limit ?? DEFAULT_LIMIT,
     }),
     matches: (event) => matchesFilters(event, filters, within),
+    posts: postsOf(filters, within, query.replies),
     ...(authors.every(Boolean) ? { authors: [...new Set(authors.flatMap((a) => a ?? []))] } : {}),
   };
 }

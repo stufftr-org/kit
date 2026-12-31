@@ -2,6 +2,17 @@
 
 import { css } from 'lit';
 
+const fromBelow = css`
+  display: block;
+  inset-block: auto 0;
+  z-index: 3;
+  max-height: 45vh;
+  padding-inline: var(--str-space-3);
+  background: var(--str-color-surface);
+  border-block-start: 1px solid var(--str-color-outline-variant);
+  box-shadow: var(--str-elevation-2);
+`;
+
 export const specEditorStyles = css`
   :host {
     display: block;
@@ -36,6 +47,37 @@ export const specEditorStyles = css`
     display: grid;
     gap: var(--str-space-3);
     justify-items: stretch;
+  }
+  /* The page needs the room: its form is beside it while it scrolls, and on a phone below it */
+  @container (min-width: 36rem) {
+    .editor.on-page,
+    :host([layout='stacked']) .editor.on-page {
+      grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr);
+    }
+  }
+  :host([layout='columns']) .editor.on-page {
+    grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr);
+  }
+  .on-page .form-panel {
+    position: sticky;
+    inset-block-start: 0;
+    max-height: 100vh;
+    overflow: auto;
+  }
+  /* Too narrow for both: the picked element's form comes up from below */
+  @container (max-width: 35.99rem) {
+    .on-page.picked .form-panel,
+    :host([layout='tree']) .on-page.picked .form-panel {
+      ${fromBelow}
+    }
+    /* The picked element is scrolled to above it */
+    .on-page.picked {
+      --_covered-below: 50vh;
+    }
+  }
+  /* One panel at a time: the page around it has the tabs */
+  :host([layout='tree']) .tree-panel > str-segmented {
+    display: none;
   }
   .pointer {
     font-size: var(--str-text-xs);

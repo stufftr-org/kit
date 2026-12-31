@@ -112,6 +112,25 @@ describe('settings while sync connects (#1009)', () => {
     expect(await db.all()).toEqual({ theme: 'mine', name: 'theirs', 'my-api-key': 'old' });
   });
 
+  it('come from the copy when sync pauses during a read or a removal (#1116)', async () => {
+    const copy = { values: memorySettings(), removed: memorySettings() };
+    const bridge = deferredSettings(memorySettings(), copy);
+    const db = memorySettings();
+    await db.set('theme', 'old');
+    await db.set('menu', 'old');
+    await bridge.attach(db, () => true);
+    await vi.waitFor(async () =>
+      expect(await copy.values.all()).toEqual({ theme: 'old', menu: 'old' })
+    );
+
+    const read = bridge.store.get('theme');
+    const removed = bridge.store.remove('menu');
+    bridge.detach();
+    expect(await read).toBe('old');
+    await removed;
+    expect(await bridge.store.all()).toEqual({ theme: 'old' });
+  });
+
   it("are each account's own, and there again when it comes back (#1021)", async () => {
     const copyOf = () => ({ values: memorySettings(), removed: memorySettings() });
     const [ann, ben] = [copyOf(), copyOf()];

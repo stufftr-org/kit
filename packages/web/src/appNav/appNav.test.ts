@@ -260,6 +260,7 @@ describe('<str-app-nav>', () => {
       chat: '',
       manifest: '30078:a:gigs',
       section: 'next',
+      space: '',
       post: '',
     });
     nav._open({ page: 'chats', item: 'marmot:ab' });
@@ -267,6 +268,7 @@ describe('<str-app-nav>', () => {
       chat: 'marmot:ab',
       manifest: '',
       section: '',
+      space: '',
       post: '',
     });
   });
@@ -306,6 +308,7 @@ describe('<str-app-nav>', () => {
       chat: '',
       manifest: beer.id,
       section: '',
+      space: '',
       post: '',
     });
     box?._pick({ search: 'people', result: eva });

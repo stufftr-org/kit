@@ -32,6 +32,7 @@ The whole app can be a manifest: the menu writes what is open to the state, and 
 <<< ../components/examples/StrAppNav.json
 
 On a phone (`/host/screen/width`) one side shows at a time: the menu, or what is open with a Back button.
+`space` is the private space a [group's manifest](#a-group-s-own-manifest) runs in; without it in the state, that page opens without the group's values.
 Which chat or manifest is open is [private](/reference/manifest.md#private-values): the rest of the manifest only sees that something is.
 
 `fill` makes the split as high as the screen, each side scrolling by itself. Below a bar of your own, say how high in CSS: `--str-fill-height: calc(100dvh - 3rem)`.
@@ -90,6 +91,15 @@ nav.entryProps = { 'str-chat-list': { chat } }; // your chat; without it, the si
 ```
 
 A chat that is picked is `item` in `str-menu-open`. `chatEntryTarget(item)` gives its `conversation` and, for a thread, `thread`, for `<str-chat>`.
+
+### A group's own manifest
+
+A private group can have a manifest, e.g. its plans or its shopping list: "Manifest of the group" in the chat's Details (Marmot and NIP-17 groups).
+An admin sets it, in a group without admins any member, and every member gets it: the menu then shows the group once, as that manifest with its sections and the chat in it.
+It runs in the group's [private space](https://github.com/stufftr-org/kit/blob/main/packages/chat/README.md#private-posts-of-a-group), so its `community` values and posts are the group's.
+The manifest itself is public; only the group knows that it is theirs.
+
+In `str-menu-open` such a manifest has no entry in `pages`, so `detail` brings its address and space, for `<str-dashboard>`: `{ page, src, space, section?, item? }`. With `item`, its chat was picked.
 
 ## Only chats
 

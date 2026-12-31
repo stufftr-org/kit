@@ -11,39 +11,16 @@ import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { groupRows } from '../browser/history';
+import { openGroupSpace } from '../browser/groupSpaces';
 import type { Chat } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
-import { type GroupSpace, groupSpace } from '../groupSpace';
-import { conversationName } from '../people';
 import { isOneToOne } from '../security';
-
-// Module state: a group's space stays open once opened, for its composers and views
-const spaces = new Map<string, GroupSpace>();
 
 const POSTS = [{ kinds: [1] }];
 /** What changes the list: posts, and deletion requests (the space leaves deleted posts out, #691) */
 const CHANGES = [...POSTS, { kinds: [5] }];
 /** What the group's composer writes: a kind 1 note */
 const COMPOSED = kindPostType(1).id;
-
-async function spaceOf(
-  chat: Chat,
-  conversation: string,
-  you: string
-): Promise<GroupSpace | undefined> {
-  const key = `${chat.pubkey}:${conversation}`;
-  const known = spaces.get(key);
-  if (known) return known;
-  const rows = await groupRows()?.();
-  if (!rows) return undefined;
-  const open = chat.conversation(conversation);
-  // Shown where the composer offers it
-  const name = open ? conversationName(open, chat.pubkey, you) : conversation;
-  const space = groupSpace(chat, conversation, name, rows);
-  spaces.set(key, space);
-  return space;
-}
 
 @customElement('str-chat-posts')
 export class StrChatPosts extends StrElement {
@@ -99,7 +76,7 @@ export class StrChatPosts extends StrElement {
     if (!chat || !conversation) return;
     this._status = 'opening';
     this._posts = [];
-    const space = await spaceOf(chat, conversation, this.messages.you);
+    const space = await openGroupSpace(chat, conversation, this.messages.you);
     const started = await space?.start();
     if (opening !== this._opens) return;
     if (!space || !started?.success) {

@@ -1,5 +1,5 @@
 /**
- * @stufftr/local/browser - Relays named by pages, on this device (#705)
+ * @stufftr/local/browser - Relays named by manifests, on this device (#705)
  *
  * A manifest (a page from relays, written by anyone) may name relays its elements read from
  * (`relays` of `StrPost`, `StrDashboard`, feeds, …); render's `elementProperties` uses only public

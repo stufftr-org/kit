@@ -721,6 +721,7 @@ Relays can't search a location's words, so with `names` the newest others are lo
   A box shows the post's fields in the order of its post type's `preview`, as text, as many as fit; what doesn't fit is left out whole, and only long text is shortened.
   Its first picture is at the top of a tall box and at the side of a wide one, with how many more there are ("+2"); a box lower than 48 px has none.
   A press opens the post in full, with its comments.
+  Notes that answer a post which isn't in the feed are left out, unless it says `"replies": true` or asks for answers (`links`, `ids`, `#e`, `#a`); answers to its own posts are under them. `StrGallery` does the same.
 - `StrGallery`: the photos and videos of the posts (`<str-media-gallery>`, `@stufftr/plugin-media`), wherever each kind keeps them: `imeta` tags (NIP-92; NIP-68 pictures, kind 20; NIP-71 videos, kinds 21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in JSON content.
   The same file shows once (by its hash); `self` (an address or id) puts that post's own media first, e.g. a page's own photo.
 - `StrAgenda`: calendar events from today (`@stufftr/calendar`); with `itemHeight` as previews under each day, their time before the title.
@@ -748,6 +749,7 @@ Its label says what it adds ("Add a review"); it shows on the page, not while th
 Each page is offered once, the viewed page first.
 A page with `to` fills its field when ticked, and the author changes it in the form; pages without `to` are checkboxes ("Also show on"), each ticked one an `a` tag on the new post, so it shows on that page's lists too.
 `<str-render>` dispatches it as `str-compose-linked`, and `<str-compose-linked>` around the page opens the composer (`@stufftr/web/render`).
+Once it published, the page's lists and numbers load again.
 
 ## Aggregations
 
