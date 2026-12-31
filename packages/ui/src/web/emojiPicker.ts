@@ -15,6 +15,13 @@ export interface EmojiPick {
   emoji: string;
 }
 
+/**
+ * The newest emoji offered: those of 2022, which today's systems draw. Without a version the
+ * library tries out what the system draws, but waits for an idle moment: on a busy page (a chat
+ * that loads) the picker stays empty, and says nothing
+ */
+const EMOJI_VERSION = 15;
+
 /** The library with our emoji: it takes them by address only */
 const makePicker = async (): Promise<Picker> => {
   const [{ Picker: EmojiPicker }, { emojiData }] = await Promise.all([
@@ -22,7 +29,7 @@ const makePicker = async (): Promise<Picker> => {
     import('../emojiData'),
   ]);
   const dataSource = `data:application/json,${encodeURIComponent(JSON.stringify(emojiData))}`;
-  return new EmojiPicker({ dataSource });
+  return new EmojiPicker({ dataSource, emojiVersion: EMOJI_VERSION });
 };
 
 @customElement('str-emoji-picker')
