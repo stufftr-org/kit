@@ -50,7 +50,7 @@ describe('the general review', () => {
     expect(tag(event, 's')).toEqual([['4']]);
     expect(tag(event, 'rating')).toEqual([['0.800']]);
     expect(tag(event, 'imeta')).toEqual([['url https://example.com/cover.jpg', 'm image/jpeg']]);
-    expect(tag(event, 'alt')).toEqual([['Review: Kind of Blue, 4']]);
+    expect(tag(event, 'alt')).toEqual([['Review: Kind of Blue, 4/5']]);
     expect(tag(event, 'm')).toEqual([]);
   });
 
