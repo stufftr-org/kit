@@ -67,4 +67,4 @@ export {
   rememberUploadLater,
   UPLOAD_LATER_EVENT,
 } from './browser/uploadLater';
-export { waitingCount } from './browser/waiting';
+export { type WaitingPosts, waitingCount, watchWaitingPosts } from './browser/waiting';
