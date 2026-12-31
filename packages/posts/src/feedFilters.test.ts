@@ -49,6 +49,44 @@ describe('resolveFeed', () => {
     expect(either.authors).toBeUndefined();
   });
 
+  it('leaves out answers to posts that aren’t in it, unless it wants them (#1100)', async () => {
+    const note = (id: string, tags: string[][] = [], pubkey = author) =>
+      ({ id, kind: 1, tags, pubkey, created_at: 1, content: '', sig: '' }) as SignedEvent;
+    const answer = (id: string, root: string) => note(id, [['e', root, '', 'root']]);
+    const events = [
+      note('post'),
+      answer('under the post', 'post'),
+      answer('elsewhere', 'other'),
+      // To an answer that is left out, tagged without markers
+      note('under elsewhere', [['e', 'elsewhere']]),
+      note('quote', [['q', 'other']]),
+      note('mention', [['e', 'other', '', 'mention']]),
+      note('of others', [], 'c'.repeat(64)),
+    ];
+    const shown = async (query: Parameters<typeof resolveFeed>[0]) =>
+      (await resolveFeed(query)).posts(events).map(({ id }) => id);
+    const own = ['post', 'under the post', 'quote', 'mention'];
+    expect(await shown({ authors: author })).toEqual(own);
+    expect(await shown({ authors: author, replies: true })).toEqual(
+      events.slice(0, -1).map(({ id }) => id)
+    );
+    // Only the filter that asks for answers shows them
+    const filters = [{ authors: [author] }, { '#e': ['other'] }];
+    expect(await shown({ filters })).toEqual([
+      'post',
+      'under the post',
+      'elsewhere',
+      'under elsewhere',
+      'quote',
+      'mention',
+    ]);
+    expect(await shown({ within: { links: ['other'] } })).toEqual(['elsewhere', 'mention']);
+    expect(await shown({ ids: ['elsewhere'] })).toEqual(['elsewhere']);
+    // Notes that name each other end too
+    const circle = [note('a', [['e', 'b']]), note('b', [['e', 'a']])];
+    expect((await resolveFeed({})).posts(circle)).toEqual([]);
+  });
+
   it('asks once per kind of link: posts linking any of them (#698)', async () => {
     const page = `30818:${author}:page`;
     const query = { filters: [{ '#t': 'punk' }], within: { links: [page, 'osm:node/42'] } };

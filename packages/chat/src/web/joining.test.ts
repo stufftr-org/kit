@@ -127,6 +127,14 @@ afterEach(() => {
 const sentWraps = () => (relays.current as ReturnType<typeof memoryRelays>).events.length;
 
 describe('<str-ask-to-join>', () => {
+  it('shows what is missing while a manifest knows no admin yet, without an error (#1073)', async () => {
+    const element = document.createElement('str-ask-to-join') as StrAskToJoin;
+    Object.assign(element, { group: 'Prague gigs', admins: undefined });
+    document.body.append(element);
+    await expect(element.updateComplete).resolves.toBe(true);
+    expect(element.shadowRoot?.textContent).toContain('admin');
+  });
+
   it('sends only after the reader saw the message and pressed Send', async () => {
     const chat = await start(asker);
     const element = askOn(chat);

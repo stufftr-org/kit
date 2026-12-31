@@ -7,6 +7,19 @@ import type { EditCode } from '@stufftr/render/specEdit';
 
 export interface SpecEditorMessages {
   elements: string;
+  /** Choosing between the tree and the page, and its two options (#947) */
+  view: string;
+  views: Record<'tree' | 'page', string>;
+  /** The page's elements, for screen readers */
+  page: string;
+  pageHint: string;
+  /** An element drawn several times: an edit changes all of them */
+  shownTimes: (count: number) => string;
+  /** An element with a prop whose value comes from the page's state or an entry of a list */
+  fromValue: string;
+  /** The field a text is typed in where it stands */
+  typeText: (name: string) => string;
+  cantDraw: string;
   /** The element's id and type in the tree */
   element: (id: string, type: string) => string;
   add: string;
@@ -36,6 +49,15 @@ export interface SpecEditorMessages {
 
 export const DEFAULT_SPEC_EDITOR_MESSAGES: SpecEditorMessages = {
   elements: 'Elements',
+  view: 'Edit in',
+  views: { tree: 'Tree', page: 'Page' },
+  page: 'Elements on the page',
+  pageHint:
+    'Pick an element to edit it; press its text again to type there. What is hidden is only in the tree.',
+  shownTimes: (count) => `shown ${count} times`,
+  fromValue: 'from a value',
+  typeText: (name) => `Text (${name})`,
+  cantDraw: "This page can't be drawn yet.",
   element: (id, type) => `${id} (${type})`,
   add: 'Add',
   addTo: (id) => `Add an element to ${id}`,

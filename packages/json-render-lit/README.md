@@ -98,6 +98,7 @@ An element with a bound `value` and `checks` in its props is checked at each cha
 
 `createDrawing(options)` is what `<json-render>` is built on, for an element with rules of its own; importing it registers no element.
 `draw(parent, spec, runtime)` draws or updates and returns what is wrong with the page; everything that changes ends in the one option `redraw`.
+`elements` are the elements drawn, by their place in the tree, and `idOf(element)` says which element of the spec one is (several, when it is repeated).
 The options (`DrawingOptions`) say, among others: an element's tag and properties, props it binds itself (`bind`), elements that open a state of their own (`scope`) or draw what is inside them themselves (`drawsOwnChildren(component, at)`), and the actions of an event (`actions`).
 [`renderDrawing.ts`](../web/src/render/renderDrawing.ts) is a full example.
 

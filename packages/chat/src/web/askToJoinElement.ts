@@ -53,7 +53,7 @@ export class StrAskToJoin extends ChatElement {
     `,
   ];
 
-  @property() admins = '';
+  @property() admins?: string = '';
   @property() group = '';
   @property() list = '';
 
@@ -69,8 +69,9 @@ export class StrAskToJoin extends ChatElement {
   @state() _busy = false;
   @state() _error = '';
 
+  /** None while a manifest's value isn't known, e.g. who reads it before they are signed in */
   get _admins(): string[] {
-    return pubkeysFromText(this.admins) ?? [];
+    return pubkeysFromText(this.admins ?? '') ?? [];
   }
 
   override updated(changed: PropertyValues): void {

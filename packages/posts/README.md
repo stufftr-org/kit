@@ -91,14 +91,14 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | Export | Does |
 | --- | --- |
 | `asksForSomething(query)` | Whether a feed has any filter set |
-| `resolveFeed(query, options)`, `asksForSomething(query)`, `parseFilterTags`, `FeedQuery` | A feed's relay filters and `matches(event)`, once the lists its [filters](../../MANIFEST.md#filters) name are read |
+| `resolveFeed(query, options)`, `asksForSomething(query)`, `parseFilterTags`, `FeedQuery` | A feed's relay filters, `matches(event)` and `posts(events)` (what it shows of them: no answers to other posts unless `replies`), once the lists its [filters](../../MANIFEST.md#filters) name are read |
 | `hostLinks(events)` | What posts linking events link: `{ addresses, ids, links }` (every version's address, the ids of those without one, `i` values; a country's ids only on an event about it, not on one at a place or in a city, or on a musician's page that names their country: `subjectIds` of `@stufftr/core/nostr/nip73`) |
 | `newestItems(events)` | The newest version of each post: per address, and per d-tag for wiki pages; newest first |
 | `hostEventOf(events)` | An entity page's `/host/event` for lists drawn on it: `{ address, id, links }` of the viewed event's versions (its addresses, ids and `i` values) |
 | `loadPageNames(links, { relays?, onNames? })` | Pages' names by address (or event id), from their titles without the type in brackets; names from the d-tags at once (`onNames`) until the pages arrive (the pages "Add" offers, #698) |
 | `manifestPostsFilter(manifest, filter?)` | The relay filter for the posts made with a manifest: its kinds and its label (`#l`: its id), so other events of those kinds stay out |
 | `interactionFilters(events, { comments, reactions })` | Relay filters for their comments and reactions, also of earlier versions (`#A`, `#a`) |
-| `fetchFeedEvents(filters, options)`, `MAX_AUTHOR_RELAY_LOOKUPS` | Loads events from the given relays, or the defaults and then the authors' NIP-65 relays |
+| `fetchFeedEvents(filters, options)`, `MAX_AUTHOR_RELAY_LOOKUPS` | Loads events from the given relays, or the defaults and then the authors' NIP-65 relays; with `posts` only those, and older ones when too few are left |
 | `fetchFeedInteractions(events, options)` | The comments and reactions of a feed's posts and the profiles of everyone in it, merged with what was known (`known`, `profiles`) |
 | `filterSpam(events)`, `registerSpamFilter(filter)` | The spam filter of widened lists (#700): everything passes until one is registered (the web of trust of #571 will) |
 | `buildInteractionLoadKey`, `mergeUniqueEventsById` | When to reload interactions; merging by id |
