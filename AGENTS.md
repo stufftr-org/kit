@@ -234,7 +234,7 @@ Open work is tracked in the repository's [GitHub Issues](https://github.com/stuf
 ## Keep the issues in sync
 
 GitHub Issues are the single list of open work.
-Docs (DEVELOPMENT_GUIDE.md, INTEGRATION.md, READMEs) link to issues instead of keeping their own TODO lists.
+Docs (DEVELOPMENT_GUIDE.md, `docs/`, READMEs) link to issues instead of keeping their own TODO lists.
 ROADMAP.md is obsolete: kept for a while as the record from before issues (its items are the issues labelled `roadmap`), not updated anymore.
 
 - A bug or request reported in chat gets an issue before the fix: the report in the user's words, what you found, the area's label (`bug` for bugs).

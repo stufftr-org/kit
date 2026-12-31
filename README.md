@@ -344,7 +344,7 @@ export default function App() {
 }
 ```
 
-Detailed setup: [QUICKSTART.md](./QUICKSTART.md)
+Detailed setup: [React and Next.js](https://stufftr.org/kit/docs/guide/react)
 
 ```typescript
 import { coordinateEvents } from "@stufftr/manifest/coordinator";
@@ -584,16 +584,15 @@ kit/
 │       │   └── coordinator.ts  # Event coordination
 │       └── package.json
 ├── DEVELOPMENT_GUIDE.md   # Comprehensive dev guide
-├── EXAMPLES.md            # Usage examples
 └── package.json           # Monorepo root
 ```
 
 ## 📚 Documentation
 
-- **[Quick Start Guide](./QUICKSTART.md)** - Get started from installation to working examples
-- **[Usage Guide](./USAGE_GUIDE.md)** - Complete API reference for all packages
+- **[Guide](https://stufftr.org/kit/docs/guide/getting-started)** - From a first page to your own post types; each package's README lists its exports
+- **[In your own project](https://stufftr.org/kit/docs/guide/quickstart)** - The packages with a bundler, React or Next.js
 - **[Manifest Reference](./MANIFEST.md)** - The envelope, the post, fields and component props
-- **[Examples](./EXAMPLES.md)** - Real-world usage examples and code samples
+- **[Code examples](https://stufftr.org/kit/docs/guide/examples)** - A post type, an app around it, a form of your own
 - **[Development Guide](./DEVELOPMENT_GUIDE.md)** - Comprehensive guide for contributors
 - **[Architecture](./ARCHITECTURE.md)** - System design and technical architecture
 - **[Plugins](./PLUGINS.md)** - Creating and using custom plugins
@@ -627,14 +626,13 @@ pnpm format
 
 | Guide                                              | Purpose                                                              |
 | -------------------------------------------------- | -------------------------------------------------------------------- |
-| **[QUICKSTART.md](./QUICKSTART.md)**               | Setup for Web Components, React, Next.js                             |
-| **[USAGE_GUIDE.md](./USAGE_GUIDE.md)**             | Complete API reference for all packages                              |
+| **[Guide](https://stufftr.org/kit/docs/guide/getting-started)** | From a first page to your own post types and apps |
+| **[In your own project](https://stufftr.org/kit/docs/guide/quickstart)** | The packages with a bundler, React or Next.js |
 | **[MANIFEST.md](./MANIFEST.md)**                   | Manifest reference: the envelope, fields, component props, wiki entity manifests |
 | **[ARCHITECTURE.md](./ARCHITECTURE.md)**           | Design decisions, NIP support, patterns                              |
 | **[DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md)** | Contributing, technical standards                                    |
-| **[EXAMPLES.md](./EXAMPLES.md)**                   | Real-world code examples                                             |
+| **[Code examples](https://stufftr.org/kit/docs/guide/examples)** | A post type, an app around it, a form of your own |
 | **[PLUGINS.md](./PLUGINS.md)**                     | Creating custom UI plugins                                           |
-| **[INTEGRATION.md](./INTEGRATION.md)**             | Using in other projects, Vercel deployment, venue review app example |
 | **[PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md)**     | Technical implementation summary                                     |
 | **[NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md)** | Our tags and formats beyond the NIPs, and what other clients see     |
 

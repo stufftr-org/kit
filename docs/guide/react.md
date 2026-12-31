@@ -6,6 +6,8 @@
 npm install @stufftr/react
 ```
 
+The first release isn't on npm yet: until then, [use it from the repository](/guide/quickstart#from-the-repository).
+
 ## Components
 
 <!--@include: ../../packages/react/README.md#components-->

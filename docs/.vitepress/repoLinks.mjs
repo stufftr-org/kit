@@ -1,6 +1,6 @@
 /**
  * Links of the repository's Markdown files on the site. Pages include regions of them
- * (`<!--@include: ../../USAGE_GUIDE.md#core-->`), whose relative links (`packages/web/README.md`,
+ * (`<!--@include: ../../PLUGINS.md#body-->`), whose relative links (`packages/web/README.md`,
  * `./adr/0023-….md`) are relative to the repository's root, not to the page: each link to a file
  * or folder that is there goes to it on GitHub instead
  */
