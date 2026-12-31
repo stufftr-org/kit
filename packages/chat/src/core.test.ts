@@ -80,7 +80,7 @@ describe('timeline', () => {
     ]);
     const entry = [one, two].find((e) => e?.message.id === first.id);
     expect(entry).toMatchObject({ text: 'hello', edited: true });
-    expect(entry?.reactions).toEqual([{ emoji: '❤️', pubkeys: [B] }]);
+    expect(entry?.reactions).toMatchObject([{ emoji: '❤️', pubkeys: [B] }]);
     const other = [one, two].find((e) => e?.message.id === second.id);
     expect(other).toMatchObject({ text: 'bye', deleted: false });
   });

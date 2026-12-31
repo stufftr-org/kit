@@ -211,6 +211,25 @@ export const chatStyles = css`
     order: -1;
     margin-inline: 0 auto;
   }
+  .choices {
+    display: grid;
+    gap: var(--str-space-1);
+    margin: var(--str-space-2) 0;
+  }
+  .choices button {
+    justify-content: start;
+  }
+  /* Readable on the user's own bubble too, which has the primary color */
+  .choices .str-outlined {
+    color: inherit;
+    border-color: currentColor;
+  }
+  .answer {
+    flex: 1;
+    text-align: start;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
   .reactions img {
     height: 1.2em;
   }

@@ -42,7 +42,14 @@ import { nameOf } from '../people';
 import type { DraftFile } from '../settings';
 import { inputStyles } from './chatStyles';
 import { formatBar } from './formatBar';
-import { attachMenu, fieldDialog, filesDialog, filesPanel, stagedFiles } from './inputParts';
+import {
+  askDialog,
+  attachMenu,
+  fieldDialog,
+  filesDialog,
+  filesPanel,
+  stagedFiles,
+} from './inputParts';
 import { loadPlugin } from './plugins';
 
 /** The name being typed after an `@` at the cursor */
@@ -82,6 +89,8 @@ export class StrChatInput extends StrElement {
   @property({ type: Boolean }) navigating = false;
   /** Photos and files get a button of their own next to the + menu, not an item in it */
   @property({ type: Boolean, attribute: 'files-button' }) filesButton = false;
+  /** The + menu has a question answered by emoji (`<str-chat-ask>`) */
+  @property({ type: Boolean }) questions = false;
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
 
   /** The field whose input is open, and what was entered */
@@ -97,6 +106,8 @@ export class StrChatInput extends StrElement {
     const pubkey = toPubkey(uri);
     return pubkey ? `@${nameOf(pubkey)}` : undefined;
   };
+  /** The dialog for a question is open */
+  @state() _asking = false;
   /** The media plugin has loaded: the photo and file panel can show */
   @state() _mediaReady = false;
   /** The emoji matching the `:shortcode` being typed */
@@ -380,7 +391,7 @@ export class StrChatInput extends StrElement {
       <div class="security" part="hint" title=${this.securityHint}>
         ${this._problem() || (this.uploading ? m.uploading : this.security)}
       </div>
-      ${fieldDialog(this)} ${filesDialog(this)}`;
+      ${fieldDialog(this)} ${filesDialog(this)} ${askDialog(this)}`;
   }
 }
 

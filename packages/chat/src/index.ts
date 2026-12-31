@@ -107,6 +107,14 @@ export {
   messageViewFor,
 } from './messageViews';
 export {
+  type Answer,
+  answersTo,
+  type Choice,
+  type Question,
+  questionMessage,
+  questionOf,
+} from './questions';
+export {
   type ConversationRequest,
   existingChat,
   type OpenedConversation,
