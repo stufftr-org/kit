@@ -129,7 +129,7 @@
             "children": []
           },
           "unknown": {
-            "type": "StrMarkdown",
+            "type": "StrNotice",
             "props": {
               "text": "Version not known"
             },

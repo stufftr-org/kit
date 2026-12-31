@@ -118,18 +118,11 @@
             "props": {
               "label": "Reviews of this version",
               "kinds": [34259],
-              "filters": [
+              "links": [
                 {
-                  "#e": [
-                    {
-                      "$state": "/host/event/id"
-                    }
-                  ]
+                  "$state": "/host/event/id"
                 }
               ],
-              "links": {
-                "$state": "/host/event/links"
-              },
               "manifests": ["manifest-review-v1"],
               "itemHide": ["about", "reviewed", "version"]
             },

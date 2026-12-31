@@ -82,7 +82,8 @@ test('A reader finds a manifest in the store, opens it and reviews it once', asy
   // Both name the manifest in their d tag, so the second replaces the first
   const dTags = reviews().map(({ tags }) => tags.find(([name]) => name === 'd')?.[1]);
   expect(new Set(dTags)).toEqual(new Set([`manifest:${reviewed}`]));
-  const { tags = [] } = reviews().at(-1) ?? {};
+  const { tags = [] } =
+    reviews().find(({ content }) => content === 'Good for tastings, less for bars') ?? {};
   expect(tags).toContainEqual(['s', '4']);
   // Which version it is about: the event's id, and the number for people
   expect(tags).toContainEqual(['e', versionId()]);
@@ -91,12 +92,9 @@ test('A reader finds a manifest in the store, opens it and reviews it once', asy
   await store.getByText('Beer Review').first().click();
   // Drawn as a review, not as the beer review it is about (#1113)
   await expect(page.getByText('Good for tastings, less for bars').first()).toBeVisible();
-  const list = (name: string) => page.locator('str-feed').filter({ hasText: name });
-  await expect(list('All reviews').getByText('Too many fields').first()).toBeVisible();
-  await expect(list('All reviews').getByText('From another app').first()).toBeVisible();
-  const current = list('Reviews of this version');
-  await expect(current.getByText('Good for tastings, less for bars').first()).toBeVisible();
-  await expect(current.getByText('Too many fields')).toHaveCount(0);
-  await expect(current.getByText('From another app')).toHaveCount(0);
+  // In both lists, of this version and of all; the others only in the second
+  await expect(page.getByText('Good for tastings, less for bars')).toHaveCount(2);
+  for (const other of ['Too many fields', 'From another app', 'Version not known'])
+    await expect(page.getByText(other)).toHaveCount(1);
   await shot('reviews');
 });
