@@ -226,6 +226,7 @@ export const chatStyles = css`
   }
   .answer {
     flex: 1;
+    padding: var(--str-space-2) 0;
     text-align: start;
     overflow-wrap: anywhere;
     white-space: normal;
