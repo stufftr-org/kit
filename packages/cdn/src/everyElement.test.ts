@@ -54,7 +54,7 @@ const PARTS = [
   'str-chat-community',
   'str-chat-details',
   'str-chat-disappearing',
-  'str-chat-group-page',
+  'str-chat-manifest',
   'str-chat-storage',
   'str-chat-file',
   'str-chat-forward',

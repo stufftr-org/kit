@@ -26,14 +26,14 @@ export interface DetailsMessages {
   removeFromGroup: string;
   removeFromGroupConfirm: (name: string) => string;
   /** A group's own page (#868) */
-  groupPage: string;
-  groupPageAbout: string;
-  groupPageHint: string;
-  groupPageNone: string;
-  groupPageDraft: string;
-  groupPageRemove: string;
+  chatManifest: string;
+  chatManifestAbout: string;
+  chatManifestHint: string;
+  chatManifestNone: string;
+  chatManifestDraft: string;
+  chatManifestRemove: string;
   /** What the search for it finds */
-  groupPageSearch: string;
+  chatManifestSearch: string;
   /** Where the group goes on as a new chat (NIP-17) */
   groupMoveConfirm: (name: string) => string;
   /** The message to the others in it; `group`: its title, if it had one */
@@ -73,14 +73,14 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   removeFromGroup: 'Remove from the group',
   removeFromGroupConfirm: (name) =>
     `Remove ${name} from the group? They can't read new messages. What they already have, they keep.`,
-  groupPage: 'Manifest of the group',
-  groupPageAbout:
+  chatManifest: 'Manifest of the group',
+  chatManifestAbout:
     'Everyone in the group gets this manifest in their menu, with the chat in it. The manifest itself is public.',
-  groupPageHint: 'Find a manifest by its name, or paste its address',
-  groupPageNone: 'The group has no manifest.',
-  groupPageDraft: 'This is a draft, which only you can open. Publish it first.',
-  groupPageRemove: 'Remove the manifest',
-  groupPageSearch: 'Manifests',
+  chatManifestHint: 'Find a manifest by its name, or paste its address',
+  chatManifestNone: 'The group has no manifest.',
+  chatManifestDraft: 'This is a draft, which only you can open. Publish it first.',
+  chatManifestRemove: 'Remove the manifest',
+  chatManifestSearch: 'Manifests',
   groupMoveConfirm: (name) =>
     `Remove ${name} from the group? It goes on as a new chat of the others. ${name} isn’t told, and keeps this one.`,
   groupMoved: (name, group) => `${group || 'The group'} goes on here, without ${name}.`,

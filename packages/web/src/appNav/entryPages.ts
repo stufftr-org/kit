@@ -1,5 +1,5 @@
 /**
- * Pages of components' entries in <str-app-nav>, e.g. a group's own (`pages` of a `MenuSource`,
+ * Pages of components' entries in <str-app-nav>, e.g. a group's own (`manifests` of a `MenuSource`,
  * #868): the entry shows once, in its page. One whose page can't be read stays where it was.
  */
 
@@ -30,7 +30,7 @@ export const entryPages = (entries: readonly NavEntry[], sourceOf: SourceOf): En
     .flatMap(({ page, menu }) => entryPlaces(page.id, menu))
     .flatMap((from) => {
       const source = sourceOf(from.at, from.own);
-      return (source.pages?.() ?? []).flatMap(({ entry, src, space }): EntryPage[] => {
+      return (source.manifests?.() ?? []).flatMap(({ entry, src, space }): EntryPage[] => {
         const found = source.entries().find(({ id }) => id === entry);
         // The app may leave it out (`filter`)
         if (!found) return [];

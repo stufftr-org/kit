@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { registerManifestAt } from '@stufftr/manifest/lookup';
-import { type MenuEntry, type MenuPage, registerMenuEntries } from '@stufftr/plugins/menu';
+import { type MenuEntry, type MenuManifest, registerMenuEntries } from '@stufftr/plugins/menu';
 import type { StrTree } from '@stufftr/ui/web/tree';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type NavPage, navKey, type StrAppNav } from './appNav';
@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 const src = `30078:${'a'.repeat(64)}:stufftr:zine`;
-const ZINE: MenuPage = { entry: 'zine', src, space: 'space-1' };
+const ZINE: MenuManifest = { entry: 'zine', src, space: 'space-1' };
 
 /** A page with two sections; `places`: the second one places the component */
 const manifest = (places = false) => ({
@@ -54,7 +54,7 @@ async function show(set: Partial<StrAppNav> = {}) {
   vi.stubGlobal('WebSocket', undefined);
   const listeners = new Set<() => void>();
   const act = vi.fn((_id: string, _action: string) => false);
-  let pages: MenuPage[] = [];
+  let pages: MenuManifest[] = [];
   stops.push(
     registerMenuEntries({
       id: 'str-things',
@@ -64,7 +64,7 @@ async function show(set: Partial<StrAppNav> = {}) {
         set: () => {},
         act,
         entries: () => ENTRIES,
-        pages: () => pages,
+        manifests: () => pages,
         subscribe: (listener) => {
           listeners.add(listener);
           return () => listeners.delete(listener);
@@ -92,7 +92,7 @@ async function show(set: Partial<StrAppNav> = {}) {
     nav.addEventListener(name, (e) => listener((e as CustomEvent).detail));
     return listener;
   };
-  const setPages = async (next: MenuPage[]) => {
+  const setPages = async (next: MenuManifest[]) => {
     pages = next;
     for (const listener of listeners) listener();
     await nav.updateComplete;

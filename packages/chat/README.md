@@ -235,7 +235,7 @@ A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr
 If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
 
 **The group's manifest** ([guide](../../docs/guide/app-menu.md#a-group-s-own-manifest)) is an address in the same storage, so only members know it.
-In code: `groupPages(chat, { open, settings, onChange })` has `page(id)` and `set(id, address)`; `maySetPage(conversation, pubkey)` says who may.
+In code: `chatManifests(chat, { open, settings, onChange })` has `manifest(id)` and `set(id, address)`; `maySetManifest(conversation, pubkey)` says who may.
 It stays when who set it is no admin anymore, until an admin sets another; a device that joins after that doesn't see it.
 The member who shared the keys last answers requests from members who joined later.
 A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
