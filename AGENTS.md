@@ -50,6 +50,12 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 ### Names
 
+- **One word for one thing.** Use the word a thing already has in MANIFEST.md, the app and the code, and no synonym: in names, texts, docs, issues and PRs.
+  Search for it before you name something; a new word for something that has none is the user's choice.
+  - *Manifest*: what people make, share and add to their menu. Not page, form, template or dashboard.
+  - *Post type*: a manifest whose root is a `StrPost`.
+  - *Page*: only a wiki page, a web page, or what is put online ("Share as a page").
+  Older names and texts that say otherwise are listed in #1132 and #1131: don't copy them.
 - Elements, primitive classes and tokens use the `str-` prefix (`<str-post>`, `str-button`, `--str-color-primary`; ADR-0017); TypeScript names that carry it too (`StrElement`, `strStyles`).
 - Data written to relays uses the `stufftr` namespace (`NAMESPACE` in `@stufftr/manifest/nip78`); code that reads it also accepts `nostr-post` from before the rename (`NAMESPACES`, #648).
 - DOM events of elements use the element prefix (`str-post-published`); events on `window` the namespace (`stufftr:signing`).
