@@ -81,6 +81,7 @@ const NONE: Record<string, readonly string[]> = {
     'str-map-settings',
   ],
   'a part of `StrPersonScan`, which draws it': ['str-qr-scan'],
+  'a part of `StrSpecEditor`, which draws it': ['str-spec-page'],
 };
 
 const PACKAGES = new URL('../../', import.meta.url);

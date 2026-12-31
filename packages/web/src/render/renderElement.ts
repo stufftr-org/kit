@@ -122,6 +122,17 @@ export class StrRender extends StrElement {
     return this._drawing.elements;
   }
 
+  /**
+   * What it drew, with each element's id in the spec: for an editor that marks them. Several with
+   * one id when it is repeated; not those a field or a form on the page draws itself
+   */
+  drawnElements(): { id: string; element: Element }[] {
+    return [...this._elements.values()].flatMap((element) => {
+      const id = this._drawing.idOf(element);
+      return id === undefined ? [] : [{ id, element }];
+    });
+  }
+
   /** The root scope's runtime: its state store, actions and validation (created with the spec) */
   get runtime(): RenderRuntime | undefined {
     return this._runtime;
