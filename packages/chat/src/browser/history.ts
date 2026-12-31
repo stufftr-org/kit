@@ -13,6 +13,7 @@ import {
 import { knownPublicKey } from '@stufftr/signer';
 import type { Chat } from '../chat';
 import { CHAT_STORES, chatAt, chatRef } from '../chatStores';
+import { type GroupPages, groupPages } from '../groupPage';
 import { type ChatHistory, chatHistory } from '../history';
 import type { OpenRows } from '../historyLog';
 import { hasPrivateSpace } from '../security';
@@ -43,6 +44,7 @@ interface Followed {
   chat: Chat;
   history: ChatHistory;
   reads: SharedReads;
+  pages: GroupPages;
 }
 
 // Module state: the app's options, and the histories of the open chats by account
@@ -188,7 +190,8 @@ export function followHistory(chat: Chat, onRestored: () => void = () => {}): ()
     places: (id) => placesOf(chatRef('readAt', id)),
     onChange: told,
   });
-  const entry = { chat, history, reads };
+  const pages = groupPages(chat, { ...shared, onChange: told });
+  const entry = { chat, history, reads, pages };
   histories.set(chat.pubkey, entry);
   updateOwn(entry);
   return () => {
@@ -196,6 +199,7 @@ export function followHistory(chat: Chat, onRestored: () => void = () => {}): ()
     unlisten();
     history.stop();
     reads.stop();
+    pages.stop();
     if (histories.get(chat.pubkey) === entry) histories.delete(chat.pubkey);
   };
 }
@@ -226,8 +230,8 @@ export const offerableSync = (pubkey: string): HistorySync | undefined => {
 };
 
 /**
- * Calls `listener` when the user's sync changes, or what others say they read (`readersOf`); also
- * before `startChatHistory`
+ * Calls `listener` when the user's sync changes, what others say they read (`readersOf`) or a
+ * group's page (`groupPagesOf`); also before `startChatHistory`
  */
 export const onHistorySync = (listener: () => void): (() => void) => {
   listeners.add(listener);
@@ -248,6 +252,10 @@ export const historyOf = (pubkey: string): ChatHistory | undefined =>
 /** Who read an own message, as far as they share it and the user chose to see it */
 export const readersOf = (pubkey: string, message: ChatMessage): string[] =>
   histories.get(pubkey)?.reads.readers(message) ?? [];
+
+/** The pages of an account's groups (#868), if the app keeps their storage (`startChatHistory`) */
+export const groupPagesOf = (pubkey: string): GroupPages | undefined =>
+  histories.get(pubkey)?.pages;
 
 /** Whether signing out can move the account's chats to the user's sync */
 export const canSaveChat = (pubkey: string): boolean => historyOf(pubkey)?.isOwn() ?? false;

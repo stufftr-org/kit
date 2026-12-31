@@ -256,7 +256,7 @@ Sections (#696, Q35): the page's `StrSection`s, with the navigation the manifest
 - `str-sections` (`SectionsDetail`: `{ sections, inView }`, each section `{ id, label, icon?, parent? }`): fired when the sections or the one in view change, so an app shell can build its own navigation (#718).
 - Anchors, on unless `anchors="false"` (e.g. several dashboards on one URL): `#<id>` opens that section (every navigation it is in chooses it, as if picked, so a bound `selected` follows) and scrolls to it, also when the hash changes; once the reader scrolls or picks, the URL follows the section in view (`history.replaceState`, #654), only while the dashboard covers the reading line (a third down the viewport) and the hash is empty or one of its sections, so the page's other anchors and an app's hash routes stay (`anchorFollows`).
 
-Properties: `src`, `manifest`, `relays` (other relays load the page again), `host`, `persist`, `keepAs` (`keep-as`: the name the values are kept under instead of the address or id, for a manifest the user saved, whose id another may have too), `section`, `anchors`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
+Properties: `src`, `manifest`, `relays` (other relays load the page again), `host`, `persist`, `keepAs` (`keep-as`: the name the values are kept under instead of the address or id, for a manifest the user saved, whose id another may have too), `section`, `space` (the id of a private space that is open here: the page runs in it, as with `host.space`), `anchors`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
 `.state` is the page's state now; `str-state-change` comes from it when it changed.
 Parts: `container`, `message`, `error`.
 <!-- #endregion dashboard -->
@@ -283,6 +283,7 @@ nav.addEventListener('str-menu-open', (e) => {
 - `pages` (`NavPage`): `id` (the app's own), `manifest` or `src`, and optionally `label` (instead of the manifest's name), `icon`, `actions` (the app's items in its "⋯" menu) and `sections` (those of the open page, from `str-sections`: a page may show some only at times).
   A page with one section is one line.
 - A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries. They are plain data and the menu draws them: an entry with `children` as a tree, another as a row (picture, `detail`, `time`, `count`), each with its own "⋯" items. While the section is folded, its line shows what they count. `entryProps` are the component's properties, by its id.
+- An entry can have a page of its own (`MenuSource.pages`), as [a group's](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#a-group-s-own-page): the menu shows the entry once, as that page with the entry in it. `str-menu-open` then has its `src`, and `space` where it runs in one.
 - The search box filters pages, sections and components' entries. "New" beside it finds what isn't in the menu yet: people, where the chats are in it (picking one starts a chat; a button there starts a group or community), so the chats have no "New chat" of their own, and what searches registered with `registerMenuSearch` find (`manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own).
 
 - A page can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when a page has one.
@@ -292,7 +293,7 @@ nav.addEventListener('str-menu-open', (e) => {
 
 Properties: `pages`, `flat`, `selected`, `posts`, `pinned` (keys, `navKey(page, section?)`, and posts), `folded` (by key), `added` (addresses of the manifests the reader added; unset, the menu doesn't offer it), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
 In a manifest: `StrAppNav`, see [the guide](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#in-a-manifest).
-Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section, post }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
+Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section, space, post }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
 Slots: `start`, `end`, beside the search box.
 Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
 

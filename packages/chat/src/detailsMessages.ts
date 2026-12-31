@@ -25,6 +25,15 @@ export interface DetailsMessages {
   notYetHint: string;
   removeFromGroup: string;
   removeFromGroupConfirm: (name: string) => string;
+  /** A group's own page (#868) */
+  groupPage: string;
+  groupPageAbout: string;
+  groupPageHint: string;
+  groupPageNone: string;
+  groupPageDraft: string;
+  groupPageRemove: string;
+  /** What the search for it finds */
+  groupPageSearch: string;
   /** Where the group goes on as a new chat (NIP-17) */
   groupMoveConfirm: (name: string) => string;
   /** The message to the others in it; `group`: its title, if it had one */
@@ -64,6 +73,14 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   removeFromGroup: 'Remove from the group',
   removeFromGroupConfirm: (name) =>
     `Remove ${name} from the group? They can't read new messages. What they already have, they keep.`,
+  groupPage: 'Page of the group',
+  groupPageAbout:
+    'Everyone in the group gets this page in their menu, with the chat in it. The page itself is public.',
+  groupPageHint: 'Find a page by its name, or paste its address',
+  groupPageNone: 'The group has no page.',
+  groupPageDraft: 'This is a draft, which only you can open. Publish it first.',
+  groupPageRemove: 'Remove the page',
+  groupPageSearch: 'Pages',
   groupMoveConfirm: (name) =>
     `Remove ${name} from the group? It goes on as a new chat of the others. ${name} isn’t told, and keeps this one.`,
   groupMoved: (name, group) => `${group || 'The group'} goes on here, without ${name}.`,

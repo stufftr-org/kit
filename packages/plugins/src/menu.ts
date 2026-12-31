@@ -52,11 +52,26 @@ export interface MenuEntry {
   children?: readonly MenuEntry[];
 }
 
+/**
+ * A page an entry has, e.g. a group's own: the menu shows the entry once, as the page with the
+ * entry in it (where the page places the component, else after its sections)
+ */
+export interface MenuPage {
+  /** The entry's id; its label is the page's */
+  entry: string;
+  /** The page's address */
+  src: string;
+  /** The private space the page runs in, when it is open here: its id */
+  space?: string;
+}
+
 /** Where a menu gets a component's entries from, for one place in it */
 export interface MenuSource {
   /** What the app sets for the component (`entryProps` of the menu), also when it changes */
   set: (props: Readonly<Record<string, unknown>>) => void;
   entries: () => readonly MenuEntry[];
+  /** Pages of its entries; until the menu can read one, its entry stays among the others */
+  pages?: () => readonly MenuPage[];
   /** Said while there are none, a line each */
   empty?: () => readonly string[];
   /** Calls `listener` after every change; returns the stop */

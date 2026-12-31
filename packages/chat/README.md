@@ -233,6 +233,10 @@ Generation numbers others posted may move the next one's up, by at most 100.
 
 A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr-org/kit/issues/720)): any member makes a random secret (not one derived from the members' npubs, which are public) and may change it.
 If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
+
+**The group's page** ([guide](../../docs/guide/app-menu.md#a-group-s-own-page)) is an address in the same storage, so only members know it.
+In code: `groupPages(chat, { open, settings, onChange })` has `page(id)` and `set(id, address)`; `maySetPage(conversation, pubkey)` says who may.
+It stays when who set it is no admin anymore, until an admin sets another; a device that joins after that doesn't see it.
 The member who shared the keys last answers requests from members who joined later.
 A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
 Removing someone from a NIP-17 group (`removeFromGroup`) makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
@@ -435,7 +439,7 @@ A chat's Details have packages' items too, as posts' menus do: "On this device",
 The "⋯" menus keep what is used often (reply, react, copy, search, mark as unread) and have "Details", a panel for everything else; the chat's name in its header opens it too.
 
 - **Community**: people, protocol and security, notifications (muting it mutes its later channels too), leaving it.
-- **Chat or channel**: people (add some, found by name; who has no app for this kind of chat yet is marked), protocol and security (switching), notifications, name, disappearing messages, search, media, archive, leaving it.
+- **Chat or channel**: people (add some, found by name; who has no app for this kind of chat yet is marked), protocol and security (switching), notifications, name, disappearing messages, the group's page, search, media, archive, leaving it.
 - **Message**: who sent it, when and how, reactions, raw data.
 - **Person**: as `<str-chat-person>`; an admin of a Marmot group, or any member of a NIP-17 one, removes them here.
 

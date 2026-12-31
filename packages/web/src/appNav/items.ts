@@ -24,6 +24,10 @@ export interface NavPage {
   isFound?: boolean;
   /** The app's own items in its "⋯" menu, e.g. "Remove" (`str-menu-action`) */
   actions?: readonly MenuItem[];
+  /** The page of a component's entry, e.g. a group's (`entryPages`): this entry is in it */
+  entry?: string;
+  /** With `entry`: the private space it runs in */
+  space?: string;
   /** The sections it really has once it is open (`str-sections` of `<str-dashboard>`) */
   sections?: readonly { id: string; label: string; icon?: string; parent?: string }[];
 }
@@ -36,6 +40,9 @@ export interface NavTarget {
   page: string;
   section?: string;
   item?: string;
+  /** Of a group's page, which the app didn't give: its address, and the space it runs in */
+  src?: string;
+  space?: string;
   /** A post's address or id */
   post?: string;
 }
