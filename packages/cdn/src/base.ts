@@ -180,6 +180,7 @@ export {
   spaceOf,
   spaces,
 } from '@stufftr/local/private';
+export { fetchTheme, publishTheme } from '@stufftr/local/themes';
 export { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from '@stufftr/local/web';
 export { ensureKeepPrompt } from '@stufftr/local/web/keep';
 export { aggregate } from '@stufftr/manifest/aggregate';

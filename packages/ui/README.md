@@ -200,6 +200,17 @@ overridesCss({ color: { primary: '#0b57d0' }, radius: 12 });
 
 `colorTokens`, `typeScale`, `radiusScale`, `spaceScale`, `elevationTokens` and `motionTokens` are the raw data; `tokensCss()` and `uiCss()` the generated stylesheets.
 
+### Themes on Nostr
+
+A theme others can use is an event of kind 36767, the format of [Ditto's NIP.md](https://github.com/soapbox-pub/ditto/blob/main/NIP.md), so their themes work here and ours there:
+
+- `themeEventTags(theme, d, title)`: its tags. The three standard colors (`background` is our `surface` seed, `text`, `primary`), and the rest of the theme as JSON in `stufftr-theme` (`THEME_TAG`).
+- `themeFromTags(tags)`: `{ label, theme }`, checked (`parseTheme`); undefined without a valid background and primary color.
+  Another app's theme is light or dark by its background, and gets a text color of ours that is readable on it.
+- Font and background files (`f`, `bg`) are neither written nor loaded.
+
+`@stufftr/local/themes` publishes and reads them (`publishTheme`, `fetchTheme`); a [theme editor's](#str-theme-editor-stufftruiwebtheme-editor) `presets` name one by its address.
+
 ## Primitives
 
 The shared building blocks, styled only through `str-` classes (never bare elements), in the cascade layer `str.primitives`.
@@ -646,6 +657,7 @@ html`<str-theme-editor mode="compact" apply="page" keep="device"></str-theme-edi
 
 - Edits a [theme](#themes): design system, light or dark (`<str-segmented>`: the app's, auto, light, dark), size, font (suggesting `.fonts`, default `themeFonts`), font size, roundness, shadows, spacing, the five seed colors, and the whole theme as JSON (for parts and dark seeds; text that isn't a theme shows an error and changes nothing).
 - `.theme` (`StrTheme`, default `{}`); `.presets` (`{ label, theme }`): a button each to start from; Reset clears the theme.
+  A preset can also be a theme others published ([on Nostr](#themes-on-nostr)), `{ src: '36767:<pubkey>:<d>' }` (or its `naddr`), with a `label` instead of its own name: it shows once it was read, by the driver of `keep` below (`published`).
 - Copies the theme as JSON and as CSS (`themeCss`) with `<str-copy>`; `hide-code` leaves both out (e.g. a settings page for everyone).
 - `mode`: `full` (the default) shows everything; `compact` only one `<str-segmented>` of Auto, Light, Dark and the presets (the preset the theme is, else its light or dark; Auto also when the theme leaves it to the app), and Customize, which opens the full editor in a `<str-popover-panel>` beside it, or with `customize-below` under the switch.
   Light or dark is set on the theme as it is; a preset replaces it.
@@ -654,7 +666,7 @@ html`<str-theme-editor mode="compact" apply="page" keep="device"></str-theme-edi
   Given (also an empty list), the editor is the app's picker while it is in the document: a page's editor with `embedded` offers its presets there.
   Fires `str-looks-change` (`{ looks }`) when one was added or taken out; the app keeps them.
 - `embedded`: in a page inside an app, the editor changes nothing itself.
-  It shows its presets by name, each with a small preview and "Add to my themes", and says when a look's text would be hard to read.
+  It shows its presets by name, each as a tiny page in the look (its name as a heading, a line of text, a button, a chip) with "Add to my themes", and says when a look's text would be hard to read.
   The app gets a copy, so a later version of the page doesn't change it. Without an app's picker it shows nothing.
 - `apply`: where the theme goes.
   `preview` (also `apply` without a value, or `true`): on the page (`applyTheme`) while the editor is, a live preview; it comes off when the editor leaves.

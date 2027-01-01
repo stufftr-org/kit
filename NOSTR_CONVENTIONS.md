@@ -103,6 +103,19 @@ We write no settings events of our own: a value an app keeps for the user on Nos
 
 Proposed in [ADR-0025](adr/0025-keeping-values.md).
 
+## Themes (kind 36767)
+
+A theme for others to use is Ditto's kind 36767 ([its NIP.md](https://github.com/soapbox-pub/ditto/blob/main/NIP.md)): `d`, `title`, `alt` and three colors (`c`: `background`, `text`, `primary`), with empty `content`.
+What only our themes have is JSON in a tag `stufftr-theme`, without the two colors the standard tags hold.
+We don't write its font and background files (`f`, `bg`) yet, and don't load those of others.
+
+```json
+["c", "#f4efe4", "background"],
+["c", "#000000", "text"],
+["c", "#c1121f", "primary"],
+["stufftr-theme", "{\"scheme\":\"light\",\"roundness\":0,\"elevation\":0}"]
+```
+
 ## Roles in plain text
 
 A reference field mapped to an `a` tag and to the content of a plain-text kind (kind 1, NIP-52 calendar events) appends one line per entity after the text, `<field label>: nostr:naddr1…` (NIP-27), e.g. a gig's `Performers: nostr:naddr1…`.

@@ -104,22 +104,35 @@ export const themeEditorStyles = css`
   }
 
   .preview {
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     gap: var(--str-space-2);
-    padding: var(--str-space-2);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 20rem;
+    padding: var(--str-space-3);
     border: 1px solid var(--str-color-outline);
     border-radius: var(--str-radius);
     background: var(--str-color-surface);
     color: var(--str-color-on-surface);
     font-family: var(--str-font-family);
+    font-size: var(--str-font-size);
   }
 
-  .sample {
-    padding: var(--str-space-1) var(--str-space-2);
-    border-radius: var(--str-radius);
-    background: var(--str-color-primary);
-    color: var(--str-color-on-primary);
+  .name {
+    font-size: 1.4em;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .samples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--str-space-2);
+    /* Only to look at */
+    pointer-events: none;
   }
 
   .offer .str-hint {

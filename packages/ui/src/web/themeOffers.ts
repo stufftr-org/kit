@@ -1,6 +1,6 @@
 /**
  * What <str-theme-editor> shows in a page inside an app (`embedded`, #924): the page's looks, each
- * with a small preview, to add to the app's themes. Plain functions; the element keeps the state.
+ * as a tiny page in the look (a heading, text, a button, a chip), to add to the app's themes. Plain functions; the element keeps the state.
  */
 
 import { html, nothing, type TemplateResult } from 'lit';
@@ -19,10 +19,14 @@ export const offersTemplate = (
   <ul class="offers">
     ${looks.map(
       (look) => html`<li class="offer">
-        <span class="preview str-theme" aria-hidden="true">
-          Aa <span class="sample">Aa</span>
-        </span>
-        <span class="str-label" part="label">${look.label}</span>
+        <div class="preview str-theme">
+          <span class="name" part="label">${look.label}</span>
+          <span aria-hidden="true">${m.sampleText}</span>
+          <span class="samples" aria-hidden="true">
+            <span class="str-button str-filled str-small">${m.sampleButton}</span>
+            <span class="str-chip">${m.sampleChip}</span>
+          </span>
+        </div>
         ${
           isHardToRead(look.theme)
             ? html`<span class="str-hint" part="hint">${m.hardToRead}</span>`
