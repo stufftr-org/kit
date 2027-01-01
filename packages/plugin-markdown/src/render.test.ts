@@ -37,6 +37,15 @@ describe('renderMarkdown', () => {
     );
   });
 
+  it('shows known custom emoji as pictures, in text but not in code', () => {
+    const emoji = [{ shortcode: 'party_x', image: 'https://example.com/p.png?a="1"' }];
+    const shown = renderMarkdown('**Yes** :party_x: :no: `:party_x:`', { emoji });
+    expect(shown.match(/<img/g)).toHaveLength(1);
+    expect(shown).toContain('src="https://example.com/p.png?a=&quot;1&quot;" alt=":party_x:"');
+    expect(shown).toContain(':no: <code>:party_x:</code>');
+    expect(renderMarkdown(':party_x:')).toBe('<p>:party_x:</p>\n');
+  });
+
   it('is empty for no text', () => {
     expect(renderMarkdown('')).toBe('');
   });

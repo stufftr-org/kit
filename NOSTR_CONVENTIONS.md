@@ -158,6 +158,11 @@ Standard (`@stufftr/core/nostr/comments`):
 Standard: kind 7 with the reacted event's `e`, `p` and kind (`k`), and on an addressable event its address (`a`), so likes stay with it when it's republished; the feed asks for `#a` too and counts likes on earlier versions for the current one.
 Likes we published before have no `a` or `k` tag: they stay with the version they liked.
 
+## Custom emoji (NIP-30)
+
+Standard: `:shortcode:` in the text with an `emoji` tag for each, from the user's emoji list (kind 10030) and the sets on it (30030).
+Only in public chats so far; an edit of a message (kind 1009) has the tags for its own text.
+
 ## Lists (NIP-51)
 
 Bookmark sets (kind 30003) and people sets (30000) are standard; their d-tags are ours: `stufftr:<listType>:<id>` (`stufftr:venue:visited`), `stufftr:<slug of the name>` for lists created by name, or a manifest's fixed `dTag`.

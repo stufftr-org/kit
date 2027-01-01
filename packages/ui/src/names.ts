@@ -20,6 +20,7 @@ export const strClass = {
   fieldError: 'str-field-error',
   checkbox: 'str-checkbox',
   chip: 'str-chip',
+  customEmoji: 'str-custom-emoji',
   badge: 'str-badge',
   card: 'str-card',
   cardHeader: 'str-card-header',

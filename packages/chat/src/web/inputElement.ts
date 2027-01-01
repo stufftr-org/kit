@@ -14,6 +14,7 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/menu-button';
 import '@stufftr/ui/web/search-list';
+import type { CustomEmoji } from '@stufftr/core/nostr/customEmoji';
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchProfiles } from '@stufftr/signer';
 import { type FoundEmoji, findEmoji, typedShortcode } from '@stufftr/ui/emoji';
@@ -50,6 +51,7 @@ import {
   filesPanel,
   stagedFiles,
 } from './inputParts';
+import { emojiPicture } from './messageBody';
 import { loadPlugin } from './plugins';
 
 /** The name being typed after an `@` at the cursor */
@@ -91,6 +93,8 @@ export class StrChatInput extends StrElement {
   @property({ type: Boolean, attribute: 'files-button' }) filesButton = false;
   /** The + menu has a question answered by emoji (`<str-chat-ask>`) */
   @property({ type: Boolean }) questions = false;
+  /** The user's own emoji, offered with the others (NIP-30) */
+  @property({ attribute: false }) customEmoji: readonly CustomEmoji[] = [];
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
 
   /** The field whose input is open, and what was entered */
@@ -257,7 +261,7 @@ export class StrChatInput extends StrElement {
   /** The emoji for the shortcode at the text's end; an older search's results don't count */
   async _findEmoji(text: string): Promise<void> {
     const typed = typedShortcode(text);
-    const found = typed ? await findEmoji(typed, 6).catch(() => []) : [];
+    const found = typed ? await findEmoji(typed, 6, this.customEmoji).catch(() => []) : [];
     if (this.text === text && (found.length > 0 || this._emoji.length > 0)) this._emoji = found;
   }
 
@@ -267,9 +271,10 @@ export class StrChatInput extends StrElement {
     if (people.length > 0 || this.text === this._dismissed || !typedShortcode(this.text)) {
       return people;
     }
-    return this._emoji.map(({ emoji, shortcode }) => ({
+    return this._emoji.map(({ emoji, shortcode, image }) => ({
       id: emoji,
-      label: `${emoji} :${shortcode}:`,
+      label: image ? emoji : `${emoji} :${shortcode}:`,
+      ...(image ? { content: html`${emojiPicture(emoji, image)} ${emoji}` } : {}),
     }));
   }
 
@@ -378,6 +383,7 @@ export class StrChatInput extends StrElement {
         ${this._textBox()}
         <str-emoji-button
           exportparts="button, menu"
+          .custom=${this.customEmoji}
           @str-emoji=${(e: CustomEvent<EmojiPick>) => this._insert(e.detail.emoji)}
         ></str-emoji-button>
         <button

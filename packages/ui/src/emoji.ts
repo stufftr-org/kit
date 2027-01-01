@@ -4,6 +4,16 @@ export interface FoundEmoji {
   emoji: string;
   /** Without colons, e.g. `thumbsup` */
   shortcode: string;
+  /** A custom emoji's picture; `emoji` is then its shortcode with colons */
+  image?: string;
+}
+
+/** An emoji with a picture of its own (NIP-30 on Nostr) */
+export interface PictureEmoji {
+  /** Without colons */
+  shortcode: string;
+  /** The picture's address */
+  image: string;
 }
 
 /** What is typed after a `:`: not a smiley (`:)`), a time or an address */
@@ -22,22 +32,33 @@ const rank = (shortcode: string, query: string): number | undefined => {
   return shortcode.includes(`_${query}`) ? 2 : undefined;
 };
 
-/** The emoji whose shortcodes fit `query`, the best first. Loads the emoji on first use */
-export const findEmoji = async (query: string, limit = 8): Promise<FoundEmoji[]> => {
+/**
+ * The emoji whose shortcodes fit `query`, the best first, and `custom` ones before others that fit
+ * as well. Loads the emoji on first use
+ */
+export const findEmoji = async (
+  query: string,
+  limit = 8,
+  custom: readonly PictureEmoji[] = []
+): Promise<FoundEmoji[]> => {
   if (!SHORTCODE.test(query)) return [];
   const wanted = query.toLowerCase();
   const { emojiData } = await import('./emojiData');
-  return emojiData
-    .flatMap(({ emoji, shortcodes = [] }) => {
-      const [best] = shortcodes
-        .flatMap((shortcode) => {
-          const place = rank(shortcode, wanted);
-          return place === undefined ? [] : { emoji, shortcode, place };
-        })
-        .sort((a, b) => a.place - b.place);
-      return best ?? [];
-    })
+  const pictures = custom.flatMap(({ shortcode, image }) => {
+    const place = rank(shortcode.toLowerCase(), wanted);
+    return place === undefined ? [] : { emoji: `:${shortcode}:`, shortcode, image, place };
+  });
+  const others = emojiData.flatMap(({ emoji, shortcodes = [] }) => {
+    const [best] = shortcodes
+      .flatMap((shortcode) => {
+        const place = rank(shortcode, wanted);
+        return place === undefined ? [] : { emoji, shortcode, place };
+      })
+      .sort((a, b) => a.place - b.place);
+    return best ?? [];
+  });
+  return [...pictures, ...others]
     .sort((a, b) => a.place - b.place)
     .slice(0, limit)
-    .map(({ emoji, shortcode }) => ({ emoji, shortcode }));
+    .map(({ place: _, ...found }) => found);
 };
