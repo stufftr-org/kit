@@ -6,13 +6,16 @@ import { manifestForm, manifestFormEnvelope, manifestFormJson } from '@stufftr/r
 import '@stufftr/web/render';
 import '@stufftr/web/built-in-fields';
 import type { StrPost } from '@stufftr/web/post';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import '../web';
 
 afterEach(() => document.body.replaceChildren());
 // What the post still loads after the test, loaded before the environment goes: Publish's split
-// button, and the spec field's check (its Zod part) (#705)
-afterAll(() => Promise.all([import('@stufftr/ui/web/split-button'), checkManifest(page)]));
+// button, the spec field's check (its Zod part) (#705), and its outbox part with all its files
+afterAll(async () => {
+  await Promise.all([import('@stufftr/ui/web/split-button'), checkManifest(page)]);
+  await vi.dynamicImportSettled();
+});
 
 const page = {
   $schema: 'stufftr:manifest@0.1.0',
