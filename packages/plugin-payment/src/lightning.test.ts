@@ -1,8 +1,10 @@
 import { encodeLnurl, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { paymentPlugin, presetAmounts } from './core';
+import { checkInvoice } from './invoice';
+import { testInvoice } from './invoice.testHelpers';
 import {
   fetchPayParams,
   invoiceUrl,
@@ -13,13 +15,13 @@ import {
   profileLightning,
   requestInvoice,
 } from './lnurl';
-import { findZapReceipt, type PayDeps, requestPayment, resolvePayee } from './pay';
+import { findZapReceipt, type PayDeps, payWithWebln, requestPayment, resolvePayee } from './pay';
 import { bolt11AmountMsat, buildZapRequest, isZapReceiptFor, type NostrEventLike } from './zap';
 
 const PAYEE = 'a'.repeat(64);
 const PAYER = 'b'.repeat(64);
 const SERVICE = 'c'.repeat(64);
-const INVOICE = 'lnbc210n1pexample0qqqqq';
+const INVOICE = testInvoice();
 
 const params: PayParams = {
   callback: 'https://getalby.com/lnurlp/alice/callback',
@@ -166,6 +168,56 @@ describe('LNURL-pay', () => {
     expect(offline).toMatchObject({ success: false, error: { code: 'network' } });
     const empty = await requestInvoice(params, 21_000, { fetchJson: async () => ({}) });
     expect(empty).toMatchObject({ success: false, error: { code: 'bad-response' } });
+  });
+});
+
+describe('invoices', () => {
+  const NOW = 1_800_000_000;
+  const problem = (invoice: string): string | undefined => {
+    const checked = checkInvoice(invoice, 21_000, NOW);
+    return checked.success ? undefined : checked.error.message;
+  };
+
+  it('pass over the amount asked for, until they run out', () => {
+    expect(problem(testInvoice({ at: NOW }))).toBeUndefined();
+    expect(problem(`lightning:${testInvoice({ at: NOW }).toUpperCase()}`)).toBeUndefined();
+    expect(problem(testInvoice({ at: NOW - 3599 }))).toBeUndefined();
+    expect(problem(testInvoice({ at: NOW - 3600 }))).toContain('run out');
+    expect(problem(testInvoice({ at: NOW - 3600, expiry: 86_400 }))).toBeUndefined();
+    expect(problem(testInvoice({ at: NOW - 60, expiry: 60 }))).toContain('run out');
+  });
+
+  it('are refused over another amount or none, on a test network, or unreadable', () => {
+    expect(problem(testInvoice({ at: NOW, amount: '210u' }))).toContain('over 21000 sats, not 21');
+    expect(problem(testInvoice({ at: NOW, amount: '' }))).toContain('no amount');
+    for (const network of ['tb', 'bcrt', 'tbs'])
+      expect(problem(testInvoice({ at: NOW, network }))).toContain('test network');
+    expect(problem(testInvoice({ at: NOW }).replace(/.$/, 'b'))).toContain('can’t be read');
+  });
+
+  it('over another amount never reach the payer or their wallet', async () => {
+    const pr = testInvoice({ amount: '1m' });
+    const fetchJson = async () => ({ pr });
+    expect(await requestInvoice(params, 21_000, { fetchJson })).toMatchObject({
+      success: false,
+      error: { code: 'bad-invoice' },
+    });
+    const sendPayment = vi.fn(async () => ({ preimage: 'x' }));
+    vi.stubGlobal('webln', { enable: async () => {}, sendPayment });
+    expect((await payWithWebln(pr, 21_000)).success).toBe(false);
+    expect(sendPayment).not.toHaveBeenCalled();
+    expect((await payWithWebln(testInvoice(), 21_000)).success).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it('have a verify link only when it is a public address', async () => {
+    const verifyOf = async (verify: string) => {
+      const fetchJson = async () => ({ pr: testInvoice(), verify });
+      const invoice = await requestInvoice(params, 21_000, { fetchJson });
+      return invoice.success && invoice.data.verify;
+    };
+    expect(await verifyOf('https://getalby.com/verify/1')).toBe('https://getalby.com/verify/1');
+    expect(await verifyOf('https://192.168.1.2/verify')).toBeUndefined();
   });
 });
 

@@ -1133,10 +1133,16 @@ importers:
       '@stufftr/ui':
         specifier: workspace:*
         version: link:../ui
+      applesauce-common:
+        specifier: 7.1.2
+        version: 7.1.2(nostr-wasm@0.1.0)(typescript@7.1.2)
       lit:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
+      '@scure/base':
+        specifier: 2.5.1
+        version: 2.5.1
       typescript:
         specifier: ^7.1.2
         version: 7.1.2

@@ -16,7 +16,8 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { DEFAULT_AMOUNTS } from '../core';
-import { checkSettled, type LightningError, parseLightningTarget, payUri, payUrl } from '../lnurl';
+import type { LightningError } from '../lightningError';
+import { checkSettled, parseLightningTarget, payUri, payUrl } from '../lnurl';
 import {
   canZap,
   defaultPayDeps,
@@ -152,7 +153,7 @@ export class StrLightning extends StrElement {
   async _payWithWallet(): Promise<void> {
     if (!this._payment) return;
     this._status = 'paying';
-    const paid = await payWithWebln(this._payment.pr);
+    const paid = await payWithWebln(this._payment.pr, this._payment.amountMsat);
     if (this._status !== 'paying') return;
     if (paid.success) this._status = this._payment.zapRequest ? 'invoice' : 'paid';
     else {

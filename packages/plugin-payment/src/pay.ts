@@ -19,14 +19,14 @@ import {
   hasNostrSigner,
   signEvent,
 } from '@stufftr/signer';
+import { checkInvoice } from './invoice';
+import { type LightningError, lightningFail } from './lightningError';
 import {
   defaultFetchJson,
   type FetchJson,
   fetchPayParams,
   type Invoice,
-  type LightningError,
   type LightningTarget,
-  lightningFail,
   type PayParams,
   parseLightningTarget,
   payUrl,
@@ -219,8 +219,17 @@ const webln = (): WebLnProvider | undefined => (globalThis as { webln?: WebLnPro
 /** Whether the browser has a WebLN wallet (e.g. the Alby extension) */
 export const hasWebln = (): boolean => webln() !== undefined;
 
-/** Pays an invoice with the browser's WebLN wallet; the preimage proves it was paid */
-export const payWithWebln = async (invoice: string): Promise<Result<string, LightningError>> => {
+/**
+ * Pays an invoice over this amount (millisatoshis) with the browser's WebLN wallet, which may pay
+ * without asking: one over another amount, or that has run out, isn't given to it (`checkInvoice`).
+ * The preimage proves it was paid
+ */
+export const payWithWebln = async (
+  invoice: string,
+  amountMsat: number
+): Promise<Result<string, LightningError>> => {
+  const checked = checkInvoice(invoice, amountMsat);
+  if (!checked.success) return checked;
   const wallet = webln();
   if (!wallet) return lightningFail('service', 'No wallet in this browser');
   try {

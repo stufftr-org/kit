@@ -64,7 +64,8 @@ Else a plain invoice, with the message as a LUD-12 comment.
 | `lightningAddressUrl(address)`, `payUrl(target)` | The LNURL-pay URL (`https://<domain>/.well-known/lnurlp/<user>`) |
 | `payUri(url)` | `lightning:LNURL1…` of a pay URL: a QR any wallet pays without an amount set here |
 | `fetchPayParams(url, fetchJson?)`, `parsePayParams(json)` | Only a public `https` address (or an `http` `.onion`, LUD-06) is fetched, and the callback must be one too (`isPublicHttpsUrl` of core); an `nprofile` target keeps only its public relays. The service's parameters (`PayParams`: callback, range in msat, `commentAllowed`, `allowsNostr`, `nostrPubkey`); errors for `status: ERROR` and bad answers |
-| `requestInvoice(params, amountMsat, { comment?, zapRequest?, lnurl?, fetchJson? })`, `invoiceUrl(…)`, `amountAllowed(…)` | An invoice (`{ pr, verify? }`); the amount checked against the range first |
+| `requestInvoice(params, amountMsat, { comment?, zapRequest?, lnurl?, fetchJson? })`, `invoiceUrl(…)`, `amountAllowed(…)` | An invoice (`{ pr, verify? }`); the amount checked against the range first, and the invoice with `checkInvoice` |
+| `checkInvoice(invoice, amountMsat, now?)` | Whether an invoice may be shown or paid: it can be read, is on Bitcoin's main network, over exactly this amount, and hasn't run out. Call it for an invoice from anywhere |
 | `checkSettled(verify, fetchJson?)` | Whether a LUD-21 verify link says the invoice was paid |
 | `resolvePayee(text, owner, deps)`, `canZap(payee)` | A payee ready to pay (`Payee`: target, URL, parameters, pubkey, Lightning address) and whether it can be zapped |
 | `requestPayment(payee, { amountSats, comment?, zap, address?, eventId?, kind? }, deps)` | The invoice (`Payment`), with the signed zap request and the relays the receipt goes to (up to 6 of the payee's) for a zap. `address`: what is zapped besides the payee (`a` tag), e.g. the support page; `eventId` (`e`) and its `kind` (`k`) for a post |
@@ -74,10 +75,10 @@ Else a plain invoice, with the message as a LUD-12 comment.
 | `zapTargetOf(event)`, `zapTargetFrom(text)` | What is zapped (`ZapTarget`): a post, by its address when it has one, else its id; or a person (npub, nprofile) or page (naddr) from text |
 | `readZaps(receipts, target, nostrPubkey)`, `zapsFilter(target)` | The same without the requests: the filter, and the zaps among receipts an app loaded itself |
 | `bolt11AmountMsat(invoice)` | An invoice's amount in msat, from its prefix |
-| `hasWebln()`, `payWithWebln(invoice)` | The browser's WebLN wallet (e.g. Alby): pays and returns the preimage |
+| `hasWebln()`, `payWithWebln(invoice, amountMsat)` | The browser's WebLN wallet (e.g. Alby): pays and returns the preimage. The invoice is checked first (`checkInvoice`), as a wallet may pay without asking |
 | `defaultPayDeps()`, `PayDeps` | Requests (`fetch`), profiles, relays, signing (only with a NIP-07/NIP-46 signer) and receipts from `@stufftr/signer`; replace them for tests or other apps |
 
-Results are `Result` values; errors (`LightningError`) have a `code`: `invalid-target`, `no-lightning`, `network`, `service`, `amount`, `bad-response`.
+Results are `Result` values; errors (`LightningError`) have a `code`: `invalid-target`, `no-lightning`, `network`, `service`, `amount`, `bad-response`, `bad-invoice`.
 
 ## `/web`
 
