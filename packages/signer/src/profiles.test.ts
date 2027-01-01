@@ -28,6 +28,7 @@ const profileEvent = (pubkey: string, created_at: number, name: string): SignedE
 });
 
 const mockFetch = fetchEvents as Mock;
+type RelayAnswers = { onAnswered: (relay: string) => void };
 
 describe('newestProfiles', () => {
   it('keeps the newest profile per pubkey and skips malformed ones', () => {
@@ -106,7 +107,36 @@ describe('fetchProfiles', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('tries a pubkey again when it was not found', async () => {
+  /** A lookup that finds nothing, though the relays answered */
+  const nothing = async (_filter: unknown, relays: string[], options: RelayAnswers) => {
+    for (const relay of relays) options.onAnswered(relay);
+    return [];
+  };
+
+  it('asks once for somebody without a profile, until 10 minutes later (#741)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    mockFetch.mockImplementation(nothing);
+    for (let i = 0; i < 5; i++) expect(await fetchProfile('carol')).toBeUndefined();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1);
+    mockFetch.mockResolvedValueOnce([profileEvent('carol', 1, 'Carol')]);
+    expect((await fetchProfile('carol'))?.name).toBe('Carol');
+    vi.useRealTimers();
+  });
+
+  it('asks again at once with a new relay, or when told to', async () => {
+    mockFetch.mockImplementation(nothing);
+    await fetchProfile('carol');
+    await fetchProfile('carol', { hints: ['wss://hint.example'] });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    await fetchProfile('carol', { hints: ['wss://hint.example'] });
+    await fetchProfile('carol');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    await fetchProfile('carol', { again: true });
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('tries a pubkey again when no relay answered', async () => {
     mockFetch.mockResolvedValueOnce([]);
     expect(await fetchProfile('carol')).toBeUndefined();
     mockFetch.mockResolvedValueOnce([profileEvent('carol', 1, 'Carol')]);

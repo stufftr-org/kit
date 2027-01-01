@@ -48,7 +48,10 @@ export class StrChatPerson extends StrElement {
   override async firstUpdated(): Promise<void> {
     if (!this.pubkey) return;
     this._nickname = this.chat?.nicknames()[this.pubkey] ?? '';
-    await Promise.all([fetchProfiles([this.pubkey]).catch(() => undefined), this._loadChats()]);
+    await Promise.all([
+      fetchProfiles([this.pubkey], { again: true }).catch(() => undefined),
+      this._loadChats(),
+    ]);
     this.requestUpdate();
   }
 

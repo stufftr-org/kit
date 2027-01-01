@@ -3,7 +3,8 @@
  *
  * One cache for every component that shows names. Lookups made in the same tick
  * (e.g. every post and comment of a feed rendering) go out as one batched request;
- * a pubkey already being fetched isn't asked for again.
+ * a pubkey already being fetched isn't asked for again, nor for a while one that has no profile
+ * (#741).
  */
 
 import { newestPerAddress } from '@stufftr/core/helpers/compare';
@@ -30,6 +31,8 @@ export type ProfileOptions = {
   relays?: string[];
   /** Extra relays that may have the profiles, e.g. an `nprofile`'s relay hints */
   hints?: readonly string[];
+  /** Asks again also when none was found a short while ago, e.g. as the user opens the person */
+  again?: boolean;
 };
 
 /** At most this many relay hints are added to a request */
@@ -37,6 +40,9 @@ const MAX_RELAY_HINTS = 4;
 
 /** Filters per REQ: relays limit how many one request may carry */
 const FILTERS_PER_REQUEST = 10;
+
+/** How long "has no profile" is believed, in ms */
+const NONE_FOR_MS = 10 * 60_000;
 
 type Batch = {
   relays: string[];
@@ -46,6 +52,8 @@ type Batch = {
 
 const cache = new Map<string, NostrProfile>();
 const inFlight = new Map<string, Promise<NostrProfile | undefined>>();
+/** People without a profile: when, and which relays were asked */
+const without = new Map<string, { at: number; relays: ReadonlySet<string> }>();
 /** Batches waiting for the next tick, by relay list */
 const batches = new Map<string, Batch>();
 
@@ -94,24 +102,29 @@ const requestRelays = (relays: string[], hints: Iterable<string>): string[] => {
  */
 const fetchProfileEvents = async (
   pubkeys: readonly string[],
-  relays: string[]
+  relays: string[],
+  onAnswered: () => void
 ): Promise<SignedEvent[]> => {
   const requests: Promise<SignedEvent[]>[] = [];
   for (let i = 0; i < pubkeys.length; i += FILTERS_PER_REQUEST) {
     const filters = pubkeys
       .slice(i, i + FILTERS_PER_REQUEST)
       .map((pubkey) => ({ kinds: [0], authors: [pubkey], limit: 1 }));
-    requests.push(fetchEvents(filters, relays, { waitForAll: true }));
+    requests.push(fetchEvents(filters, relays, { waitForAll: true, onAnswered }));
   }
   return (await Promise.all(requests)).flat();
 };
 
 const runBatch = async (batch: Batch) => {
   const pubkeys = [...batch.resolvers.keys()];
+  const relays = requestRelays(batch.relays, batch.hints);
   let found = new Map<string, NostrProfile>();
+  let isAnswered = false;
   try {
     found = newestProfiles(
-      await fetchProfileEvents(pubkeys, requestRelays(batch.relays, batch.hints))
+      await fetchProfileEvents(pubkeys, relays, () => {
+        isAnswered = true;
+      })
     );
   } catch (error) {
     console.warn('Failed to load profiles:', error);
@@ -119,7 +132,8 @@ const runBatch = async (batch: Batch) => {
   for (const [pubkey, resolve] of batch.resolvers) {
     const profile = found.get(pubkey);
     if (profile) cache.set(pubkey, profile);
-    // Not found: forget the lookup so a later one tries again
+    // Nobody answered (offline): a later lookup tries again at once
+    else if (isAnswered) without.set(pubkey, { at: Date.now(), relays: new Set(relays) });
     inFlight.delete(pubkey);
     resolve(profile);
   }
@@ -154,16 +168,28 @@ const enqueue = (
 /** A profile already loaded, without fetching */
 export const getCachedProfile = (pubkey: string): NostrProfile | undefined => cache.get(pubkey);
 
-/** The profile of `pubkey` (newest kind 0), from the cache or relays; undefined if none found */
+/** Whether none was found a short while ago, on all the relays this lookup would ask */
+const hasNone = (pubkey: string, relays: string[], hints: readonly string[]): boolean => {
+  const none = without.get(pubkey);
+  if (!none || Date.now() - none.at > NONE_FOR_MS) return false;
+  return requestRelays(relays, hints).every((url) => none.relays.has(url));
+};
+
+/**
+ * The profile of `pubkey` (newest kind 0), from the cache or relays; undefined if none found, which
+ * is remembered for 10 minutes, unless a relay is named that wasn't asked
+ */
 export const fetchProfile = (
   pubkey: string,
   options: ProfileOptions = {}
 ): Promise<NostrProfile | undefined> => {
   const cached = cache.get(pubkey);
   if (cached) return Promise.resolve(cached);
-  return (
-    inFlight.get(pubkey) ?? enqueue(pubkey, options.relays ?? DEFAULT_RELAYS, options.hints ?? [])
-  );
+  const pending = inFlight.get(pubkey);
+  if (pending) return pending;
+  const { relays = DEFAULT_RELAYS, hints = [], again } = options;
+  if (!again && hasNone(pubkey, relays, hints)) return Promise.resolve(undefined);
+  return enqueue(pubkey, relays, hints);
 };
 
 /** Profiles of `pubkeys` that were found, by pubkey (see fetchProfile) */
@@ -185,5 +211,6 @@ export const fetchProfiles = async (
 export const clearProfileCache = (): void => {
   cache.clear();
   inFlight.clear();
+  without.clear();
   batches.clear();
 };
