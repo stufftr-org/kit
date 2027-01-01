@@ -179,7 +179,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(<Hello />);
 | Hook | Gives |
 | --- | --- |
 | `useNostrAuth()` | `pubkey`, `isLoggedIn`, `isLoading`, `error`, `login()`, `logout()`, `checkAuth()`. Signs in with the page's signer (`window.nostr`) |
-| `useNostrEvents(options)` | `events`, `isLoading`, `error`, `refetch()`, `addEvent()`. Always give `kinds`, and give all lists (`kinds`, `authors`, `relays`) as constants or from `useMemo`: a new list on each render loads again, without end |
+| `useNostrEvents(options)` | `events`, `isLoading`, `error`, `refetch()`, `addEvent()`. Loads again when an option changes; lists (`kinds`, default `[1]`, `authors`, `relays`) count as changed when what is in them does, so they can be written inline |
 | `useNostrPublish(options)` | `publish(values)` for a post type, `publishContent(text)` for a note, `isPublishing`, `error` |
 
 The main entry also exports the functions of [`@stufftr/signer`](https://github.com/stufftr-org/kit/blob/main/packages/signer/README.md) that apps need most, such as `fetchEvents`, `signAndPublish` and `fetchProfile`.

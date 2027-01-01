@@ -25,8 +25,11 @@ export interface UseNostrEventsReturn {
   addEvent: (event: SignedEvent) => void;
 }
 
+type Lists = Pick<UseNostrEventsOptions, 'authors'> &
+  Required<Pick<UseNostrEventsOptions, 'kinds' | 'relays'>>;
+
 /**
- * Hook for fetching Nostr events
+ * Hook for fetching Nostr events; loads again when an option changes (lists by their content)
  *
  * @example
  * ```tsx
@@ -46,6 +49,9 @@ export interface UseNostrEventsReturn {
 export function useNostrEvents(options: UseNostrEventsOptions = {}): UseNostrEventsReturn {
   const { kinds = [1], authors, limit = 20, relays = DEFAULT_RELAYS, enabled = true } = options;
 
+  // By content: lists written inline are new ones on each render and would load without end (#804)
+  const lists = JSON.stringify({ kinds, authors, relays });
+
   const [events, setEvents] = useState<SignedEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,14 +63,8 @@ export function useNostrEvents(options: UseNostrEventsOptions = {}): UseNostrEve
     setError(null);
 
     try {
-      const filter: { kinds?: number[]; authors?: string[]; limit?: number } = {
-        kinds,
-        limit,
-      };
-
-      if (authors && authors.length > 0) {
-        filter.authors = authors;
-      }
+      const { kinds, authors, relays } = JSON.parse(lists) as Lists;
+      const filter = { kinds, limit, ...(authors?.length ? { authors } : {}) };
 
       if (options.progressive) {
         await fetchEvents(filter, relays, {
@@ -82,7 +82,7 @@ export function useNostrEvents(options: UseNostrEventsOptions = {}): UseNostrEve
     } finally {
       setIsLoading(false);
     }
-  }, [kinds, authors, limit, relays, enabled, options.progressive, options.waitForAll]);
+  }, [lists, limit, enabled, options.progressive, options.waitForAll]);
 
   const addEvent = useCallback((event: SignedEvent) => {
     setEvents((prev) => {
