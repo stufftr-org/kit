@@ -32,9 +32,22 @@ describe('uploadTargets', () => {
     ).toEqual([{ type: 'nip96', url: 'https://up.example/api' }]);
     expect(targetHost({ type: 'blossom', server: 'https://mine.example' })).toBe('mine.example');
   });
+
+  it('leaves out servers that are not public https ones (#779)', () => {
+    const blossomServers = ['http://plain.example', 'https://192.168.1.2', 'https://ok.example'];
+    expect(uploadTargets({ blossomServers, uploadUrl: 'http://up.example/api' })).toEqual([
+      { type: 'blossom', server: 'https://ok.example' },
+      { type: 'nip96', url: NOSTR_BUILD_UPLOAD },
+    ]);
+  });
 });
 
 describe('upload answers', () => {
+  it("refuses a file's URL that isn't public https (#779)", () => {
+    for (const url of ['http://i.example/a.jpg', 'javascript:alert(1)', 5])
+      expect(readNip96Response({ data: [{ url }] })).toBeUndefined();
+  });
+
   it("reads nostr.build's answer: URL, type, hash, size, dimensions", () => {
     expect(
       readNip96Response({

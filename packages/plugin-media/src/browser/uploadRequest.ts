@@ -4,6 +4,7 @@
  * upload are `@stufftr/signer`'s, shared with other packages.
  */
 
+import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { nostrAuthorization } from '@stufftr/core/nostr/blossom';
 import {
   type UploadOptions as SharedOptions,
@@ -27,6 +28,8 @@ export { NOSTR_BUILD_UPLOAD };
 export interface UploadOptions extends SharedOptions {
   /** Default nostr.build */
   uploadUrl?: string;
+  /** The file's SHA-256 (hex), if known; else it is worked out for the authorization */
+  sha256?: string;
 }
 
 export interface RetryOptions extends SharedRetryOptions {
@@ -73,10 +76,15 @@ export const signWithBrowser = async (
 /**
  * Build a NIP-98 HTTP Auth token for the given request.
  * Returns null (and logs a warning) when window.nostr is unavailable or signing fails.
+ * `payload`: the SHA-256 (hex) of the file it is for, so it allows no other one (#779).
  */
-export async function createNip98AuthToken(url: string, method: string): Promise<string | null> {
+export async function createNip98AuthToken(
+  url: string,
+  method: string,
+  payload?: string
+): Promise<string | null> {
   if (!hasSigner()) return null;
-  const signed = await signWithBrowser(nip98AuthEvent(url, method));
+  const signed = await signWithBrowser(nip98AuthEvent(url, method, undefined, payload));
   if (!signed) {
     console.warn('NIP-98 auth failed');
     return null;
@@ -92,6 +100,10 @@ export async function uploadWithProgress(file: File, options: UploadOptions = {}
   return (await uploadNip96(file, options)).url;
 }
 
+/** The file's SHA-256 for the authorization; undefined when nobody is there to sign it */
+const hashToSign = async (file: File, ms: number): Promise<string | undefined> =>
+  (await signerPubkey(ms)) ? sha256Hex(file) : undefined;
+
 /** uploadWithProgress, with what the server says about the file (type, hash, size, dimensions) */
 export async function uploadNip96(file: File, options: UploadOptions = {}) {
   const { uploadUrl = NOSTR_BUILD_UPLOAD, signal, stallMs = UPLOAD_STALL_MS } = options;
@@ -100,7 +112,8 @@ export async function uploadNip96(file: File, options: UploadOptions = {}) {
   if (!hasSigner() && uploadUrl === NOSTR_BUILD_UPLOAD) {
     throw uploadFailure('sign-in', 'Sign in to upload');
   }
-  const token = await within(createNip98AuthToken(uploadUrl, 'POST'), stallMs);
+  const sha256 = options.sha256 ?? (await hashToSign(file, stallMs));
+  const token = await within(createNip98AuthToken(uploadUrl, 'POST', sha256), stallMs);
   if (signal?.aborted) throw cancelled();
   const body = new FormData();
   body.append('file', file);
