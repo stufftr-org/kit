@@ -689,6 +689,8 @@ Places:
   An element the post's header offers already (`event-header`) isn't in the menu again.
   `load` loads the element when it's first chosen.
   `no-<id>` on the component, or on anything around it, leaves the item out.
+- `person:card`: a button on a person's card (`<str-person>` of `@stufftr/plugin-profile`), for others than the user (`label`, `tagName`, `load?`, `attributes?`).
+  It opens the element in a dialog, loaded then, with the person's npub as `to`.
 - `message-menu`: an action on chat messages (`MessageAction` of `@stufftr/chat`).
 - `entity-create`: a plugin's own "+ Create" form in the entity picker for the entity manifests `matches` accepts, a custom element with `manifest`, `query` and `relays` that dispatches `wiki-entity-created` (`entityCreatorFor(manifest)` of `@stufftr/wiki`).
   The venue plugin registers one for venue pages from OpenStreetMap.

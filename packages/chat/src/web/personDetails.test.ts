@@ -36,6 +36,17 @@ describe('a person’s details', () => {
     expect(chat.isBlocked(ann)).toBe(false);
   });
 
+  it('have Follow, and none for the user', async () => {
+    const muteList: MuteList = { read: async () => undefined, change: async () => fail('no') };
+    const follow = () =>
+      document.querySelector('str-chat-person')?.shadowRoot?.querySelector('str-follow');
+    await detailsOf(ann, muteList);
+    expect(follow()?.person).toBe(ann);
+    document.body.replaceChildren();
+    await detailsOf(me, muteList);
+    expect(follow()).toBeNull();
+  });
+
   it('say why it didn’t work, and have no Block for the user', async () => {
     const muteList: MuteList = {
       read: async () => undefined,
