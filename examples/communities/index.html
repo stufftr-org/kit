@@ -63,7 +63,7 @@
     open.chat = chat;
 
     // The menu: the chats, and a page whose sections it reads from the manifest
-    nav.pages = [
+    nav.items = [
       { id: 'chats', label: 'Chats', icon: '💬', entries: ['str-chat-list'] },
       { id: 'paper', icon: '🗞️', manifest: TOWN_PAGE },
     ];
@@ -71,18 +71,18 @@
     const show = (target) => {
       nav.selected = target;
       main.classList.toggle('open', !!target);
-      const isPage = target?.page === 'paper';
+      const isPage = target?.id === 'paper';
       page.hidden = !isPage;
       open.hidden = isPage;
       if (isPage) Object.assign(dashboard, { manifest: TOWN_PAGE, section: target.section ?? [] });
-      else if (target?.item) Object.assign(open, chatEntryTarget(target.item));
+      else if (target?.entry) Object.assign(open, chatEntryTarget(target.entry));
     };
     nav.addEventListener('str-menu-open', ({ detail }) => show(detail));
     // A thread opened or left in the chat itself
     open.addEventListener('chat-thread', ({ detail: thread }) => {
       open.thread = thread || undefined;
-      const item = chatEntryId({ conversation: open.conversation, thread: open.thread });
-      nav.selected = { page: 'chats', item };
+      const entry = chatEntryId({ conversation: open.conversation, thread: open.thread });
+      nav.selected = { id: 'chats', entry };
     });
     for (const from of [nav, open]) {
       from.addEventListener('chat-left', () => {

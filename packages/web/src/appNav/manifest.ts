@@ -4,12 +4,12 @@
  */
 
 import { parseAddress } from '@stufftr/core/nostr/address';
-import type { NavPage, NavTarget } from './items';
+import type { NavItem, NavTarget } from './items';
 
 const CHAT_LIST = 'str-chat-list';
 
 /** The entry with the user's chats: entries of the chat list are chats */
-const CHATS: NavPage = { id: 'chats', label: 'Chats', icon: '💬', entries: [CHAT_LIST] };
+const CHATS: NavItem = { id: 'chats', label: 'Chats', icon: '💬', entries: [CHAT_LIST] };
 
 /** What is open, one of a chat and a manifest; `''`: not */
 export interface MenuSelection {
@@ -23,15 +23,15 @@ export interface MenuSelection {
   post: string;
 }
 
-export const selectedValues = (target: NavTarget, pages: readonly NavPage[]): MenuSelection => ({
-  chat: target.item ?? '',
+export const selectedValues = (target: NavTarget, pages: readonly NavItem[]): MenuSelection => ({
+  chat: target.entry ?? '',
   // A group's page or its chat: one of them is open
   manifest:
-    (target.src && target.item
+    (target.src && target.entry
       ? ''
-      : (target.src ?? pages.find(({ id }) => id === target.page)?.src)) || '',
+      : (target.src ?? pages.find(({ id }) => id === target.id)?.src)) || '',
   section: target.section ?? '',
-  space: (target.item ? '' : target.space) || '',
+  space: (target.entry ? '' : target.space) || '',
   post: target.post ?? '',
 });
 
@@ -45,10 +45,10 @@ interface ListedManifest {
 /** The entry that is open, from the same values */
 function selectedOf(input: Readonly<Record<string, unknown>>): NavTarget | undefined {
   const { chat, manifest, section, space, post } = input as Partial<MenuSelection>;
-  if (post) return { page: '', post };
+  if (post) return { id: '', post };
   if (manifest)
-    return { page: manifest, ...(section ? { section } : {}), ...(space ? { space } : {}) };
-  return chat ? { page: CHATS.id, item: chat } : undefined;
+    return { id: manifest, ...(section ? { section } : {}), ...(space ? { space } : {}) };
+  return chat ? { id: CHATS.id, entry: chat } : undefined;
 }
 
 /** `<str-app-nav>`'s properties for the props of a `StrAppNav` */
@@ -69,7 +69,7 @@ export function menuProperties(input: Readonly<Record<string, unknown>>): Record
       ? { entryProps: { [CHAT_LIST]: { create: create.join(',') || 'none' } } }
       : {}),
     added: Array.isArray(added) ? added : [],
-    pages: [
+    items: [
       ...(chats ? [CHATS] : []),
       ...all.map(({ src, label = '', icon, isFound }) => ({
         id: src,

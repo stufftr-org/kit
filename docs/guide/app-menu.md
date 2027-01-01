@@ -13,12 +13,12 @@ You give it the pages' manifests, and their sections (`StrSection`) become its e
 
   const nav = document.getElementById('nav');
   const page = document.getElementById('page');
-  nav.pages = [
+  nav.items = [
     { id: 'gigs', icon: '🎸', manifest: gigsManifest },
     { id: 'beer', icon: '🍺', src: '30078:<pubkey>:stufftr:beer' },
   ];
   nav.addEventListener('str-menu-open', ({ detail }) => {
-    const { manifest, src } = nav.pages.find((p) => p.id === detail.page);
+    const { manifest, src } = nav.items.find((p) => p.id === detail.id);
     Object.assign(page, { manifest, src: src ?? '', section: detail.section ?? [] });
     nav.selected = detail;
   });
@@ -90,7 +90,7 @@ The user's chats show there, and "New" beside the search starts one:
 nav.entryProps = { 'str-chat-list': { chat } }; // your chat; without it, the signed-in user's
 ```
 
-A chat that is picked is `item` in `str-menu-open`. `chatEntryTarget(item)` gives its `conversation` and, for a thread, `thread`, for `<str-chat>`.
+A chat that is picked is `entry` in `str-menu-open`. `chatEntryTarget(entry)` gives its `conversation` and, for a thread, `thread`, for `<str-chat>`.
 
 ### A group's own manifest
 
@@ -99,16 +99,16 @@ An admin sets it, in a group without admins any member, and every member gets it
 It runs in the group's [private space](https://github.com/stufftr-org/kit/blob/main/packages/chat/README.md#private-posts-of-a-group), so its `community` values and posts are the group's.
 The manifest itself is public; only the group knows that it is theirs.
 
-In `str-menu-open` such a manifest has no entry in `pages`, so `detail` brings its address and space, for `<str-dashboard>`: `{ page, src, space, section?, item? }`. With `item`, its chat was picked.
+In `str-menu-open` such a manifest isn't one of `items`, so `detail` brings its address and space, for `<str-dashboard>`: `{ id, src, space, section?, entry? }`. With `entry`, its chat was picked.
 
 ## Only chats
 
-`<str-chat-list>`, and so `<str-chat-panel>`, is this menu in its flat form, with the chats as its only page.
+`<str-chat-list>`, and so `<str-chat-panel>`, is this menu in its flat form, with the chats as its only item.
 It needs no manifest, and the code that reads them isn't loaded:
 
 ```js
 nav.flat = true;
-nav.pages = [{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }];
+nav.items = [{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }];
 ```
 
 ## Entries of your own components

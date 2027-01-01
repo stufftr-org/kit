@@ -7,11 +7,11 @@ import {
 } from '@stufftr/plugins/menu';
 import type { StrTree } from '@stufftr/ui/web/tree';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type NavPage, navKey, type StrAppNav } from './appNav';
+import { type NavItem, navKey, type StrAppNav } from './appNav';
 import { menuProperties } from './manifest';
 import './appNav';
 
-const page = (name: string, sections: Record<string, string>, component?: string): NavPage => ({
+const page = (name: string, sections: Record<string, string>, component?: string): NavItem => ({
   id: name.toLowerCase(),
   manifest: {
     id: name,
@@ -50,7 +50,7 @@ afterEach(() => {
 async function show(set: Partial<StrAppNav>) {
   const nav = Object.assign(document.createElement('str-app-nav') as StrAppNav, set);
   document.body.append(nav);
-  await expect.poll(() => nav._menus.size).toBe(set.pages?.length);
+  await expect.poll(() => nav._menus.size).toBe(set.items?.length);
   await nav.updateComplete;
   const trees = () => [...(nav.shadowRoot?.querySelectorAll<StrTree>('str-tree') ?? [])];
   const heard = (name: string) => {
@@ -84,7 +84,7 @@ const wiki = page('Wiki', { beers: 'Beers', maps: 'Maps' });
 
 describe('<str-app-nav>', () => {
   it('shows pages with their sections, and tells what the user opens', async () => {
-    const { nav, trees, heard } = await show({ pages: [gigs, wiki] });
+    const { nav, trees, heard } = await show({ items: [gigs, wiki] });
     expect(trees()).toHaveLength(1);
     expect(trees()[0]?.items).toMatchObject([
       { label: 'Gigs', folded: true, children: [{ label: 'This month' }, { label: 'Venues' }] },
@@ -94,8 +94,8 @@ describe('<str-app-nav>', () => {
     trees()[0]?.dispatchEvent(
       new CustomEvent('str-select', { detail: { selected: navKey('gigs', 'venues') } })
     );
-    expect(opened).toHaveBeenCalledWith({ page: 'gigs', section: 'venues' });
-    nav.selected = { page: 'gigs', section: 'venues' };
+    expect(opened).toHaveBeenCalledWith({ id: 'gigs', section: 'venues' });
+    nav.selected = { id: 'gigs', section: 'venues' };
     await nav.updateComplete;
     expect(trees()[0]?.selected).toBe(navKey('gigs', 'venues'));
     expect(trees()[0]?.items[0]?.folded).toBe(false);
@@ -108,9 +108,9 @@ describe('<str-app-nav>', () => {
       { id: 'all', label: 'Group', group: true, children: [{ id: 'm3', label: 'Vote', count: 2 }] },
     ]);
     const { nav, trees, heard } = await show({
-      pages: [page('Machines', { all: 'All' }, 'StrMachines'), gigs],
+      items: [page('Machines', { all: 'All' }, 'StrMachines'), gigs],
       entryProps: { 'str-machines': { store: 'mine' } },
-      selected: { page: 'machines', item: 'm1' },
+      selected: { id: 'machines', entry: 'm1' },
     });
     expect(own.set).toHaveBeenCalledWith({ store: 'mine' });
     expect(nav.shadowRoot?.querySelector('.line test-new')).toBeTruthy();
@@ -126,8 +126,8 @@ describe('<str-app-nav>', () => {
     rows()[1]?.querySelector('button')?.click();
     trees()[0]?.dispatchEvent(new CustomEvent('str-select', { detail: { selected: 'm3' } }));
     expect(opened.mock.calls).toEqual([
-      [{ page: 'machines', item: 'm2' }],
-      [{ page: 'machines', item: 'm3' }],
+      [{ id: 'machines', entry: 'm2' }],
+      [{ id: 'machines', entry: 'm3' }],
     ]);
     // Folded, its line counts what is in it, without what is quiet
     nav._fold(navKey('machines'), true);
@@ -142,7 +142,7 @@ describe('<str-app-nav>', () => {
 
   it("runs an entry's action, or shows it in the component's panel", async () => {
     const own = machines([{ id: 'm1', label: 'Swap', actions: [STOP, DETAILS] }]);
-    const { nav } = await show({ pages: [page('Machines', { all: 'All' }, 'StrMachines')] });
+    const { nav } = await show({ items: [page('Machines', { all: 'All' }, 'StrMachines')] });
     const menu = nav.shadowRoot?.querySelector('.entry str-menu-button');
     const panel = () => nav.shadowRoot?.querySelector('test-panel') as { action?: unknown };
     const pick = (selected: string) =>
@@ -168,11 +168,11 @@ describe('<str-app-nav>', () => {
       },
     ]);
     // Without a manifest: the components whose entries it shows are named
-    const pages = [{ id: 'mine', label: 'Machines', entries: ['str-machines'] }];
+    const items = [{ id: 'mine', label: 'Machines', entries: ['str-machines'] }];
     const draw = async (flat: boolean) => {
       const nav = Object.assign(document.createElement('str-app-nav') as StrAppNav, {
         flat,
-        pages,
+        items,
       });
       document.body.append(nav);
       await nav.updateComplete;
@@ -199,7 +199,7 @@ describe('<str-app-nav>', () => {
   });
 
   it('pins, folds and filters', async () => {
-    const { nav, trees, heard } = await show({ pages: [gigs, wiki] });
+    const { nav, trees, heard } = await show({ items: [gigs, wiki] });
     const pinned = heard('str-menu-pin');
     const key = navKey('wiki', 'beers');
     trees()[0]?.dispatchEvent(
@@ -230,9 +230,9 @@ describe('<str-app-nav>', () => {
   });
 
   it('shows the sections the open page really has, without reading it again', async () => {
-    const { nav, trees } = await show({ pages: [gigs] });
+    const { nav, trees } = await show({ items: [gigs] });
     const before = nav._menus;
-    nav.pages = [
+    nav.items = [
       {
         ...gigs,
         sections: [
@@ -252,10 +252,10 @@ describe('<str-app-nav>', () => {
   });
 
   it('gives what is open as values', async () => {
-    const { nav, heard } = await show({ pages: [gigs] });
-    nav.pages = menuProperties({ manifests: [{ src: '30078:a:gigs' }] }).pages as NavPage[];
+    const { nav, heard } = await show({ items: [gigs] });
+    nav.items = menuProperties({ manifests: [{ src: '30078:a:gigs' }] }).items as NavItem[];
     const selected = heard('str-menu-select');
-    nav._open({ page: '30078:a:gigs', section: 'next' });
+    nav._open({ id: '30078:a:gigs', section: 'next' });
     expect(selected).toHaveBeenLastCalledWith({
       chat: '',
       manifest: '30078:a:gigs',
@@ -263,7 +263,7 @@ describe('<str-app-nav>', () => {
       space: '',
       post: '',
     });
-    nav._open({ page: 'chats', item: 'marmot:ab' });
+    nav._open({ id: 'chats', entry: 'marmot:ab' });
     expect(selected).toHaveBeenLastCalledWith({
       chat: 'marmot:ab',
       manifest: '',
@@ -274,7 +274,7 @@ describe('<str-app-nav>', () => {
   });
 
   it('finds what isn’t in it with New: a manifest opens, a person starts in the component', async () => {
-    const { nav, heard } = await show({ pages: [] });
+    const { nav, heard } = await show({ items: [] });
     expect(nav.shadowRoot?.querySelector('str-search-box')).toBeNull();
     const beer = { id: '30078:b:beer', label: 'Beer' };
     const eva = { id: 'eva', label: 'Eva' };
@@ -298,7 +298,7 @@ describe('<str-app-nav>', () => {
         }),
       })
     );
-    nav.pages = [{ id: 'chats', label: 'Chats', entries: ['x-chats'] }];
+    nav.items = [{ id: 'chats', label: 'Chats', entries: ['x-chats'] }];
     await nav.updateComplete;
     const box = nav.shadowRoot?.querySelector('str-search-box');
     expect(box?.searches.map(({ label }) => label)).toEqual(['People', 'Manifests']);
@@ -322,7 +322,7 @@ describe('<str-app-nav>', () => {
 
   it('lists a found manifest while it is open', () => {
     const pages = (input: Record<string, unknown>) =>
-      (menuProperties(input).pages as NavPage[]).map(({ id }) => id);
+      (menuProperties(input).items as NavItem[]).map(({ id }) => id);
     expect(pages({})).toEqual(['chats']);
     expect(pages({ chats: false, manifests: [{ src: 'a' }], manifest: 'a' })).toEqual(['a']);
     const found = `30078:${'a'.repeat(64)}:stufftr:beer`;
@@ -334,8 +334,8 @@ describe('<str-app-nav>', () => {
     // One a link brought, which has no address: nothing the reader could add
     expect(pages({ ...listed, manifest: 'link' })).toEqual(['a']);
     expect(menuProperties({ chat: 'marmot:ab' }).selected).toEqual({
-      page: 'chats',
-      item: 'marmot:ab',
+      id: 'chats',
+      entry: 'marmot:ab',
     });
   });
 });
@@ -346,7 +346,7 @@ describe('a page known only later (#1034)', () => {
     vi.stubGlobal('WebSocket', undefined);
     stops.push(() => vi.unstubAllGlobals());
     const nav = Object.assign(document.createElement('str-app-nav') as StrAppNav, {
-      pages: [{ id: src, src }],
+      items: [{ id: src, src }],
       relays: [],
     });
     document.body.append(nav);

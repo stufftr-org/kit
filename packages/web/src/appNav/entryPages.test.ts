@@ -3,7 +3,7 @@ import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { type MenuEntry, type MenuManifest, registerMenuEntries } from '@stufftr/plugins/menu';
 import type { StrTree } from '@stufftr/ui/web/tree';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type NavPage, navKey, type StrAppNav } from './appNav';
+import { type NavItem, navKey, type StrAppNav } from './appNav';
 import { menuProperties } from './manifest';
 import './appNav';
 
@@ -73,7 +73,7 @@ async function show(set: Partial<StrAppNav> = {}) {
     })
   );
   const nav = Object.assign(document.createElement('str-app-nav') as StrAppNav, {
-    pages: [{ id: 'chats', label: 'Chats', entries: ['str-things'] }] satisfies NavPage[],
+    items: [{ id: 'chats', label: 'Chats', entries: ['str-things'] }] satisfies NavItem[],
     relays: [],
     ...set,
   });
@@ -133,20 +133,20 @@ describe("an entry's page in <str-app-nav> (#868)", () => {
     const tree = () => root().querySelector('str-tree') as StrTree;
     const id = navKey('entry:zine', 'gigs');
     tree().dispatchEvent(new CustomEvent('str-select', { detail: { selected: id } }));
-    const target = { page: 'entry:zine', src, space: 'space-1' };
+    const target = { id: 'entry:zine', src, space: 'space-1' };
     expect(opened).toHaveBeenLastCalledWith({ ...target, section: 'gigs' });
     const page = { chat: '', manifest: src, section: 'gigs', space: 'space-1', post: '' };
     expect(selected).toHaveBeenLastCalledWith(page);
     // An app names what is open by its address, as in a manifest
     // It isn't one the reader found, which would stay in the menu
-    expect(menuProperties(page).pages).toHaveLength(1);
+    expect(menuProperties(page).items).toHaveLength(1);
     nav.selected = menuProperties(page).selected as StrAppNav['selected'];
     await nav.updateComplete;
     expect(tree().selected).toBe(id);
 
     const row = () => [...root().querySelectorAll<HTMLElement>('.entry button')].pop();
     row()?.click();
-    expect(opened).toHaveBeenLastCalledWith({ ...target, item: 'zine' });
+    expect(opened).toHaveBeenLastCalledWith({ ...target, entry: 'zine' });
     const chat = { chat: 'zine', manifest: '', section: '', space: '', post: '' };
     expect(selected).toHaveBeenLastCalledWith(chat);
     nav.selected = menuProperties(chat).selected as StrAppNav['selected'];
@@ -157,7 +157,7 @@ describe("an entry's page in <str-app-nav> (#868)", () => {
   it("stands for the same page of the app's, and in a flat menu the entry stays", async () => {
     stops.push(registerManifestAt(src, manifest()));
     const chats = { id: 'chats', label: 'Chats', entries: ['str-things'] };
-    const { nav, shown, setPages } = await show({ pages: [chats, { id: 'own', src }] });
+    const { nav, shown, setPages } = await show({ items: [chats, { id: 'own', src }] });
     await expect.poll(shown).toContain('The zine');
     await setPages([ZINE]);
     await expect.poll(shown).not.toContain('The zine');
