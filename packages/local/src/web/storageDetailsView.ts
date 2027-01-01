@@ -1,11 +1,11 @@
 /** What a synced storage uses: its code and size, and the relays that pass it on */
 
-import { css, html, nothing } from 'lit';
-import type { StorageDetails } from '../storageDetails';
+import { css, html, nothing, type TemplateResult } from 'lit';
+import type { StorageDetails, SyncRelay } from '../storageDetails';
 import type { StorageDetailsMessages } from './storageDetailsMessages';
 import { bytesText } from './storageMessages';
 
-const relayHost = (url: string): string => url.replace(/^wss?:\/\//, '').replace(/\/$/, '');
+export const relayHost = (url: string): string => url.replace(/^wss?:\/\//, '').replace(/\/$/, '');
 
 export const storageDetailsStyles = css`
   .note {
@@ -31,10 +31,19 @@ export const storageDetailsStyles = css`
   }
 `;
 
-/** `keyRelays`: the Nostr relays with its key, where it is kept there (the user's own) */
+type Part = TemplateResult | typeof nothing;
+
+/**
+ * `keyRelays`: the Nostr relays with its key, where it is kept there (the user's own). `relayPart`:
+ * more beside each of Evolu's relays; `relaysEnd`: under them
+ */
 export const storageDetailsView = (
   details: StorageDetails & { keyRelays?: string[] },
-  m: StorageDetailsMessages
+  m: StorageDetailsMessages,
+  {
+    relayPart,
+    relaysEnd = nothing,
+  }: { relayPart?: (relay: SyncRelay) => Part; relaysEnd?: Part } = {}
 ) => html`<dl class="details">
   <dt>${m.storage}</dt>
   <dd><code>${details.code}</code><span class="note" part="hint">${m.storageHint}</span>${
@@ -44,14 +53,16 @@ export const storageDetailsView = (
   }</dd>
   <dt>${m.relays}</dt>
   ${details.relays.length === 0 ? html`<dd>${m.noRelays}</dd>` : nothing}
-  ${details.relays.map(
-    ({ url, status, error, upToDateSince: since }) => html`<dd>
+  ${details.relays.map((relay) => {
+    const { url, status, error, upToDateSince: since } = relay;
+    return html`<dd>
       ${relayHost(url)}
       <span class="note" part="hint"
         >${m.relayStatus(status, since === undefined ? undefined : new Date(since * 1000), error)}</span
-      >
-    </dd>`
-  )}
+      >${relayPart?.(relay) ?? nothing}
+    </dd>`;
+  })}
+  ${relaysEnd === nothing ? nothing : html`<dd>${relaysEnd}</dd>`}
   ${
     details.keyRelays
       ? html`<dt>${m.keyRelays}</dt>

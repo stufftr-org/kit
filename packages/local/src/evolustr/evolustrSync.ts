@@ -8,6 +8,7 @@
 
 import type { ConnectResult, Evolustr } from '@evolustr/client';
 import type { Nip07 } from '@evolustr/core';
+import { fail } from '@stufftr/core/helpers/result';
 import { DEFAULT_RELAYS, DRY_RUN_CHANGE_EVENT, isDryRun } from '@stufftr/signer';
 import { deviceId, notifyOutboxChanged } from '../browser/device';
 import { indexedDbStorage } from '../browser/indexedDb';
@@ -193,6 +194,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     synced.onChange(notifyOutboxChanged);
     notifyOutboxChanged();
     await settingsBridge.attach(syncedSettings, settingSyncs);
+    opened?.followRelays(syncedSettings);
     remember(true);
     return put({ state: 'ready', status: client?.status() ?? null });
   };
@@ -420,6 +422,11 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       return () => {
         detailListeners.delete(listener);
       };
+    },
+    setRelays: async (relays) => {
+      if (current.state !== 'ready' || !opened) return fail('Sync is not on');
+      await sending.flush();
+      return opened.setRelays(relays);
     },
     turnOn,
     settled: resync,

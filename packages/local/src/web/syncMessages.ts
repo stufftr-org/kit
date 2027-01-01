@@ -34,6 +34,17 @@ export interface SyncMessages extends StorageDetailsMessages {
   turnOff: string;
   /** Opens what sync uses: the storage's code and the relays */
   details: string;
+  /** The field for an Evolu relay of the user's own, in Details */
+  addRelayLabel: string;
+  addRelayHint: string;
+  addRelay: string;
+  removeRelay: string;
+  /** The accessible name of `removeRelay` */
+  removeRelayOf: (relay: string) => string;
+  /** Beside it while no other relay has everything */
+  removeRelayLater: string;
+  /** Adding or removing one failed */
+  relayProblem: (reason: string) => string;
   /** Instead of `ready` when no relay takes the data; `full`: it is over the relay's limit */
   notPassed: (full: boolean) => string;
   /** What the user is asked to do */
@@ -83,6 +94,14 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
   turnOff: 'Turn sync off on this device',
   ...DEFAULT_STORAGE_DETAILS_MESSAGES,
   details: 'Details',
+  addRelayLabel: 'Add a relay (Evolu)',
+  addRelayHint:
+    'For example your own. It gets everything from this device, and your other devices use it too. After that you can remove the old one.',
+  addRelay: 'Add relay',
+  removeRelay: 'Remove',
+  removeRelayOf: (relay) => `Remove ${relay}`,
+  removeRelayLater: 'Once another relay has everything.',
+  relayProblem: (reason) => `The relays stay as they were: ${reason}`,
   notPassed: (full) =>
     full
       ? 'Your devices don’t get each other’s changes: the relay between them takes no more data from you. Everything is still on this device.'

@@ -26,6 +26,7 @@ vi.mock('./open', async () => {
       onFailure: () => {},
       onReopen: () => {},
       watch: () => {},
+      followRelays: () => {},
       openEpochs: async () => undefined,
       onDetails: () => {},
       details: async () => undefined,

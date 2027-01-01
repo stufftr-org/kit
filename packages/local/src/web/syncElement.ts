@@ -16,6 +16,7 @@ import { refusedBy } from '../storageDetails';
 import { storageDetailsStyles, storageDetailsView } from './storageDetailsView';
 import './storeSettings';
 import { DEFAULT_SYNC_MESSAGES, type SyncMessages } from './syncMessages';
+import { addRelay, removeRelay, type SyncRelaysView } from './syncRelays';
 import { syncStyles } from './syncStyles';
 
 @customElement('str-post-sync')
@@ -32,6 +33,10 @@ export class NostrPostSync extends StrElement {
   /** "Start over" was pressed: its warning and confirmation show */
   @state() _confirmStartNew = false;
   @state() _details?: SyncDetails;
+  /** Stays open when sync opens again, with other relays */
+  @state() _isDetailsOpen = false;
+  @state() _isChangingRelays = false;
+  @state() _relayProblem?: string;
   _unsubscribe?: () => void;
 
   get _m(): SyncMessages {
@@ -97,6 +102,32 @@ export class NostrPostSync extends StrElement {
 
   async _loadDetails(): Promise<void> {
     this._details = await this.sync?.details().catch(() => undefined);
+  }
+
+  async _setRelays(relays: string[]): Promise<boolean> {
+    this._isChangingRelays = true;
+    this._relayProblem = undefined;
+    const done = await this.sync?.setRelays(relays);
+    this._isChangingRelays = false;
+    if (done?.success === false) this._relayProblem = this._m.relayProblem(done.error.message);
+    return done?.success === true;
+  }
+
+  /** What sync uses; without a relay the app keeps it on the device, so there is none to choose */
+  _renderDetails(details: SyncDetails) {
+    const { relays } = details;
+    if (relays.length === 0) return storageDetailsView(details, this._m);
+    const view: SyncRelaysView = {
+      relays,
+      m: this._m,
+      isBusy: this._isChangingRelays,
+      ...(this._relayProblem ? { problem: this._relayProblem } : {}),
+      onChange: (next) => this._setRelays(next),
+    };
+    return storageDetailsView(details, this._m, {
+      relayPart: (relay) => removeRelay(relay, view),
+      relaysEnd: addRelay(view),
+    });
   }
 
   /** Where each sort of data goes (`<str-store-settings>`) */
@@ -190,9 +221,15 @@ export class NostrPostSync extends StrElement {
         <span class="note" part="hint">${m.notBackup}</span>
         ${this._renderStores()} ${
           this._details
-            ? html`<details part="content">
+            ? html`<details
+                part="content"
+                ?open=${this._isDetailsOpen}
+                @toggle=${(e: Event) => {
+                  this._isDetailsOpen = (e.target as HTMLDetailsElement).open;
+                }}
+              >
                 <summary part="label">${m.details}</summary>
-                ${storageDetailsView(this._details, m)}
+                ${this._renderDetails(this._details)}
               </details>`
             : nothing
         }

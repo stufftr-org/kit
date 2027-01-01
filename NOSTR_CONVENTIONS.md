@@ -103,6 +103,16 @@ We write no settings events of our own: a value an app keeps for the user on Nos
 
 Proposed in [ADR-0025](adr/0025-keeping-values.md).
 
+## Where the user's synced storage is
+
+What a user syncs between their devices passes through Evolu relays, the app's or ones they chose (#546).
+Their choice is a kind 30078 event on the relays that have the storage's key, one per storage:
+
+- `["d", "stufftr:storage-relays:<code>"]`, the code `<str-post-sync>` shows: a hash of the storage's public id, which opens nothing
+- the content, encrypted to the user's own key with NIP-44: `{ "relays": ["wss://evolu.example"] }`
+
+`created_at` is when they chose; the storage itself has the same with that time (`setAt`), and the newer one counts.
+
 ## Roles in plain text
 
 A reference field mapped to an `a` tag and to the content of a plain-text kind (kind 1, NIP-52 calendar events) appends one line per entity after the text, `<field label>: nostr:naddr1…` (NIP-27), e.g. a gig's `Performers: nostr:naddr1…`.

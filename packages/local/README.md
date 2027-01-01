@@ -297,10 +297,11 @@ They load only while sync is on.
     `false`: no keeper is registered (the app may register its own, `registerSettingsKeeper`).
   - The signer is the user's NIP-07 one by default; `signer`, `relays`, `cache` and `evolu` (Evolu's config, e.g. `transports`) are for other signers (NIP-46) and tests.
 
-  Returns `{ state(), subscribe(listener), details(), onDetails(listener), turnOn(), settled(), choices(), joinChoices(joins), removeSynced(ref), unlock(recoveryPhrase?), resolveVaultChange(choice, recoveryPhrase?), turnOff(deleteLocalData?), forget(pubkey), items, settings, client(), evolu() }`.
+  Returns `{ state(), subscribe(listener), details(), onDetails(listener), setRelays(relays), turnOn(), settled(), choices(), joinChoices(joins), removeSynced(ref), unlock(recoveryPhrase?), resolveVaultChange(choice, recoveryPhrase?), turnOff(deleteLocalData?), forget(pubkey), items, settings, client(), evolu() }`.
   `state()` is `off`, `signedOut` (on, waiting for a sign-in), `connecting` (`step`: what it waits on, a request to the signer (`publicKey`, `signerInfo`, `signerKey`, `signature`, `encryption`, `passkey`: each may wait for the user to approve it there) or evolustr's step (`lookingUpVault`, `creatingVault`, `publishingVault`, `openingDatabase`), type `ConnectStep`, shown by `<str-post-sync>`; `slow`: still connecting after 20 s, the signer may be waiting for the user; `otherTab`: waiting while sync runs in another tab of the app that doesn't share its worker (a browser without `SharedWorker`, or another build); it takes over when that closes), `ready` (with evolustr's `status`), `needsUserAction` (`signerUnlock`, `passkey`, `recoveryPhrase`, `setupStrong`), `vaultChanged` (its `reason`, the user's `options`, `advice`, and `relays`: how many relays answered the lookup, of how many; type `VaultChange`. evolustr reports "not found" and "not every relay answered" alike as `missing`: sync tells them apart from the relays' answers (#677). `unreachable`: a relay didn't answer and none that did had the vault, so it may be safe there: no choices, try again (`turnOn()`); never start over or republish then. `missing`: every relay answered without it; the recovery phrase isn't offered (it opens a vault the relays have: once the vault is found, evolustr asks for it if needed), and with no copy on this device `advice` is `useAnotherDevice`) or `error` (its `message`; also when the database can't start here, e.g. its SQLite file didn't load, instead of waiting at Unlock, and when sync couldn't start at all, e.g. its code didn't load, instead of waiting at Connecting; Retry turns it on again).
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer or passkey answers, and `error` when they fail or throw.
-  `details()` is, once ready, what sync uses: `code` (the same on every device that shares the storage; a hash of the database's public id, it opens nothing), Evolu's `relays` (each `url`, `status`, with `Error` its `error`, `upToDateSince`), `bytes` (the size a relay counts) and `keyRelays`, the Nostr relays with the encrypted key; `onDetails` tells when a relay's status changes. `<str-post-sync>` shows them under "Details".
+  `details()` is, once ready, what sync uses: `code` (the same on every device that shares the storage; a hash of the database's public id, it opens nothing), Evolu's `relays` (each `url`, `status`, with `Error` its `error`, `upToDateSince`, and `hasAll`: it has everything, of earlier epochs too), `bytes` (the size a relay counts) and `keyRelays`, the Nostr relays with the encrypted key; `onDetails` tells when a relay's status changes. `<str-post-sync>` shows them under "Details".
+  `setRelays(relays)` is the user's choice of Evolu relays for this storage, on all their devices: see [their own relay](#the-users-own-evolu-relay).
   `items` is the outbox's item store (set as the browser outbox's, unless `outbox: false`); `settings` the app's settings, synced and local.
   `settings` is also the `private` [keeper](#keepers) (registered when sync starts, unless `keepSettings: false`), so components keep values there.
   What was kept here while sync was off moves over when it's ready: the signed-in account's items only (the database is that account's; another account's on a shared device stay here), and the synced settings that waited here, which then leave the device, so the next account to sign in doesn't get them too; turning it off, at any moment, keeps the synced items and settings on the device, local only.
@@ -311,6 +312,26 @@ They load only while sync is on.
   A synced item is written on this device first and leaves it once the database has it. When the browser ends Evolu's worker (Android does in the background), sync opens again by itself.
 - `evoluItemStore(evolu, owner?)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`; with `owner` (the database's account) the item store refuses another account's items.
   Settings follow the shard signer's model: a row per setting, its name and JSON value.
+
+### The user's own Evolu relay
+
+The app's relays (`evolu: { transports }`) are the default, and without them it is Evolu's public test relay, which may delete data.
+A user can choose others for their storage under "Details" in `<str-post-sync>`, or by `setRelays(relays)` (`wss://…`; `ws:` only on the same device):
+
+1. They add a relay. It gets the whole history from the device, and the other devices use it too.
+2. Once it has everything (`hasAll`), the old one can be removed.
+
+The choice is kept in two places, and the newer one counts:
+
+- Beside the storage's key: a kind 30078 event on the same Nostr relays, `d` `stufftr:storage-relays:<code>`, encrypted to the user.
+  A new device finds the storage by it, and every device when the old relay is gone.
+- In the storage itself, a synced setting: for a device that only reaches the old relay, and for other open tabs.
+
+`setRelays` changes nothing when no Nostr relay takes the event or the signer refuses.
+An app that keeps the database on the device (`transports: []`) offers no choice.
+
+Evolu's relay is a small server, `@evolu/relay` on npm: [how to host one](https://www.evolu.dev/docs/relay#hosting-evolu-relay).
+It has to take storages by any id: each epoch has its own.
 
 ### `/build`: SQLite's wasm with a fallback
 
