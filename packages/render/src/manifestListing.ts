@@ -29,7 +29,7 @@ export const MANIFEST_LISTING: Envelope = {
   id: MANIFEST_LISTING_ID,
   version: '0.1.0',
   metadata: {
-    name: 'Post type or page',
+    name: 'Manifest',
     description: 'A published manifest as a list shows it: its name, description and version',
   },
   body: [
@@ -52,7 +52,7 @@ export const MANIFEST_LISTING: Envelope = {
   ],
 } as unknown as Envelope;
 
-/** Published post types and pages (their type labels, `typeLabelTags`): a feed's `tagFilters` */
+/** Published manifests (their type labels, `typeLabelTags`): a feed's `tagFilters` */
 export const MANIFEST_LIST_FILTER: Record<string, string[]> = {
   '#L': [TYPE_LABEL_NAMESPACE],
   '#l': ['manifest', 'dashboard'],

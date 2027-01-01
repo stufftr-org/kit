@@ -82,7 +82,7 @@ Any list takes anything a filter can use, also what the table doesn't name: peop
 
 What is ours in them: [NOSTR_CONVENTIONS.md](../../NOSTR_CONVENTIONS.md#lists-nip-51).
 `typeOfList(list)` tells a list's type, `itemFromText(text, type)` reads a pasted address, key, id, link or `#topic` as an item, and `createdTypes("standard" | "all")` names those a reader may create.
-A page shows posts from one with `{ "$list": "<address>" }` in its [filters](../../MANIFEST.md#filters).
+A manifest shows posts from one with `{ "$list": "<address>" }` in its [filters](../../MANIFEST.md#filters).
 
 ### The list field
 

@@ -44,7 +44,7 @@ How a place becomes a page that reviews, photos and events link: [Places and ven
 | [`@stufftr/plugin-reference`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-reference/README.md) | `StrReference` | Links to other posts and pages |
 | [`@stufftr/plugin-profile`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-profile/README.md) | `StrProfile` | People (`p` tags) |
 | [`@stufftr/plugin-identifier`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-identifier/README.md) | `StrIdentifier` | Ids on other sites (`i` tags) |
-| [`@stufftr/plugin-spec`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-spec/README.md) | `StrSpec` | A json-render spec, e.g. a page's body in the dashboard editor |
+| [`@stufftr/plugin-spec`](https://github.com/stufftr-org/kit/blob/main/packages/plugin-spec/README.md) | `StrSpec` | A json-render spec, e.g. a manifest's body in its editor |
 | [`@stufftr/list`](https://github.com/stufftr-org/kit/blob/main/packages/list/README.md) | `StrList` | The lists the author saves to ([saving to lists](/reference/manifest.md#saving-to-lists)) |
 
 A field of your own is a plugin: [Plugins](/guide/plugins.md).

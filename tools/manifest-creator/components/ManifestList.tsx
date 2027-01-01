@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Published post types and pages (Q40.5 on #560): a feed of kind-30078 events with the
+ * Published manifests (Q40.5 on #560): a feed of kind-30078 events with the
  * `manifest` label, each shown compactly with the manifest listing (`MANIFEST_LISTING_ID` of
  * `@stufftr/render/manifestListing`: name, description, version; the author is the card's).
  * "Mine" lists the signed-in user's, "Everyone's" all of them. Edit on one opens it in the editor;
