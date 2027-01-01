@@ -58,6 +58,24 @@ describe('quorum reads', () => {
 });
 
 describe('publishSpaced', () => {
+  it('takes only "a newer one is there" as done, not any "newer" (#792)', async () => {
+    const statusOf = async (message: string) => {
+      const publishOne = () => Promise.reject(new Error(message));
+      return (await publishSpaced([ev('a', 1, 1)], ['r'], { publishOne }))[0]?.status;
+    };
+    for (const message of [
+      'replaced: have newer event',
+      'blocked: a newer version already exists',
+      'invalid: there is a newer event for this address',
+    ])
+      expect(await statusOf(message)).toBe('newer');
+    for (const message of [
+      'blocked: please use a newer client',
+      'restricted: upgrade to a newer version of your app',
+    ])
+      expect(await statusOf(message)).toBe('failed');
+  });
+
   it('retries rate limits, counts duplicates and newer versions as done', async () => {
     const tries = new Map<string, number>();
     const publishOne = async (relay: string, event: SignedEvent) => {

@@ -32,8 +32,14 @@ export interface SpacedOptions {
 const isRateLimit = (message: string) => /rate-?limit|too much|too many|slow down/i.test(message);
 /** Already there (NIP-01 `duplicate:`) */
 const isDuplicate = (message: string) => /^duplicate:/i.test(message);
-/** The relay holds a newer version at this address */
-const isNewer = (message: string) => /newer/i.test(message);
+/**
+ * The relay holds a newer version at this address: strfry's `replaced: have newer event` and others'
+ * wordings, not any refusal with "newer" in it, like "please use a newer client" (#792)
+ */
+const isNewer = (message: string) =>
+  /^replaced:/i.test(message) ||
+  /\b(have|has|holds?|is|exists)\b.{0,20}\bnewer (event|version|one)\b/i.test(message) ||
+  /\bnewer (event|version|one)\b.{0,20}\b(exists|stored|found|already)\b/i.test(message);
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
