@@ -8,9 +8,11 @@ import { join } from 'node:path';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { builtInPost } from '@stufftr/manifest/envelopeLoader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { REVIEW_ENVELOPE } from '@stufftr/plugin-stars';
 import { buildPostEvents, extractPrefillFromEvent } from '@stufftr/posts';
 import { describe, expect, it } from 'vitest';
+import review from '../../lib/manifests/reviewV1.json';
+
+const REVIEW = review as Envelope;
 
 const guide = readFileSync(join(import.meta.dirname, '../../../../docs/guide/reviews.md'), 'utf8');
 const inGuide = (id: string): Envelope => {
@@ -40,7 +42,7 @@ const values = {
 };
 
 describe('the general review', () => {
-  const post = builtInPost(REVIEW_ENVELOPE);
+  const post = builtInPost(REVIEW);
   const event = publish(post, values);
 
   it('is a review other apps read', () => {
@@ -67,7 +69,7 @@ describe('the general review', () => {
 
 describe('a review that extends it', () => {
   it('keeps its fields and adds its own', () => {
-    const album = builtInPost(inGuide('album-review-v1'), [REVIEW_ENVELOPE]);
+    const album = builtInPost(inGuide('album-review-v1'), [REVIEW]);
     expect(album.fields.map(({ id }) => id)).toEqual([
       'title',
       'rating',
@@ -79,6 +81,6 @@ describe('a review that extends it', () => {
     expect(tag(event, 'm')).toEqual([['album']]);
     expect(tag(event, 'year')).toEqual([['1959']]);
     expect(tag(event, 'rating')).toEqual([['0.800']]);
-    expect(tag(event, 'd')).not.toEqual(tag(publish(builtInPost(REVIEW_ENVELOPE), values), 'd'));
+    expect(tag(event, 'd')).not.toEqual(tag(publish(builtInPost(REVIEW), values), 'd'));
   });
 });

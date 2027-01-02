@@ -21,6 +21,7 @@ import { ARTIST_ENVELOPE } from '../../../examples/gigs/src/lib/artistManifest';
 import { EVENT_MEDIA_ENVELOPE } from '../../../examples/gigs/src/lib/eventMediaManifest';
 import { GIG_ENVELOPE } from '../../../examples/gigs/src/lib/gigManifest';
 import support from '../../../examples/support/support-v1.json';
+import review from '../lib/manifests/reviewV1.json';
 import venueEntity from '../lib/manifests/venueEntityV1.json';
 import venueReview from '../lib/manifests/venueReviewV1.json';
 
@@ -32,6 +33,7 @@ export const PUBLISHED: readonly Envelope[] = [
   MEDIA_POST_ENVELOPE,
   STANDARD_WIKI_ENVELOPE,
   MANIFEST_POST,
+  review as Envelope,
   // Venues, gigs, support pages
   venueEntity as Envelope,
   venueReview as Envelope,

@@ -63,7 +63,7 @@ A category's `rating` of 0 is a score: none at all of it. An overall `rating` of
 
 ### Extend the general review
 
-`review-v1` (`REVIEW_ENVELOPE` of `@stufftr/plugin-stars`) is a review of anything: what, stars, a text, photos.
+`review-v1` is a review of anything: what, stars, a text, photos. It is published from the account of stufftr, so `extends` names its address.
 A review of one sort of thing `extends` it and adds what is its own, here the mark `album` and a year:
 
 ```json
@@ -71,7 +71,7 @@ A review of one sort of thing `extends` it and adds what is its own, here the ma
   "$schema": "stufftr:manifest@0.1.0",
   "id": "album-review-v1",
   "version": "1.0.0",
-  "extends": "review-v1",
+  "extends": "30078:5cb8926e9443580638187403cf6e0696cb23be84f670040e1d46f4b52b3cf90c:stufftr:review-v1",
   "metadata": {
     "name": "Album review"
   },

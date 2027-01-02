@@ -24,7 +24,6 @@ checkNow(starsPlugin, 9, rating)?.errors; // ['Rating must be between 1 and 5']
 | --- | --- |
 | `starsPlugin` | The field: checks a rating, writes it to a tag and reads it back |
 | `starsRange(field?)` | The rating's range: the value schema's `minimum` and `maximum`, default 1 to 5 |
-| `REVIEW_ENVELOPE` | The general review (`review-v1`), for reviews of one sort of thing to `extends` ([guide](https://stufftr.org/kit/docs/guide/reviews#extend-the-general-review)) |
 | `chapterRatingsPlugin` | The field of [chapter ratings](#strchapterratings-in-a-post-type): checks the points (`ChapterPoints`), writes their `rating` tags and reads them back |
 | `chapterActions` | Its field action: the points from the text, when it is published |
 | `chaptersOf(field)` | The field's chapters (`RatedChapter`) |

@@ -17,4 +17,3 @@ export {
   readChapters,
 } from './chapters';
 export { starsPlugin, type StarsPluginConfig, starsRange } from './core';
-export { REVIEW_ENVELOPE } from './review';

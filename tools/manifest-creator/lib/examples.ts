@@ -10,7 +10,6 @@ import { CALENDAR_EVENT_ENVELOPE } from '@stufftr/calendar';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { registeredEnvelope } from '@stufftr/manifest/envelopeRegistry';
 import { MEDIA_POST_ENVELOPE } from '@stufftr/plugin-media';
-import { REVIEW_ENVELOPE } from '@stufftr/plugin-stars';
 import absintheTasting from './manifests/absintheTastingV1.json';
 import beerEntity from './manifests/beerEntityV1.json';
 import beerReview from './manifests/beerReviewV1.json';
@@ -25,6 +24,7 @@ import geoReview from './manifests/geoReviewV1.json';
 import simplePost from './manifests/kind1SimplePost.json';
 import movieReview from './manifests/movieReviewV1.json';
 import productReview from './manifests/productReviewV1.json';
+import review from './manifests/reviewV1.json';
 import savePlace from './manifests/savePlaceV1.json';
 import venueEntity from './manifests/venueEntityV1.json';
 import venueMedia from './manifests/venueMediaV1.json';
@@ -55,6 +55,8 @@ export const EXAMPLES: Record<string, Envelope> = {
   'venue-media': envelope(venueMedia),
   'venue-review': envelope(venueReview),
   'blog-post': envelope(blogPost),
+  // A review of anything, for reviews of one sort of thing to extend (#1137)
+  review: envelope(review),
   'cafe-review': envelope(cafeReview),
   'movie-review': envelope(movieReview),
   'product-review': envelope(productReview),
@@ -63,7 +65,7 @@ export const EXAMPLES: Record<string, Envelope> = {
 };
 
 /** Packages' post types the examples extend, before their components have registered them */
-const PACKAGE_PARENTS: Envelope[] = [CALENDAR_EVENT_ENVELOPE, MEDIA_POST_ENVELOPE, REVIEW_ENVELOPE];
+const PACKAGE_PARENTS: Envelope[] = [CALENDAR_EVENT_ENVELOPE, MEDIA_POST_ENVELOPE];
 
 /**
  * Every post type an example may extend: the examples and the packages' parents. The one list for
@@ -77,7 +79,7 @@ export const EXAMPLE_PARENTS: readonly Envelope[] = [
 /**
  * A parent by reference: an example by its id or an address ending with it
  * (`30078:<pubkey>:stufftr:<id>`), else a post type registered by id (the standard kind 1 post,
- * a package's built-in ones; the calendar event, the photos and videos post, the review)
+ * a package's built-in ones; the calendar event, the photos and videos post)
  */
 export const exampleByRef = (ref: string): Envelope | undefined =>
   EXAMPLE_PARENTS.find((example) => example.id === ref || ref.endsWith(`:${example.id}`)) ??
