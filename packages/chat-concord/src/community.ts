@@ -4,6 +4,7 @@ import { type CommunityState, PERM } from '@applesauce/concord';
 import type { ConcordCommunity } from '@applesauce/concord/client';
 import { communityChannelPermissions, compareChannelOrder } from '@applesauce/concord/helpers';
 import type { Conversation, Rumor, TransportContext } from '@stufftr/chat';
+import { newestEvery } from '@stufftr/core/helpers/newestEvery';
 import { isRestricted, UNSUPPORTED } from './access';
 import { type ChannelReader, readChannel } from './channel';
 import type { KnownChannels } from './known';
@@ -16,6 +17,8 @@ import { type Stream, until } from './streams';
 
 /** The user's keys may still be on their way when the first message is written */
 const READY_MS = 10_000;
+/** How often a community's changes are shown at most */
+const SHOW_MS = 250;
 
 const targetOf = (community: string, channel: string): string => `${community}:${channel}`;
 const idOf = (target: string): string => `concord:${target}`;
@@ -221,7 +224,22 @@ export function followCommunity(
     joinedAt: membership.joinedAt,
     removed: membership.removed,
   });
-  const following = states.subscribe(show);
+  // While a community is read, its state changes with every member; what opens or hides something shows at once
+  const soon = newestEvery(SHOW_MS, show);
+  let urgent: string | undefined;
+  const following = states.subscribe((state) => {
+    const { channels, material, banlist, members } = state;
+    const now = [
+      members.has(pubkey),
+      ...channels.map((c) => `${c.channel_id} ${c.name}`),
+      ...material.channels.map((held) => held.id),
+      ...banlist,
+    ].join();
+    if (now === urgent) return soon.update(state);
+    urgent = now;
+    soon.drop();
+    show(state);
+  });
   const current$: Stream<boolean> = community.authoritative$;
   const confirming = current$.subscribe((is) => {
     if (is === isCurrent) return;
@@ -238,7 +256,11 @@ export function followCommunity(
   return {
     send: async (target, rumor) => {
       // Right after a start its channels may still be on their way
-      await until(states, () => readers.has(idOf(target)), READY_MS);
+      const isRead = (state: CommunityState): boolean => {
+        if (!readers.has(idOf(target))) show(state);
+        return readers.has(idOf(target));
+      };
+      await until(states, isRead, READY_MS);
       const channel = community.getChannel(splitTarget(target).channel);
       const reader = readers.get(idOf(target));
       if (!channel || !reader) throw new Error("This channel can't be written in");
@@ -256,6 +278,7 @@ export function followCommunity(
     },
     stop: () => {
       following.unsubscribe();
+      soon.drop();
       confirming.unsubscribe();
       stopPicture();
       removed.unsubscribe();

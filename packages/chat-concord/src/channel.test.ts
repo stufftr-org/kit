@@ -37,10 +37,20 @@ function pretendChannel() {
       return { unsubscribe: () => listeners.delete(tell) };
     },
   });
+  let tellSync: (status: { current: string; history: string }) => void = () => {};
+  const syncStatus$ = {
+    subscribe: (next: typeof tellSync) => {
+      tellSync = next;
+      next({ current: 'running', history: 'idle' });
+      return { unsubscribe: () => {} };
+    },
+  };
   return {
-    channel: { timelineWindow$ } as unknown as ConcordChannel,
+    channel: { timelineWindow$, syncStatus$ } as unknown as ConcordChannel,
+    /** The relays gave all they have */
+    synced: () => tellSync({ current: 'settled', history: 'settled' }),
     add: (...rumors: Rumor[]) => {
-      all = [...all, ...rumors];
+      all = [...all, ...rumors].sort((a, b) => a.created_at - b.created_at);
       for (const listener of [...listeners]) listener();
     },
     listeners,
@@ -61,15 +71,26 @@ const open = (channel: ConcordChannel) => {
 };
 
 describe('readChannel', () => {
-  it('reads further back than one page, also when much comes at once', () => {
+  it('reads further back than one page, also when much comes at once', async () => {
     const { channel, add, listeners } = pretendChannel();
     add(...range(1, 300));
     const { got, reader } = open(channel);
-    expect(got.size).toBe(300);
+    await expect.poll(() => got.size).toBe(300);
     add(...range(301, 900));
-    expect(got.size).toBe(900);
+    await expect.poll(() => got.size).toBe(900);
     reader.stop();
     expect(listeners.size).toBe(0);
+  });
+
+  it('keeps only the newest page live, and finds older ones that come late', async () => {
+    const { channel, add, synced, listeners } = pretendChannel();
+    add(...range(501, 1000));
+    const { got } = open(channel);
+    await expect.poll(() => [got.size, listeners.size]).toEqual([500, 1]);
+    add(...range(301, 500));
+    expect(got.size).toBe(500);
+    synced();
+    await expect.poll(() => [got.size, listeners.size]).toEqual([700, 1]);
   });
 
   it("keeps the user's own message back until the chat has its final id", async () => {

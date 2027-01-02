@@ -10,9 +10,17 @@ and description, channels, roles and bans. Someone else's messages can be remove
 
 ```ts
 import { concordTransport } from '@stufftr/chat-concord';
-import { browserPictures, indexedDbConcordStorage } from '@stufftr/chat-concord/browser';
+import {
+  browserPictures,
+  indexedDbConcordHistory,
+  indexedDbConcordStorage,
+} from '@stufftr/chat-concord/browser';
 
-const concord = concordTransport({ storage: indexedDbConcordStorage, pictures: browserPictures });
+const concord = concordTransport({
+  storage: indexedDbConcordStorage,
+  history: indexedDbConcordHistory,
+  pictures: browserPictures,
+});
 createChat({ signer, transports: [concord] });
 ```
 
@@ -147,9 +155,12 @@ gives it to `openLink(link)` of `<str-chat-new no-button>` (`@stufftr/chat/web`)
   page load. Someone without a community isn't asked.
   It never leaves the device: `communityKeys` of `@stufftr/chat`'s `CHAT_CONTRACT` (at most `device`,
   a `secret`). `forgetChat` removes it.
-- What the library reads from relays stays in memory and is read again after a reload. The messages
-  themselves are kept by `@stufftr/chat`, as for every transport. Whoever is in the community can read
-  them from the relays again, so signing out doesn't ask about them, and the user's sync doesn't take them.
+- What the library read from relays (members, roles, messages) is kept too, so a community opens without
+  being read again: an IndexedDB database per community (`stufftr-concord-history:…`,
+  `indexedDbConcordHistory` of `/browser`, the `history` option of `concordTransport`). Like the messages
+  `@stufftr/chat` keeps, it isn't encrypted; the keys aren't in it. It is emptied when the user leaves the
+  community, and removed by `forgetChat`. Whoever is in the community can read all of it from the relays
+  again, so signing out doesn't ask about it, and the user's sync doesn't take it.
 
 ## Joining a large community
 The community opens as soon as its channels are known. Members and messages follow, and the join is

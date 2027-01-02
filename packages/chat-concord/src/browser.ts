@@ -1,7 +1,9 @@
-/** @stufftr/chat-concord/browser - Memberships kept in IndexedDB, and communities' pictures */
+/** @stufftr/chat-concord/browser - Memberships and history kept in IndexedDB, and communities' pictures */
 
+import { Envelopes } from '@applesauce/concord/client';
 import { ANY_FILE_SERVERS } from '@stufftr/plugin-media';
 import { uploadBlobs } from '@stufftr/signer';
+import type { ConcordHistory } from './history';
 import type { PictureTools } from './pictures';
 import type { ConcordStorage } from './storage';
 
@@ -38,6 +40,32 @@ export function indexedDbConcordStorage(pubkey: string): ConcordStorage {
     clear: () => change((values) => values.clear()),
   };
 }
+
+const HISTORY = 'stufftr-concord-history:';
+
+/**
+ * What the library read from relays (members, roles, messages), a database per account and community.
+ * It empties one when the user leaves. Not encrypted, like the chat's own messages
+ */
+export const indexedDbConcordHistory: ConcordHistory = {
+  database: Envelopes.createIndexedDBEnvelopeDatabaseFactory({ prefix: HISTORY }),
+  clear: async (pubkey) => {
+    const databases = (await indexedDB.databases?.()) ?? [];
+    const names = databases.flatMap(({ name }) =>
+      name?.startsWith(HISTORY) && name.includes(pubkey) ? [name] : []
+    );
+    await Promise.all(
+      names.map(
+        (name) =>
+          new Promise<void>((done, failed) => {
+            const request = indexedDB.deleteDatabase(name);
+            request.addEventListener('success', () => done());
+            request.addEventListener('error', () => failed(request.error));
+          })
+      )
+    );
+  },
+};
 
 /** As large as a picture is shown, on sharp screens */
 const THUMBNAIL = 128;

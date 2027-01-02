@@ -1,5 +1,6 @@
 /** @stufftr/chat-concord - Concord communities as a transport of @stufftr/chat. Experimental. */
 
+export type { ConcordHistory } from './history';
 export {
   type CommunityInvite,
   type CommunityManager,
