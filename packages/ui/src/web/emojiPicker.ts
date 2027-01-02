@@ -3,16 +3,21 @@
  * the one picked. The library behind it (emoji-picker-element) and the emoji load when the first
  * picker is on the page; nothing comes from another host. The library keeps the emoji and the
  * ones used most in a database of the browser. Colors come from the tokens.
+ * `custom`: emoji with pictures of their own, in a group of their own; those load from where they are.
  */
 
 import type { Picker } from 'emoji-picker-element';
-import { css, html } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { css, html, type PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import type { PictureEmoji } from '../emoji';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
 
 export interface EmojiPick {
+  /** The character, or a custom emoji's `:shortcode:` */
   emoji: string;
+  /** A custom emoji's picture */
+  image?: string;
 }
 
 /** How long the picker waits for an idle moment, in milliseconds */
@@ -81,6 +86,8 @@ export class StrEmojiPicker extends StrElement {
     `,
   ];
 
+  @property({ attribute: false }) custom: readonly PictureEmoji[] = [];
+
   @state() _picker?: Picker;
 
   override connectedCallback(): void {
@@ -89,13 +96,23 @@ export class StrEmojiPicker extends StrElement {
     void makePicker().then(
       (picker) => {
         picker.addEventListener('emoji-click', (e) => {
-          const emoji = e.detail.unicode;
-          if (emoji) this._pick({ emoji });
+          const { emoji, unicode } = e.detail;
+          if (unicode) this._pick({ emoji: unicode });
+          else if ('url' in emoji) this._pick({ emoji: `:${emoji.name}:`, image: emoji.url });
         });
         this._picker = picker;
       },
       (error: unknown) => console.warn('Couldn’t load the emoji', error)
     );
+  }
+
+  override willUpdate(changed: PropertyValues<this>): void {
+    if (!this._picker || !(changed.has('custom') || changed.has('_picker'))) return;
+    this._picker.customEmoji = this.custom.map(({ shortcode, image }) => ({
+      name: shortcode,
+      shortcodes: [shortcode],
+      url: image,
+    }));
   }
 
   _pick(detail: EmojiPick): void {

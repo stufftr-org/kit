@@ -44,6 +44,24 @@ describe('a rating on a scale other apps share (#1004)', () => {
   });
 });
 
+describe('0 (#1045)', () => {
+  const from0 = { ...outOf(), input: { value: { schema: { minimum: 0, maximum: 5 } } } };
+
+  it('is a score for a category, and where the range starts at 0', () => {
+    expect(toScale(0, outOf(10), 'fraction', true)).toBe('0.000');
+    expect(fromScale('0.000', outOf(10), 'fraction', true)).toBe(0);
+    expect(toScale(0, from0, 'fraction')).toBe('0.000');
+    expect(fromScale('0', from0, 'fraction')).toBe(0);
+  });
+
+  it('is never whole stars, and nothing isn’t 0', () => {
+    expect(toScale(0, from0, 'stars')).toBeUndefined();
+    expect(fromScale('0', from0, 'stars')).toBeUndefined();
+    expect(fromScale(' ', from0, 'fraction', true)).toBeUndefined();
+    expect(toScale(undefined, from0, 'fraction', true)).toBeUndefined();
+  });
+});
+
 describe('which tags are a target’s', () => {
   const target = (extra: Partial<NostrTarget>) =>
     ({ kind: 34259, target: 'tag', tagName: 'rating', ...extra }) as NostrTarget;

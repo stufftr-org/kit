@@ -6,7 +6,7 @@ A visual tool for creating and testing stufftr manifests.
 
 ## Features
 
-- 📝 One editor for post types and pages (#697, Q40.2 on #560): a post of the manifest form (`editManifest` of `@stufftr/web/manifest-editor`, the same parts plain-HTML pages use), its keys as fields and its body as the spec field: the manifest's elements as a tree (add, remove and order children; `visible`, `repeat`, `on`), and each element's props (picked in the tree, or on the page as it is drawn, #947) as a form generated from its component's contract, drawn with the same field components posts use
+- 📝 One editor for all manifests (#697, Q40.2 on #560): a post of the manifest form (`editManifest` of `@stufftr/web/manifest-editor`, the same parts plain-HTML pages use), its keys as fields and its body as the spec field: the manifest's elements as a tree (add, remove and order children; `visible`, `repeat`, `on`), and each element's props (picked in the tree, or on the page as it is drawn, #947) as a form generated from its component's contract, drawn with the same field components posts use
 - 🔍 The manifest as JSON in the editor's ⋯ menu (Form / JSON), both ways; components changed since it was written are warned about at the body, with "Migrate"
 - 📐 Panels by width: the editor beside the preview, its tree and element form side by side or stacked by its width; on a phone, Editor / Preview tabs and the field's own Tree / Page / Element tabs
 - ✅ Issues while editing, shown at the element: the envelope's checks and the spec against the registered components' contracts
@@ -18,7 +18,7 @@ A visual tool for creating and testing stufftr manifests.
 - 🧾 Wiki entity manifests: `wikiConfig` on `StrPost`, and the entity type of picker fields (`entityManifest`) and of venue fields' wiki page (`wikiEntity`)
 - 🔎 Wiki panel for entity manifests: find an entity, view it, edit it (from the newest or any older version) and publish it with your signer (or into the test log in test mode), browse its versions and find its reviews
 - 🌗 Light, dark or the system's theme (the header's `<str-theme-editor mode="compact">`; Customize opens the full editor), for the page and every component in it, kept in this browser
-- 🌐 Published post types and pages (Mine, Everyone's): a feed of their kind-30078 events, each as its name, description, version and author (`MANIFEST_LISTING` of `@stufftr/render`); Edit opens one in the editor, which says above Publish whether it publishes a new post type or replaces yours; Delete is in each one's ⋯ menu
+- 🌐 Published manifests (Mine, Everyone's): a feed of their kind-30078 events, each as its name, description, version and author (`MANIFEST_LISTING` of `@stufftr/render`); Edit opens one in the editor, which says above Publish whether it publishes a new post type or replaces yours; Delete is in each one's ⋯ menu
 - ✨ "Fill with AI" in the preview form's ⋯ menu (`@stufftr/ai/web`): fills it from a text or an image, with your own Claude or Gemini key, kept in this browser
 - 🔗 Embed panel: the post type as a snippet for any website, or as a page to share
 - 🗂️ Lists on an event's page: `StrFeed`, `StrGallery`, `StrAgenda`, `StrEntities` and `StrAggregate` elements after the fields, e.g. its reviews, photos and videos, gigs, or wiki entities of another type in a role, each with an optional "Add" button

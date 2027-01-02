@@ -18,7 +18,7 @@ formatMarkdown({ text: 'Hello', start: 0, end: 5 }, 'bold').text; // '**Hello**'
 
 | Export | Does |
 | --- | --- |
-| `renderMarkdown(text, options?)` | Safe HTML: raw HTML is shown as text, `javascript:` links aren't links, links open in a new tab. `images: false` makes pictures links, so reading loads nothing |
+| `renderMarkdown(text, options?)` | Safe HTML: raw HTML is shown as text, `javascript:` links aren't links, links open in a new tab. `images: false` makes pictures links, so reading loads nothing; `emoji` (`[{ shortcode, image }]`, NIP-30) shows `:shortcode:` as its picture |
 | `markdownText(text)` | The text without Markdown signs, for a preview or a notification |
 | `markdownRuns(text)` | The text in parts with their formatting, for an editor of your own |
 | `formatMarkdown(edit, format)`, `shortcutFormat(key)`, `MARKDOWN_FORMATS` | Formatting the selection of a text box, and the keyboard shortcuts for it |

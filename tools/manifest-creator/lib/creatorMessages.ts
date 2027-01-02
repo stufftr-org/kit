@@ -1,10 +1,10 @@
 /**
  * The creator's own user-facing text (beside the messages of the elements it composes), in
- * English: the list of published post types and pages (Q40.5 on #560).
+ * English: the list of published manifests (Q40.5 on #560).
  */
 
 export const creatorMessages = {
-  listHeading: 'Published post types and pages',
+  listHeading: 'Published manifests',
   listTabs: { mine: 'Mine', all: 'Everyone’s' },
   /** "Mine" while no one is signed in */
   signInForMine: 'Sign in to see yours.',

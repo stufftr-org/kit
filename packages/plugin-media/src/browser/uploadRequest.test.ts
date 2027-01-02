@@ -1,5 +1,11 @@
+import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { uploadFailureKind, uploadWithProgress, uploadWithRetry } from './uploadRequest';
+import {
+  createNip98AuthToken,
+  uploadFailureKind,
+  uploadWithProgress,
+  uploadWithRetry,
+} from './uploadRequest';
 
 /** What each request does, in order: answer with a status, fail, or never answer */
 type Behaviour = { status: number; body?: string } | 'network-error' | 'hang';
@@ -73,6 +79,20 @@ const settle = async (promise: Promise<unknown>, ms: number) => {
   await vi.advanceTimersByTimeAsync(ms);
   return caught;
 };
+
+describe('createNip98AuthToken', () => {
+  it('names the file it is for, so it allows no other (#779)', async () => {
+    vi.stubGlobal('window', {
+      nostr: { getPublicKey: async () => 'pk', signEvent: async (event: unknown) => event },
+    });
+    const token = await createNip98AuthToken('https://up.example', 'POST', await sha256Hex(file));
+    expect(JSON.parse(atob(token ?? '')).tags).toEqual([
+      ['u', 'https://up.example'],
+      ['method', 'POST'],
+      ['payload', '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881'],
+    ]);
+  });
+});
 
 describe('uploadWithProgress', () => {
   it('returns the hosted URL', async () => {

@@ -30,8 +30,12 @@ export const tagFiltersOf = (tags: unknown): Record<`#${string}`, string[]> => {
   );
 };
 
-/** True when `tag` says nothing `other` doesn't: same values, empty slots aside, and `other` is longer */
+/**
+ * True when `tag` says nothing `other` doesn't: same values, empty slots aside, and `other` is
+ * longer. A `rating`'s third value names what else is rated: never the overall one again
+ */
 export const isCoveredBy = (tag: Tag, other: Tag): boolean =>
+  tag[0] !== 'rating' &&
   other.length > tag.length &&
   tag.every((value, i) => value === other[i] || (i > 1 && value === ''));
 

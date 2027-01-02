@@ -206,7 +206,7 @@ const appendTagValue = (
 ) => {
   const target = 'target' in field ? (field as ResolvedPostField).target : undefined;
   if (target?.scale) {
-    const scaled = toScale(value, field, target.scale);
+    const scaled = toScale(value, field, target.scale, !!target.tagExtra?.length);
     if (scaled) tags.push([tagName, scaled, ...(target.tagExtra ?? [])]);
     return;
   }

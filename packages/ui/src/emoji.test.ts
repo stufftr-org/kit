@@ -21,6 +21,12 @@ describe('findEmoji', () => {
     expect(await findEmoji('BEER')).toContainEqual({ emoji: '🍺', shortcode: 'beer' });
   });
 
+  it('finds custom ones too, before others that fit as well', async () => {
+    const beer = { shortcode: 'Beer', image: 'https://a.example/beer.png' };
+    expect((await findEmoji('beer', 8, [beer]))[0]).toEqual({ emoji: ':Beer:', ...beer });
+    expect(await findEmoji('rocket', 8, [beer])).not.toContainEqual(expect.objectContaining(beer));
+  });
+
   it('finds nothing for text that is no shortcode, and at most `limit`', async () => {
     expect(await findEmoji('foo bar')).toEqual([]);
     expect(await findEmoji('zzzz')).toEqual([]);

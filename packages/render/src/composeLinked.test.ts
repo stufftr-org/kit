@@ -59,6 +59,46 @@ describe('composeLinked', () => {
     );
   });
 
+  describe('with `copy`', () => {
+    const params = {
+      manifest: 'm',
+      links: [{ from: 'page', to: 'about', checked: true }],
+      copy: [
+        { from: 'page.id', to: 'reviewed' },
+        { from: 'version', to: 'version' },
+        { from: 'missing', to: 'other' },
+      ],
+    };
+    const copied = (event: object, values = { version: '1.0.0' }) => {
+      const request = composeLinkedRequest(params, { event: { ...host.event, ...event } }, values);
+      return typeof request === 'string' ? request : request.copied;
+    };
+
+    it('says which version is viewed, and what its fields say', () => {
+      expect(copied({})).toEqual({ reviewed: 'e1', version: '1.0.0' });
+      expect(copied({ id: undefined })).toEqual({ version: '1.0.0' });
+    });
+
+    it('copies nothing from a private post, and no lists or objects', () => {
+      expect(copied({ private: true })).toBeUndefined();
+      expect(copied({}, { version: ['1.0.0'] as unknown as string })).toEqual({ reviewed: 'e1' });
+    });
+
+    it('fills only fields the new post has', () => {
+      const field = { id: 'version', type: 'string' as const, uiPlugin: 'text', mapTo: [] };
+      const post = { id: 'm', version: '1', fields: [field] } as unknown as NostrPostManifest;
+      expect(
+        composeLinkedPrefill(post, [], undefined, { version: '1.0.0', reviewed: 'e1' })
+      ).toEqual({ version: '1.0.0' });
+    });
+
+    it('gives a reason when it is no list of from and to', () => {
+      expect(typeof composeLinkedRequest({ ...params, copy: [{ from: 'x' }] }, host)).toBe(
+        'string'
+      );
+    });
+  });
+
   it('gives a reason without params or a viewed post', () => {
     const links = [{ from: 'page' }];
     expect(typeof composeLinkedRequest({ links }, host)).toBe('string');

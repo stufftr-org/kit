@@ -1,5 +1,6 @@
 /** #124: zapping a post from its menu and a person with `StrZap`, and who zapped them */
 import { finalizeEvent } from 'nostr-tools/pure';
+import { testInvoice } from '../../packages/plugin-payment/src/invoice.testHelpers';
 import { menuItem, openDemo, openMenu, pasteManifest } from './support/demo';
 import { expect, itemOf, test } from './support/fixtures';
 import { seedEvent } from './support/seed';
@@ -90,7 +91,7 @@ test('A post is zapped from its menu, which shows who zapped it', async ({
         },
       });
     asked = JSON.parse(url.searchParams.get('nostr') ?? '');
-    const pr = 'lnbc210n1pexample0qqqqq';
+    const pr = testInvoice();
     // Dated after the request, however long the page took to open
     if (asked) receipt(asked, pr, service, -60);
     return route.fulfill({ headers, json: { pr } });

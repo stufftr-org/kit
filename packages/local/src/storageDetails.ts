@@ -6,6 +6,8 @@ export interface SyncRelay {
   status: 'Syncing' | 'Synced' | 'Disconnected' | 'Error';
   /** With `Error`: Evolu's name of it, e.g. `ProtocolQuotaError` (the relay's limit per user) */
   error?: string;
+  /** It has everything of the storage now, of earlier epochs too */
+  hasAll?: boolean;
   /** Unix seconds: when this device last got up to date with it */
   upToDateSince?: number;
 }

@@ -6,6 +6,8 @@
  * and the field plugin. Import '@stufftr/plugin-payment/web' for the elements.
  */
 export { bitcoinAddress, bitcoinMethod, bitcoinUri, btcAmount } from './bitcoin';
+export { checkInvoice } from './invoice';
+export type { LightningError } from './lightningError';
 export {
   DEFAULT_AMOUNTS,
   paymentPlugin,
@@ -30,7 +32,6 @@ export {
   type InvoiceOptions,
   invoiceUrl,
   isLightningAddress,
-  type LightningError,
   type LightningTarget,
   lightningAddressUrl,
   type PayParams,

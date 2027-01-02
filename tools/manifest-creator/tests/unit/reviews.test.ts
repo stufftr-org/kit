@@ -11,6 +11,7 @@ import '@stufftr/plugin-venue/web';
 import '@stufftr/plugin-wiki-entity/web';
 import '@stufftr/web/built-in-fields';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { chaptersOf, readChapters } from '@stufftr/plugin-stars';
 import {
   buildPostEvents,
   extractPrefillFromEvent,
@@ -114,6 +115,14 @@ describe('a review with categories', () => {
     ]);
   });
 
+  it('keeps the overall one beside a category with the same score (#1120)', () => {
+    const same = publish('cafe-review-v1', { ...venueValues, coffeeQuality: 4 }).review;
+    expect(tagsNamed(same, 'rating')).toEqual([
+      ['rating', '0.800'],
+      ['rating', '0.800', 'coffee'],
+    ]);
+  });
+
   it('reads each by its name, in any order', () => {
     const read = extractPrefillFromEvent({ ...review, tags: [...review.tags].reverse() }, cafe);
     expect(read).toMatchObject({ rating: 4, wifiRating: 2, coffeeQuality: 5, noiseLevel: 3 });
@@ -175,5 +184,59 @@ describe('older reviews (kind 30078)', () => {
       expect(kinds).toContain(34259);
       expect(kinds).not.toContain(30078);
     }
+  });
+});
+
+describe('a review with points for its chapters (#1045)', () => {
+  const tasting = postOf('absinthe-tasting-v1');
+  const text =
+    '## Barva\n10/10\nSytě olivově zelená.\n\n## Louche\n9/10\n\n## Aroma\n15/20\n\n## Tělo\n10/10\n\n## Chuť\n13/20\nHohohó!\n\n## Celkový dojem\n6/10';
+  const absinthe = [{ dTag: 'talewanderer', resolvedPubkey: pubkey, externalIds: [] }];
+  const { review } = publish('absinthe-tasting-v1', { absinthe, rating: 4, text });
+
+  it('publishes the text as written, the main rating first, then the average and each chapter', () => {
+    expect(review.content).toBe(text);
+    expect(review.tags.filter(([name = '']) => !['a', 'alt'].includes(name))).toEqual([
+      ['m', 'absinthe'],
+      ['L', 'ISO-639-1'],
+      ['l', 'cs', 'ISO-639-1'],
+      ['d', `absinthe:30818:${pubkey}:talewanderer`],
+      ['s', '4'],
+      ['rating', '0.800'],
+      ['rating', '0.817', 'average'],
+      ['rating', '1.000', 'color'],
+      ['rating', '0.900', 'louche'],
+      ['rating', '0.750', 'aroma'],
+      ['rating', '1.000', 'body'],
+      ['rating', '0.650', 'taste'],
+      ['rating', '0.600', 'overall'],
+      ['L', 'stufftr'],
+      ['l', 'absinthe-tasting-v1', 'stufftr'],
+    ]);
+  });
+
+  it('is read back, and an edit of the text changes its points', () => {
+    const read = extractPrefillFromEvent(review, tasting);
+    const ratings = { color: 10, louche: 9, aroma: 15, body: 10, taste: 13, overall: 6 };
+    expect(read).toMatchObject({ rating: 4, text, ratings });
+    const edited = { ...read, text: text.replace('9/10', '/10') };
+    const again = publish('absinthe-tasting-v1', edited).review;
+    expect(tagsNamed(again, 'rating').map(([, , name]) => name)).toEqual([
+      undefined,
+      'average',
+      'color',
+      'aroma',
+      'body',
+      'taste',
+      'overall',
+    ]);
+  });
+
+  it('starts with the headings of its chapters, each with its place for points', () => {
+    const field = (id: string) => tasting.fields.find((f) => f.id === id);
+    const start = field('text')?.input?.value?.schema as { default: string };
+    const { read, unknown } = readChapters(start.default, chaptersOf(field('ratings')));
+    expect(read.map(({ problem }) => problem)).toEqual(Array(6).fill('noPoints'));
+    expect(unknown).toEqual([]);
   });
 });

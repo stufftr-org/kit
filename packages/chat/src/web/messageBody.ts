@@ -3,6 +3,7 @@
  * loads from other servers unless the user asks, or already writes with these people.
  */
 
+import { type CustomEmoji, splitCustomEmoji } from '@stufftr/core/nostr/customEmoji';
 import { linkRules, viewLink } from '@stufftr/plugin-links';
 import { renderMarkdown } from '@stufftr/plugin-markdown';
 import '@stufftr/plugin-links/web';
@@ -49,6 +50,10 @@ export interface BodyContext {
   answer?: (drafts: readonly MessageDraft[]) => void;
 }
 
+/** A custom emoji (NIP-30) */
+export const emojiPicture = (emoji: string, image: string) =>
+  html`<img class="str-custom-emoji" src=${image} alt=${emoji} title=${emoji} referrerpolicy="no-referrer" />`;
+
 const MENTION = /(?:nostr:|@)*(n(?:pub|profile)1[02-9ac-hj-np-z]+)/g;
 
 /** Punctuation of a name means nothing in Markdown */
@@ -67,9 +72,13 @@ const playable = (text: string): string | undefined =>
   );
 
 /** A text, below the card of the manifest it holds (#848) */
-const textBody = (text: string, message: ChatMessage, context: BodyContext): TemplateResult => {
+const textBody = (
+  text: string,
+  { message, emoji }: TimelineEntry,
+  context: BodyContext
+): TemplateResult => {
   const sent = manifestIn(text);
-  const plain = plainBody(text, context);
+  const plain = plainBody(text, context, emoji);
   return sent
     ? html`<str-chat-manifest
         exportparts="card, button"
@@ -81,16 +90,31 @@ const textBody = (text: string, message: ChatMessage, context: BodyContext): Tem
     : plain;
 };
 
-const plainBody = (text: string, context: BodyContext): TemplateResult => {
+/** A text without formatting, its custom emoji as pictures */
+const withPictures = (text: string, emoji: readonly CustomEmoji[]) =>
+  splitCustomEmoji(text, emoji).map((part) =>
+    typeof part === 'string' ? part : emojiPicture(`:${part.shortcode}:`, part.image)
+  );
+
+/** In a private chat a custom emoji stays its `:shortcode:`: its picture is on someone's server */
+const plainBody = (
+  text: string,
+  context: BodyContext,
+  inText: readonly CustomEmoji[] = []
+): TemplateResult => {
   const isPublic = context.level === 'public';
+  const emoji = isPublic ? inText : [];
   const content = showsPlugin(context.plugins, 'markdown')
     ? unsafeHTML(
         renderMarkdown(
           withNames(text, (name) => `**@${escapeMarkdown(name)}**`),
-          { images: isPublic }
+          { images: isPublic, emoji }
         )
       )
-    : withNames(text, (name) => `@${name}`);
+    : withPictures(
+        withNames(text, (name) => `@${name}`),
+        emoji
+      );
   const url = showsPlugin(context.plugins, 'links') ? playable(text) : undefined;
   return html`<div class="content" part="content">${content}</div>
     ${
@@ -169,7 +193,7 @@ export const messageBody = (entry: TimelineEntry, context: BodyContext): unknown
   }
   const question = questionOf(message);
   if (question) {
-    return html`${plainBody(question.text, context)}${questionChoices(question, entry, context)}${resharedNote(entry, m)}`;
+    return html`${plainBody(question.text, context, entry.emoji)}${questionChoices(question, entry, context)}${resharedNote(entry, m)}`;
   }
   const asked = joinRequestOf(message);
   if (asked) {
@@ -206,5 +230,5 @@ export const messageBody = (entry: TimelineEntry, context: BodyContext): unknown
         .messages=${m}
         ?auto=${own || isPublic || context.trusted}
       ></str-chat-file>`
-  )}${caption ? textBody(caption, message, context) : nothing}${resharedNote(entry, m)}`;
+  )}${caption ? textBody(caption, entry, context) : nothing}${resharedNote(entry, m)}`;
 };

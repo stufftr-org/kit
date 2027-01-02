@@ -16,7 +16,8 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { DEFAULT_AMOUNTS } from '../core';
-import { checkSettled, type LightningError, parseLightningTarget, payUri, payUrl } from '../lnurl';
+import type { LightningError } from '../lightningError';
+import { checkSettled, parseLightningTarget, payUri, payUrl } from '../lnurl';
 import {
   canZap,
   defaultPayDeps,
@@ -152,7 +153,7 @@ export class StrLightning extends StrElement {
   async _payWithWallet(): Promise<void> {
     if (!this._payment) return;
     this._status = 'paying';
-    const paid = await payWithWebln(this._payment.pr);
+    const paid = await payWithWebln(this._payment.pr, this._payment.amountMsat);
     if (this._status !== 'paying') return;
     if (paid.success) this._status = this._payment.zapRequest ? 'invoice' : 'paid';
     else {
@@ -247,7 +248,8 @@ export class StrLightning extends StrElement {
     const payee = this._payee?.success ? this._payee.data : undefined;
     const parsed = parseLightningTarget(target);
     const url = payee?.url ?? (parsed ? payUrl(parsed) : undefined);
-    if (!url) return html`<p class="str-hint">${this._m.loading}</p>`;
+    // Once the lookup failed, what went wrong is said below
+    if (!url) return this._payee ? nothing : html`<p class="str-hint">${this._m.loading}</p>`;
     const address = payee?.address ?? (parsed?.type === 'address' ? parsed.address : undefined);
     return html`<str-qr .text=${payUri(url)} .caption=${address ?? targetLabel(target)}></str-qr>`;
   }

@@ -7,7 +7,7 @@ import { canonicalAddress, fetchManifestAt, onRegisteredAtChange } from '@stufft
 import { knowOwnDraft } from '@stufftr/posts/browser';
 import { type PageMenu, pageMenu } from '@stufftr/render/pageMenu';
 import { onKnownPublicKeyChange } from '@stufftr/signer';
-import type { NavPage } from './items';
+import type { NavItem } from './items';
 
 /** The menu, as reading its pages needs it */
 interface PagesReader {
@@ -51,7 +51,7 @@ function followPages(menu: PagesReader): void {
 
 export async function readPage(
   menu: PagesReader,
-  { manifest, src }: Pick<NavPage, 'manifest' | 'src'>,
+  { manifest, src }: Pick<NavItem, 'manifest' | 'src'>,
   withEntries: readonly string[]
 ): Promise<PageMenu | undefined> {
   followPages(menu);

@@ -47,7 +47,7 @@ Kind 34259 is no NIP yet. [Brainstorm, Regulars and Unbnd](https://github.com/No
 | `g`, `location` | Where a place is |
 | `imeta` | Photos (NIP-92); their addresses are in the text too |
 
-A `rating` of 0 means no score.
+A category's `rating` of 0 is a score: none at all of it. An overall `rating` of 0 is read as no score, unless the field's `minimum` is 0.
 
 ## In a post type
 
@@ -134,6 +134,14 @@ The thing has only a title here, so its `d` is made from that: a second review o
 For a thing with an address or an id, give the post its own `dTagTemplate` with the mode `id`, as `venue-review-v1` does.
 
 The keys: [manifest reference](/reference/manifest.md).
+
+## Points for chapters
+
+<!--@include: ../../packages/plugin-stars/README.md#chapters-->
+
+`absinthe-tasting-v1` is one, in Czech. Its `fixedTags` say the language (`["l", "cs", "ISO-639-1"]`, NIP-32):
+
+<!--@manifest: absintheTastingV1#@post.props,ratings-->
 
 ## Finding them
 

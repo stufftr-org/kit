@@ -50,6 +50,7 @@ export function buildRowContext(
     trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
     canWrite: element.mode !== 'read' && !conversation.closed && !conversation.readOnly,
     canReact,
+    customEmoji: element._customEmoji,
     ...(canReact
       ? {
           answer: (drafts: readonly MessageDraft[]) => {

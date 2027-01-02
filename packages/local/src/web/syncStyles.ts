@@ -16,6 +16,11 @@ export const syncStyles = css`
   summary {
     cursor: pointer;
   }
+  .add-relay {
+    display: grid;
+    gap: var(--str-space-2);
+    margin-top: var(--str-space-2);
+  }
   label {
     display: flex;
     flex-direction: column;

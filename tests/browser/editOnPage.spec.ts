@@ -77,7 +77,7 @@ async function openEditor(page: Page, props: Record<string, unknown> = {}) {
   );
   const editor = page.locator('str-spec-editor');
   const box = (name: RegExp) =>
-    editor.getByRole('group', { name: 'Elements on the page' }).getByRole('button', { name });
+    editor.getByRole('group', { name: 'Elements in the manifest' }).getByRole('button', { name });
   await expect(box(/^news/)).toBeVisible();
   const propsOf = (id: string) =>
     editor.evaluate(
@@ -165,7 +165,7 @@ test('In the manifest creator, also on a phone (#947)', async ({ page, shot }) =
   const creator = await openCreator(page);
   await openExample(creator, 'Location Review');
   await creator.editor.getByRole('button', { name: 'Page', exact: true }).click();
-  const boxes = creator.editor.getByRole('group', { name: 'Elements on the page' });
+  const boxes = creator.editor.getByRole('group', { name: 'Elements in the manifest' });
   const field = boxes.getByRole('button', { name: /^review/ });
   await field.click();
   const heading = creator.properties.getByRole('heading', { level: 3 });

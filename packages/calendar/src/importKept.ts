@@ -60,7 +60,8 @@ export function importLink(name: string, text: string): Omit<ImportLink, 'id'> |
   return url ? { name: name.trim() || new URL(url).hostname, url } : undefined;
 }
 
-const isCalendarAddress = (address: string): boolean =>
+/** Whether an address is a calendar's */
+export const isCalendarAddress = (address: string): boolean =>
   addressParts(address)?.kind === CALENDAR_KIND;
 
 /** An id for a link or an action */

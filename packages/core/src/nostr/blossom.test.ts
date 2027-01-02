@@ -60,11 +60,25 @@ describe('Blossom uploads', () => {
   });
 
   it("reads a server's blob descriptor", () => {
-    expect(
-      readBlobDescriptor({ url: 'https://x/y', sha256: hash.toUpperCase(), size: 5, type: '' })
-    ).toEqual({ url: 'https://x/y', sha256: hash, size: 5 });
-    expect(readBlobDescriptor({ url: 'https://x/y' })).toBeUndefined();
+    const url = `https://blossom.example/${hash}.jpg`;
+    expect(readBlobDescriptor({ url, sha256: hash.toUpperCase(), size: 5, type: '' })).toEqual({
+      url,
+      sha256: hash,
+      size: 5,
+    });
+    expect(readBlobDescriptor({ url })).toBeUndefined();
     expect(readBlobDescriptor(null)).toBeUndefined();
+  });
+
+  it("refuses a file's URL that isn't public https or names another file (#779)", () => {
+    for (const url of [
+      `http://blossom.example/${hash}.jpg`,
+      `https://192.168.1.2/${hash}.jpg`,
+      'javascript:alert(1)',
+      `https://blossom.example/${'0'.repeat(64)}.jpg`,
+      'https://blossom.example/photo.jpg',
+    ])
+      expect(readBlobDescriptor({ url, sha256: hash })).toBeUndefined();
   });
 
   it("lists a user's servers from their kind 10063 event", () => {

@@ -14,7 +14,8 @@ name: nsite (main)
 # - secret NSITE_SEC: an nbunksec for the key the sites are published under, not the previews'
 #   key. The key stays in a bunker: run `nsyte ci` (v0.28.1 matches), connect it to the bunker
 #   holding the key, allow signing kinds 24242 (upload authorisations) and 35128 (the named
-#   site); it prints nbunksec1…, a password-like credential. One per repository (same key), so
+#   site), and for manifests.yml 30078 (manifests); it prints nbunksec1…, a password-like
+#   credential. One per repository (same key), so
 #   each can be revoked in the bunker alone. The bunker must be online when this runs.
 # - variable NSITE_PUBKEY: that key's public key, npub or hex
 # - optional variables, shared with the previews: NSITE_GATEWAY, NSITE_RELAYS, NSITE_SERVERS

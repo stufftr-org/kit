@@ -23,7 +23,7 @@ json-render is a dependency of this package and `json-render-lit` only, Zod of t
   - `user` (`pubkey`) and `signedIn`;
   - `screen` (`width`, `height`);
   - `event` (the viewed post's `address` and `id`);
-  - `space` (the group space the page runs in, `id` and `name`: where `persist`'s `community` values go);
+  - `space` (the group space the manifest runs in, `id` and `name`: where `persist`'s `community` values go);
   - `lockFilters`: the host app's lock of lists' removable filters (#700), `true` or names; a component with a `lockFilters` input gets it as `hostLockFilters`, which wins over the manifest's.
 
   Only the app sets it.
@@ -123,7 +123,7 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 
 `@stufftr/render/componentVersions`: `migrateEnvelope(envelope, versionOf)` (the above, pure), `catalogVersions(catalog)` (a type's current version from a catalog), and `recordComponentVersions(envelope, versionOf)`, which a writer calls before publishing: `components` set to the current versions above `"0.1"` of the types its json-render bodies use (a type without a contract keeps its recorded version; the key left out when there's nothing to record, and the same envelope when nothing changes).
 
-`@stufftr/render/publishManifest`: the one path for publishing a manifest, a post type or a page, as its kind-30078 event (#560); `manifestPublisher` publishes the manifest form's post with it, and the spec field an inline post type.
+`@stufftr/render/publishManifest`: the one path for publishing a manifest, as its kind-30078 event (#560); `manifestPublisher` publishes the manifest form's post with it, and the spec field an inline post type.
 `manifestToPublish(manifest, versionOf?)` records the registered components' versions (as above).
 `manifestEvent(manifest, pubkey, versionOf?)` gives its unsigned event (`envelopeToEvent`: `d`, labels, `alt`), as written.
 `publishManifest(manifest, { relays?, versionOf? })` signs and publishes it with the page's signer, giving a `Result` of `{ event, address, relays }`; it fails with the relays' errors when none took it.
@@ -131,7 +131,7 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 
 `@stufftr/render/postPreview`: what a list shows of a post in a small box, as plain data: `postPreview(post, values)` gives `{ media, values }`, each value `{ id, text, long }` in the order of the post type's `preview`. `StrFeed` draws it with an `itemHeight`.
 
-`@stufftr/render/pageMenu`: a page's entries in an app's menu (#718), read from its manifest without drawing it: `pageMenu(manifest, { withEntries?, resolve? })` gives `{ name?, entries, sections }`, each section `{ id, label, icon?, entries, children }`; `entries` are the components in it with entries of their own (`withEntries`, registry ids).
+`@stufftr/render/pageMenu`: a manifest's entries in an app's menu (#718), read without drawing it: `pageMenu(manifest, { withEntries?, resolve? })` gives `{ name?, entries, sections }`, each section `{ id, label, icon?, entries, children }`; `entries` are the components in it with entries of their own (`withEntries`, registry ids).
 
 `@stufftr/render/addedPages`: the manifests a reader added to that menu, beside the app's own: `withAdded(added, address, isAdded)` gives the list of addresses with one added or taken out, `withAddedPages(pages, added, found, { add, remove })` the pages to show, each with its "Add" or "Remove". `<str-app-nav>` draws them.
 Sections shown on a condition or once per item are left out: the open page tells its real ones (`str-sections`).
@@ -169,14 +169,14 @@ The post's `rules` name the envelope's rules, or are rules written whole.
 
 - Reading and publishing its values (`postValues`, `valuesFromEvents`, `publishPost`, `standardsWarnings`) is `@stufftr/posts`'s (see [its README](../posts/README.md#publishing)), so publishing needs neither json-render nor Zod.
 - `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values, also while the field is empty (the field only shows the rule).
-- `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), an `naddr`'s relay hints read too, found by `@stufftr/manifest/lookup`'s address rule (`fetchManifestAt`; `registerManifestAt` makes one known without relays, an app's own, a demo's) and loaded with `loadForRender` once per address and relays, its parents too (a bare id in `extends` the author's first); a failure (not found, relays down, a parent missing: `missingParent(loaded)` names it) isn't kept, the next call tries again (#705).
+- `loadManifestAt(address, relays?)`: a manifest by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), an `naddr`'s relay hints read too, found by `@stufftr/manifest/lookup`'s address rule (`fetchManifestAt`; `registerManifestAt` makes one known without relays, an app's own, a demo's) and loaded with `loadForRender` once per address and relays, its parents too (a bare id in `extends` the author's first); a failure (not found, relays down, a parent missing: `missingParent(loaded)` names it) isn't kept, the next call tries again (#705).
 - `loadEventPostType(event, relays?)`: the post type an event is drawn with, by the event rule (`fetchManifestForEvent`): `{ loaded, ref, missing? }`; when the one it names isn't found (or doesn't fit it), its kind's (`kindPostType`), with `missing` naming it, so the post is drawn, never only an error (#691). `loadPostPage` uses it (its `missingType`) unless given a `postType`. A shown post's values (`postView`) leave out the tag values its text already shows (`withoutShownTags` of `@stufftr/posts`), so a card draws a photo written in the text once.
   `<address>#<element id>` is a post type placed inline in that dashboard (#701): `postTypePart` of `@stufftr/manifest`, whose `inlineParts(dashboard)` gives all of them by element id (`<str-render>`'s `postTypes`).
 
 ## Pages and numbers
 
-A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)).
-`@stufftr/render/renderComponents` registers, besides `str-post`, `str-dashboard` (`StrDashboard`: another page by its address, `src`) and `str-aggregate` (`StrAggregate`).
+A manifest's root doesn't have to be a `StrPost` (#696, [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)).
+`@stufftr/render/renderComponents` registers, besides `str-post`, `str-dashboard` (`StrDashboard`: another manifest by its address, `src`) and `str-aggregate` (`StrAggregate`).
 
 `StrAggregate`'s numbers, without a UI:
 
@@ -185,8 +185,8 @@ A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([
   Without `authors` it counts anyone's posts; the community's authors or the reader's web of trust as the default comes with #571.
 - `resolveAggregate(source)` (its [filters](../../MANIFEST.md#filters) with their lists read), `aggregateRows(events, resolved, post)` (values read with the post type's `mapTo`, the newest version of each post; a value its field doesn't accept, out of its range or not one of its options, doesn't count), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
 
-"Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, links: [{ from, to?, checked? }] }`, #698): a post of another type linking the viewed post (`/host/event`, `from: "page"`) and the pages a field of it links ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#lists-on-an-entity-page)).
-Without a UI: `composeLinkedRequest(params, host, values)` (the `ComposeLinkedRequest`: `manifest`, `link`, the viewed post's address, else its id, and `pages`, each `LinkedPage` with its `link`, `from`, `to` and `checked`, from the viewed post's `values`; a reason as a string when it can't run), `composeLinkedPrefill(post, pages, ticked?)` (each ticked page in its field, a list for a field taking several) and `composeLinkedTags(pages, ticked)` (the composer's `extraTags`: an `a` tag for each ticked page without a field).
+"Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, links: [{ from, to?, checked? }], copy?: [{ from, to }] }`, #698): a post of another type linking the viewed post (`/host/event`, `from: "page"`) and the pages a field of it links ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#lists-on-an-entity-page)).
+Without a UI: `composeLinkedRequest(params, host, values)` (the `ComposeLinkedRequest`: `manifest`, `link`, the viewed post's address, else its id, and `pages`, each `LinkedPage` with its `link`, `from`, `to` and `checked`, from the viewed post's `values`; a reason as a string when it can't run; `copied` is what `copy` found), `composeLinkedPrefill(post, pages, ticked?, copied?)` (each ticked page in its field, a list for a field taking several, and what was copied) and `composeLinkedTags(pages, ticked)` (the composer's `extraTags`: an `a` tag for each ticked page without a field).
 
 ## Editing a manifest (#697)
 

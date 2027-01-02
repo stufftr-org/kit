@@ -12,13 +12,14 @@ export const GUIDE_GROUPS = [
     ],
   },
   {
-    title: 'Your own post types and pages',
+    title: 'Your own manifests',
     pages: [
-      { title: 'Post types and pages', path: 'guide/post-types' },
+      { title: 'Post types and other manifests', path: 'guide/post-types' },
       { title: 'Fields', path: 'guide/fields' },
       { title: 'Reviews', path: 'guide/reviews' },
       { title: 'Example: places and venue pages', path: 'guide/example-venues' },
       { title: 'Example: beers and breweries', path: 'guide/example-beers' },
+      { title: 'Example: a store of pages', path: 'guide/example-store' },
     ],
   },
   {

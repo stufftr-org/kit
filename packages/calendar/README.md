@@ -290,8 +290,25 @@ On events made with manifests that publish calendar events (`publishesCalendarEv
 
 In the card's "⋯" menu:
 
+- "Suggest for a calendar" (`event-suggest`, `<str-calendar-suggest>` with the `event`): a public comment on somebody else's calendar, picked among those of the people the reader follows or by a pasted address, with a line `add:events:nostr:naddr1…` ([ADR-0035](../../adr/0035-suggested-items.md)). `DEFAULT_SUGGESTION_MESSAGES`. Parts: `input`, `button`, `primary`, `error`.
 - "Download .ics" (`event-ics`).
 - "Enhance with AI" (`event-enhance`), on an `editable` card in an app with `@stufftr/ai/web`: opens the card's editor with AI fill over it. The author publishes a new version, anyone else suggests the changes as an update comment.
+
+### `<str-calendar-suggestions address>` (`StrCalendarSuggestions`)
+
+"Suggested, not checked": the events that comments suggest for the calendar at `address`, and those that name it in an `a` tag (their authors' request, NIP-52), without what is in it.
+Those by people the calendar's owner follows come first, the others are folded.
+
+Its owner has "Add", which publishes the calendar again with the event, and declines in one of three ways:
+
+- "Decline" hides it for them and tells nobody (kept in their private space, else on this device)
+- "Answer" is a comment on the suggestion
+- 👎 is a reaction to it, or to the event its author asked with
+
+Everybody sees the last two under "Declined".
+Properties: `address`, `.relays`, `.messages` (`Partial<SuggestionMessages>`). Event: `str-list-change` (`{ list }`) after one was added. Parts: `header`, `button`, `input`, `error`, and the event's.
+
+Without the elements: `fetchSuggestions(address, { relays })` (`{ calendar, suggestions, followed }`), `suggestEvent(calendar, address, { note })`, `declineSuggestion(calendar, suggestion, { text })`, `hideSuggestion(calendar, suggestion, label)`, `fetchCalendar(address)`, `fetchFollowedCalendars(event)`; from events alone: `suggestionComment`, `suggestedIn(content)`, `suggestionsFor(calendar, events, answers)`, `suggestionAnswer`.
 
 ## `/react`
 
@@ -302,3 +319,5 @@ In the card's "⋯" menu:
 - `StrCalendarImport` (`<str-calendar-import>`): Publishes a calendar file’s events, checked against what is on relays
 - `StrCalendarSave` (`<str-calendar-save>`): Saves an event to the reader’s calendars
 - `StrIcsDownload` (`<str-ics-download>`): An event as an `.ics` file
+- `StrCalendarSuggest` (`<str-calendar-suggest>`): Suggests an event for somebody’s calendar
+- `StrCalendarSuggestions` (`<str-calendar-suggestions>`, `onChange`): What others suggest for a calendar; its owner adds or declines

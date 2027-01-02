@@ -89,6 +89,7 @@ export {
   bolt11AmountMsat,
   buildZapRequest,
   canZap,
+  checkInvoice,
   type DetectedPayment,
   defaultPayDeps,
   detectPayment,

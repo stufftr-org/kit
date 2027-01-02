@@ -1,0 +1,44 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "manifest-store-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Store",
+    "description": "Manifests people published, with their reviews."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "page",
+        "elements": {
+          "page": {
+            "type": "StrSection",
+            "props": {
+              "label": "Store",
+              "icon": "🧩"
+            },
+            "children": ["list"]
+          },
+          "list": {
+            "type": "StrFeed",
+            "props": {
+              "label": "Manifests",
+              "kinds": [30078],
+              "filters": [
+                {
+                  "#L": "stufftr.type",
+                  "#l": ["manifest", "dashboard"]
+                }
+              ],
+              "manifest": "manifest-page-v1",
+              "itemHeight": 180,
+              "itemWidth": 280
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

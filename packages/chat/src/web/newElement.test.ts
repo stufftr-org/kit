@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { town } from '../fixtures/town';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ann, me, town } from '../fixtures/town';
 import type { StrChatNew } from './newElement';
 import './newElement';
 
@@ -56,5 +57,54 @@ describe('an invite link an app was opened with', () => {
     await expect.poll(() => preview()?.community?.title).toBe('Village');
     preview()?.dispatchEvent(new CustomEvent('str-join'));
     await expect.poll(() => t.joined).toEqual([`${location.origin}/invite/naddr1abc#secret`]);
+  });
+});
+
+describe('a link to a person an app was opened with (#1080)', () => {
+  async function opened(hash: string) {
+    const t = await town();
+    history.replaceState(null, '', `/app?a=1#chat=${hash}`);
+    const element = document.createElement('str-chat-new') as StrChatNew;
+    Object.assign(element, { noButton: true, invites: true });
+    const selected = vi.fn();
+    element.addEventListener('chat-select', (e) => selected((e as CustomEvent).detail.id));
+    document.body.append(element);
+    const find = <T extends Element>(name: string) => element.shadowRoot?.querySelector<T>(name);
+    return { ...t, element, selected, find };
+  }
+
+  it('shows who it is while signed out, then "New chat" with them picked', async () => {
+    const { element, chat, selected, find } = await opened(encodeNpub(ann) ?? '');
+    expect(location.href).toMatch(/\/app\?a=1$/);
+    await expect
+      .poll(() => find<Element & { pubkey: string }>('str-chat-person')?.pubkey)
+      .toBe(ann);
+
+    element.chat = chat;
+    await expect
+      .poll(() => find<Element & { picked: { id: string }[] }>('str-chat-people')?.picked[0]?.id)
+      .toBe(ann);
+    expect(find('str-chat-person')).toBeFalsy();
+    expect(selected).not.toHaveBeenCalled();
+  });
+
+  it('opens the chat with them that is there already', async () => {
+    const { element, chat, selected, find } = await opened(ann);
+    const known = {
+      conversation: { id: 'town:ann', transport: 'town', target: 'ann', members: [me, ann] },
+      level: 'basic',
+    };
+    vi.spyOn(chat, 'list').mockResolvedValue([known] as never);
+    element.chat = chat;
+    await expect.poll(() => selected.mock.calls).toEqual([['town:ann']]);
+    expect(find('str-dialog')).toBeFalsy();
+  });
+
+  it("leaves a chat's own id in the address, for the app", async () => {
+    const { element, chat, find } = await opened('nip28%3Aabc');
+    element.chat = chat;
+    await element.updateComplete;
+    expect(location.hash).toBe('#chat=nip28%3Aabc');
+    expect(find('str-dialog')).toBeFalsy();
   });
 });

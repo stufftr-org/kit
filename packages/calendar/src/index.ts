@@ -132,3 +132,21 @@ export {
   similarEvents,
   titleSimilarity,
 } from './similar';
+export {
+  type SuggestedBy,
+  type Suggestion,
+  suggestedIn,
+  suggestionAnswer,
+  suggestionComment,
+  suggestionsFor,
+} from './suggestions';
+export {
+  type CalendarSuggestions,
+  declineSuggestion,
+  fetchCalendar,
+  fetchFollowedCalendars,
+  fetchSuggestions,
+  hideSuggestion,
+  type SuggestionRelayOptions,
+  suggestEvent,
+} from './suggestionRelays';

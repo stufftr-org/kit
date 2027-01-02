@@ -56,6 +56,8 @@ test('A review added on a beer page shows in its list and numbers, its next vers
   await add('Better from the tap', 'Only the review');
   await expect(list.getByText('Better from the tap')).toBeVisible();
   await expect(numbers).toContainText('2');
+  // Of two versions of one second, the one with the lower id stands (TODO(#1162))
+  await page.waitForTimeout(1_000);
   await add('Best from the tank', 'Only the review');
   await expect(list.getByText('Best from the tank')).toBeVisible();
   await expect(list.getByText('Better from the tap')).toHaveCount(0);

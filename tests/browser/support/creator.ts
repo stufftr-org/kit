@@ -95,7 +95,7 @@ export async function editAs(creator: Creator, view: 'Form' | 'JSON'): Promise<v
 export const jsonBox = (creator: Creator): Locator =>
   creator.editor.locator('.manifest-composer').getByRole('textbox').first();
 
-/** A list tab under "Published post types and pages" */
+/** A list tab under "Published manifests" */
 export async function listTab(creator: Creator, tab: 'Mine' | 'Everyone’s'): Promise<Locator> {
   await creator.editor.getByRole('tab', { name: tab }).click();
   return creator.editor.locator(`str-section#${tab === 'Mine' ? 'mine' : 'all'}`);

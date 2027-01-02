@@ -72,7 +72,7 @@ Manifest keys are in [Manifest reference](https://stufftr.org/kit/docs/reference
 `import '@stufftr/plugin-profile/components'` registers these components for manifests; each loads when one is placed (`/web/person`, `/web/follow` and `/web/person-scan` define them at once, `/react` has them too).
 `person` is an `npub`, `nprofile` or hex key.
 
-- `<str-person>` (`StrPerson`): a person's card: picture, name, NIP-05 address (not checked), website, what they say of themselves, Follow, their QR code and "Copy the public key". Without `person` it shows the signed-in user. `chat-link` (`chatLink`) adds "Start chat": the address that opens a chat, `{npub}` for the person, e.g. `#chat={npub}`. Parts: `avatar`, `title`, `text`, `link`, `button`, `error`.
+- `<str-person>` (`StrPerson`): a person's card: picture, name, NIP-05 address (not checked), website, what they say of themselves, Follow, their QR code and "Copy the public key", and plugins' buttons (actions at `person:card`), e.g. Zap of `@stufftr/plugin-payment`. Without `person` it shows the signed-in user. `chat-link` (`chatLink`) adds "Start chat": the address that opens a chat, `{npub}` for the person, e.g. `#chat={npub}`. Parts: `avatar`, `title`, `text`, `link`, `button`, `error`.
 - `<str-follow>` (`StrFollow`): Follow, or Following, which a click undoes. Nothing shows for the user themselves. Parts: `button`, `error`.
 - `<str-person-scan>` (`StrPersonScan`): "Scan a QR code" of a person with the camera, from an image or pasted (`<str-qr-scan>` of `@stufftr/plugin-qr`), then their card. A code that names nobody is shown as text and never opened. Also takes `chat-link`. Parts: `button`, `text`.
 

@@ -14,8 +14,8 @@ The file has every component and field of the kit; for smaller pages it comes [i
 
 | You want to | Go to |
 | --- | --- |
-| Make a form, a view or a page without code | [Manifest creator](https://stufftr.org/kit/manifest-creator/), or [ask an AI](/guide/with-ai) |
-| Understand manifests and write one | [Post types and pages](/guide/post-types), then [fields](/guide/fields) |
+| Make a form or a whole view without code | [Manifest creator](https://stufftr.org/kit/manifest-creator/), or [ask an AI](/guide/with-ai) |
+| Understand manifests and write one | [Post types and other manifests](/guide/post-types), then [fields](/guide/fields) |
 | Find a component, with a live example to copy | [Components](/components/) |
 | Put posts, a calendar, a wiki, a map or a chat on a page | [Posts and feeds](/guide/posts), [wikis, calendars and more](/guide/domains), [chat](/guide/chat) |
 | Give it your look | [Styling](/guide/styling) |

@@ -51,6 +51,8 @@ const PARTS = [
   'str-import-entry',
   'str-import-list',
   'str-calendar-save',
+  // In an event's ⋯ menu
+  'str-calendar-suggest',
   'str-chat-ask',
   'str-chat-community',
   'str-chat-details',

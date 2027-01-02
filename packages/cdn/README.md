@@ -53,8 +53,8 @@ The parts share their code (loaded once), and a field plugin's code loads only w
 | `split/article.js` | long-form articles (NIP-23) | +3 KB |
 | `split/list.js` | bookmark lists (NIP-51) | +7 KB |
 | `split/map.js` | maps: `<str-map>` with places from Nostr, OpenStreetMap and lists; Leaflet and the vector tiles load with the first map | +25 KB (+about 60 KB with the first map, +410 KB for vector tiles) |
-| `split/dashboard.js` | pages as data: `<str-dashboard>`, `<str-render>`, and an app's menu made from them, `<str-app-nav>`; each component they place loads on demand. Load `split/base.js` too when posts made with manifests show | +9 KB |
-| `split/dashboard-editor.js` | writing pages and post types: `editManifest` (a `<str-post>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
+| `split/dashboard.js` | manifests: `<str-dashboard>`, `<str-render>`, and an app's menu made from them, `<str-app-nav>`; each component they place loads on demand. Load `split/base.js` too when posts made with manifests show | +9 KB |
+| `split/dashboard-editor.js` | writing manifests: `editManifest` (a `<str-post>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
 | `split/pwa.js` | an installable app: install, update and offline elements, the service worker's registration, shares from other apps | +4 KB |
 | `split/ai.js` | "Fill with AI" in every form's menu, and `StrAiSettings` for pages (the reader's AI and key); the dialog, the settings and the AIs load when somebody opens one (`loadAi()` gives them to your own code: `askFill`, `registerAiProvider`, `rememberedKey`, `rememberedProvider`, `rememberKey`). Keys go to the page's sync, if it has one, where the user keeps them. Not in `stufftr.js` | +2 KB (+18 KB when opened, +about 100 KB when Claude or Gemini is asked) |
 | `split/sync.js` | drafts and settings synced between the user's devices (`startEvolustrSync`, `<str-post-sync>`); Evolu loads only when sync turns on | +85 KB (+about 1.5 MB at turn-on) |
@@ -123,7 +123,7 @@ Loading the bundle automatically registers every custom element:
 | Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and a post's options) |
 | Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each the type it names; `.manifest`: the post type it reads, never drawn; `.envelope`: a post type as written, drawn for the posts that name it (by label or `a` tag), e.g. the one an editor is writing; `.commentManifest`: the reply box's, an envelope drawn as written, a flat one by its id; `.manifestRelays=false`: relays the post types name aren't used) |
 | Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local`, `no-embed` and `no-edit` leave them out; with `.edit` it has "Edit", which calls it) |
-| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
+| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a manifest that isn't a post type; see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
 | Outbox | `<str-post-outbox>` (posts published later: drafts, timed posts, upload later; see [@stufftr/local](../local/README.md)) |
 | Storage | `<str-post-storage>` (what is kept on the device and how much space is left; free space; see [@stufftr/local](../local/README.md)) |
@@ -251,7 +251,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 
 - `qrSvg(text, options?)`: a QR code as SVG, made locally; `isQrPayload(text)`, `QR_SCHEMES`
 - Methods: `detectPayment(text)`, `paymentMethods()`, `registerPaymentMethod(method)`, `PaymentMethod`, `DetectedPayment`; `bitcoinAddress(text)`
-- Lightning: `parseLightningTarget(text)`, `lightningAddressUrl(address)`, `resolvePayee(text, owner, deps)`, `requestPayment(payee, request, deps)`, `findZapReceipt(payee, payment, deps)`, `canZap(payee)`, `fetchPayParams(url)`, `requestInvoice(params, amountMsat, options)`, `buildZapRequest(options)`, `isZapReceiptFor(receipt, check)`, `bolt11AmountMsat(invoice)`, `hasWebln()`, `payWithWebln(invoice)`, `LightningTarget`, `Payee`, `Payment`
+- Lightning: `parseLightningTarget(text)`, `lightningAddressUrl(address)`, `resolvePayee(text, owner, deps)`, `requestPayment(payee, request, deps)`, `findZapReceipt(payee, payment, deps)`, `canZap(payee)`, `fetchPayParams(url)`, `requestInvoice(params, amountMsat, options)`, `checkInvoice(invoice, amountMsat)`, `buildZapRequest(options)`, `isZapReceiptFor(receipt, check)`, `bolt11AmountMsat(invoice)`, `hasWebln()`, `payWithWebln(invoice)`, `LightningTarget`, `Payee`, `Payment`
 - Who zapped something: `fetchZaps(target, defaultPayDeps())`, `zapTotal(zaps)`, `Zap`, `ZapTarget`
 
 **Date field** (see [plugin-date](../plugin-date/README.md))
@@ -289,6 +289,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - Months: `monthWindow(month)`, `monthGrid(month)`, `shiftMonth(month, steps)`, `formatMonth(month)`
 - RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`, `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`; `rsvpsByFilter(pubkeys)`, `fetchRsvpsBy(pubkeys)`, `answersByAddress(events)`: one person's answers by event address
 - Calendars (kind 31924): shown with `$list` in an agenda's `filters`; edited with the list functions and `{ listKind: CALENDAR_LISTS }`
+- Events suggested for a calendar ([ADR-0035](../../adr/0035-suggested-items.md)): `<str-calendar-suggestions address>`, `<str-calendar-suggest>`; `fetchSuggestions(address)`, `suggestEvent(calendar, address)`, `declineSuggestion(calendar, suggestion)`, `hideSuggestion(calendar, suggestion, label)`, `fetchCalendar(address)`
 - iCalendar: `eventsToIcs(events, { name?, rsvp?, deletions?, refreshHours? })`, `icsToDrafts(text)` (an `.ics` file as drafts for CALENDAR_EVENT_MANIFEST, d-tag `ics:<UID>`), `icsDTag(uid)`, `fetchEventsAsIcs(addresses)` (linked pages, e.g. performers, as names), `fetchIcsRefs(addresses)`
 - Duplicates: `similarEvents(draft, events)`, `titleSimilarity(a, b)`; events imported from the same page: `importedFilter(urls)` (relays by `#r`), `fromSource(events, url)` (NIP-48 proxy or link); both, with places, for a form's values or an import: `eventFacts(postType, values)`, `findEventDuplicates(facts[])`, `eventDuplicates`, `isLikelyDuplicate`; in forms `<str-event-duplicates>`
 - Importing an `.ics` file: `<str-calendar-import>`; without it: `createImportStore(options)` with `importRows(state)` (an import without its UI), or in steps: `loadImportTarget({ postType, tags })`, `findImportEntries(target, drafts, user)`, `importStep(entry, choice)`, `publishImport({ target, entries })`, and a form's or file's values against an event: `eventDifferences(postType, values, event)`
@@ -426,7 +427,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 **Posts without the components** (see [@stufftr/posts](../posts/README.md))
 
 - `validateAndCoordinate`, `publishWithHooks`, `signAndPublishBundle`, `DEFAULT_PUBLISH_MESSAGES`, `PublishMessages`: publishing a post made with a manifest
-- `manifestRelaysMode()`, `setManifestRelaysMode('allow' | 'ask')`, `relayAnswers()`, `setRelayAnswer(url, answer?)`, `setRelayAnswers(answers)`, `onManifestRelaysChange(listener)`: whether relays named by pages are asked about per relay on this device (`ask`, the default; not those your site lists in the element's `relays`), or used without asking (`allow`) (#705; also in `<str-post-local>`)
+- `manifestRelaysMode()`, `setManifestRelaysMode('allow' | 'ask')`, `relayAnswers()`, `setRelayAnswer(url, answer?)`, `setRelayAnswers(answers)`, `onManifestRelaysChange(listener)`: whether relays named by manifests are asked about per relay on this device (`ask`, the default; not those your site lists in the element's `relays`), or used without asking (`allow`) (#705; also in `<str-post-local>`)
 - `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`: a switch's text and the warning to show before turning it on
 - `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`, `buildReactionEvent`, `publishReaction`: replies, threads, reactions
 - `resolveFeed(query, options?)` (a feed's relay filters, `matches(event)` and `posts(events)`, its lists read), `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
@@ -462,7 +463,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included), `referenceFilters(targets, { kinds?, limit? })` its relay filters; `<str-media-gallery>` shows their media (`StrGallery`, texts `DEFAULT_MEDIA_GALLERY_MESSAGES`); the kinds `PICTURE_KIND` (20, NIP-68), `VIDEO_KIND` (21) and `SHORT_VIDEO_KIND` (22, NIP-71); a photo opens in `<str-lightbox>` (see the design system)
 - `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - An app's menu (`dashboard`, #718): `<str-app-nav>`; `registerMenuEntries`, `registerMenuSearch`, `manifestMenuSearch`, `ownPostTypeSearch` (the reader's own post types, for a share action's `search`), `navKey`. `split/chat.js` adds the chats to it, and `chatEntryTarget`, `chatEntryId` for what they open
-- Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender` (to draw), `loadManifestAt`, `loadEventPostType`, `fetchManifestAt`, `registerManifestAt`, `manifestLink`, `readManifestLink`, `registerManifestOpener`, `followManifestDrafts`, `manifestDrafts`, `saveManifestDraft`, `keepState`, `registerAddressKeeper`, `mergePersist`, `persistKey` (keeping a page's state, `persist`), and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [Plugins](https://stufftr.org/kit/docs/guide/plugins#components)); texts `DEFAULT_DASHBOARD_MESSAGES`, `DEFAULT_MANIFEST_MESSAGES` (`issue(issue)`: a problem `loadForRender` found, as a sentence)
+- Manifests that put components together (`dashboard`, #696): `<str-dashboard>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender` (to draw), `loadManifestAt`, `loadEventPostType`, `fetchManifestAt`, `registerManifestAt`, `manifestLink`, `readManifestLink`, `registerManifestOpener`, `followManifestDrafts`, `manifestDrafts`, `saveManifestDraft`, `keepState`, `registerAddressKeeper`, `mergePersist`, `persistKey` (keeping a page's state, `persist`), and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [Plugins](https://stufftr.org/kit/docs/guide/plugins#components)); texts `DEFAULT_DASHBOARD_MESSAGES`, `DEFAULT_MANIFEST_MESSAGES` (`issue(issue)`: a problem `loadForRender` found, as a sentence)
 - Writing them (`dashboard-editor`, #697, Q40.2 on #560): `editManifest(post, manifest?, { relays, labels })` (a `<str-post>` becomes the editor of a manifest; one in edit mode given a manifest's own event does it by itself), `manifestOfEvent`, `manifestForm`, `manifestFormEnvelope`, `manifestFormJson`, `manifestOf`, `manifestPublisher`, `<str-spec-editor>`; `checkManifest` (checked too, before publishing), `outdatedComponents`, `unchangedOutdated`, `canMigrateComponent`, `migrateComponent` (components changed since a page was written, ADR-0024); texts `DEFAULT_MANIFEST_MESSAGES`, `DEFAULT_SPEC_EDITOR_MESSAGES`
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`); `deploySite(files, options)` (see `@stufftr/nsite`)
 - An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a manifest (in a post's card and the wiki page's header, the list plugin's Save button) one at `event-header` with `matches` (see [Plugins](https://stufftr.org/kit/docs/guide/plugins))
@@ -495,7 +496,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 **Manifest helpers (preload & cache)**
 
-- `fetchManifestByATag(aTag, relays?, fallbackToD?)` — Resolve a NIP-78 `a:` tag (also `<address>#<element id>`, a post type a page places inline) and return a `StoredManifest` (cached); another author's at the same d tag only for a bare id or with `fallbackToD: true`.
+- `fetchManifestByATag(aTag, relays?, fallbackToD?)` — Resolve a NIP-78 `a:` tag (also `<address>#<element id>`, a post type a manifest places inline) and return a `StoredManifest` (cached); another author's at the same d tag only for a bare id or with `fallbackToD: true`.
 - `fetchManifestsByATags(aTags[], relays?, fallbackToD?)` — Batch fetch many aTags.
 - `fetchManifestForEvent(event, { relays?, registered? })` — The manifest a post or wiki page was made with: its `a` address, else by its manifest label (`registered(id)`, then any author's, only when it fits the event); `{ manifest, source, pubkey? }` or undefined.
 - `getCachedManifest(aTag)` — Synchronously read the in-memory manifest cache.
@@ -627,7 +628,7 @@ PRs from forks get no preview.
 The run's summary lists the URLs; without its secret it's skipped.
 
 Keys: previews use a throwaway key whose nsec is the `NSITE_PREVIEW_SEC` secret (every PR's run has it).
-The sites on `main` use your sites' key, kept in a bunker: the `NSITE_SEC` secret is an nbunksec (run `nsyte ci`, connect it to the bunker, allow signing kinds 24242 and 35128), one per repository so each can be revoked alone, and `NSITE_PUBKEY` is the key's public key (npub or hex).
+The sites on `main` use your sites' key, kept in a bunker: the `NSITE_SEC` secret is an nbunksec (run `nsyte ci`, connect it to the bunker, allow signing kinds 24242 and 35128, and 30078 for the manifests, below), one per repository so each can be revoked alone, and `NSITE_PUBKEY` is the key's public key (npub or hex).
 The bunker must be online when the workflow runs.
 
 ## Deploying an nsite from another repository
@@ -647,6 +648,27 @@ Outputs: `url`, `published` (`false` when no relay took the site, with `refused-
 
 A site is one event that lists every file, about 120 bytes each, and relays refuse large ones: relay.nsite.lol takes 100,000 bytes, about 800 files (measured 2026-12-25); relay.primal.net takes more, but not always.
 The workflow publishes again up to three times, and uploads files again that reached no server; against a refused size only fewer files help.
+
+## Publishing manifests and other events from a repository
+
+`.github/workflows/manifests.yml` publishes our manifests (the list is `tools/manifest-creator/publish/manifests.ts`) on each push to `main` that may change one, with the nsites' `NSITE_SEC` and `NSITE_PUBKEY`.
+Where one names another of the list, by its id or by an older account's address, the published one names it by the address under `NSITE_PUBKEY`.
+
+It signs and publishes through the reusable `.github/workflows/publish-events.yml`, which other public repositories can call with events of any kind: write one JSON file per event (`{ "kind": 30078, "tags": [["d", "…"]], "content": "…" }`), upload the folder as an artifact, then
+
+```yaml
+publish:
+  needs: events
+  if: github.ref == 'refs/heads/main'
+  uses: stufftr-org/kit/.github/workflows/publish-events.yml@<commit sha>  # it runs with your secret
+  with: { artifact: events, pubkey: npub1… }  # relays: comma separated, default the kit's
+  secrets: { sec: ${{ secrets.NSITE_SEC }} }
+```
+
+An event that the relays have as it is isn't published again, so its id stays.
+When half of the relays or fewer answer, the job fails and nothing is published.
+The bunker must be online and allow signing the events' kinds.
+An event you take out of the list stays published; nothing is deleted.
 
 ## Development
 
