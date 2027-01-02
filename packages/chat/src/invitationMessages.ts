@@ -2,7 +2,7 @@
 
 export interface InvitationMessages {
   missingTitle: string;
-  /** People who never used it */
+  /** People without keys for it that were found and that this app can use */
   missingText: (names: string) => string;
   /** People who did, but whose keys nobody can use any more */
   outdatedText: (names: string) => string;
@@ -28,7 +28,7 @@ export interface InvitationMessages {
 
 export const DEFAULT_INVITATION_MESSAGES: InvitationMessages = {
   missingTitle: 'Not everyone can use the most secure chat yet',
-  missingText: (names) => `Their app doesn't support it yet: ${names}`,
+  missingText: (names) => `No keys for it were found that work with this app: ${names}`,
   outdatedText: (names) =>
     `Their keys for it are too old, opening their app once renews them: ${names}`,
   inviteText: "Let's chat with better encryption: open a Nostr chat app that supports Marmot.",
