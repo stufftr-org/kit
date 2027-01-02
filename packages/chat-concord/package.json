@@ -67,6 +67,7 @@
   },
   "devDependencies": {
     "@stufftr/test-fixtures": "workspace:*",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "^7.1.2"
   },
   "publishConfig": {
