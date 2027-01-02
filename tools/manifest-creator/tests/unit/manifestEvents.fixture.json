@@ -1543,5 +1543,32 @@
         }
       ]
     }
+  },
+  "review-v1": {
+    "note": "Added in #1137",
+    "values": {
+      "title": "Kind of Blue",
+      "rating": 4,
+      "review": "Still **great**.",
+      "photos": ["https://example.com/cover.jpg"]
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 34259,
+          "tags": [
+            ["d", "test-d"],
+            ["title", "Kind of Blue"],
+            ["s", "4"],
+            ["rating", "0.800"],
+            ["imeta", "https://example.com/cover.jpg"],
+            ["alt", "Review: Kind of Blue, 4/5"],
+            ["L", "stufftr"],
+            ["l", "review-v1", "stufftr"]
+          ],
+          "content": "Still **great**."
+        }
+      ]
+    }
   }
 }

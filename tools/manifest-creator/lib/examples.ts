@@ -24,6 +24,7 @@ import geoReview from './manifests/geoReviewV1.json';
 import simplePost from './manifests/kind1SimplePost.json';
 import movieReview from './manifests/movieReviewV1.json';
 import productReview from './manifests/productReviewV1.json';
+import review from './manifests/reviewV1.json';
 import savePlace from './manifests/savePlaceV1.json';
 import venueEntity from './manifests/venueEntityV1.json';
 import venueMedia from './manifests/venueMediaV1.json';
@@ -54,6 +55,8 @@ export const EXAMPLES: Record<string, Envelope> = {
   'venue-media': envelope(venueMedia),
   'venue-review': envelope(venueReview),
   'blog-post': envelope(blogPost),
+  // A review of anything, for reviews of one sort of thing to extend (#1137)
+  review: envelope(review),
   'cafe-review': envelope(cafeReview),
   'movie-review': envelope(movieReview),
   'product-review': envelope(productReview),
