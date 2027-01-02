@@ -1,4 +1,4 @@
-/** How <str-app-nav> draws its pages: plain trees, and those that hold components' own entries */
+/** How <str-app-nav> draws its items: plain trees, and those that hold components' own entries */
 
 import {
   getMenuEntries,
@@ -14,8 +14,8 @@ import type { EntryPage } from './entryPages';
 import {
   hasEntries,
   type NavEntry,
+  type NavItem,
   type NavItemsContext,
-  type NavPage,
   type NavTarget,
   navKey,
   pageItem,
@@ -44,20 +44,20 @@ interface DrawnMenu {
   _tree(items: readonly TreeItem[], label: string): TemplateResult | typeof nothing;
 }
 
-/** A page or a section with components' own entries: a line of its own, and what is in it */
+/** An item or a section with components' own entries: a line of its own, and what is in it */
 function groupPart(
   menu: DrawnMenu,
-  page: NavPage,
+  item: NavItem,
   at: Pick<PageMenuSection, 'label' | 'icon' | 'entries' | 'children'> & { id?: string }
 ): TemplateResult {
   const m = menu._m;
-  const target: NavTarget = { page: page.id, ...(at.id ? { section: at.id } : {}) };
-  const key = navKey(page.id, at.id);
+  const target: NavTarget = { id: item.id, ...(at.id ? { section: at.id } : {}) };
+  const key = navKey(item.id, at.id);
   // What is searched for must show
   const folded = !menu._query.trim() && menu._isFolded(key, false);
   const owns = at.entries.flatMap((id) => getMenuEntries(id) ?? []);
   for (const own of owns) void loadMenuEntries(own.id).catch(() => undefined);
-  const inside = entryPlaces(page.id, { entries: at.entries, sections: at.children }, at.id);
+  const inside = entryPlaces(item.id, { entries: at.entries, sections: at.children }, at.id);
   const count = folded
     ? inside.reduce((all, i) => all + countOf(menu._entriesAt(i.at, i.own)), 0)
     : 0;
@@ -77,7 +77,7 @@ function groupPart(
       count,
       messages: m,
       header: isEntryPage ? [] : owns.map((own) => menu._header(target, own)),
-      actions: [pin, ...(at.id ? [] : (page.actions ?? []))],
+      actions: [pin, ...(at.id ? [] : (item.actions ?? []))],
       fold: () => menu._fold(key, !folded),
       open: () => menu._open(target),
       act: (action) => menu._act(key, action),
@@ -87,16 +87,16 @@ function groupPart(
         ? nothing
         : html`${isLast ? nothing : rows}
             ${menu._tree(
-              at.children.filter(isPlain).map((s) => sectionItem(page.id, s, menu._context)),
+              at.children.filter(isPlain).map((s) => sectionItem(item.id, s, menu._context)),
               at.label
             )}
-            ${at.children.filter((s) => !isPlain(s)).map((s) => groupPart(menu, page, s))}
+            ${at.children.filter((s) => !isPlain(s)).map((s) => groupPart(menu, item, s))}
             ${isLast ? rows : nothing}`
     }
   </section>`;
 }
 
-/** The pages in their order: those that are plain trees next to each other as one */
+/** The items in their order: those that are plain trees next to each other as one */
 export function pageParts(menu: DrawnMenu, entries: readonly NavEntry[]): TemplateResult[] {
   const parts: TemplateResult[] = [];
   let plain: TreeItem[] = [];
@@ -111,11 +111,11 @@ export function pageParts(menu: DrawnMenu, entries: readonly NavEntry[]): Templa
       continue;
     }
     flush();
-    const { page, menu: of } = entry;
+    const { item, menu: of } = entry;
     parts.push(
-      groupPart(menu, page, {
+      groupPart(menu, item, {
         label: pageLabel(entry),
-        ...(page.icon ? { icon: page.icon } : {}),
+        ...(item.icon ? { icon: item.icon } : {}),
         entries: of.entries,
         children: of.sections,
       })

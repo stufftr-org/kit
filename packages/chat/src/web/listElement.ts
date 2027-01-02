@@ -8,7 +8,7 @@
 import { strExportParts } from '@stufftr/ui';
 import { strStyles } from '@stufftr/ui/web';
 import '@stufftr/web/app-nav';
-import type { NavPage, NavTarget } from '@stufftr/web/app-nav';
+import type { NavItem, NavTarget } from '@stufftr/web/app-nav';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { ChatFilter } from '../listFilter';
@@ -22,8 +22,8 @@ import './newElement';
 import './noticesElement';
 import { selectChat } from './selectChat';
 
-/** Its one page's id */
-const PAGE = 'chats';
+/** Its one item's id */
+const CHATS = 'chats';
 
 @customElement('str-chat-list')
 export class NostrChatList extends ChatElement {
@@ -46,13 +46,13 @@ export class NostrChatList extends ChatElement {
   @state() _starting = false;
 
   /** The open chat or thread as an entry of the menu */
-  get _item(): string {
+  get _entry(): string {
     const { selected: conversation, selectedThread: thread } = this;
     return conversation ? chatEntryId({ conversation, ...(thread ? { thread } : {}) }) : '';
   }
 
-  _select(item: string): void {
-    const { conversation: id, thread } = chatEntryTarget(item);
+  _select(entry: string): void {
+    const { conversation: id, thread } = chatEntryTarget(entry);
     const conversation = this._chat?.conversation(id);
     if (conversation) selectChat(this, undefined, conversation, thread);
   }
@@ -60,12 +60,12 @@ export class NostrChatList extends ChatElement {
   override render() {
     const { _chat: chat, _m: m } = this;
     if (!chat) return this._signIn();
-    const page: NavPage = { id: PAGE, label: m.chats, entries: ['str-chat-list'] };
+    const item: NavItem = { id: CHATS, label: m.chats, entries: ['str-chat-list'] };
     return html`<str-app-nav
       flat
       exportparts=${strExportParts}
-      .pages=${[page]}
-      .selected=${{ page: PAGE, item: this._item }}
+      .items=${[item]}
+      .selected=${{ id: CHATS, entry: this._entry }}
       .messages=${{
         label: m.chats,
         search: m.search,
@@ -91,7 +91,7 @@ export class NostrChatList extends ChatElement {
       @chat-select=${(e: Event) => e.stopPropagation()}
       @str-menu-open=${(e: CustomEvent<NavTarget>) => {
         e.stopPropagation();
-        this._select(e.detail.item ?? '');
+        this._select(e.detail.entry ?? '');
       }}
     >
       <slot name="start" slot="start"></slot>

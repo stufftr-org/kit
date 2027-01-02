@@ -4,7 +4,7 @@
 import { onMounted, ref } from 'vue';
 import { loadBundle } from './bundle';
 
-type Target = { page: string; section?: string };
+type Target = { id: string; section?: string };
 type Page = { id: string; icon: string; manifest: unknown };
 
 const frame = ref<HTMLElement>();
@@ -61,13 +61,13 @@ onMounted(async () => {
       Object.assign(nav, { selected: target });
       Object.assign(shown, {
         anchors: false,
-        manifest: pages.find((p) => p.id === target.page)?.manifest,
+        manifest: pages.find((p) => p.id === target.id)?.manifest,
         section: target.section ?? [],
       });
     };
-    Object.assign(nav, { pages });
+    Object.assign(nav, { items: pages });
     nav.addEventListener('str-menu-open', (e) => open((e as CustomEvent<Target>).detail));
-    open({ page: 'gigs' });
+    open({ id: 'gigs' });
     frame.value?.replaceChildren(nav, shown);
   } catch (error) {
     failed.value = String(error);
