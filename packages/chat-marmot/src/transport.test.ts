@@ -104,7 +104,7 @@ describe('Marmot chats', () => {
     });
     await m.keyPackages.create({
       relays: ['wss://relay.example'],
-      ciphersuite: 'MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519',
+      ciphersuite: 'MLS_128_DHKEMP256_AES128GCM_SHA256_P256',
     });
     expect(relay.some((e) => e.pubkey === max.pubkey && e.kind === 30443)).toBe(true);
     const choice = await a.choose([max.pubkey]);
