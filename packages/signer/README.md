@@ -69,9 +69,9 @@ Events from relays are checked: one with a wrong id or signature is left out.
 
 | Export | Does |
 | --- | --- |
-| `fetchEvents(filter, relays?, options?)` | Events from several relays, each once. `onUpdate(events)` gets them, each once, as they arrive, so a page shows them at once; `waitForAll` waits for every relay; `relayTimeoutMs` (default 10 000) gives up on a slow relay. Events whose id or signature is wrong are dropped |
+| `fetchEvents(filter, relays?, options?)` | Events from several relays, each once. `onUpdate(events)` gets them, each once, as they arrive, so a page shows them at once; `waitForAll` waits for every relay; `relayTimeoutMs` (default 10 000) gives up on a slow relay; `onAnswered(relay)` says which relays sent all they have. Events whose id or signature is wrong are dropped |
 | `subscribeToRelay(…)` | A relay's events as they come |
-| `fetchProfile(pubkey)`, `fetchProfiles(pubkeys)` | Profiles (kind 0), cached |
+| `fetchProfile(pubkey)`, `fetchProfiles(pubkeys)` | Profiles (kind 0), cached. That somebody has none is remembered for 10 minutes; `{ again: true }` asks anyway, and so does a lookup with a relay that wasn't asked |
 | `fetchUserRelays(pubkeys, relays?)` | People's relays (NIP-65), from the newest list the relays have; looked up once per session |
 | `resolveLists(addresses, tags, { relays, onChange })` | What is on Nostr lists under those tags (`p`, `a`, `e`, `i`, `r`, `t`): NIP-51 lists and sets, follow lists, calendars; lists on a list are opened. An empty, deleted or unreadable list gives nothing |
 | `resolvePeople(…)` | The people of lists and follow lists, and pubkeys as they are |

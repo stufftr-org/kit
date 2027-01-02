@@ -37,9 +37,9 @@ Someone removed from the group doesn't see what is written after, but keeps what
 In the chat's Details, "Shared storage" shows a code.
 Members who see the same code share one storage; after someone was removed it is another one.
 
-## Settings and values a page keeps
+## Settings and values a manifest keeps
 
-A page may keep things for you: a theme, a filter, your choices in it.
+A manifest may keep things for you: a theme, a filter, your choices in it.
 Nothing leaves this device before you agree, and the question says where it would go and who could read it:
 
 - **This device** only (the default).

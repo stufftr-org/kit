@@ -73,55 +73,9 @@
     } from '../../stufftr.js';
     import { exampleHeader } from '../shared/examplePage.js';
 
-    // The support page's manifest: plain data, here inline (it can also be published and used
-    // by its address). An envelope around a json-render spec, see MANIFEST.md
-    const content = (path) => [{ kind: 30078, target: 'content', path }];
-    const field = (type, props) => ({ type, props, children: [] });
-    const SUPPORT_ENVELOPE = {
-      $schema: 'stufftr:manifest@0.1.0',
-      id: 'support-v1',
-      version: '1.0.0',
-      metadata: { name: 'Support', description: 'How to support a person or project' },
-      body: [
-        {
-          format: 'json-render@0.24',
-          spec: {
-            root: 'post',
-            elements: {
-              post: {
-                type: 'StrPost',
-                props: {
-                  publishFormats: [
-                    { id: 'support', label: 'Support page', kinds: [30078], default: true },
-                  ],
-                },
-                children: ['intro', 'cards'],
-              },
-              // The ways to pay and the tip pages side by side as cards, under the intro
-              cards: { type: 'StrGrid', props: {}, children: ['pay', 'links'] },
-              intro: field('StrMarkdown', {
-                label: 'Intro',
-                description: 'A few words on what support makes possible',
-                type: 'string',
-                mapTo: content('intro'),
-              }),
-              pay: field('StrPayment', {
-                label: 'Ways to pay',
-                description: 'Lightning addresses (name@wallet.com), npubs, Bitcoin addresses',
-                type: 'string[]',
-                mapTo: content('pay'),
-              }),
-              links: field('StrLinks', {
-                label: 'Tip pages',
-                description: 'Buy Me a Coffee, GitHub Sponsors, Ko-fi or any link',
-                type: 'object[]',
-                mapTo: content('links'),
-              }),
-            },
-          },
-        },
-      ],
-    };
+    // The support page's manifest: plain data, an envelope around a json-render spec, see
+    // MANIFEST.md. It can also be used by its published address
+    const SUPPORT_ENVELOPE = await (await fetch('./support-v1.json')).json();
     // Posts name it by its id; the post page by address reads its post
     registerManifestAt(SUPPORT_ENVELOPE.id, SUPPORT_ENVELOPE);
     const SUPPORT_MANIFEST = builtInPost(SUPPORT_ENVELOPE);

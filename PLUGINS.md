@@ -396,7 +396,7 @@ When set, the plugin's [field actions](#actions) work on the target field:
 - `place: 'field-toolbar'` (`ToolbarAction`) puts its buttons in the target's toolbar
 - The plugin's editor is shown inline under the target field when toggled
 
-The `media`, `hashtag`, and `reference` plugins all use `attachTo` for this behaviour.
+The `media`, `hashtag`, `reference` and `chapter-ratings` plugins all use `attachTo` for this behaviour.
 
 ## Background Work
 
@@ -689,6 +689,8 @@ Places:
   An element the post's header offers already (`event-header`) isn't in the menu again.
   `load` loads the element when it's first chosen.
   `no-<id>` on the component, or on anything around it, leaves the item out.
+- `person:card`: a button on a person's card (`<str-person>` of `@stufftr/plugin-profile`), for others than the user (`label`, `tagName`, `load?`, `attributes?`).
+  It opens the element in a dialog, loaded then, with the person's npub as `to`.
 - `message-menu`: an action on chat messages (`MessageAction` of `@stufftr/chat`).
 - `entity-create`: a plugin's own "+ Create" form in the entity picker for the entity manifests `matches` accepts, a custom element with `manifest`, `query` and `relays` that dispatches `wiki-entity-created` (`entityCreatorFor(manifest)` of `@stufftr/wiki`).
   The venue plugin registers one for venue pages from OpenStreetMap.
@@ -774,7 +776,7 @@ registerComponent({
 | `str-gallery` | As `str-feed` (no comments or reactions), and `self`: an address or event id whose own media come first (on an entity page `/host/event`); shows the posts' photos and videos (`<str-post-gallery>`, with `<str-media-gallery>` of `@stufftr/plugin-media`, loaded by its stub); view only | |
 | `str-post` | A post's scope: its fields as children, and its contract: `rules` (names of the envelope's, or rules written whole), `output`, `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt`; `postType` (a manifest's address: that post type's body); in view mode one post by `address`, with `thread`, `hideSections`, `relays`; event `submit` (runs `publish` unless `on.submit` says otherwise) | |
 | `str-aggregate` | `aggregate` (its numbers), `postType`, `manifests`, `links`, `filters`, `place`, `kinds` (its own query for all of the source's posts), `maxEvents` (default 500; a count then shows as "500+"), `hideEmpty`, `relays`; view only | `result` (the numbers by `as`) |
-| `str-dashboard` | `src` (a page's address), `section`, `relays`: another page, with its own state | |
+| `str-dashboard` | `src` (a manifest's address), `section`, `relays`: another manifest, with its own state | |
 | `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `filters` (with `rsvp`), `place`, `kinds`, `relays`, `lockFilters`; view only; removable filters as `str-feed` | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
 | `str-list-view` | `address` (without it the reader's own lists), `types`, `create` (`standard`, `all`), `relays` | |
@@ -803,6 +805,7 @@ When a plugin reads a new prop, add it there.
 | Package                        | ID          | Type     | Description                                                                      |
 | ------------------------------ | ----------- | -------- | -------------------------------------------------------------------------------- |
 | `@stufftr/plugin-stars`     | `stars`     | `number` | Interactive star rating (its number of stars: the schema's `maximum`)                    |
+| `@stufftr/plugin-stars`     | `chapter-ratings` | `object` | Points for the chapters of a review, read from the text it is attached to |
 | `@stufftr/plugin-group`     | `group`     | `object`, `object[]` | A field made of fields ([groups](./MANIFEST.md#groups)): a form per row with Add, Move and Remove, a table in views, each cell by its field's own plugin |
 | `@stufftr/plugin-spec`      | `spec`      | `object[]` | A manifest's body (#560): `<str-spec-editor>` as its input, a read-only tree as its view; its `check` runs `checkManifest` (fatal issues block, the rest are warnings) |
 | `@stufftr/plugin-geo`       | `geo`       | `geo`    | Map location picker using `@stufftr/map` (NIP-52 geohash; servers and tiles by its `configureMap`), "Use my location" on the map; a place picked from the search comes with its name (`str-value-changed` `detail.label`); `.messages` (`DEFAULT_GEO_MESSAGES`) |

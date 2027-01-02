@@ -1,0 +1,86 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "support-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Support",
+    "description": "How to support a person or project"
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "support",
+                  "label": "Support page",
+                  "kinds": [30078],
+                  "default": true
+                }
+              ]
+            },
+            "children": ["intro", "cards"]
+          },
+          "cards": {
+            "type": "StrGrid",
+            "props": {},
+            "children": ["pay", "links"]
+          },
+          "intro": {
+            "type": "StrMarkdown",
+            "props": {
+              "label": "Intro",
+              "description": "A few words on what support makes possible",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "intro"
+                }
+              ]
+            },
+            "children": []
+          },
+          "pay": {
+            "type": "StrPayment",
+            "props": {
+              "label": "Ways to pay",
+              "description": "Lightning addresses (name@wallet.com), npubs, Bitcoin addresses",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "pay"
+                }
+              ]
+            },
+            "children": []
+          },
+          "links": {
+            "type": "StrLinks",
+            "props": {
+              "label": "Tip pages",
+              "description": "Buy Me a Coffee, GitHub Sponsors, Ko-fi or any link",
+              "type": "object[]",
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "links"
+                }
+              ]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

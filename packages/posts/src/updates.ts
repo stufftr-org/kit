@@ -241,13 +241,13 @@ const contentValue = (
  */
 const tagValue = (
   field: PostField,
-  { tagName, scale }: NostrTarget,
+  { tagName, scale, tagExtra }: NostrTarget,
   tags: string[][],
   inText: boolean
 ): unknown => {
   if (scale) {
     const given = tags.find((t) => t[0] === tagName)?.[1];
-    return given === undefined ? undefined : fromScale(given, field, scale);
+    return given === undefined ? undefined : fromScale(given, field, scale, !!tagExtra?.length);
   }
   const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
   // Plugins that aggregate multiple tags (e.g. venue: g + i + location); undefined: the default

@@ -2,7 +2,7 @@
 
 <!-- #region body -->
 
-A manifest describes a kind of post, a wiki entity or a page of components: its fields, where each field is stored on Nostr, and which component edits and shows it.
+A manifest describes a kind of post, a wiki entity, or components put together: the fields, where each field is stored on Nostr, and which component edits and shows it.
 Manifests are plain JSON, so they can be published on Nostr (NIP-78, kind 30078) and loaded by any app by address (`30078:<pubkey>:stufftr:<id>`).
 
 A manifest documents itself: `metadata.description` says what it is for, and each field's `description` says what the field means and where its value comes from.
@@ -11,7 +11,7 @@ Write them for the people filling in and reading posts.
 This file documents the keys; a manifest's own descriptions document its fields.
 
 A manifest is an **envelope** around one or more **bodies**, each a [json-render](https://github.com/vercel-labs/json-render) spec (#691; the decisions are in [ADR-0023](./adr/0023-manifest-format-json-render.md), accepted).
-A post type is a body whose root is a `StrPost` with its fields as children; any other root is a [page of components](#dashboards).
+A post type is a body whose root is a `StrPost` with its fields as children; with any other root it is [components put together](#dashboards).
 What changed from format 2 is [at the end](#changes-from-format-2).
 
 Types: `Envelope` in `@stufftr/manifest/envelope`; the post as headless code reads it, `NostrPostManifest` with its `PostField`s, in `@stufftr/manifest/types`.
@@ -105,8 +105,8 @@ Posts and wiki pages made with a post type (`linkManifest` not `false`) say so i
 - **Address**, when the manifest is published: `["a", "30078:<pubkey>:stufftr:<id>"]`, the exact manifest (the composers' `manifestRef` / `manifest-ref`).
 
 A published manifest is kind 30078 with its JSON as content (`envelopeToEvent`, `eventToEnvelope` of `@stufftr/manifest/envelopeNostr`).
-It carries the type label `["L", "stufftr.type"]` with `["l", "manifest", "stufftr.type"]` for a post type and `["l", "dashboard", "stufftr.type"]` for a page, so apps list them on relays without reading other NIP-78 data (`MANIFEST_TYPE_FILTER`).
-One author's post type and page need different ids.
+It carries the type label `["L", "stufftr.type"]` with `["l", "manifest", "stufftr.type"]` for a post type and `["l", "dashboard", "stufftr.type"]` for any other manifest, so apps list them on relays without reading other NIP-78 data (`MANIFEST_TYPE_FILTER`).
+One author's manifests all need different ids, post types too.
 
 Relays can combine the label with other tags: a list on an entity page asks for `#a` (the entity) and `#l` (the manifest), so a busy venue's beer reviews don't come with every other post linking it.
 Posts from before labels existed (`a` tag only) don't show up in such a list.
@@ -174,6 +174,7 @@ Packages register the keys of their own `StrPost` props (`registerManifestPart`:
 
 A manifest names its parents in `extends`: a published manifest's `30078:` address, or a bare id (looked up among the ids an app registered, the standard kind 1 post `kind1-standard-post` among them, then at the extending manifest's author, then any author's, with a `bare-ref` warning).
 Several parents merge left to right, the rightmost winning; the child merges over them last.
+At most 10 levels and 32 parents in all, counting theirs: more aren't loaded (`extends-too-deep`, `extends-too-many`), as each is a request to the reader's relays.
 One way for everything:
 
 - Objects merge per key; `null` removes (an element, a prop).
@@ -214,7 +215,7 @@ Its props:
 | `actions`        | What runs besides publishing the post, e.g. creating a venue's wiki page, see [actions](#actions) |
 | `alt`            | The [alt text](#alt-text) template of every kind it publishes |
 | `titleTemplate`  | The `title` tag of its events, filled with the post's values, e.g. `{ "pattern": "${name} (Beer)", "mode": "raw" }`; no field maps to `title` then ([wiki entities](#title-and-d-tag-templates)) |
-| `dTagTemplate`   | The `d` tag of its addressable events, filled and made a NIP-54 d-tag (`bitcoin-beer`); without it, the title's when `titleTemplate` is set. With the mode `id` it names the thing the post is about by its id, kept as it is: `{ "pattern": "place:${venue}", "mode": "id" }` gives `place:osm:node:123` (a place's OpenStreetMap id, else its point; another thing's page address). A second post about the same thing then replaces the author's first |
+| `dTagTemplate`   | The `d` tag of its addressable events, filled and made a NIP-54 d-tag (`bitcoin-beer`); without it, the title's when `titleTemplate` is set. With the mode `id` it names the thing the post is about by its id, kept as it is: `{ "pattern": "place:${venue}", "mode": "id" }` gives `place:osm:node:123` (a place's OpenStreetMap id, else its point; another thing's page address, or the address in a field mapped to an `a` tag). A second post about the same thing then replaces the author's first |
 | `fixedTags`      | Tags each of its events of a kind has, whatever the values: `[{ "kind": 34259, "tag": ["m", "place"] }]`. Not `d` |
 | `lists`, `listType` | Lists people save its events to, see [saving to lists](#saving-to-lists) (`@stufftr/list`'s part) |
 | `wikiConfig`     | Wiki entity types only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part) |
@@ -229,7 +230,7 @@ Its props:
 "alt": { "pattern": "Article: ${title}; Summary: ${summary}", "mode": "text" }
 ```
 
-The pattern is in json-render's syntax with bare names (`${name}`), filled in from the post's values when publishing, not from the page's state.
+The pattern is in json-render's syntax with bare names (`${name}`), filled in from the post's values when publishing, not from the state.
 The mode says how values are written:
 
 - `"raw"`: as stored (d-tags, link URLs, titles).
@@ -242,7 +243,7 @@ An empty `()` is dropped and extra spaces collapse (`@stufftr/manifest/template`
 A template written as a plain string, or without `mode`, is rejected.
 
 **State.** Each `StrPost` has a state of its own; its fields bind to it by id, at `/post/<id>` (no `value` binding is written).
-`/host` is the host app's context, read-only: `mode` (`compose`, `edit` or `view`), `user` (`pubkey`), `signedIn`, `screen` (`width`, `height`), `embedded` (`true`: drawn inside an app or another manifest, not as the page itself), `event` (on an entity page, the post viewed: its `address`, `id` and `links`), `space` (the group space the page runs in: its `id` and `name`; where [`community`](#keeping-state-persist) values are kept), `lockFilters`.
+`/host` is the host app's context, read-only: `mode` (`compose`, `edit` or `view`), `user` (`pubkey`), `signedIn`, `screen` (`width`, `height`), `embedded` (`true`: drawn inside an app or another manifest, not by itself), `event` (on an entity page, the post viewed: its `address`, `id` and `links`), `space` (the group space the manifest runs in: its `id` and `name`; where [`community`](#keeping-state-persist) values are kept), `lockFilters`.
 
 **Publishing** is the `publish` action, which `StrPost` runs on submit unless its `on.submit` names another.
 It checks the fields' schemas, `required` and the rules, maps the values with `mapTo` and `attachTo`, checks the `output` and the kinds allowlist, runs the declared actions, and asks the signer.
@@ -392,9 +393,10 @@ Limits are in the value's schema:
 | Component            | `type`   | Value schema limits      | Props                                                                                                                                                                                                                  |
 | -------------------- | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `StrStars`           | `number` | `minimum`, `maximum` (1–5) | `step`, `showNumber`                                                                                                                                                                                                         |
+| `StrChapterRatings` | `object` | | `chapters` (`value`, `label`, `max` of each): the points in the text it is `attachTo`, see its [README](packages/plugin-stars/README.md#strchapterratings-in-a-post-type) |
 | `StrMarkdown`        | `string` | `minLength`, `maxLength` | `defaultMode` (`'wysiwyg'` \| `'raw'`: the editor it starts in, formatted or Markdown), `minHeight`                                                                                                                         |
 | `StrHashtag`         | `string[]` | `maxItems` (20)        | `suggestions`, `autoExtract` (from the `attachTo` field, default `true`), `extractFrom` (the text field's id, for a field with its own input instead of `attachTo`)                                                                                                                                                     |
-| `StrMedia`           | `string[]` | `maxItems` (10)        | `accept` (MIME types, a list), `maxSize` (bytes, after shrinking), `blossomServers` (Blossom servers to upload to, after the user's own kind 10063 list), `userServers` (`false`: not the user's own servers), `uploadUrl` (NIP-96 endpoint tried last, default nostr.build), `imeta` (`true`: an `imeta` tag per file next to the mapped tag; a field mapped to the `imeta` tag, e.g. NIP-68 pictures, always writes them), `keepMetadata` (`true`: keep the files' metadata, such as where a photo was taken or a video recorded; removed by default from JPEG, PNG, WebP, HEIC and AVIF photos and MP4 and MOV videos, without re-encoding them, and shrinking drops it anyway), `alt` (`true`: a description input under each photo, written to its `imeta` tag), `allowUrl`, `allowUpload`, `urlAutoExtract`, `quality` (`low`, `mid`: default, `full`: how much photos are shrunk on the device before upload, until the user picks; their pick is remembered), `qualityChoice` (`false`: no choice, always `quality`), `uploadLater` (`false`: never offer "Upload later, on wifi" here, even in a composer with `upload-later`) |
+| `StrMedia`           | `string[]` | `maxItems` (10)        | `accept` (MIME types, a list), `maxSize` (bytes, after shrinking), `blossomServers` (Blossom servers to upload to, after the user's own kind 10063 list), `userServers` (`false`: not the user's own servers), `uploadUrl` (NIP-96 endpoint tried last, default nostr.build; servers that aren't public `https://` ones aren't used), `imeta` (`true`: an `imeta` tag per file next to the mapped tag; a field mapped to the `imeta` tag, e.g. NIP-68 pictures, always writes them), `keepMetadata` (`true`: keep the files' metadata, such as where a photo was taken or a video recorded; removed by default from JPEG, PNG, WebP, HEIC and AVIF photos and MP4 and MOV videos, without re-encoding them, and shrinking drops it anyway), `alt` (`true`: a description input under each photo, written to its `imeta` tag), `allowUrl`, `allowUpload`, `urlAutoExtract`, `quality` (`low`, `mid`: default, `full`: how much photos are shrunk on the device before upload, until the user picks; their pick is remembered), `qualityChoice` (`false`: no choice, always `quality`), `uploadLater` (`false`: never offer "Upload later, on wifi" here, even in a composer with `upload-later`) |
 | `StrReference`       | `string[]` |                        | `urlDedupeMode` (`'normalized'` \| `'exact'` \| `'origin-path'`)                                                                                                                                                             |
 | `StrIdentifier`      | `string` |                          | `prefix` (`i` tag namespace, e.g. NIP-73 `isbn`; others are [our own](./NOSTR_CONVENTIONS.md#external-ids-i-tags))                                                                                                          |
 | `StrGeo`             | `geo`    |                          | `precision` (geohash length 4-9, default 6), `defaultZoom`, `allowSearch`                                                                                                                                                    |
@@ -491,7 +493,7 @@ A hidden field is still published and still in the post's values; only its view 
   A required field hidden with no value is the setup's mistake: the loader warns about a `StrPost` whose `hideFields` names a required field of its own with no `default` or `values` entry, the preset form refuses to save such a preset (`presetHiddenRequired`), and publishing refuses at the post ("Venue is required but hidden and has no value"), not at the field nobody sees.
 
 **Hiding parts of the post** (Q18 on #698): `StrPost`'s `hideParts` lists parts of its card and form to leave out, e.g. `["menu", "source"]`, or `["card"]` for a post drawn inside another page's layout (its body without the frame).
-The manifest's `StrPost` sets its own; the page's list replaces it: the element's `hideParts` property (attribute `hide-parts`), else `/host/hideParts` of the page drawing it, as with `lockFilters`.
+The post type's `StrPost` sets its own; where it is shown, another list replaces it: the element's `hideParts` property (attribute `hide-parts`), else `/host/hideParts` of the manifest drawing it, as with `lockFilters`.
 
 ## Rules
 
@@ -612,7 +614,7 @@ These lists are view children of the `StrPost`, after its fields, filtered by th
 It draws the post type's body in view mode, with the post's values in its own state (`/post/…`, from its newest version) and the event as `/host/event` (its address, id, and what posts linking it link: every version's address and its `i` values).
 So its fields show with their view elements, and its lists list the posts linking it.
 It is drawn in the post's card (its author and time, menu, source, linked posts, update comments and suggestions); `thread` adds its comments and reactions.
-The same post type can show in several places of a page, each with its own state.
+The same post type can show in several places of a manifest, each with its own state.
 A wiki page (`<str-wiki-page>`) draws its type the same way, with the version its resolver picked; the article text, versions and disambiguation are the wiki's own.
 A venue entity's photos, reviews with their numbers, and events, each with "Add":
 
@@ -700,7 +702,7 @@ A list of lists gives what is on those lists; several addresses are taken togeth
 `{ "$list": { "$template": "3:${/host/user/pubkey}:" } }` is whom the reader follows.
 When a list changes, the posts load again.
 
-A list that is empty or can't be read finds nothing, never everything; so does a list or person bound to the page's state while it isn't set (signed out).
+A list that is empty or can't be read finds nothing, never everything; so does a list or person bound to state that isn't set (signed out).
 A topic that isn't set, or an empty choice of topics, is left out: every topic; a filter with nothing else in it then doesn't count beside others.
 
 Relays know no "not" and no "both of these topics", so filters have neither.
@@ -716,7 +718,7 @@ Relays can't search a location's words, so with `names` the newest others are lo
 `venues` narrows it to places called so (`"venues": ["Cross Club"]`), only together with the place, as many share a name; a venue with a page or an OSM id is better a `links` filter.
 
 **How they show.**
-- `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the page shows already; `manifestRelays: false`: its posts don't read their post types from the relays those name (also set when the page turns its relays off).
+- `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the manifest shows already; `manifestRelays: false`: its posts don't read their post types from the relays those name (also set when the manifest turns its relays off).
   With `itemHeight` (px) each post is a **preview** in a box that high, and `itemWidth` puts boxes at least that wide beside each other (never wider than the screen), e.g. `"itemHeight": 340, "itemWidth": 280`.
   A box shows the post's fields in the order of its post type's `preview`, as text, as many as fit; what doesn't fit is left out whole, and only long text is shortened.
   Its first picture is at the top of a tall box and at the side of a wide one, with how many more there are ("+2"); a box lower than 48 px has none.
@@ -726,6 +728,7 @@ Relays can't search a location's words, so with `names` the newest others are lo
   The same file shows once (by its hash); `self` (an address or id) puts that post's own media first, e.g. a page's own photo.
 - `StrAgenda`: calendar events from today (`@stufftr/calendar`); with `itemHeight` as previews under each day, their time before the title.
 - `StrEventDuplicates`: in a calendar event's form, events already on Nostr that may be the same one (same page; same day and link, similar title or place), to open and answer there instead; the calendar event's post type places it.
+- `StrCalendarSuggestions`: what others suggest for the calendar at `address` (`31924:…`) and isn't in it yet, "Suggested, not checked"; its owner adds or declines each there. Readers suggest an event from its "⋯" menu.
 - `StrCalendarImport`: publishes events from a calendar file (`.ics`) the reader picks, as posts of `postType` (default: calendar events), each with `tags`: `{ "type": "StrCalendarImport", "props": { "postType": "gigs-gig-v1", "tags": { "t": ["prague"] } } }`. The page can't read the file's entries: it has no output. What it does: [its README](packages/calendar/README.md#str-calendar-import).
 - `StrEntities` (`@stufftr/wiki`): wiki entities in their newest version, opening their page on demand: `kind` (default 30818), `dTagSuffix` (entities of one type, by the end of their d-tag, e.g. `-beer`), `role` (only entities whose [role row](#references-with-a-role), this field id, links the viewed page), e.g. a brewery's beers.
 - `StrAggregate`: numbers about the posts, see [aggregations](#aggregations).
@@ -745,6 +748,10 @@ Its label says what it adds ("Add a review"); it shows on the page, not while th
 | `from`    | `"page"`: the viewed page (its address, else its id); or a field of the viewed page's post type, whose linked pages are offered (a gig's venue and performers) |
 | `to`      | The new post's field the page fills (a field taking several gets a list); without it, the page is an extra `a` tag |
 | `checked` | Ticked to start with (default `false`) |
+
+`copy` fills fields of the new post with what the viewed one says, e.g. which version a review is about: `"copy": [{ "from": "page.id", "to": "reviewed" }, { "from": "version", "to": "version" }]`.
+`page.id` is the id of the version viewed, its hash; any other `from` is a field of the viewed page's post type with a text or a number.
+Nothing is copied from a private post.
 
 Each page is offered once, the viewed page first.
 A page with `to` fills its field when ticked, and the author changes it in the form; pages without `to` are checkboxes ("Also show on"), each ticked one an `a` tag on the new post, so it shows on that page's lists too.
@@ -1093,14 +1100,14 @@ The manifest creator's `venue-entity-v1` example does both.
 
 ## Dashboards
 
-A page of components (#696) is a manifest whose body is a json-render spec without a `StrPost` at its root.
+The body of a manifest is a json-render spec; without a `StrPost` at its root it puts any components together (#696), for example lists with their filters.
 It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were never published.
 `<str-dashboard>` (`@stufftr/web/render`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
-A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a page from relays isn't trusted; each one left out is an issue (`relay-not-used`, presentation). They must be written out (`relays` computed from state aren't used), and the reader's own state never goes to them: a component whose props, its outputs aside, read it (what is typed or shown in a post, `/post`; who reads, `/host/user`; the group, `/host/space`; a post in a private space shown, `/host/event`; a kept value shared with a group, `community`; or a source that can't be told) reads from the reader's relays instead, without those its links (`naddr1…`) name. Props computed from the spec's own state (filters picked from its options, also when the page keeps them on the device or privately, `$item` over its lists, a public post's `/host/event`) still go to its relays.
+A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a manifest from relays isn't trusted; each one left out is an issue (`relay-not-used`, presentation). They must be written out (`relays` computed from state aren't used), and the reader's own state never goes to them: a component whose props, its outputs aside, read it (what is typed or shown in a post, `/post`; who reads, `/host/user`; the group, `/host/space`; a post in a private space shown, `/host/event`; a kept value shared with a group, `community`; or a source that can't be told) reads from the reader's relays instead, without those its links (`naddr1…`) name. Props computed from the spec's own state (filters picked from its options, also when the manifest keeps them on the device or privately, `$item` over its lists, a public post's `/host/event`) still go to its relays.
 The same goes for relays in a field's settings (`relays`, or a setting ending in `Relays`, such as `StrProfile`'s `searchRelays`): filtered alike, also for the field's actions while publishing (`StrList` saves to its `relays` besides the user's), and none left means the field's own.
-A page turns the relays it names off with `manifestRelays: false` on its root `StrPost` or `StrDashboard` (then the posts and pages inside it don't use theirs either; the element's `manifest-relays` attribute and the app's `/host/manifestRelays` win over it): its elements read from the app's or the reader's relays.
-The reader decides for their device in "On this device" (`<str-post-local>`): Ask (the default), where the page reads from the usual relays and lists the relays it names as a tick list with one Remember button (ticked: read from), remembered per relay; or Allow all.
-Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`, `<str-post>` or feed) aren't asked about, by relay: a post type on the page naming another one still asks.
+A manifest turns the relays it names off with `manifestRelays: false` on its root `StrPost` or `StrDashboard` (then the posts and other manifests inside it don't use theirs either; the element's `manifest-relays` attribute and the app's `/host/manifestRelays` win over it): its elements read from the app's or the reader's relays.
+The reader decides for their device in "On this device" (`<str-post-local>`): Ask (the default), where the manifest reads from the usual relays and lists the relays it names as a tick list with one Remember button (ticked: read from), remembered per relay; or Allow all.
+Relays the site showing the manifest lists itself (`relays` on its `<str-dashboard>`, `<str-post>` or feed) aren't asked about, by relay: a post type in the manifest naming another one still asks.
 
 ```json
 {
@@ -1134,34 +1141,34 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
 }
 ```
 
-- **State.** The spec's `state` is where the page starts; a filter writes to it with `$bindState`, and lists read it with `$state`.
-  Each `StrDashboard` and `StrPost` inside a page has a state of its own.
+- **State.** The spec's `state` is what the manifest starts with; a filter writes to it with `$bindState`, and lists read it with `$state`.
+  Each `StrDashboard` and `StrPost` inside a manifest has a state of its own.
 - **The host's context** is read-only at `/host`, as in a [post](#the-post-strpost).
   There are no values per screen size: give two elements a `visible` each, e.g. `{ "$state": "/host/screen/width", "gte": 700 }`.
-  `visible` is presentation only: anyone can read a published page.
-- **Lists** (`StrFeed`, `StrGallery`, `StrAgenda`, `StrEntities`, `StrAggregate`) take the props of [lists on an entity page](#lists-on-an-entity-page), each bindable; on a page they're filtered by the page's own state instead of `/host/event`.
+  `visible` is presentation only: anyone can read a published manifest.
+- **Lists** (`StrFeed`, `StrGallery`, `StrAgenda`, `StrEntities`, `StrAggregate`) take the props of [lists on an entity page](#lists-on-an-entity-page), each bindable; in a manifest they're filtered by its own state instead of `/host/event`.
   They show posts and have no part in composing one: in compose mode they are drawn as nothing.
-- **Removable filters** (#700): the change stays in the list, not in the page's state.
+- **Removable filters** (#700): the change stays in the list, not in the state.
   The host app's lock (`/host/lockFilters`) wins over the manifest's `lockFilters`.
 - **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
 - **Something the reader should know** is a `StrNotice` (`text`, `label`, `kind`), with `hideable` one they can hide: bind `hidden` to the state and keep it with [`persist`](#keeping-state-persist) (`"/hidden": "device"`).
 - **Optional fields behind a header** are a `StrDisclosure` (`label`, `open`) around them: while composing, its header opens and closes them, and with `openWith` (`{ "$state": "/post/source" }`) it opens once that field is filled, e.g. from a file; in view mode they show as they are.
-  With `foldIn: "view"` it folds on a page being read instead, and not in a form, e.g. around a page's lists.
+  With `foldIn: "view"` it folds where a post is read instead, and not in a form, e.g. around the lists on an entity page.
   Bind `open` and show the list only then, so it asks relays once the reader opens it: `"props": { "label": "Reviews", "foldIn": "view", "open": { "$bindState": "/open/reviews" } }`, and on the list `"visible": { "$state": "/open/reviews" }`.
   A field attached to a text (`attachTo`) is the text's toolbar, inside one too; a child manifest gives it its own input with `attachTo: null`.
-- **Sections** (#696, Q35) are `StrSection`s (`label`, `icon`, `disabled`), the parts of a page: a section's element id is its anchor (`…#month` opens it and scrolls to it), and sections nest.
+- **Sections** (#696, Q35) are `StrSection`s (`label`, `icon`, `disabled`), the parts of a manifest: a section's element id is its anchor (`…#month` opens it and scrolls to it), and sections nest.
   The manifest places the navigation as components, where it wants: `StrTabs` shows its `StrSection` children as tabs, one at a time; `StrMenu` shows them as a menu beside them, one at a time, the sections inside each as sub-entries.
   Sections with no navigation around them form a long page, each with its label as a heading.
   A section can have `visible` (hidden, it has no tab or menu entry) and be changed by `extends`; `selected` is the shown section's element id, bindable (`$bindState`).
   The host picks what to show: `<str-dashboard>`'s `section` (one or a list), its `str-sections` event for an app's own navigation, and anchors (on unless `anchors="false"`).
 - **A theme editor** is a `StrThemeEditor` (`<str-theme-editor>` of `@stufftr/ui`), e.g. on a settings page: `theme` (a [theme](packages/ui/README.md#themes): `design`, `scheme`, `seeds`, `darkSeeds`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`, `parts`), `presets` (`{ label, theme }`, or `{ "src": "36767:<pubkey>:<d>" }` for [a published one](packages/ui/README.md#themes-on-nostr)), `fonts`, `mode` (`full`, the default: everything; `compact`: a switch of auto, light, dark and the presets, with Customize opening the full editor), `apply` (`preview` or `true`: the theme on the page while the editor is, as a live preview; `page`: it stays when the editor leaves) and `hideCode` (no JSON and CSS to copy).
-  Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`), and keep it with [`persist`](#keeping-state-persist) (e.g. `"/theme": "private"`); the element's own `keep` is the app's, set on the element.
-- **`StrDashboard`** places another page by its address (`src`).
+  Its output `theme` changes on `str-theme-change`: bind it to the manifest's state (`$bindState`), and keep it with [`persist`](#keeping-state-persist) (e.g. `"/theme": "private"`); the element's own `keep` is the app's, set on the element.
+- **`StrDashboard`** places another manifest by its address (`src`).
 - **`StrPost`** shows one post by its `address` ([the page](#lists-on-an-entity-page)); without one it is a form (#799), of the post type `postType` names or of its own children, written inline ([a post type in a dashboard](#which-manifest-an-event-was-made-with)).
-  Once it published, the page's lists load again.
+  Once it published, the manifest's lists load again.
   Behind a button it goes into a `StrDialogButton` (`label`, `heading`, `variant`), which opens its children in a dialog: `"add": { "type": "StrDialogButton", "props": { "label": "Add a gig" }, "children": ["form"] }`.
   Closing the dialog keeps what was typed; publishing closes it, says so beside the button and empties the form.
-  Posts of an inline form have the manifest label `<page id>#<element id>`: a list on the page finds them with `"manifests": ["<page id>#<element id>"]`.
+  Posts of an inline form have the manifest label `<manifest id>#<element id>`: a list in the same manifest finds them with `"manifests": ["<manifest id>#<element id>"]`.
   Signed out, the form shows too, and publishing asks to sign in; `"visible": { "$state": "/host/signedIn" }` hides it until then.
   On an entity page (`/host/event`) a `StrPost` without an `address` isn't a form: lists there have their "Add" button.
 
@@ -1182,7 +1189,7 @@ This protects from a manifest, not from a site's own code, which can read all it
 
 ### Keeping state (`persist`)
 
-A reader's state (a filter, a selection, a theme) lives in the page, unless the envelope's `persist` says where it's kept between visits (#713), by JSON Pointer into the body's state:
+A reader's state (a filter, a selection, a theme) lasts while the manifest is open, unless the envelope's `persist` says where it's kept between visits (#713), by JSON Pointer into the body's state:
 
 ```json
 "persist": { "/theme": "private", "/genre": "device" }
@@ -1191,30 +1198,30 @@ A reader's state (a filter, a selection, a theme) lives in the page, unless the 
 | Target | Where | Who can read it |
 | ------ | ----- | --------------- |
 | `device` | This device's storage (`stufftr:kept:<key>`) | Only this device |
-| `private` | The user's private space (`@stufftr/local`'s sync): on this device while sync isn't active, synced between their devices while it is, unless they keep what pages keep on this device | Only the user, on their devices |
-| `community` | The group space the page runs in: the one the host names (`/host/space`, its `id` and `name`), or the app's own (`community:<space id>` in its `persist`). One row per page and pointer, synced between the members (`@stufftr/local`'s group spaces, e.g. a Marmot group's through `@stufftr/chat`'s `groupSpace`). Where the page runs without one, or that space isn't open here, it falls back to the user's private space while sync runs, else this device; the loader warns that it may (`persist-fallback`) | The group's members; else as where it falls back |
+| `private` | The user's private space (`@stufftr/local`'s sync): on this device while sync isn't active, synced between their devices while it is, unless they keep what manifests keep on this device | Only the user, on their devices |
+| `community` | The group space the manifest runs in: the one the host names (`/host/space`, its `id` and `name`), or the app's own (`community:<space id>` in its `persist`). One row per manifest and pointer, synced between the members (`@stufftr/local`'s group spaces, e.g. a Marmot group's through `@stufftr/chat`'s `groupSpace`). Where the manifest runs without one, or that space isn't open here, it falls back to the user's private space while sync runs, else this device; the loader warns that it may (`persist-fallback`) | The group's members; else as where it falls back |
 
-- `nostr` is not a target (Q30 on #713): the settings all the user's apps share on Nostr (evolustr's settings event) are for harmless preferences, written only by components with their own button ("Use for all apps" of the theme editor), never with a page's values.
-  An entry naming it is left out with a `persist-nostr` issue, and the state stays in the page.
-- A target nothing keeps in where the page runs falls back in one step (`availableKeepTarget` of `@stufftr/local`): `community` to `private` when the app syncs (`startEvolustrSync`), then to this device; any other to this device.
+- `nostr` is not a target (Q30 on #713): the settings all the user's apps share on Nostr (evolustr's settings event) are for harmless preferences, written only by components with their own button ("Use for all apps" of the theme editor), never with a manifest's values.
+  An entry naming it is left out with a `persist-nostr` issue, and the state isn't kept.
+- A target nothing keeps in where the manifest runs falls back in one step (`availableKeepTarget` of `@stufftr/local`): `community` to `private` when the app syncs (`startEvolustrSync`), then to this device; any other to this device.
   The user is asked about where it really goes.
 - **Shared state isn't a collaborative editor.**
-  A `community` value is one value per page and pointer: the newest write wins, as Evolu merges rows, so when two members change it at once, one change is lost.
+  A `community` value is one value per manifest and pointer: the newest write wins, as Evolu merges rows, so when two members change it at once, one change is lost.
   Keep there what a group shares as a setting (a filter, a selection, a theme), not text several people edit together.
 - **Leaving a group:** someone removed from it (e.g. from a Marmot group) doesn't get the group's next key, so they stop seeing new values; the values they already had stay with them.
 - The first `community` write asks the user, naming the group ("Members of <group> will see this"), with "Only on this device" as the alternative.
 
 - It is in the envelope, not the spec: the spec is json-render's, and a key of ours there could clash with a later one of theirs; pointers also fit other body formats.
 - A pointer must be a JSON Pointer to a value in the body's state, not into `/host` (read-only, the host's) nor a post's field values (`/post…`: a post keeps them by publishing, its drafts in the outbox).
-  An entry that breaks this, or names another target, is left out with a `presentation` issue (`persist-pointer`, `persist-host`, `persist-post`, `persist-nostr`, `persist-target`), and that state stays in the page.
+  An entry that breaks this, or names another target, is left out with a `presentation` issue (`persist-pointer`, `persist-host`, `persist-post`, `persist-nostr`, `persist-target`), and that state isn't kept.
 - `extends` changes it per pointer, like the rest of the envelope; `null` takes a parent's entry out.
-- **Who decides, last wins:** the manifest proposes, the app may override per pointer (`<str-dashboard>`'s `persist`, any target it registered but `nostr`, `null` keeping one in the page only), and the user has the final say for their own data.
-  At the first change that would leave this device, they are asked once for the page: every value it keeps outside the device, where each goes and who can read it, with a switch each to keep it on this device instead (`device` is never asked; a value or place added later asks only about that one); their choices are kept on the device, and `<str-kept-settings>` (`@stufftr/local/web/keep`) lists them to change.
-  Closing the question (Close, Escape) keeps the value on this device for that page, and it is asked again on a later visit.
-- Each value is kept under `<page>#<pointer>`: the page's address (`30078:<pubkey>:stufftr:<id>`) when it was loaded by address, else the manifest's `id`.
-  It is read back when the page starts (unless the reader changed it first) and written half a second after it last changed.
+- **Who decides, last wins:** the manifest proposes, the app may override per pointer (`<str-dashboard>`'s `persist`, any target it registered but `nostr`, `null` keeping one only while it is open), and the user has the final say for their own data.
+  At the first change that would leave this device, they are asked once for the manifest: every value it keeps outside the device, where each goes and who can read it, with a switch each to keep it on this device instead (`device` is never asked; a value or place added later asks only about that one); their choices are kept on the device, and `<str-kept-settings>` (`@stufftr/local/web/keep`) lists them to change.
+  Closing the question (Close, Escape) keeps the value on this device for that manifest, and it is asked again on a later visit.
+- Each value is kept under `<manifest>#<pointer>`: the manifest's address (`30078:<pubkey>:stufftr:<id>`) when it was loaded by address, else the manifest's `id`.
+  It is read back when the manifest starts (unless the reader changed it first) and written half a second after it last changed.
 
-A page is published as kind 30078 with the `d` tag `stufftr:<id>` and the label `dashboard` (see [which manifest](#which-manifest-an-event-was-made-with)).
+A manifest is published as kind 30078 with the `d` tag `stufftr:<id>` and the label `dashboard` (see [which manifest](#which-manifest-an-event-was-made-with)).
 It is loaded like any manifest (`loadForRender`, `loadManifestAt`): its `extends` are merged; its spec is checked against the registered components' contracts where it is written (`checkManifest`).
 
 ## Changes from format 2

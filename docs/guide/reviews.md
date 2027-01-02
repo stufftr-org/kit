@@ -47,7 +47,7 @@ Kind 34259 is no NIP yet. [Brainstorm, Regulars and Unbnd](https://github.com/No
 | `g`, `location` | Where a place is |
 | `imeta` | Photos (NIP-92); their addresses are in the text too |
 
-A `rating` of 0 means no score.
+A category's `rating` of 0 is a score: none at all of it. An overall `rating` of 0 is read as no score, unless the field's `minimum` is 0.
 
 ## In a post type
 
@@ -62,6 +62,14 @@ A `rating` of 0 means no score.
 <!--@manifest: cafeReviewV1#wifiRating-->
 
 The keys: [manifest reference](/reference/manifest.md).
+
+## Points for chapters
+
+<!--@include: ../../packages/plugin-stars/README.md#chapters-->
+
+`absinthe-tasting-v1` is one, in Czech. Its `fixedTags` say the language (`["l", "cs", "ISO-639-1"]`, NIP-32):
+
+<!--@manifest: absintheTastingV1#@post.props,ratings-->
 
 ## Finding them
 

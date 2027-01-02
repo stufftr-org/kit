@@ -306,6 +306,20 @@ registerAction({
           ['from']
         ),
       },
+      copy: {
+        type: 'array',
+        description: 'What the new post says after the viewed one, e.g. which version it is about',
+        items: object(
+          {
+            from: {
+              ...text,
+              description: '"page.id" (the version viewed), or a field of its type',
+            },
+            to: { ...text, description: 'The new post’s field it fills' },
+          },
+          ['from', 'to']
+        ),
+      },
     },
     ['manifest', 'links']
   ),

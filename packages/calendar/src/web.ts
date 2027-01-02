@@ -9,7 +9,9 @@
  * - <str-event-duplicates>: in an event's form, events that may be the same one
  * - <str-calendar-import>: publishes a calendar file's events
  * - event actions on events made with calendar manifests: RSVP (<str-rsvp>), Add to calendar
- *   (<str-calendar-save>), and in the "⋯" menu `.ics` and Enhance with AI
+ *   (<str-calendar-save>), and in the "⋯" menu `.ics`, Enhance with AI and Suggest for a calendar
+ *   (<str-calendar-suggest>)
+ * - <str-calendar-suggestions>: what others suggest for a calendar
  */
 
 // The calendar manifest's fields `@stufftr/web` doesn't register, loaded on demand
@@ -26,6 +28,8 @@ import './web/calendarSave';
 import './web/eventDuplicates';
 import './web/icsDownload';
 import './web/eventMenuItems';
+import './web/calendarSuggest';
+import './web/calendarSuggestions';
 // What a dashboard can place
 import './components';
 import { registerView } from '@stufftr/plugins/views';
@@ -60,6 +64,9 @@ export {
 export { StrCalendarImport } from './web/calendarImport';
 export { StrCalendarSave } from './web/calendarSave';
 export { DEFAULT_CALENDAR_SAVE_MESSAGES } from './web/calendarMessages';
+export { StrCalendarSuggest } from './web/calendarSuggest';
+export { StrCalendarSuggestions } from './web/calendarSuggestions';
+export { DEFAULT_SUGGESTION_MESSAGES, type SuggestionMessages } from './web/suggestionMessages';
 export { StrEventDuplicates } from './web/eventDuplicates';
 export { StrIcsDownload } from './web/icsDownload';
 export { DEFAULT_ICS_MESSAGES, type IcsMessages } from './web/icsMessages';

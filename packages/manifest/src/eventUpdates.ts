@@ -141,7 +141,7 @@ const applyScaled = (
   const scaled = field.mapTo.filter((t) => t.kind === event.kind && t.target === 'tag' && t.scale);
   const others = event.tags.filter((tag) => !scaled.some((t) => tagMatcher(t, all)(tag)));
   const own = scaled.flatMap(({ tagName, tagExtra = [], scale }): NostrTag[] => {
-    const text = scale && toScale(value, field, scale);
+    const text = scale && toScale(value, field, scale, tagExtra.length > 0);
     return tagName && text ? [[tagName, text, ...tagExtra]] : [];
   });
   return { ...event, tags: [...others, ...own] };

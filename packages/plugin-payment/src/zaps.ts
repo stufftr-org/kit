@@ -9,7 +9,8 @@ import { addressParts, linkAddressOf } from '@stufftr/core/nostr/address';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { decodeNaddr, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type { Result } from '@stufftr/plugins/types';
-import { type LightningError, lightningFail, parseLightningTarget } from './lnurl';
+import { type LightningError, lightningFail } from './lightningError';
+import { parseLightningTarget } from './lnurl';
 import { canZap, type PayDeps, receiptRelays, resolvePayee } from './pay';
 import { checkedZap, type NostrEventLike, ZAP_RECEIPT_KIND } from './zap';
 

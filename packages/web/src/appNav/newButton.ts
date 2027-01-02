@@ -84,7 +84,7 @@ interface SearchedMenu {
 /** What "New" finds: the components' own first, each once, then the page's searches */
 export function newSearches(menu: SearchedMenu, entries: readonly NavEntry[]): NewSearch[] {
   const own = ownSearches(
-    entries.flatMap(({ page, menu: of }) => entryPlaces(page.id, of)),
+    entries.flatMap(({ item, menu: of }) => entryPlaces(item.id, of)),
     (at, component) => menu._source(at, component),
     (at, component) => menu._header(at, component)
   );

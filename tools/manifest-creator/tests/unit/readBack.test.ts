@@ -45,6 +45,8 @@ const BY_ID: Record<string, unknown> = {
   style: 'american-light-lager',
   external_ids: 'untappd:1',
   format: 'ep',
+  // With the points `chapter-ratings` reads from it
+  text: '## Barva\n9/10\n\n## Aroma\n17,5/20',
 };
 
 /** A value for a field, by its plugin; one of its own, so another field's is noticed */
@@ -55,6 +57,9 @@ function sample(field: PostField, format?: string): unknown {
   switch (uiPlugin) {
     case 'stars':
       return 4;
+    // Those of `text`, which it is attached to
+    case 'chapter-ratings':
+      return { color: 9, aroma: 17.5 };
     case 'geo':
       return 'u2fkbnh';
     case 'number':

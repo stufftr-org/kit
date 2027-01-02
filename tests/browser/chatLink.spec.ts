@@ -102,3 +102,34 @@ test('An invitation to the secure chat is sent only on a press, and stands in th
   await expect(panel.locator('str-chat').getByText('Hi Berta, get an app').first()).toBeVisible();
   await shot('sent');
 });
+
+test('In an app that has only `str-chat-new invites`, the link opens "New chat" with the person', async ({
+  page,
+  relay,
+  signIn,
+  keys,
+  shot,
+}) => {
+  seedBerta(relay, keys.b);
+  await signIn(keys.a);
+  await page.goto(`/examples/#chat=${nip19.npubEncode(keys.b.pubkey)}`);
+  await page.evaluate(async (pubkey) => {
+    await import(`${location.origin}/split/chat.js`);
+    const base = await import(`${location.origin}/split/base.js`);
+    base.setKnownPublicKey(pubkey);
+    const element = document.createElement('str-chat-new');
+    element.toggleAttribute('no-button', true);
+    element.toggleAttribute('invites', true);
+    element.addEventListener('chat-select', (e) => {
+      element.dataset.selected = (e as CustomEvent<{ id: string }>).detail.id;
+    });
+    document.body.append(element);
+  }, keys.a.pubkey);
+  const dialog = page.locator('str-chat-new');
+  await expect(dialog.locator('str-chat-people str-removable-chip')).toContainText('Berta');
+  await expect(page).not.toHaveURL(/npub1/);
+  await shot('new-chat-in-an-app');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: /NIP-17/ }).click();
+  await expect(dialog).toHaveAttribute('data-selected', /^nip17:/);
+});

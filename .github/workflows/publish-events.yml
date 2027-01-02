@@ -1,0 +1,75 @@
+name: publish events (reusable)
+
+# Signs Nostr events and publishes those that changed (#1134): manifests, articles, … Called by
+# this repository's manifests.yml and usable from other public repositories:
+#
+#   jobs:
+#     events:   # write the events, one JSON file each: { "kind": 30078, "tags": [["d", "…"]], "content": "…" },
+#               # then: actions/upload-artifact with `name: events`
+#     publish:
+#       needs: events
+#       if: github.ref == 'refs/heads/main'
+#       uses: stufftr-org/kit/.github/workflows/publish-events.yml@<commit sha>
+#       with: { artifact: events, pubkey: npub1… }
+#       secrets: { sec: ${{ secrets.NSITE_SEC }} }
+#
+# - An event that the relays have as it is isn't published again: it would get a new id, and what
+#   names the old one (a review of a version) would then be about an older version.
+# - When half of the relays or fewer answer, the job fails and nothing is published.
+# - `sec` is an nbunksec (from `nsyte ci`, the connection to a bunker that holds the key) or an
+#   nsec. The bunker has to allow signing the events' kinds, and be online when this runs.
+# - Pin this workflow to a commit (`@<sha>`), not `@main`: it runs with your secret.
+# - Never run it for a pull request: whoever opens one could publish as you.
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: The uploaded artifact holding the events, one JSON file each
+        type: string
+        required: true
+      pubkey:
+        description: The public key (npub or hex) they are published under; another one's secret is refused
+        type: string
+        required: true
+      # Empty: the default (so callers can pass a repository variable that may be unset)
+      relays:
+        description: Comma separated relays; default the kit's wss://relay.damus.io,wss://nos.lol,wss://relay.primal.net
+        type: string
+        default: ''
+    secrets:
+      sec:
+        description: The key's signing secret (nbunksec or nsec)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # This workflow's own repository and commit, also when another repository calls it
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Only what the script needs, as locked, without running packages' scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/events
+      - env:
+          NOSTR_SEC: ${{ secrets.sec }}
+          PUBKEY: ${{ inputs.pubkey }}
+          RELAYS: ${{ inputs.relays || 'wss://relay.damus.io,wss://nos.lol,wss://relay.primal.net' }}
+        run: node scripts/publishEvents.mjs "$RUNNER_TEMP/events" "$PUBKEY" "$RELAYS"

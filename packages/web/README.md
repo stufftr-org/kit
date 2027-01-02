@@ -75,7 +75,7 @@ document.body.append(el);
 - `<str-post-fields>` (a manifest's fields as a form, without publishing: presets, a post's options, a group's rows) draws each field in the same frame.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
 - A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode, and so is an element whose event runs `composeLinked` ("Add"): the page it would link isn't published yet.
-- A `StrPost` a page places without an `address` is a form: `<str-post>` in compose mode, also when `/host/mode` is `view`, reading the page's `/host` with its own mode ([manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)).
+- A `StrPost` a manifest places without an `address` is a form: `<str-post>` in compose mode, also when `/host/mode` is `view`, reading its `/host` with its own mode ([manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)).
   One written inline needs `postTypes` on the `<str-render>` (`inlineParts` of `@stufftr/manifest/postTypePart`), which `<str-dashboard>` passes.
 - A component registered as a stub is loaded before its first element is drawn.
 - Shown as errors in the element:
@@ -86,10 +86,10 @@ document.body.append(el);
 
 - **Kept state** (`persist`, #713): with `persist` (a target by JSON Pointer, e.g. `mergePersist`'s) and `keepPage` (`{ key, name? }`: `keptPageKey` of `@stufftr/render/persist`, which `<str-dashboard>` passes, and its name for the user), the root state at those pointers is read back and kept (`keepState` of `@stufftr/render`) through `@stufftr/local`'s keepers and the user's choices (`keepPlaces`, `readKeptValue`, `writeKeptValue`): at the first change that would leave this device the user is asked once about all the page's values, in a `<str-keep-prompt>` added to the page when there is none, naming each `messages.keptValue(page, pointer)`.
   A value that couldn't be kept (this device's storage full, a value too long for a group space) is said above the page until it is kept again, with why: "Couldn’t save … : it will be gone when you close the page (…)" (`messages.unsaved`, part `warning`, #705).
-- **Relays the spec names** (#705): `manifestRelays` (attribute `manifest-relays="false"`) turns them off, here and in the posts and pages inside; unset, `/host/manifestRelays` or the root element's `manifestRelays` decides. The reader's device decides the rest (`namedRelaysOnDevice` of `@stufftr/local/browser`, passed to render as `ctx.manifestRelays.onDevice`): asked about by default, the relays not answered yet are a `<str-tick-list>` above the page, which says parts may be missing, with one Remember button (`<str-relays-ask>`, internal, also for parts that find relays only by themselves, `/relays-ask`; ticked: connect, the others: don't; `messages.relaysAsk`, `relaysRemember`; no parts, so a theme doesn't style the question); an answer redraws the page.
+- **Relays the spec names** (#705): `manifestRelays` (attribute `manifest-relays="false"`) turns them off, here and in the posts and manifests inside; unset, `/host/manifestRelays` or the root element's `manifestRelays` decides. The reader's device decides the rest (`namedRelaysOnDevice` of `@stufftr/local/browser`, passed to render as `ctx.manifestRelays.onDevice`): asked about by default, the relays not answered yet are a `<str-tick-list>` above the page, which says parts may be missing, with one Remember button (`<str-relays-ask>`, internal, also for parts that find relays only by themselves, `/relays-ask`; ticked: connect, the others: don't; `messages.relaysAsk`, `relaysRemember`; no parts, so a theme doesn't style the question); an answer redraws the page.
   Relays the site lists itself, in `relays` on the element it places (`<str-dashboard src="…" relays='["wss://relay.example"]'>`, `<str-post>`, a feed), aren't asked about, for the page and everything drawn inside it; `relays` a spec sets on what it places never count.
   When what a link (`naddr1…`) names isn't found (`<str-dashboard src>`, `<str-post address>` or `post-type`), the element asks the same about the relays the link names and loads again once one is allowed (`messages.linkRelaysAsk`, `relaysRemember`; not with `manifestRelays: false`).
-  An allowed relay may get what the reader picked on the page and it keeps (`persist`), except values shared with a group (`community`).
+  An allowed relay may get what the reader picked in the manifest and it keeps (`persist`), except values shared with a group (`community`).
   `<str-post>` and `<str-dashboard>` pass their `manifestRelays` to the `<str-render>` inside.
 - **Publishing from a spec's own controls** (review on #705): `publish` from the post's own Publish runs as it is; from any other control the spec draws, `<str-render>` asks first in a `<str-confirm-dialog>` with the events to sign (`messages.publishAskTitle`, `publishAskMessage`, `publishAskConfirm`), and in a post being shown (view mode with `/host/event`) it refuses (`messages.publishInView`).
   When the values change while the question is open (the page's data came), it asks again with the new events (`publishAskAgain`), so what is signed is what was shown.
@@ -265,37 +265,37 @@ Parts: `container`, `message`, `error`.
 
 ### `<str-app-nav>` (`@stufftr/web/app-nav`)
 
-An app's menu, made from the manifests of its pages (#718): each page is an entry, its sections the entries in it.
+An app's menu, made from its `items`, mostly manifests (#718): each is a line, its sections the entries in it.
 There is nothing to list by hand: a page that gets a section gets a line in the menu.
 
 ```ts
 import '@stufftr/web/app-nav';
 import '@stufftr/chat/menu'; // a section with the chat list shows the chats
 
-nav.pages = [
+nav.items = [
   { id: 'chats', icon: '💬', manifest: chatsPage },
   { id: 'gigs', src: '30078:<pubkey>:stufftr:gigs', actions: [{ id: 'remove', label: 'Remove' }] },
 ];
 nav.entryProps = { 'str-chat-list': { chat } };
 nav.addEventListener('str-menu-open', (e) => {
-  nav.selected = e.detail; // { page, section?, item? }: the app shows it
+  nav.selected = e.detail; // { id, section?, entry? }: the app shows it
 });
 ```
 
-- `pages` (`NavPage`): `id` (the app's own), `manifest` or `src`, and optionally `label` (instead of the manifest's name), `icon`, `actions` (the app's items in its "⋯" menu) and `sections` (those of the open page, from `str-sections`: a page may show some only at times).
+- `items` (`NavItem`): `id` (the app's own), `manifest` or `src`, and optionally `label` (instead of the manifest's name), `icon`, `actions` (the app's items in its "⋯" menu) and `sections` (those of the open page, from `str-sections`: a page may show some only at times).
   A page with one section is one line.
 - A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries. They are plain data and the menu draws them: an entry with `children` as a tree, another as a row (picture, `detail`, `time`, `count`), each with its own "⋯" items. While the section is folded, its line shows what they count. `entryProps` are the component's properties, by its id.
 - An entry can have a manifest of its own (`MenuSource.manifests`), as [a group's](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#a-group-s-own-manifest): the menu shows the entry once, as that manifest with the entry in it. `str-menu-open` then has its `src`, and `space` where it runs in one.
 - The search box filters pages, sections and components' entries. "New" beside it finds what isn't in the menu yet: people, where the chats are in it (picking one starts a chat; a button there starts a group or community), so the chats have no "New chat" of their own, and what searches registered with `registerMenuSearch` find (`manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own).
 
-- A page can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when a page has one.
-- `flat` shows one page as a plain list: its name, the header and the slots in one line, nothing to fold or pin. `<str-chat-list>` is this menu, flat, with the chats.
-- Pins: pages and sections are pinned in the menu (`pinned`). What a component's own entries have pinned (a chat, a channel) it keeps itself; the menu shows both at the top, and each stays in its place too.
-- `posts`: the app shows a post that is opened, so any published post can be pinned: while the menu is on the page, posts' "⋯" menus have "Pin to the menu" (`no-pin` on a post or around it leaves it out), with a name and until when: until it is unpinned, for a week, or until the event it is about is over. Such a pin is `{ post, label, until? }` in `pinned` (`post`: its address or id, `until`: Unix seconds), and a click on it opens `{ page: '', post }`.
+- An item can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when an item has one.
+- `flat` shows one item as a plain list: its name, the header and the slots in one line, nothing to fold or pin. `<str-chat-list>` is this menu, flat, with the chats.
+- Pins: items and sections are pinned in the menu (`pinned`). What a component's own entries have pinned (a chat, a channel) it keeps itself; the menu shows both at the top, and each stays in its place too.
+- `posts`: the app shows a post that is opened, so any published post can be pinned: while the menu is on the page, posts' "⋯" menus have "Pin to the menu" (`no-pin` on a post or around it leaves it out), with a name and until when: until it is unpinned, for a week, or until the event it is about is over. Such a pin is `{ post, label, until? }` in `pinned` (`post`: its address or id, `until`: Unix seconds), and a click on it opens `{ id: '', post }`.
 
-Properties: `pages`, `flat`, `selected`, `posts`, `pinned` (keys, `navKey(page, section?)`, and posts), `folded` (by key), `added` (addresses of the manifests the reader added; unset, the menu doesn't offer it), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
+Properties: `items`, `flat`, `selected`, `posts`, `pinned` (keys, `navKey(id, section?)`, and posts), `folded` (by key), `added` (addresses of the manifests the reader added; unset, the menu doesn't offer it), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
 In a manifest: `StrAppNav`, see [the guide](https://github.com/stufftr-org/kit/blob/main/docs/guide/app-menu.md#in-a-manifest).
-Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section, space, post }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
+Events: `str-menu-open`, `str-menu-select` (what is open as values: `{ chat, manifest, section, space, post }`), `str-menu-found` (`{ search, result }`, by a registered search in "New"), `str-menu-pin` (`{ pinned }`), `str-menu-added` (`{ added }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ id, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
 Slots: `start`, `end`, beside the search box.
 Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
 

@@ -75,6 +75,12 @@ ${controlRules()}
   text-decoration: none;
   white-space: nowrap;
 }
+.${c.customEmoji} {
+  height: 1.4em;
+  width: auto;
+  max-width: 6em;
+  vertical-align: text-bottom;
+}
 button.${c.chip},
 a.${c.chip} {
   cursor: pointer;

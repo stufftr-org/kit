@@ -168,7 +168,7 @@ export class StrComposeLinked extends StrElement {
       mode="compose"
       .postType=${request.manifest}
       .relays=${this.relays}
-      .values=${composeLinkedPrefill(this._post, request.pages)}
+      .values=${composeLinkedPrefill(this._post, request.pages, undefined, request.copied)}
       .extraTags=${composeLinkedTags(request.pages, this._ticked) || undefined}
       @str-post-published=${() => this._published()}
       @str-post-queued=${() => {

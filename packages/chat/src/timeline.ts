@@ -6,6 +6,7 @@
 
 import { compareText } from '@stufftr/core/helpers/compare';
 import { webUrl } from '@stufftr/core/helpers/url';
+import { type CustomEmoji, customEmojiIn } from '@stufftr/core/nostr/customEmoji';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { EDIT_KIND, HIDE_KIND, isShownMessage, MUTE_KIND, REACTION_KIND } from './messages';
 import { now } from './rumor';
@@ -25,6 +26,8 @@ export interface TimelineEntry {
   message: ChatMessage;
   /** The text to show: the latest edit's, else the message's */
   text: string;
+  /** The custom emoji in the text (NIP-30) */
+  emoji?: readonly CustomEmoji[];
   edited: boolean;
   /** Nothing of it is shown: its author deleted it, or it's `hidden` */
   deleted: boolean;
@@ -97,6 +100,15 @@ function withoutHidden(messages: readonly ChatMessage[], reader: string): readon
     : messages.filter((m) => m.pubkey === reader || !(hidden.has(m.id) || hidden.has(m.pubkey)));
 }
 
+/** What a message says now, with the custom emoji of the edit, or of the message */
+const shownText = (
+  message: ChatMessage,
+  edit: ChatMessage | undefined
+): Pick<TimelineEntry, 'text' | 'emoji'> => {
+  const emoji = customEmojiIn([...(edit?.tags ?? []), ...message.tags]);
+  return { text: (edit ?? message).content, ...(emoji.length > 0 ? { emoji } : {}) };
+};
+
 /** The conversation's entries, oldest first, as `reader` sees them */
 export function timeline(
   messages: readonly ChatMessage[],
@@ -122,7 +134,7 @@ export function timeline(
       const deleted = gone || !!hidden;
       return {
         message,
-        text: deleted ? '' : (edit?.content ?? message.content),
+        ...(deleted ? { text: '' } : shownText(message, edit)),
         edited: !!edit && !deleted,
         deleted,
         ...(hidden ? { hidden } : {}),

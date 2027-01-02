@@ -63,20 +63,20 @@ export const entryItem = (entry: MenuEntry): TreeItem => ({
   children: (entry.children ?? []).map(entryItem),
 });
 
-/** The places of components' own entries in a page and its sections */
+/** The places of components' own entries in an item and its sections */
 export const entryPlaces = (
-  page: string,
+  item: string,
   at: Pick<PageMenu, 'entries' | 'sections'>,
   section?: string
 ): Array<{ at: NavTarget; own: MenuEntries }> => {
-  const target: NavTarget = { page, ...(section ? { section } : {}) };
+  const target: NavTarget = { id: item, ...(section ? { section } : {}) };
   return [
     ...at.entries.flatMap((id) => {
       const own = getMenuEntries(id);
       return own ? [{ at: target, own }] : [];
     }),
     ...at.sections.flatMap((s) =>
-      entryPlaces(page, { entries: s.entries, sections: s.children }, s.id)
+      entryPlaces(item, { entries: s.entries, sections: s.children }, s.id)
     ),
   ];
 };

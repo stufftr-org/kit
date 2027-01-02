@@ -1,6 +1,6 @@
 /**
  * Sample events for the live examples of components that read events by address (#872): a
- * calendar event, an article, wiki pages, a list, a page, a post type with its posts and a chat channel. They're
+ * calendar event, a calendar, an article, wiki pages, a list, a page, a post type with its posts and a chat channel. They're
  * signed here, when the site is built, with keys made for the docs (nobody publishes with them),
  * and the examples read them through a read source (`addReadSource`) instead of relays: nothing
  * is sent, nothing goes into test mode's log, and they can't disappear from relays.
@@ -8,6 +8,7 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { finalizeEvent, getPublicKey } from 'nostr-tools/pure';
 
@@ -170,6 +171,18 @@ function build() {
     '',
     T + 2 * DAY
   );
+  // A calendar, and an event somebody its owner follows suggests for it (StrCalendarSuggestions)
+  const calendar = sign(
+    AUTHOR,
+    31924,
+    [
+      ['d', 'music-nights'],
+      ['title', 'Music nights'],
+    ],
+    ''
+  );
+  const follows = sign(AUTHOR, 3, [['p', getPublicKey(EDITOR)]]);
+  const suggested = `add:events:nostr:${encodeNaddr(address(gig))}\nWould fit here.`;
   const page = envelopeEvent({
     $schema: 'stufftr:manifest@0.1.0',
     id: 'example-page',
@@ -219,6 +232,9 @@ function build() {
     channel,
     ...said,
     list,
+    calendar,
+    follows,
+    comment(EDITOR, calendar, suggested, T + DAY),
     page,
     reviewType,
     ...reviews,

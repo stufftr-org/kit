@@ -4,8 +4,9 @@
  * chat started or opened, and `chat-starting` (detail: whether one is being started, while the
  * dialog is out of the way of the signer's questions).
  * `show(person?)` opens it; `openLink(link)` shows where an invite link leads, to join there.
- * With `invites` it does so for a link the page was opened with (`takeInvite`), once somebody is
- * signed in.
+ * With `invites` it opens the link the page was opened with, once somebody is signed in: an invite
+ * link (`takeInvite`), or one to a person (`takePerson`), whose chat opens, or "New chat" with them
+ * picked. Signed out it shows who that is.
  * See the README.
  */
 
@@ -14,9 +15,15 @@ import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { takeInvite } from '../browser/address';
+import { takeInvite, takePerson } from '../browser/address';
 import type { Chat } from '../chat';
-import { NOT_SECURE, type OpenedConversation, openConversation } from '../openConversation';
+import {
+  existingChat,
+  NOT_SECURE,
+  type OpenedConversation,
+  openConversation,
+} from '../openConversation';
+import { nameOf, pictureOf } from '../people';
 import { isAtLeast } from '../security';
 import type { Conversation, Result, SecurityLevel, TransportId } from '../types';
 import { ChatElement } from './chatBase';
@@ -38,12 +45,14 @@ export class StrChatNew extends ChatElement {
   /** Only its dialogs: the menu's "New" opens them (`show`) */
   @property({ type: Boolean, attribute: 'no-button' }) noButton = false;
 
-  /** Opens an invite link in the page's address (`#invite=…`) */
+  /** Opens a link in the page's address: an invite (`#invite=…`), or a person (`#chat=npub1…`) */
   @property({ type: Boolean }) invites = false;
 
   @state() _new = false;
   /** A link from the address, until somebody is signed in: in memory only, it holds a secret */
   @state() _link?: string;
+  /** Whom a link in the address leads to, until somebody is signed in */
+  @state() _person?: string;
   /** Who a new chat starts with; `_members`: those picked in its dialog */
   @state() _picked: readonly PersonResult[] = [];
   _members: readonly string[] = [];
@@ -76,14 +85,32 @@ export class StrChatNew extends ChatElement {
   _address = (): void => {
     if (!this.invites) return;
     this._link = takeInvite() ?? this._link;
+    this._person = takePerson() ?? this._person;
     this._follow();
   };
 
   _follow(): void {
-    const link = this._link;
-    if (!link || !this._chat) return;
+    const { _link: link, _person: person, _chat: chat } = this;
+    if (!chat) return;
     this._link = undefined;
-    this.openLink(link);
+    this._person = undefined;
+    if (link) this.openLink(link);
+    else if (person) void this._openPerson(chat, person);
+  }
+
+  /** The chat with a person, if there is one; else it is the user who starts it */
+  async _openPerson(chat: Chat, person: string): Promise<void> {
+    const others = person === chat.pubkey ? [] : [person];
+    const known = await existingChat(chat, others, { minSecurity: this.minSecurity });
+    if (chat !== this._chat) return;
+    if (known) {
+      this._select(known);
+      return;
+    }
+    await fetchProfiles([person]).catch(() => undefined);
+    if (chat !== this._chat) return;
+    const picture = pictureOf(person);
+    this.show({ id: person, label: nameOf(person), ...(picture ? { picture } : {}) });
   }
 
   /** Opens the dialog, with `person` picked (e.g. in a menu's "New") */
@@ -265,6 +292,13 @@ export class StrChatNew extends ChatElement {
   override render() {
     if (!this._chat && this._link && this._ready)
       return html`<p class="str-message" role="status">${this._m.inviteSignIn}</p>`;
+    if (!this._chat && this._person && this._ready)
+      return html`<str-chat-person
+        exportparts="button"
+        signed-out
+        .pubkey=${this._person}
+        .messages=${this._m}
+      ></str-chat-person>`;
     if (!this._chat || this.create === 'none') return nothing;
     if (this.noButton) return this._dialogs();
     return html`<button

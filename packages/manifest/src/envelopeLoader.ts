@@ -25,6 +25,8 @@ import {
   type Envelope,
   type EnvelopeRule,
   isEnvelope,
+  MAX_EXTENDS_DEPTH,
+  MAX_EXTENDS_PARENTS,
   MAX_JSON_NESTING,
   MAX_SPEC_DEPTH,
   MAX_SPEC_ELEMENTS,
@@ -408,54 +410,73 @@ const authorOfRef = (ref: string): string | undefined => {
   return parts?.kind === 30078 ? parts.pubkey : undefined;
 };
 
+/** Finds a parent: `author` is that of the manifest naming it, as far as known */
+type ResolveParent = (ref: string, author?: string) => Promise<Envelope | undefined>;
+/** The parents resolved so far in one walk; undefined while one is being resolved, or not found */
+type DoneParents = Map<string, LoadedEnvelope | undefined>;
+
+/** One parent with its own merged in; once per walk, however many share it (#787) */
+async function resolveParent(
+  ref: string,
+  resolve: ResolveParent,
+  options: EnvelopeOptions,
+  seen: ReadonlySet<string>,
+  author: string | undefined,
+  done: DoneParents
+): Promise<LoadedEnvelope> {
+  if (seen.has(ref)) return fatal('extends-cycle', '/extends', ref);
+  const own = authorOfRef(ref);
+  // A bare id is another manifest for another author
+  const key = own ? ref : `${author ?? ''}|${ref}`;
+  if (!done.has(key)) {
+    if (seen.size >= MAX_EXTENDS_DEPTH)
+      return fatal('extends-too-deep', '/extends', String(MAX_EXTENDS_DEPTH));
+    if (done.size >= MAX_EXTENDS_PARENTS)
+      return fatal('extends-too-many', '/extends', String(MAX_EXTENDS_PARENTS));
+    done.set(key, undefined);
+    const found = await resolve(ref, author);
+    const within = new Set([...seen, ref]);
+    if (found)
+      done.set(key, await resolveEnvelope(found, resolve, options, within, own ?? author, done));
+  }
+  const missing = { severity: 'event', code: 'parent-missing', path: '/extends', detail: ref };
+  return done.get(key) ?? { fields: [], issues: [missing as ManifestIssue] };
+}
+
 /**
  * Loads a manifest with its parents: `resolve` finds each (a registered one, or fetched from
  * relays), whose own parents are resolved the same way; a cycle stops with an issue. `resolve`
  * also gets the author of the manifest that names the parent, as far as known (`author` for this
  * one; a parent named by its `30078:<pubkey>:…` address passes that pubkey to its own parents, a
- * bare id the same author), so a bare id deep in a chain is looked up at its own author (#705)
+ * bare id the same author), so a bare id deep in a chain is looked up at its own author (#705).
+ * A parent that several share is resolved once, and too many levels or parents are fatal (#787):
+ * each is a request to the reader's relays. `done`: the parents of this walk, for its own calls
  */
 export async function resolveEnvelope(
   raw: unknown,
-  resolve: (ref: string, author?: string) => Promise<Envelope | undefined>,
+  resolve: ResolveParent,
   options: Omit<EnvelopeOptions, 'parents'> = {},
   seen: ReadonlySet<string> = new Set(),
-  author?: string
+  author?: string,
+  done: DoneParents = new Map()
 ): Promise<LoadedEnvelope> {
-  const refs = parentRefs(raw);
   const parents: Envelope[] = [];
   const issues: ManifestIssue[] = [];
-  for (const ref of refs) {
-    if (seen.has(ref)) {
-      issues.push({ severity: 'fatal', code: 'extends-cycle', path: '/extends', detail: ref });
-      continue;
-    }
-    const found = await resolve(ref, author);
-    if (!found) {
-      issues.push({ severity: 'event', code: 'parent-missing', path: '/extends', detail: ref });
-      continue;
-    }
-    const parent = await resolveEnvelope(
-      found,
-      resolve,
-      { ...options, formats: undefined, migrate: undefined },
-      new Set([...seen, ref]),
-      authorOfRef(ref) ?? author
-    );
+  const own = { ...options, formats: undefined, migrate: undefined };
+  for (const ref of parentRefs(raw)) {
+    const parent = await resolveParent(ref, resolve, own, seen, author, done);
+    const fatals = parent.issues.filter((issue) => issue.severity === 'fatal');
+    // Nothing is loaded after a fatal one, so no further parent is asked for
+    if (fatals.length > 0) return { fields: [], issues: [...issues, ...fatals] };
     if (parent.merged) parents.push(parent.merged);
     // A parent's own missing parent leaves out fields here too
-    issues.push(
-      ...parent.issues.filter(
-        (issue) => issue.severity === 'fatal' || issue.code === 'parent-missing'
-      )
-    );
+    issues.push(...parent.issues.filter((issue) => issue.code === 'parent-missing'));
   }
-  if (issues.some((issue) => issue.severity === 'fatal')) return { fields: [], issues };
   const loaded = loadEnvelope(raw, { ...options, parents });
   // A missing parent is named above; the loader's own `parent-missing` would repeat it
-  const own =
+  const rest =
     parents.length === 0 ? loaded.issues.filter((i) => i.code !== 'parent-missing') : loaded.issues;
-  return { ...loaded, issues: [...issues, ...own] };
+  return { ...loaded, issues: [...issues, ...rest] };
 }
 
 /**

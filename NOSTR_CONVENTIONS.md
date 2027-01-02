@@ -95,7 +95,7 @@ Events published before had `["e", <id>, "", "root"]`; it's read the same way.
 We write no settings events of our own: a value an app keeps for the user on Nostr (the `nostr` keeper of `@stufftr/local`, e.g. `<str-theme-editor keep="nostr">`'s theme) goes into [evolustr](https://github.com/saintego/evolustr)'s shared settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]`, its content `{ "v": 1, "values": { "<key>": { "value": …, "at": <unix seconds> } } }` encrypted to the user's own key with NIP-44.
 
 - Its standard keys where they exist (`theme`: `light`, `dark` or `system`; `language`, `locale`, `timeZone`, `reducedMotion`, `fontScale`, `density`), ours under a namespace, as the spec says for new keys: `x-stufftr-<name>`, e.g. `x-stufftr-theme` for the full theme (design system, colours, roundness) beside the standard `theme`.
-  Only keys a component registered are written, each with a short description of what it holds (`registerSharedSetting` of `@stufftr/local`; today the theme's `theme` and `x-stufftr-theme`), never a page's values: a manifest's `persist` can't name `nostr` (Q30 on #713), and both `shareKept` and the keeper refuse any key that isn't registered, with nothing published (Q31 on #713).
+  Only keys a component registered are written, each with a short description of what it holds (`registerSharedSetting` of `@stufftr/local`; today the theme's `theme` and `x-stufftr-theme`), never a manifest's values: its `persist` can't name `nostr` (Q30 on #713), and both `shareKept` and the keeper refuse any key that isn't registered, with nothing published (Q31 on #713).
 - Merged per key, last write wins: before writing we fetch the event from every relay, decrypt it, set our keys (`at`: now, after the event's own time), keep every other app's keys, and publish it signed and encrypted again; an event we can't read is never overwritten.
 - Written only on an explicit user action, a component's own button ("Use for all apps"): each write needs a signature and an encryption, which may prompt (signers never auto-approve `evolustr:` `d` tags), and it reaches every app the user signs in to.
 - **Any app the user lets decrypt reads it** ("harmless preferences only", by design): never anything private.
@@ -115,6 +115,16 @@ We don't write its font and background files (`f`, `bg`) yet, and don't load tho
 ["c", "#c1121f", "primary"],
 ["stufftr-theme", "{\"scheme\":\"light\",\"roundness\":0,\"elevation\":0}"]
 ```
+
+## Where the user's synced storage is
+
+What a user syncs between their devices passes through Evolu relays, the app's or ones they chose (#546).
+Their choice is a kind 30078 event on the relays that have the storage's key, one per storage:
+
+- `["d", "stufftr:storage-relays:<code>"]`, the code `<str-post-sync>` shows: a hash of the storage's public id, which opens nothing
+- the content, encrypted to the user's own key with NIP-44: `{ "relays": ["wss://evolu.example"] }`
+
+`created_at` is when they chose; the storage itself has the same with that time (`setAt`), and the newer one counts.
 
 ## Roles in plain text
 
@@ -158,6 +168,20 @@ Other clients show it as an ordinary comment, and the event itself never changes
 - Values are read by the field's type: numbers, booleans (`yes`/`no`, `true`/`false`, …), enum option labels or values, JSON for object fields.
 - Different viewers can see different versions of an event (which suggestions they accepted).
 
+## Suggested items
+
+A comment on a list (NIP-22, kind 1111) with a line `add:<field>:<item>` suggests one item for it ([ADR-0035](adr/0035-suggested-items.md)); used for calendars (NIP-52, 31924), where the field is `events`:
+
+```
+add:events:nostr:naddr1…
+They played here in May, it was great.
+```
+
+A `q` tag names the event too.
+Only the list's owner adds it, by publishing the list again.
+Their 👎 (or `-`) or their comment on the suggestion says no; the event of an author who asks with NIP-52's `a` tag gets the 👎 itself.
+What the owner declines without telling anybody is kept privately as `stufftr-suggestions-declined`.
+
 ## Comments
 
 Standard (`@stufftr/core/nostr/comments`):
@@ -170,6 +194,11 @@ Standard (`@stufftr/core/nostr/comments`):
 
 Standard: kind 7 with the reacted event's `e`, `p` and kind (`k`), and on an addressable event its address (`a`), so likes stay with it when it's republished; the feed asks for `#a` too and counts likes on earlier versions for the current one.
 Likes we published before have no `a` or `k` tag: they stay with the version they liked.
+
+## Custom emoji (NIP-30)
+
+Standard: `:shortcode:` in the text with an `emoji` tag for each, from the user's emoji list (kind 10030) and the sets on it (30030).
+Only in public chats so far; an edit of a message (kind 1009) has the tags for its own text.
 
 ## Lists (NIP-51)
 
@@ -193,7 +222,7 @@ Something without a wiki page, e.g. a place, is saved in a bookmark list or set 
 No list of it names `i` items or places.
 So our place ids, and also our wiki pages (`a` with kind 30818), may be skipped by other clients; not tested in any.
 
-**Lists in a page's filters** (`{ "$list": "<address>" }`, [MANIFEST.md](MANIFEST.md#filters)) are read by what is on them, whatever their kind: a calendar in a people filter gives its `p` tags.
+**Lists in a manifest's filters** (`{ "$list": "<address>" }`, [MANIFEST.md](MANIFEST.md#filters)) are read by what is on them, whatever their kind: a calendar in a people filter gives its `p` tags.
 The page only names the list; what a list may hold is above.
 
 ## Imported events (NIP-48)
@@ -227,10 +256,11 @@ Version 1:
 - **Keys**, each generation from one 32-byte secret: HKDF-SHA256 without salt, info `stufftr/private/v1/<generation>/` and `content`, `wrapper`, `owner` or `kept`.
   Test vectors: `packages/local/src/private/private.test.ts`.
   Before the rename (#648) the d-tag prefix and the info started with `nostr-post/`; those keys and wrappers aren't read anymore.
-- **A page's kept value** (`community`, #713) is such an event: kind 30078, `["d", "stufftr:kept:<page>#<pointer>"]` with the type label `["L", "stufftr.type"]`, `["l", "kept", "stufftr.type"]` (telling it from a manifest, as for manifests and dashboards), the `-` tag, the value as JSON in `content`, signed with the generation's `kept` key (the same for every member, so there is one per page and pointer); the newest `created_at` wins.
+- **A manifest's kept value** (`community`, #713) is such an event: kind 30078, `["d", "stufftr:kept:<manifest>#<pointer>"]` with the type label `["L", "stufftr.type"]`, `["l", "kept", "stufftr.type"]` (telling it from a manifest, as for manifests and dashboards), the `-` tag, the value as JSON in `content`, signed with the generation's `kept` key (the same for every member, so there is one per page and pointer); the newest `created_at` wins.
 - **After the key changes** (a member removed: a new generation), an older generation's events count only if their authors are current members; a kept value (whose author doesn't show), or any event when an app doesn't know the members, only if its `created_at` is before the first secret of a newer generation (#719).
   Once the current generation holds a kept value, older generations' copies of it don't count, whatever their date: `created_at` is the writer's to choose.
   So a kept value nobody has moved to the current generation yet can still be forged, by someone removed who keeps the old secret, until a member's app moves it.
+  The app of the member who made the generation moves everything at once; the others wait 30 to 60 seconds and move only what is still missing (#1091).
   Someone removed still has the old secret, so what they write with it later is ignored, while an offline member's write from before the change is kept.
 
 - **An encrypted photo or file** of a private post (#790) is linked as `https://<server>/<sha256 of the encrypted bytes>#aes-gcm.<key>.<nonce>.<extension>`, wherever the post has its URL (a tag, the text, the JSON): AES-GCM with a 32-byte key and a 12-byte nonce of its own, both in hex, the extension of the file inside.

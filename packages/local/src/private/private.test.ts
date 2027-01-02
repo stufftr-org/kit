@@ -2,7 +2,7 @@ import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { groupStore, memoryRows } from './groupStore';
 import {
   currentSecret,
@@ -33,11 +33,12 @@ const sign = (
   );
 
 /** Keys a test hands out itself */
-const testKeys = (first: KeyRing) => {
+const testKeys = (first: KeyRing, isMine?: boolean) => {
   let ring = first;
   const listeners = new Set<() => void>();
   const provider: SpaceKeyProvider = {
     ring: () => ring,
+    ...(isMine === undefined ? {} : { isMine: () => isMine }),
     canRotate: () => false,
     rotate: async () => fail('no'),
     request: async () => ok(undefined),
@@ -169,6 +170,79 @@ describe('a group store', () => {
     await vi.waitFor(async () =>
       expect(data(await newcomer.query([{}])).map((e) => e.content)).toEqual(['before'])
     );
+  });
+
+  describe('after new keys (#1091)', () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => void vi.useRealTimers());
+
+    /** Members with two posts under the old keys; `puts` has who wrote what under the new ones */
+    const group = async (makers: boolean[], isOnline = () => true) => {
+      const shared = new Map();
+      const puts: number[] = [];
+      const members = makers.map((isMine, i) => {
+        const keys = testKeys([secret(1, 'a')], isMine);
+        const open = memoryRows(shared);
+        const store = groupStore({
+          name: `m${i}`,
+          keys: keys.provider,
+          open: (own) => {
+            const rows = open(own);
+            return {
+              ...rows,
+              put: async (wrapper) => {
+                if (own.generation === 2) puts.push(i);
+                await rows.put(wrapper);
+              },
+              synced: async () => isOnline(),
+            };
+          },
+        });
+        return { store, change: () => keys.add(secret(2, 'b', 200)) };
+      });
+      for (const content of ['one', 'two']) {
+        data((await members[0]?.store.publish(sign({ content, tags: [['-']] }))) as never);
+      }
+      return { members, puts };
+    };
+    const realTimeout = globalThis.setTimeout;
+    const inReal = (ms: number) => new Promise((resolve) => realTimeout(resolve, ms));
+    const later = async (ms: number) => {
+      // Encryption runs outside the timers
+      await inReal(50);
+      await vi.advanceTimersByTimeAsync(ms);
+      await inReal(50);
+    };
+
+    it('only the app of who made them copies', async () => {
+      const { members, puts } = await group([false, true, false]);
+      for (const { change } of members) change();
+      await later(0);
+      await later(120_000);
+      expect(puts).toEqual([1, 1]);
+      expect(data((await members[0]?.store.query([{}])) as never)).toHaveLength(2);
+    });
+
+    it('another one copies what is still missing after a while', async () => {
+      const { members, puts } = await group([false]);
+      members[0]?.change();
+      await later(29_000);
+      expect(puts).toEqual([]);
+      await later(31_000);
+      expect(puts).toEqual([0, 0]);
+    });
+
+    it("another one doesn't copy while no relay answers, nor after it stopped", async () => {
+      let isOnline = false;
+      const { members, puts } = await group([false, false], () => isOnline);
+      for (const { change } of members) change();
+      await later(120_000);
+      expect(puts).toEqual([]);
+      members[1]?.store.stop();
+      isOnline = true;
+      await later(60_000);
+      expect(puts).toEqual([0, 0]);
+    });
   });
 
   it('gives its subscribers new events only, and refuses readers', async () => {

@@ -1,5 +1,5 @@
 import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/test-fixtures/formatExamples';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Envelope } from './envelope';
 import { MAX_SPEC_DEPTH, MAX_SPEC_ELEMENTS, pickBody } from './envelope';
 import { loadEnvelope, loadEnvelopeJson, resolveEnvelope } from './envelopeLoader';
@@ -377,6 +377,34 @@ describe('extends', () => {
     );
     const missing = await resolveEnvelope(child({}), async () => undefined);
     expect(codes(missing.issues)).toContain('parent-missing /extends');
+  });
+
+  /** `levels` of two parents each, which share theirs: `a1` and `b1` extend `a2` and `b2`, … */
+  const lattice = (levels: number) => async (ref: string) => {
+    const next = Number(ref.slice(1)) + 1;
+    const above = next > levels ? {} : { extends: [`a${next}`, `b${next}`] };
+    return { ...review(), id: ref, ...above } as Envelope;
+  };
+
+  it('asks once for a parent that several share (#787)', async () => {
+    const asked = vi.fn(lattice(8));
+    const loaded = await resolveEnvelope({ ...child({}), extends: ['a1', 'b1'] }, asked);
+    expect(loaded.post?.id).toBe('my-review');
+    expect(asked).toHaveBeenCalledTimes(16);
+  });
+
+  it('stops at too many levels or parents (#787)', async () => {
+    const deep = vi.fn(lattice(1000));
+    const first = await resolveEnvelope({ ...child({}), extends: 'a1' }, deep);
+    expect(first.issues).toEqual([
+      { severity: 'fatal', code: 'extends-too-deep', path: '/extends', detail: '10' },
+    ]);
+    expect(deep).toHaveBeenCalledTimes(10);
+    const wide = vi.fn(async (ref: string) => ({ ...review(), id: ref }) as Envelope);
+    const refs = Array.from({ length: 40 }, (_, i) => `p${i}`);
+    const second = await resolveEnvelope({ ...child({}), extends: refs }, wide);
+    expect(codes(second.issues)).toEqual(['extends-too-many /extends']);
+    expect(wide).toHaveBeenCalledTimes(32);
   });
 
   it("reports a parent's own missing parent (#748)", async () => {

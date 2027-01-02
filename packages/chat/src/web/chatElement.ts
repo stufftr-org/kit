@@ -47,6 +47,7 @@ import { blockedNote, chatInputView, closedNote, loadForm, showFiles } from './c
 import { chatStyles } from './chatStyles';
 import type { InviteRelays } from './communityElement';
 import { communityView } from './communityView';
+import { type CustomEmoji, loadCustomEmoji } from './customEmoji';
 import { type DetailsTarget, detailsView } from './details';
 import type { RowContext } from './messageRow';
 import './inputElement';
@@ -97,6 +98,7 @@ export class NostrChat extends ChatElement {
   @state() _text = '';
   /** The open draft's files, loaded from this device where they are here */
   @state() _files: readonly DraftFile[] = [];
+  @state() _customEmoji: readonly CustomEmoji[] = [];
   @state() _fileProblem = '';
   @state() _replyTo?: TimelineEntry;
   @state() _editing?: TimelineEntry;
@@ -246,6 +248,7 @@ export class NostrChat extends ChatElement {
     this._draftSync.reset();
     this._text = draftHere(this);
     void showFiles(this);
+    void loadCustomEmoji(this);
     void fetchProfiles([...members]).then(() => this.requestUpdate());
     this.dispatchEvent(new CustomEvent('chat-open', { detail: opened.conversation }));
     void this._read();

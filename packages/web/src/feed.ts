@@ -56,6 +56,7 @@ export const FEED_LOAD_PROPERTIES = [
   'search',
   'relays',
   'manifest',
+  '_resolved',
   'filterTags',
   'tagFilters',
   'filters',
@@ -92,6 +93,8 @@ export class NostrPostFeed extends NostrPostElement {
   @property({ type: Array }) relays?: string[];
 
   @property({ type: Object }) manifest?: NostrPostManifest;
+  /** What `manifestRef` names, apart from `manifest`, so a changed one is read again (#786) */
+  @state() _resolved?: NostrPostManifest;
 
   /** Post types as written (envelopes): drawn for posts that name them; `manifestRef` wins */
   @property({ attribute: false }) envelope?: Envelope | readonly Envelope[];
@@ -175,7 +178,8 @@ export class NostrPostFeed extends NostrPostElement {
 
   /** What the feed loads: with the reader's changes */
   private get _query(): FeedQuery {
-    const { within, ids, kinds, manifest, search, limit, since, until, replies } = this;
+    const { within, ids, kinds, search, limit, since, until, replies } = this;
+    const manifest = this.manifest ?? this._resolved;
     const { filters, place } = effectiveScope(this, this._ownScope);
     return { filters, place, within, ids, kinds, manifest, search, limit, since, until, replies };
   }
@@ -240,9 +244,7 @@ export class NostrPostFeed extends NostrPostElement {
     this._stopDrafts = followDrafts(this);
     // Wait for initial render, then check if we should load
     await this.updateComplete;
-    if (this.shouldLoad()) {
-      this.loadEvents();
-    }
+    if (this.shouldLoad()) this.loadEvents();
   }
 
   override disconnectedCallback() {
@@ -255,16 +257,17 @@ export class NostrPostFeed extends NostrPostElement {
       this.loadEvents();
     }
 
-    if (changedProperties.has('manifestRef')) {
+    if (changedProperties.has('manifestRef') || changedProperties.has('manifest'))
       void this._resolveManifestRef();
-    }
   }
 
   private async _resolveManifestRef() {
-    // An explicit manifest stays
-    if (this.manifest || !this.manifestRef) return;
-    const stored = await fetchManifestByATag(this.manifestRef, this.relays).catch(() => undefined);
-    if (stored) this.manifest = stored.manifest;
+    const { manifest, manifestRef: ref, relays } = this;
+    // An explicit manifest wins
+    const stored =
+      ref && !manifest ? await fetchManifestByATag(ref, relays).catch(() => undefined) : undefined;
+    // An answer for an earlier one is dropped
+    if (ref === this.manifestRef) this._resolved = stored?.manifest;
   }
 
   private shouldLoad(): boolean {
@@ -343,6 +346,7 @@ export class NostrPostFeed extends NostrPostElement {
   }
 
   private async loadInteractionsAndProfiles(events: SignedEvent[]) {
+    const key = this.interactionLoadKey;
     const loaded = await fetchFeedInteractions(events, {
       comments: this.commentsEnabled,
       reactions: this.reactionsEnabled,
@@ -351,6 +355,8 @@ export class NostrPostFeed extends NostrPostElement {
       shown: this.events,
       profiles: this.profileMap,
     });
+    // Other events are shown by now: theirs are on the way (#786)
+    if (key !== this.interactionLoadKey) return;
     this.interactionEvents = loaded.interactionEvents;
     this.profileMap = { ...this.profileMap, ...loaded.profileMap };
   }
@@ -411,14 +417,12 @@ export class NostrPostFeed extends NostrPostElement {
   }
 
   public async refresh(): Promise<void> {
-    if (this.shouldLoad()) {
-      await this.loadEvents();
-    }
+    if (this.shouldLoad()) await this.loadEvents();
   }
 
   private get _threadContext(): FeedThreadContext {
     return {
-      manifest: this.manifest,
+      manifest: this.manifest ?? this._resolved,
       envelope: this.envelope,
       postType: this.manifestRef,
       commentManifest: this.commentManifest,

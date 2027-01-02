@@ -6,7 +6,7 @@ description: Build web pages and apps on Nostr with the stufftr kit (stufftr.org
 # Build with stufftr
 
 stufftr is a set of Web Components (and React components) for Nostr.
-A **manifest** is JSON that describes a post type (a form and the events it publishes) or a page of components; the components draw it, so most work needs little code or none.
+A **manifest** is JSON that describes a post type (a form and the events it publishes) or components put together; the components draw it, so most work needs little code or none.
 
 Every docs page is also plain Markdown: read the ones linked here with `curl` before writing, and don't guess names of components, props or events.
 
@@ -15,8 +15,8 @@ Every docs page is also plain Markdown: read the ones linked here with `curl` be
 | They want | Make | Read |
 |---|---|---|
 | One thing on a site they have (a feed, a form, an agenda) | A snippet: the script line and one element | [posts and feeds](https://stufftr.org/kit/docs/guide/posts.md), [wikis, calendars, lists and maps](https://stufftr.org/kit/docs/guide/domains.md), [embedding](https://stufftr.org/kit/docs/guide/embedding.md) |
-| A kind of post of their own (a review, a recipe, a place) | A post type: a manifest whose root is `StrPost` | [post types and pages](https://stufftr.org/kit/docs/guide/post-types.md), [fields](https://stufftr.org/kit/docs/guide/fields.md) |
-| A page with several parts (agenda beside a feed, tabs, a map) | A page: a manifest whose root is a layout, drawn by `<str-dashboard>` | [post types and pages](https://stufftr.org/kit/docs/guide/post-types.md) |
+| A kind of post of their own (a review, a recipe, a place) | A post type: a manifest whose root is `StrPost` | [post types and other manifests](https://stufftr.org/kit/docs/guide/post-types.md), [fields](https://stufftr.org/kit/docs/guide/fields.md) |
+| Several parts together (agenda beside a feed, tabs, a map) | A manifest whose root is a layout, drawn by `<str-dashboard>` | [post types and other manifests](https://stufftr.org/kit/docs/guide/post-types.md) |
 | An app with its own logic or in React | npm packages | [React and Next.js](https://stufftr.org/kit/docs/guide/react.md), [getting started](https://stufftr.org/kit/docs/guide/getting-started.md) |
 | Their own design from scratch | The logic without our UI | [your own UI](https://stufftr.org/kit/docs/guide/headless.md) |
 
@@ -49,7 +49,7 @@ If npm answers 404, the first release isn't out yet: say so, and use the script 
 | `<str-map>` | `StrMap` (`@stufftr/map/react`) | `StrMap` | Places on a map |
 | `<str-chat-panel>` | `StrChatPanel` (`@stufftr/chat/react`) | `StrChatPanel` | Private chats, groups, channels |
 | `<str-ask-to-join>` | `StrAskToJoin` (`@stufftr/chat/react`) | `StrAskToJoin` | "Ask to join" a group, on a public page |
-| `<str-dashboard>` | `StrDashboard` | `StrDashboard` | Draws a page's manifest |
+| `<str-dashboard>` | `StrDashboard` | `StrDashboard` | Draws a manifest |
 
 Can you fetch only one file? [reference.md](https://stufftr.org/kit/docs/skills/build-with-stufftr/reference.md) is this skill, the guides to manifests, fields and styling, and every component with its props.
 
@@ -71,9 +71,9 @@ Then:
 2. `elements` is flat: each has an id, `type`, `props` and `children` (a list of ids). `root` names the first one. In a post type an element's id is its field's id.
 3. In a post type the root is a `StrPost`, `publishFormats` lists the kinds it publishes, and every field says where its value goes with `mapTo`: the content or a tag of one of those kinds.
 4. Keep the kind the content fits. Text for people is kind 1, so every Nostr app shows it.
-5. Everything else (rules, actions, extending another manifest, state shared by parts of a page) is in the [manifest reference](https://stufftr.org/kit/docs/reference/manifest.md).
+5. Everything else (rules, actions, extending another manifest, state shared by its parts) is in the [manifest reference](https://stufftr.org/kit/docs/reference/manifest.md).
 
-Draw a page on `<str-dashboard>`, a post type on `<str-post mode="compose">`, both through `manifest`:
+Draw a post type on `<str-post mode="compose">`, any other manifest on `<str-dashboard>`, both through `manifest`:
 
 ```html
 <str-post id="form" mode="compose"></str-post>
@@ -86,7 +86,7 @@ Draw a page on `<str-dashboard>`, a post type on `<str-post mode="compose">`, bo
 What people ask for most:
 
 - **Readable in other Nostr apps.** They show the content of a kind 1 post, not its tags. Put such values in a `StrGroup` with `"target": "table"`: it writes a small table under the text. The columns are the fields' ids, so choose readable ids. Give a required group `"required": true` itself, not only its fields.
-- **A form on a page.** Put a `StrPost` with the fields as its children in the page's manifest, e.g. in a `StrSection` of its tabs, or behind a button with a `StrDialogButton` around it. A feed in the same page shows its posts with `"manifests": ["<the page's id>#<the StrPost's element id>"]`, and loads again after one is published. The form can also be a manifest of its own, which the `StrPost` names in `postType`.
+- **A form beside other parts.** Put a `StrPost` with the fields as its children in the manifest, e.g. in a `StrSection` of its tabs, or behind a button with a `StrDialogButton` around it. A feed in the same manifest shows its posts with `"manifests": ["<the page's id>#<the StrPost's element id>"]`, and loads again after one is published. The form can also be a manifest of its own, which the `StrPost` names in `postType`.
 - **Photos in the text.** `StrMedia` with `"attachTo": "<the text field's id>"` puts each link in the text, as every app expects.
 - **Ask B only if A.** B gets `"visible": { "$state": "/post/<A>" }`. For a number compare it: `"visible": { "$state": "/post/stars", "lte": 2 }` (also `eq`, `neq`, `lt`, `gt`, `gte`; hidden while there's no answer). A hidden field still publishes its value, so A clears it on change with `setState`, as `wifi` does in review.json. `visible` doesn't work on the fields inside a `StrGroup`.
 - **Two parts side by side.** `StrGrid` puts its children in columns and stacks them on a phone; columns are at least 16rem wide, so give a page with two of them a `max-width` of about 48rem. `StrSplit` stays side by side on a phone too.
