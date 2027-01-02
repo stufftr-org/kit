@@ -368,5 +368,7 @@ export interface ChatTransport {
   opens?: (target: string) => boolean;
   /** The relays an invite link names, where `preview` reads it */
   inviteRelays?: (target: string) => readonly string[];
+  /** Where people who use it may have their relay and inbox lists only: asked for inboxes too */
+  lookupRelays?: readonly string[];
   connect: (context: TransportContext) => Promise<TransportSession>;
 }

@@ -1,12 +1,20 @@
 /** Key packages (kind 30443): how people say they can be added to Marmot chats, one per device */
 
 import { createInviteIntent, getKeyPackage } from '@internet-privacy/marmot-ts';
-import { CHAT_LOOKUP_RELAYS } from '@stufftr/chat';
 import { newestFirst } from '@stufftr/core/helpers/compare';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents, fetchUserRelays, type SignedEvent } from '@stufftr/signer';
 
 export const KEY_PACKAGE_KIND = 30443;
+
+/**
+ * Where people's lists and key packages are looked up too: White Noise keeps those of an account
+ * made in it only on its own relays (#1175)
+ */
+export const LOOKUP_RELAYS: readonly string[] = [
+  'wss://relay.eu.whitenoise.chat',
+  'wss://relay.us.whitenoise.chat',
+];
 
 /** How many devices of a person are added to a chat: the ones set up last */
 const MAX_DEVICES = 5;
@@ -63,7 +71,7 @@ async function publishedPackages(
   relays: readonly string[]
 ): Promise<SignedEvent[]> {
   if (pubkeys.length === 0) return [];
-  const from = await fetchUserRelays([...pubkeys], [...relays, ...CHAT_LOOKUP_RELAYS]);
+  const from = await fetchUserRelays([...pubkeys], [...relays, ...LOOKUP_RELAYS]);
   const filter = { kinds: [KEY_PACKAGE_KIND], authors: [...pubkeys] };
   return fetchEvents(filter, from, { waitForAll: true });
 }

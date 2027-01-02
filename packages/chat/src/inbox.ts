@@ -24,6 +24,8 @@ interface InboxContext extends InboxOptions {
   signer: ChatSigner;
   pubkey: string;
   store: Pick<ChatStore, 'isKnown' | 'markKnown'>;
+  /** The transports' (`ChatTransport.lookupRelays`): only asked, never the user's inbox */
+  lookupRelays: readonly string[];
   /** The number of messages waiting for the signer changed */
   onLocked: () => void;
 }
@@ -93,12 +95,13 @@ export interface AccountInbox extends Inbox {
 export function createInbox(context: InboxContext): AccountInbox {
   const { pubkey, signer } = context;
   const base = context.relays ?? DEFAULT_RELAYS;
+  const asked = [...base, ...context.lookupRelays];
   const readers = new Set<Reader>();
   const queue = wrapQueue(context, readers);
   const found = new Map<string, Promise<string[]>>();
   const published = (person: string): Promise<string[]> => {
     const relays =
-      found.get(person) ?? inboxRelays(person, base, { own: person === pubkey }).catch(() => []);
+      found.get(person) ?? inboxRelays(person, asked, { own: person === pubkey }).catch(() => []);
     found.set(person, relays);
     return relays;
   };

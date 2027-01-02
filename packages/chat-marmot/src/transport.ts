@@ -31,7 +31,7 @@ import { deviceLinks, isActive, isAdmin, leaveGroup, OTHER_TAB, removePerson } f
 import { allowSeveralDevices } from './devices';
 import { groupFiles } from './files';
 import { invitations } from './invitations';
-import { fetchKeyPackages, withOldKeyPackages } from './keyPackages';
+import { fetchKeyPackages, LOOKUP_RELAYS, withOldKeyPackages } from './keyPackages';
 import { isUnreachable, marmotNetwork } from './network';
 import type { TabRun, TabTurn } from './oneTab';
 import { packDevice, unpackDevice } from './pack';
@@ -440,6 +440,7 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
     id: 'marmot',
     level: 'high',
     readOnce: true,
+    lookupRelays: LOOKUP_RELAYS,
     capabilities: {
       create: ['dm', 'group'],
       invite: true,

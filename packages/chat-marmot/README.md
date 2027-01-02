@@ -59,8 +59,8 @@ Without it groups are kept in memory, for tests.
   relays can't connect, and sending in it says so.
 - `relays` and `mediaServers` are for new groups.
 - People's keys and inboxes are looked up on `relays`, on the relays of their own list (NIP-65), and on White
-  Noise's (`CHAT_LOOKUP_RELAYS` of `@stufftr/chat`): accounts made in White Noise may have them only there.
-  Those relays see whom the user looks up.
+  Noise's: accounts made in White Noise may have them only there. Those relays see whom the user looks up,
+  for a NIP-17 chat too. Chats without this transport don't ask them.
 - One tab at a time runs the groups (`exclusive`), as two would break them. The others say so in the chat list, in a chat
   and in "New chat", with "Use here": the tab in use finishes what it's sending, lets go and says so too, and the new
   one shows what the other received. `chat.tab('marmot')` is that for an app's own UI: `state()` and `takeOver()`.

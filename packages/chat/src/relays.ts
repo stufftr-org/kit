@@ -21,15 +21,6 @@ import type { ChatSigner } from './types';
 
 export const INBOX_RELAYS_KIND = 10050;
 
-/**
- * Where people's relay lists, inboxes and chat keys are looked up too: White Noise keeps those of
- * an account made in it only on its own relays (#1175). Nothing is published there for that
- */
-export const CHAT_LOOKUP_RELAYS: readonly string[] = [
-  'wss://relay.eu.whitenoise.chat',
-  'wss://relay.us.whitenoise.chat',
-];
-
 /** Logs the account in to relays that ask for it (NIP-42), to read what's only for it */
 export const accountLogin = (pubkey: string, signer: ChatSigner): RelayLogin => ({
   pubkey,
@@ -118,7 +109,7 @@ export async function inboxRelays(
   relays: readonly string[] = DEFAULT_RELAYS,
   { own = false }: { own?: boolean } = {}
 ): Promise<string[]> {
-  const from = await fetchUserRelays(pubkey, [...relays, ...CHAT_LOOKUP_RELAYS]);
+  const from = await fetchUserRelays(pubkey, [...relays]);
   const events = await fetchEvents({ kinds: [INBOX_RELAYS_KIND], authors: [pubkey] }, from, {
     waitForAll: true,
   });
