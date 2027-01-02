@@ -6,7 +6,8 @@
  * - `<str-kept-settings>`: `<str-kept-data>` with the user's choices (`keepChoices`), a switch
  *   moving the value (`setKeepChoice`).
  * - The theme editor's keeping (`setThemeKeeping`), connected when this module loads: its `keep`
- *   reads back, writes and shares ("Use for all apps") through the user's choices.
+ *   reads back, writes and shares ("Use for all apps") through the user's choices, and its presets
+ *   by address are read from relays (`fetchTheme`).
  */
 
 import { parseTheme, type StrTheme, themeJson } from '@stufftr/ui';
@@ -24,6 +25,7 @@ import { hasKeepPrompt, type KeepQuestion, type KeepReply, setKeepPrompt } from 
 import { keepReach } from '../keepTargets';
 import { setKeepChoice, writeKeptValue } from '../keptValues';
 import { type KeptTheme, readKeptTheme, registerThemeSettings, shareKeptTheme } from '../themeKeep';
+import { fetchTheme } from '../themes';
 
 /** Asks each question in `element`, after those asked before; returns the unregister */
 export function keepPromptIn(element: StrKeepPrompt): () => void {
@@ -159,6 +161,7 @@ setThemeKeeping({
     if (!shared.success) return { error: shared.error };
     return { where: shared.data === DEVICE_KEEPER ? 'here' : 'all' };
   },
+  published: (src) => fetchTheme(src),
 });
 
 declare global {

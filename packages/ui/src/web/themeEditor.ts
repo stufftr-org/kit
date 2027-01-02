@@ -33,7 +33,14 @@ import {
   themeFonts,
   themeJson,
 } from '../themeEdit';
-import { addLook, hasLook, parseLooks, type ThemePreset } from '../themeLooks';
+import {
+  addLook,
+  hasLook,
+  parseLooks,
+  presetsFound,
+  type ThemePreset,
+  type ThemePresetAt,
+} from '../themeLooks';
 import { applyPageTheme, applyTheme } from './applyTheme';
 import './copy';
 import { lookPicker, onLookPickerChange, registerLookPicker } from './lookPicker';
@@ -55,7 +62,7 @@ import {
 import { onThemeKeepingChange, themeKeeping } from './themeKeeping';
 import { drawPreviews, offersTemplate } from './themeOffers';
 
-export type { ThemePreset } from '../themeLooks';
+export type { ThemePreset, ThemePresetAt } from '../themeLooks';
 export { DEFAULT_THEME_EDITOR_MESSAGES, type ThemeEditorMessages } from './themeEditorMessages';
 
 /** `detail` of `str-theme-change` */
@@ -95,8 +102,8 @@ export class StrThemeEditor extends StrElement {
   static override styles = [...strStyles, themeEditorStyles];
 
   @property({ attribute: false }) theme: StrTheme = {};
-  /** Themes to start from, each a button */
-  @property({ attribute: false }) presets: readonly ThemePreset[] = [];
+  /** Themes to start from, each a button; one with `src` is read from there, and missing until then */
+  @property({ attribute: false }) presets: readonly (ThemePreset | ThemePresetAt)[] = [];
   /**
    * The looks the user added from pages. Given (also empty), the pages in the app can offer theirs;
    * the app keeps them (`str-looks-change`)
@@ -126,6 +133,8 @@ export class StrThemeEditor extends StrElement {
   /** The JSON as typed, while it is being edited */
   @state() _json?: string;
   @state() _jsonError?: 'json' | 'object';
+  /** The published presets by their address; undefined while it is read, or when nothing is there */
+  @state() _found: ReadonlyMap<string, ThemePreset | undefined> = new Map();
   /** The compact form's full editor is open */
   @state() _open = false;
   /** Where "Use for all apps" put the theme: there, or on this device; `busy` while it writes */
@@ -143,6 +152,7 @@ export class StrThemeEditor extends StrElement {
   _keepTimer?: ReturnType<typeof setTimeout>;
   /** Waiting for a keeping driver to be connected */
   _stopWaiting?: () => void;
+  _stopFinding?: () => void;
   _stopOffering?: () => void;
   _stopPicking?: () => void;
   _removePreviews?: () => void;
@@ -158,9 +168,38 @@ export class StrThemeEditor extends StrElement {
     return { ...DEFAULT_THEME_EDITOR_MESSAGES, ...this.messages };
   }
 
+  get _presets(): ThemePreset[] {
+    return presetsFound(this.presets, this._found);
+  }
+
+  /** Reads the published presets not asked for yet (waiting for the page's driver) */
+  _findPresets(): void {
+    this._stopFinding?.();
+    this._stopFinding = undefined;
+    const wanted = this.presets.flatMap((preset) =>
+      'src' in preset && !this._found.has(preset.src) ? [preset.src] : []
+    );
+    if (!this.isConnected || !wanted.length) return;
+    const published = themeKeeping()?.published;
+    if (!published) {
+      this._stopFinding = onThemeKeepingChange(() => this._findPresets());
+      return;
+    }
+    const add = (src: string, look?: ThemePreset) => {
+      this._found = new Map(this._found).set(src, look);
+    };
+    for (const src of new Set(wanted)) {
+      add(src);
+      published(src).then(
+        (look) => add(src, look),
+        () => {}
+      );
+    }
+  }
+
   /** The presets and the looks the user added */
   get _choices(): readonly ThemePreset[] {
-    return this.looks ? [...this.presets, ...parseLooks(this.looks)] : this.presets;
+    return this.looks ? [...this._presets, ...parseLooks(this.looks)] : this._presets;
   }
 
   _setLooks(looks: ThemePreset[]): void {
@@ -194,7 +233,7 @@ export class StrThemeEditor extends StrElement {
       this._stopPicking = registerLookPicker({
         has: (theme) => hasLook(this._choices, theme),
         add: (look) => {
-          const taken = [schemeAuto, schemeLight, schemeDark, ...this.presets.map((p) => p.label)];
+          const taken = [schemeAuto, schemeLight, schemeDark, ...this._presets.map((p) => p.label)];
           this._setLooks(addLook(parseLooks(this.looks), look, taken));
         },
       });
@@ -333,6 +372,7 @@ export class StrThemeEditor extends StrElement {
     if (!this.hasUpdated) return;
     this._applyTheme();
     this._followLooks();
+    this._findPresets();
     void this._readKept();
   }
 
@@ -344,11 +384,14 @@ export class StrThemeEditor extends StrElement {
     this._reads++;
     this._remove?.();
     this._remove = undefined;
+    this._stopFinding?.();
+    this._stopFinding = undefined;
     this._followLooks();
   }
 
   override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('theme') && this._shared !== 'busy') this._shared = undefined;
+    if (changed.has('presets')) this._findPresets();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -358,7 +401,7 @@ export class StrThemeEditor extends StrElement {
     this._removePreviews = this.embedded
       ? drawPreviews(
           this.renderRoot,
-          parseLooks(this.presets).map((look) => look.theme)
+          parseLooks(this._presets).map((look) => look.theme)
         )
       : undefined;
     if (changed.has('keep') || changed.has('keepKey')) void this._readKept();
@@ -368,7 +411,7 @@ export class StrThemeEditor extends StrElement {
   override render() {
     if (this.embedded) {
       const picker = lookPicker();
-      const looks = parseLooks(this.presets);
+      const looks = parseLooks(this._presets);
       return picker && looks.length > 0 ? offersTemplate(looks, picker, this._m) : nothing;
     }
     if (this.mode !== 'compact') {

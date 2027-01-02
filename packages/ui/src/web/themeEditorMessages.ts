@@ -60,6 +60,10 @@ export interface ThemeEditorMessages {
   removeLook: (name: string) => string;
   /** In a page inside an app, above the page's looks */
   offerHint: string;
+  /** In a look's preview, a tiny page: a line of text, a button and a chip */
+  sampleText: string;
+  sampleButton: string;
+  sampleChip: string;
   addLook: string;
   /** `addLook` for a screen reader, with the look's name */
   addLookNamed: (name: string) => string;
@@ -110,6 +114,9 @@ export const DEFAULT_THEME_EDITOR_MESSAGES: ThemeEditorMessages = {
   removeLook: (name) => `Remove “${name}”`,
   offerHint:
     'Looks of this page. The app keeps its own: add one to choose it in the theme settings.',
+  sampleText: 'A page looks like this.',
+  sampleButton: 'Button',
+  sampleChip: 'Tag',
   addLook: 'Add to my themes',
   addLookNamed: (name) => `Add “${name}” to my themes`,
   lookAdded: 'In your themes',
