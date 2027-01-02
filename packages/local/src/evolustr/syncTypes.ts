@@ -5,6 +5,7 @@
 import type { createEvolu, EvoluSchema } from '@evolu/common';
 import type { Evolustr, SecretCache, Status, UserAction } from '@evolustr/client';
 import type { Relays, Signer } from '@evolustr/core';
+import type { Result } from '@stufftr/core/helpers/result';
 import type { StorePresets, StoreRef } from '@stufftr/core/helpers/stores';
 import type { SettingsStore } from '../settings';
 import type { OutboxItemStore } from '../storage';
@@ -96,6 +97,11 @@ export interface EvolustrSync {
   details: () => Promise<SyncDetails | undefined>;
   /** Calls `listener` when a relay's status changes */
   onDetails: (listener: () => void) => () => void;
+  /**
+   * The user's choice of Evolu relays for their storage, on all their devices. One is added beside
+   * the others, gets everything from this device (`hasAll` in `details()`), then another can go
+   */
+  setRelays: (relays: readonly string[]) => Promise<Result<void>>;
   /** Turns sync on (the user asked): connects, and remembers it for the next start */
   turnOn: () => Promise<SyncState>;
   /** Resolves once everything is where the user's choices have it now */
