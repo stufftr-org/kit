@@ -13,6 +13,7 @@
 import type { PersonResult } from '@stufftr/plugin-profile';
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/snackbar';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { takeInvite, takePerson } from '../browser/address';
@@ -239,7 +240,13 @@ export class StrChatNew extends ChatElement {
     this._take(created);
   }
 
+  /** While its dialog is out of the way it says that it is at work, in any app's menu too */
   _dialogs() {
+    return html`${this._dialog()}
+      <str-snackbar .open=${this._starting} .message=${this._m.starting} .duration=${0}></str-snackbar>`;
+  }
+
+  _dialog() {
     const { _chat: chat, _m: m, _choice: choice } = this;
     if (choice) {
       return html`<str-dialog .open=${!this._starting} heading=${m.newChat} @close=${() => this._closed()}>

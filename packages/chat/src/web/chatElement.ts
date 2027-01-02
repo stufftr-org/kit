@@ -102,7 +102,7 @@ export class NostrChat extends ChatElement {
   @state() _fileProblem = '';
   @state() _replyTo?: TimelineEntry;
   @state() _editing?: TimelineEntry;
-  @state() _uploading = false;
+  @state() _filesState?: 'adding' | 'uploading' | undefined;
   @state() _notice = '';
   @state() _upgrade?: TransportId;
   @state() _switching = false;

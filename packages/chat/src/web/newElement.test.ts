@@ -108,3 +108,22 @@ describe('a link to a person an app was opened with (#1080)', () => {
     expect(find('str-dialog')).toBeFalsy();
   });
 });
+
+it('says that it is starting a chat, while its dialog is hidden', async () => {
+  const { element } = await menu();
+  let done = (): void => undefined;
+  const bar = () => element.shadowRoot?.querySelector('str-snackbar');
+  const run = element._startWith(
+    () =>
+      new Promise((resolve) => {
+        done = resolve;
+      })
+  );
+  await element.updateComplete;
+  expect(bar()?.open).toBe(true);
+  expect(bar()?.message).toContain('Starting');
+  done();
+  await run;
+  await element.updateComplete;
+  expect(bar()?.open).toBe(false);
+});

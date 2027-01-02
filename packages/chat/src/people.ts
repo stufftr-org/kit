@@ -3,6 +3,7 @@
 import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { markdownText } from '@stufftr/plugin-markdown';
 import { getCachedProfile } from '@stufftr/signer';
+import { isWithPeople } from './security';
 import type { Conversation } from './types';
 
 /** The profile's own name (ignoring personal nicknames) */
@@ -77,7 +78,10 @@ export const conversationPicture = (
   return only && more.length === 0 ? pictureOf(only) : undefined;
 };
 
-/** The people of the user's chats, those of the newest chats first, each once (not the user) */
+/**
+ * The people of the user's chats, those of the newest chats first, each once (not the user). Not a
+ * community's members: anyone joins it, so the user needn't know them, and there can be thousands
+ */
 export const chatPeople = (conversations: readonly Conversation[], self: string): string[] => [
-  ...new Set(conversations.flatMap((c) => others(c, self))),
+  ...new Set(conversations.filter(isWithPeople).flatMap((c) => others(c, self))),
 ];
