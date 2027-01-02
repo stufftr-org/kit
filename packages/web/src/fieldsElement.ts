@@ -75,8 +75,9 @@ export class NostrPostFields extends NostrPostElement {
 
   override updated(changed: Map<string, unknown>): void {
     if (changed.has('manifestRef') && !this.manifest && this.manifestRef) {
-      void fetchManifestByATag(this.manifestRef).then((stored) => {
-        this._resolved = stored?.manifest;
+      const ref = this.manifestRef;
+      void fetchManifestByATag(ref).then((stored) => {
+        if (ref === this.manifestRef) this._resolved = stored?.manifest;
       });
     }
     if (changed.has('manifest') || changed.has('_resolved')) {
