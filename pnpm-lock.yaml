@@ -621,6 +621,9 @@ importers:
       '@stufftr/test-fixtures':
         specifier: workspace:*
         version: link:../../tools/test-fixtures
+      fake-indexeddb:
+        specifier: ^6.2.9
+        version: 6.2.9
       typescript:
         specifier: ^7.1.2
         version: 7.1.2

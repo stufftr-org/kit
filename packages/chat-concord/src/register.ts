@@ -23,17 +23,18 @@ export function setInviteBase(address: string): void {
 addKeptData({
   id: 'concord',
   label: 'Concord communities',
-  usage: () => indexedDbUsage(['stufftr-concord:']),
+  usage: () => indexedDbUsage(['stufftr-concord:', 'stufftr-concord-history:']),
 });
 
 addChatTransport('concord', async () => {
-  const [{ concordTransport }, { browserPictures, indexedDbConcordStorage }] = await Promise.all([
+  const [{ concordTransport }, browser] = await Promise.all([
     import('./transport'),
     import('./browser'),
   ]);
   return concordTransport({
-    storage: indexedDbConcordStorage,
-    pictures: browserPictures,
+    storage: browser.indexedDbConcordStorage,
+    history: browser.indexedDbConcordHistory,
+    pictures: browser.browserPictures,
     ...(inviteBase ? { inviteBase } : {}),
   });
 });

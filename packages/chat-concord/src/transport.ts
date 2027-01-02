@@ -25,6 +25,7 @@ import {
 } from './community';
 import { concordFiles } from './files';
 import { foundedHere } from './founding';
+import type { ConcordHistory } from './history';
 import { isInvite, joinAgain, joinError, readInvite, relaysOfInvite } from './invites';
 import { knownChannels, type Removal } from './known';
 import { manageCommunities, PUBLIC_INVITE_APP } from './manage';
@@ -41,6 +42,11 @@ export interface ConcordOptions {
    * are encrypted before they get there.
    */
   storage?: (pubkey: string) => ConcordStorage;
+  /**
+   * Where the library keeps what it read from relays (`indexedDbConcordHistory`; default: in memory, so
+   * every start reads and checks all of it again, which takes long for a large community)
+   */
+  history?: ConcordHistory;
   /** Relays of the user's own community list, and of communities that name none */
   relays?: readonly string[];
   /**
@@ -82,6 +88,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       autoUnlock: true,
       // The chat's inbox reads the gift wraps, so the signer isn't asked twice
       watchDirectInvites: false,
+      ...(options.history ? { envelopeDatabaseFactory: options.history.database } : {}),
       ...pictureOptions(options.pictures, (event) => signer.signEvent(event)),
     });
 
@@ -303,7 +310,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
         }),
       forget: async () => {
         end();
-        await kept.clear();
+        await Promise.all([kept.clear(), options.history?.clear(pubkey)]);
       },
       removals: {
         list: known.removals,
