@@ -1,6 +1,7 @@
 /** A message in the conversation: its bubble, reactions and menu */
 
 import { clock } from '@stufftr/core/helpers/dayTime';
+import type { CustomEmoji } from '@stufftr/core/nostr/customEmoji';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { isDryRun } from '@stufftr/signer';
 import { avatar, icon } from '@stufftr/ui/web';
@@ -19,7 +20,7 @@ import { otherReactions, questionOf } from '../questions';
 import { isOneToOne } from '../security';
 import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, MessageDraft, Result } from '../types';
-import { type BodyContext, hiddenText, messageBody } from './messageBody';
+import { type BodyContext, emojiPicture, hiddenText, messageBody } from './messageBody';
 import { messageItems } from './messageItems';
 import { repliesBadge } from './threadView';
 
@@ -29,6 +30,8 @@ export interface RowContext extends BodyContext {
   canWrite: boolean;
   /** Also where only others write */
   canReact: boolean;
+  /** The user's own emoji, for reactions */
+  customEmoji?: readonly CustomEmoji[];
   /** The conversation's entries by message id, for quotes */
   entries: ReadonlyMap<string, TimelineEntry>;
   pinnedIds?: ReadonlySet<string>;
@@ -75,11 +78,13 @@ const item = (label: string, run: () => void, danger = false) =>
   </button>`;
 
 /** All emoji, in the chat's dialog: the menu closes with a choice, so it can't hold them */
-const pickReaction = (message: ChatMessage, { messages: m, on }: RowContext) => {
+const pickReaction = (message: ChatMessage, { messages: m, on, customEmoji = [] }: RowContext) => {
   void import('@stufftr/ui/web/emoji-picker');
   const picker = document.createElement('str-emoji-picker');
+  picker.custom = customEmoji;
   picker.addEventListener('str-emoji', (e) => {
-    on.react(message, (e as CustomEvent<EmojiPick>).detail.emoji);
+    const { emoji, image } = (e as CustomEvent<EmojiPick>).detail;
+    on.react(message, emoji, image);
     picker.dispatchEvent(new Event('close'));
   });
   on.show(m.reactMore, picker);
@@ -221,11 +226,7 @@ const reactions = (entry: TimelineEntry, context: RowContext) => {
               ?disabled=${!context.canReact || pubkeys.includes(context.chat.pubkey)}
               @click=${() => context.on.react(message, emoji, image)}
             >
-              ${
-                image && context.level === 'public'
-                  ? html`<img src=${image} alt=${emoji} referrerpolicy="no-referrer" />`
-                  : emoji
-              }
+              ${image && context.level === 'public' ? emojiPicture(emoji, image) : emoji}
               ${pubkeys.length > 1 ? pubkeys.length : nothing}
             </button>`
         )}

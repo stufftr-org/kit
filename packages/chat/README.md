@@ -420,6 +420,8 @@ Typing `@` and a name in the text box lists the chat's people who match (`<str-s
 While the list shows, ↑/↓ move through it, Enter (or a click) puts the mention in and Esc closes it until the text changes.
 A `:` and the start of a name (`:beer`) lists emoji the same way; 🙂 beside the text box has all of them (not on touch screens, whose keyboards do).
 A message's menu has six reactions, and + for any other emoji.
+In public channels and relay groups, the user's own emoji (NIP-30, from their emoji list and the sets on it) are in both, and show as pictures in messages and reactions.
+A private chat shows such an emoji as its `:shortcode:`, and doesn't offer them: the picture's server would see who reads the chat.
 
 "Ask a question" in the + menu asks one with choices, answered by emoji: Yes 👍 and No 👎 to start with, up to ten, each with its own emoji.
 Under the question each choice is a button with how many chose it.

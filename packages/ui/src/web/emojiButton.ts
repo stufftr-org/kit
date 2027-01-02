@@ -1,11 +1,12 @@
 /**
  * <str-emoji-button>: a button that opens an emoji picker beside it, e.g. in a text field or
  * after a post's reactions. Fires `str-emoji` (`{ emoji }`) and closes. `label` names it, its
- * children are what it shows (default 🙂). Parts: `button`, `menu`.
+ * children are what it shows (default 🙂). `custom`: emoji with pictures of their own, offered too. Parts: `button`, `menu`.
  */
 
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import type { PictureEmoji } from '../emoji';
 import { DEFAULT_EMOJI_MESSAGES, type EmojiMessages } from './emojiMessages';
 import type { EmojiPick } from './emojiPicker';
 import './popoverPanel';
@@ -31,6 +32,7 @@ export class StrEmojiButton extends StrElement {
 
   /** The button's accessible name instead of "Emoji" */
   @property() label?: string;
+  @property({ attribute: false }) custom: readonly PictureEmoji[] = [];
   @property({ attribute: false }) messages?: Partial<EmojiMessages>;
 
   @state() _open = false;
@@ -74,7 +76,7 @@ export class StrEmojiButton extends StrElement {
           this._open = false;
         }}
       >
-        ${this._open ? html`<str-emoji-picker @str-emoji=${this._picked}></str-emoji-picker>` : nothing}
+        ${this._open ? html`<str-emoji-picker .custom=${this.custom} @str-emoji=${this._picked}></str-emoji-picker>` : nothing}
       </str-popover-panel>`;
   }
 }

@@ -6,6 +6,7 @@
  * breaks kept (as Nostr text is written). No DOM dependencies.
  */
 
+import { type CustomEmoji, splitCustomEmoji } from '@stufftr/core/nostr/customEmoji';
 import MarkdownIt from 'markdown-it';
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
@@ -37,9 +38,22 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
   return defaultImage(tokens, idx, options, env, self);
 };
 
+const customEmojiHtml = ({ shortcode, image }: CustomEmoji): string =>
+  `<img class="str-custom-emoji" src="${md.utils.escapeHtml(image)}" alt=":${shortcode}:" title=":${shortcode}:" loading="lazy" referrerpolicy="no-referrer">`;
+
+md.renderer.rules.text = (tokens, idx, _options, env) =>
+  splitCustomEmoji(
+    tokens[idx]?.content ?? '',
+    (env as RenderMarkdownOptions | undefined)?.emoji ?? []
+  )
+    .map((part) => (typeof part === 'string' ? md.utils.escapeHtml(part) : customEmojiHtml(part)))
+    .join('');
+
 export interface RenderMarkdownOptions {
   /** false: images become links, so reading the text loads nothing (private messages) */
   images?: boolean;
+  /** Custom emoji (NIP-30): their `:shortcode:` shows as the picture */
+  emoji?: readonly CustomEmoji[];
 }
 
 /** The text's Markdown as safe HTML (see the module's comment); empty for no text */

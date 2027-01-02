@@ -36,6 +36,8 @@ export {
   type ReactionSummaryWithAuthors,
   summarizeReactionsWithAuthors,
 } from './reactions';
+// Custom emoji of a person (NIP-30, NIP-51)
+export { customEmojiOf } from './customEmoji';
 // Deleting one's own post (NIP-09; Q40.4 on #560)
 export { deletePost, deletionRequest, isOwnPost } from './deletePost';
 

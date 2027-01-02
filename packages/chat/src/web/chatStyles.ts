@@ -231,9 +231,6 @@ export const chatStyles = css`
     overflow-wrap: anywhere;
     white-space: normal;
   }
-  .reactions img {
-    height: 1.2em;
-  }
   .quick {
     display: flex;
     padding: 0 var(--str-space-2);
