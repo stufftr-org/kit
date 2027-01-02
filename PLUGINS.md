@@ -774,7 +774,7 @@ registerComponent({
 | `str-gallery` | As `str-feed` (no comments or reactions), and `self`: an address or event id whose own media come first (on an entity page `/host/event`); shows the posts' photos and videos (`<str-post-gallery>`, with `<str-media-gallery>` of `@stufftr/plugin-media`, loaded by its stub); view only | |
 | `str-post` | A post's scope: its fields as children, and its contract: `rules` (names of the envelope's, or rules written whole), `output`, `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt`; `postType` (a manifest's address: that post type's body); in view mode one post by `address`, with `thread`, `hideSections`, `relays`; event `submit` (runs `publish` unless `on.submit` says otherwise) | |
 | `str-aggregate` | `aggregate` (its numbers), `postType`, `manifests`, `links`, `filters`, `place`, `kinds` (its own query for all of the source's posts), `maxEvents` (default 500; a count then shows as "500+"), `hideEmpty`, `relays`; view only | `result` (the numbers by `as`) |
-| `str-dashboard` | `src` (a page's address), `section`, `relays`: another page, with its own state | |
+| `str-dashboard` | `src` (a manifest's address), `section`, `relays`: another manifest, with its own state | |
 | `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `filters` (with `rsvp`), `place`, `kinds`, `relays`, `lockFilters`; view only; removable filters as `str-feed` | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
 | `str-list-view` | `address` (without it the reader's own lists), `types`, `create` (`standard`, `all`), `relays` | |

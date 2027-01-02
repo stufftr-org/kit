@@ -95,7 +95,7 @@ Events published before had `["e", <id>, "", "root"]`; it's read the same way.
 We write no settings events of our own: a value an app keeps for the user on Nostr (the `nostr` keeper of `@stufftr/local`, e.g. `<str-theme-editor keep="nostr">`'s theme) goes into [evolustr](https://github.com/saintego/evolustr)'s shared settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]`, its content `{ "v": 1, "values": { "<key>": { "value": …, "at": <unix seconds> } } }` encrypted to the user's own key with NIP-44.
 
 - Its standard keys where they exist (`theme`: `light`, `dark` or `system`; `language`, `locale`, `timeZone`, `reducedMotion`, `fontScale`, `density`), ours under a namespace, as the spec says for new keys: `x-stufftr-<name>`, e.g. `x-stufftr-theme` for the full theme (design system, colours, roundness) beside the standard `theme`.
-  Only keys a component registered are written, each with a short description of what it holds (`registerSharedSetting` of `@stufftr/local`; today the theme's `theme` and `x-stufftr-theme`), never a page's values: a manifest's `persist` can't name `nostr` (Q30 on #713), and both `shareKept` and the keeper refuse any key that isn't registered, with nothing published (Q31 on #713).
+  Only keys a component registered are written, each with a short description of what it holds (`registerSharedSetting` of `@stufftr/local`; today the theme's `theme` and `x-stufftr-theme`), never a manifest's values: its `persist` can't name `nostr` (Q30 on #713), and both `shareKept` and the keeper refuse any key that isn't registered, with nothing published (Q31 on #713).
 - Merged per key, last write wins: before writing we fetch the event from every relay, decrypt it, set our keys (`at`: now, after the event's own time), keep every other app's keys, and publish it signed and encrypted again; an event we can't read is never overwritten.
 - Written only on an explicit user action, a component's own button ("Use for all apps"): each write needs a signature and an encryption, which may prompt (signers never auto-approve `evolustr:` `d` tags), and it reaches every app the user signs in to.
 - **Any app the user lets decrypt reads it** ("harmless preferences only", by design): never anything private.
@@ -180,7 +180,7 @@ Something without a wiki page, e.g. a place, is saved in a bookmark list or set 
 No list of it names `i` items or places.
 So our place ids, and also our wiki pages (`a` with kind 30818), may be skipped by other clients; not tested in any.
 
-**Lists in a page's filters** (`{ "$list": "<address>" }`, [MANIFEST.md](MANIFEST.md#filters)) are read by what is on them, whatever their kind: a calendar in a people filter gives its `p` tags.
+**Lists in a manifest's filters** (`{ "$list": "<address>" }`, [MANIFEST.md](MANIFEST.md#filters)) are read by what is on them, whatever their kind: a calendar in a people filter gives its `p` tags.
 The page only names the list; what a list may hold is above.
 
 ## Imported events (NIP-48)
@@ -214,7 +214,7 @@ Version 1:
 - **Keys**, each generation from one 32-byte secret: HKDF-SHA256 without salt, info `stufftr/private/v1/<generation>/` and `content`, `wrapper`, `owner` or `kept`.
   Test vectors: `packages/local/src/private/private.test.ts`.
   Before the rename (#648) the d-tag prefix and the info started with `nostr-post/`; those keys and wrappers aren't read anymore.
-- **A page's kept value** (`community`, #713) is such an event: kind 30078, `["d", "stufftr:kept:<page>#<pointer>"]` with the type label `["L", "stufftr.type"]`, `["l", "kept", "stufftr.type"]` (telling it from a manifest, as for manifests and dashboards), the `-` tag, the value as JSON in `content`, signed with the generation's `kept` key (the same for every member, so there is one per page and pointer); the newest `created_at` wins.
+- **A manifest's kept value** (`community`, #713) is such an event: kind 30078, `["d", "stufftr:kept:<manifest>#<pointer>"]` with the type label `["L", "stufftr.type"]`, `["l", "kept", "stufftr.type"]` (telling it from a manifest, as for manifests and dashboards), the `-` tag, the value as JSON in `content`, signed with the generation's `kept` key (the same for every member, so there is one per page and pointer); the newest `created_at` wins.
 - **After the key changes** (a member removed: a new generation), an older generation's events count only if their authors are current members; a kept value (whose author doesn't show), or any event when an app doesn't know the members, only if its `created_at` is before the first secret of a newer generation (#719).
   Once the current generation holds a kept value, older generations' copies of it don't count, whatever their date: `created_at` is the writer's to choose.
   So a kept value nobody has moved to the current generation yet can still be forged, by someone removed who keeps the old secret, until a member's app moves it.

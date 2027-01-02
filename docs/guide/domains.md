@@ -1,7 +1,7 @@
 # Wikis, calendars, articles, lists and maps
 
 Besides posts, the kit has packages for some NIPs and kinds of data.
-Each has its logic without UI and its own elements, and plugs into posts and pages: their post types work in `<str-post>`, their components in a page.
+Each has its logic without UI and its own elements, and plugs into manifests: their post types work in `<str-post>`, their components in any manifest.
 The CDN bundle has them all; the [split build](/reference/cdn#split-build-smaller-pages-esm) has one file each.
 
 | Package | What | Elements |

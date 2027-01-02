@@ -233,7 +233,7 @@ await readKeptValue('my-server', 'genres#/genre');
   Each value is written as it stands when its write runs (after the user's answer), one write at a time per value, so the newest is written last; when the page goes, `write` gets `{ quiet: true }` and nothing is asked (a value the user hasn't placed yet stays on this device).
   A write that resolves to `{ success: false, error }` or rejects wasn't kept: `onUnsaved(entry, error)` is told once, until a write of that value works again (`onUnsaved(entry)`), since the value is gone when the page closes (#705).
   Community values follow their place (ADR-0025): when `/host/space` changes, each value whose place changed is read again from the new group (a group that keeps none shows the page's own value), nothing is written for it, and a change still waiting goes to the group it was made in; values kept elsewhere stay. `watch(target, key, onChange)`, when given, tells of another member's change: it is read and shown, unless the reader's own change is still waiting, asked about (`agree`) or being written (then it is read once that settles), and isn't written back; the stop ends every watch.
-  Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
+  Each value is kept under `<manifest>#<pointer>` (`persistKey`): the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
   A private value (`isPrivate`) is kept under a key of its own (`privatePersistKey`), read only while its path is private, never for a group.
   It never goes to `nostr` (the settings all the user's apps share, Q30 on #713): `keepState` skips such an entry too.
   `community` is kept in the group space the state names (`/host/space`): `pageKeepTarget(target, space)` makes it `community:<id>`, read when the page starts and at each write.
@@ -555,7 +555,7 @@ Loading it connects the theme editor's keeping (`setThemeKeeping`: `<str-theme-e
 - `<str-kept-settings>`: `<str-kept-data>` with the user's choices (`keepChoices`, as `keptDataItem(choice)`), following their changes; a switch moves the value (`setKeepChoice`) and shows why it failed.
 - `<str-kept-place>` (`@stufftr/local/web/kept-place`): where a page's community values go, like a post's "Publish to" ([#713](https://github.com/stufftr-org/kit/issues/713)): "Shared with: <group>", a picker of the group spaces open here with a keeper (`keptPlaces()`), else where they stay ("Your private space" while a `private` keeper is registered, else "Only on this device"; `keptFallback()`).
   `value` is the chosen space's id (`''`: no group); fires `str-kept-place-change` with `{ space?: { id, name } }`; text in `messages` (`KeptPlaceMessages`); parts `container`, `label`, `input`.
-  `<str-dashboard>` shows it when its page keeps `community` values.
+  `<str-dashboard>` shows it when its manifest keeps `community` values.
   Property: `messages` (`KeptDataMessages`); parts as `<str-kept-data>`'s.
 
 ## `/web/relay-health` and `/web/storage`

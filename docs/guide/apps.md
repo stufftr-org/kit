@@ -18,7 +18,7 @@ import { data as examples } from './apps.data.mjs';
   </tbody>
 </table>
 
-The [manifest creator](https://stufftr.org/kit/manifest-creator/) writes post types and pages without code.
+The [manifest creator](https://stufftr.org/kit/manifest-creator/) makes post types and other manifests without code.
 Its examples are post types too; two sets of them that link each other are explained step by step: [places and venue pages](/guide/example-venues.md) and [beers and breweries](/guide/example-beers.md).
 
 ## Running them

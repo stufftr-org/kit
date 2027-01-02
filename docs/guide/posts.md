@@ -169,5 +169,5 @@ If the event names a published manifest (NIP-78 `a` tag, e.g. `["a", "30078:auth
 
 ## Next
 
-- [Post types and pages](/guide/post-types.md): your own post types, and pages of components
-- [Components](/components/): every component a post type or page can place
+- [Post types and other manifests](/guide/post-types.md): your own post types, and components put together
+- [Components](/components/): every component a manifest can place

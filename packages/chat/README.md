@@ -132,7 +132,7 @@ Both are ids, as names can change. Others read that they need an invite link.
 `community` also takes an invite link. Who isn't in the community sees what it leads to, and Join; only their click joins.
 **Everyone who sees the page can join**, so this is for open communities ([ADR-0014](../../adr/0014-no-secrets-in-manifests.md)). Withdraw the link to end that: the page then says that the invite wasn't found or was withdrawn.
 
-- **From a manifest, the link's relays are asked about first**, as a page's other relays are ("On this device"). Until one is allowed, the page says that there is an invite, without the community's name. With `manifestRelays: false` they aren't read at all.
+- **From a manifest, the link's relays are asked about first**, as a manifest's other relays are ("On this device"). Until one is allowed, the page says that there is an invite, without the community's name. With `manifestRelays: false` they aren't read at all.
   Joining uses all of the community's relays.
   In HTML of your own, the link's relays are read at once.
 - A member sees the community at once: the public part of the link (before `#`) is kept with the community's settings.
@@ -225,7 +225,7 @@ await space.start(); // an admin (any member in a NIP-17 group) makes the first 
 ```
 
 `<str-chat>` does this from its menu (see below); call it yourself for your own UI.
-Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: space.id(), name: 'Our group' } }`) keep their `community` values there, for its members ([keepers](../local/README.md#private-spaces)).
+Composers then offer the space as a destination, and manifests run in it (`<str-dashboard>`'s `host: { space: { id: space.id(), name: 'Our group' } }`) keep their `community` values there, for its members ([keepers](../local/README.md#private-spaces)).
 Keys travel in the group's own messages (`groupKeys`).
 When someone leaves, an admin's app makes new ones and moves the posts.
 Only keys an admin shared (any member, in a group without admins) are written with and handed out again: what someone else posts as keys can't become an admin's.
