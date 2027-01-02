@@ -284,6 +284,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     signer,
     pubkey,
     store,
+    lookupRelays: transports.flatMap((t) => t.lookupRelays ?? []),
     onLocked: () => notify({}),
   });
   const connected = await Promise.allSettled(

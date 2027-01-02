@@ -318,6 +318,7 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
 - `shareIntoChat(chat, { text?, files? }, messages?, into?)` (`/web`): asks which chat, unless `into` is its id, adds both to its draft, and resolves to its id to open it. For shares from other apps, offer it as a share action: `registerShareAction({ id: 'chat', label: 'Send in a chat', run })` of `@stufftr/pwa`, with `<str-share-chooser>` on the page. With `search: chatSearch(chat)` (main entry) that asks for the chat itself, and `run(shared, found)` gets it: `into` is `found.id`.
 - `addDraftFiles(chat, conversation, files, { thread?, config?, max? })`: adds photos and files to a chat's draft; returns the names of those too large.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
+  Its `lookupRelays` are asked for people's inboxes too, where its users may have their lists only there.
 - A manifest sent as JSON, a `.json` file, an app's link or an `naddr1…` shows as a card with its name; "Open" hands it to your app (`registerManifestOpener` of `@stufftr/posts/browser`), and nothing of it is drawn or loaded before.
 - `sendFile(chat, conversation, file)`, `sendWithFiles(chat, conversation, files, text?)`, `loadFile`: through the user's media servers (Blossom), or public ones that take encrypted files when theirs don't.
   `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.

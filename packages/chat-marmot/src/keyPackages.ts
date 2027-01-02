@@ -7,6 +7,15 @@ import { fetchEvents, fetchUserRelays, type SignedEvent } from '@stufftr/signer'
 
 export const KEY_PACKAGE_KIND = 30443;
 
+/**
+ * Where people's lists and key packages are looked up too: White Noise keeps those of an account
+ * made in it only on its own relays (#1175)
+ */
+export const LOOKUP_RELAYS: readonly string[] = [
+  'wss://relay.eu.whitenoise.chat',
+  'wss://relay.us.whitenoise.chat',
+];
+
 /** How many devices of a person are added to a chat: the ones set up last */
 const MAX_DEVICES = 5;
 
@@ -15,14 +24,15 @@ const CIPHERSUITE = 1;
 
 /**
  * Whether it is made for the encryption our groups use. Each group has one, and only key packages
- * made for it can be added; apps with another one (a newer, post-quantum one) publish others (#1171)
+ * made for it can be added; apps with another one (a newer, post-quantum one) publish others (#1171).
+ * Of one in the format from before marmot-ts 0.10, which it can't read, the tag says it (#1175)
  */
 function isForOurGroups(event: SignedEvent): boolean {
   type KeyPackageEvent = Parameters<typeof getKeyPackage>[0];
   try {
     return getKeyPackage(event as unknown as KeyPackageEvent).cipherSuite === CIPHERSUITE;
   } catch {
-    return false;
+    return Number(event.tags.find(([name]) => name === 'mls_ciphersuite')?.[1]) === CIPHERSUITE;
   }
 }
 
@@ -61,7 +71,7 @@ async function publishedPackages(
   relays: readonly string[]
 ): Promise<SignedEvent[]> {
   if (pubkeys.length === 0) return [];
-  const from = await fetchUserRelays([...pubkeys], [...relays]);
+  const from = await fetchUserRelays([...pubkeys], [...relays, ...LOOKUP_RELAYS]);
   const filter = { kinds: [KEY_PACKAGE_KIND], authors: [...pubkeys] };
   return fetchEvents(filter, from, { waitForAll: true });
 }
