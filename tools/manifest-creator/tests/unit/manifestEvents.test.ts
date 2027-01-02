@@ -64,7 +64,7 @@ describe('manifests publish the same events in the new format (#698)', () => {
   const posts = sourcePosts();
   const fixture: Fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));
 
-  it('covers the 24 manifests', () => {
+  it('covers every manifest', () => {
     expect(Object.keys(posts).sort()).toEqual(Object.keys(fixture).sort());
   });
 
