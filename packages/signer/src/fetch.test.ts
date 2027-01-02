@@ -58,7 +58,10 @@ describe('fetchEventsFromRelay', () => {
     }
     vi.stubGlobal('WebSocket', RefusingRelay);
     const started = Date.now();
-    await expect(fetchEventsFromRelay('wss://r', { kinds: [1] })).resolves.toEqual([]);
+    const onAnswered = vi.fn();
+    const refused = fetchEventsFromRelay('wss://r', { kinds: [1] }, { onAnswered });
+    await expect(refused).resolves.toEqual([]);
+    expect(onAnswered).not.toHaveBeenCalled();
     expect(Date.now() - started).toBeLessThan(1000);
     vi.unstubAllGlobals();
   });
@@ -84,7 +87,9 @@ describe('fetchEventsFromRelay', () => {
       close() {}
     }
     vi.stubGlobal('WebSocket', AnsweringRelay);
-    await fetchEventsFromRelay('wss://a', { kinds: [found.kind] });
+    const onAnswered = vi.fn();
+    await fetchEventsFromRelay('wss://a', { kinds: [found.kind] }, { onAnswered });
+    expect(onAnswered).toHaveBeenCalledTimes(1);
     await fetchEventsFromRelay('wss://b', { kinds: [found.kind] });
     await fetchEventsFromRelay('wss://a', { kinds: [found.kind] });
     expect(relaysSeenOn(found.id)).toEqual(['wss://a', 'wss://b']);
