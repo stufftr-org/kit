@@ -174,6 +174,7 @@ Packages register the keys of their own `StrPost` props (`registerManifestPart`:
 
 A manifest names its parents in `extends`: a published manifest's `30078:` address, or a bare id (looked up among the ids an app registered, the standard kind 1 post `kind1-standard-post` among them, then at the extending manifest's author, then any author's, with a `bare-ref` warning).
 Several parents merge left to right, the rightmost winning; the child merges over them last.
+At most 10 levels and 32 parents in all, counting theirs: more aren't loaded (`extends-too-deep`, `extends-too-many`), as each is a request to the reader's relays.
 One way for everything:
 
 - Objects merge per key; `null` removes (an element, a prop).
