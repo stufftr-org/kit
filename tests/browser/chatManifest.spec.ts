@@ -50,6 +50,23 @@ const ZINE = {
   ],
 };
 
+/** One that is never published */
+const PLANS = {
+  ...ZINE,
+  id: 'our-own-plans',
+  metadata: { name: 'Our own plans' },
+  body: ZINE.body.map((part) => ({
+    ...part,
+    spec: {
+      ...part.spec,
+      elements: {
+        ...part.spec.elements,
+        gigs: { type: 'StrSection', props: { label: 'Shopping' }, children: ['text'] },
+      },
+    },
+  })),
+};
+
 /** The example app over the chat's page, so both use its chats */
 async function openApp(page: Page) {
   await page.evaluate(async (spec) => {
@@ -152,12 +169,44 @@ test("A group's page shows for every member, with the chat in it (#868)", async 
   await expect(app.locator('str-chat').getByText('Hello all')).toBeVisible();
   await shot('Chat of B', pageB);
 
+  // A draft of A's own, for this group only: B gets it, and no relay does
+  const saveDraft = (draft: object) =>
+    page.evaluate(async (manifest) => {
+      const kit = await import(`${location.origin}/split/dashboard.js`);
+      await kit.saveManifestDraft(manifest);
+    }, draft);
+  await saveDraft(PLANS);
+  await setting.getByRole('searchbox').fill(`30078:${keys.a.pubkey}:stufftr:${PLANS.id}`);
+  await shot('Draft picked');
+  await setting.getByRole('button', { name: 'Give it to this group only' }).click();
+  await expect(setting.locator('.manifest')).toContainText('Our own plans');
+  await expect(setting.locator('.manifest')).toContainText('Only this group has it');
+  await shot('Only the group has it');
+  if (await back.isVisible()) await back.click();
+  await expect(nav.getByText('Shopping')).toBeVisible({ timeout: 20_000 });
+  await nav.getByText('Shopping').click();
+  await expect(app.getByText('Friday at the club')).toBeVisible();
+  await shot('Only the group has it, B', pageB);
+
+  // The draft changes: the group gets that when A says so
+  await saveDraft(JSON.parse(JSON.stringify(PLANS).replace('Shopping', 'Errands')));
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Manifest of the group' }).click();
+  await expect(setting.getByText('has changes the group')).toBeVisible();
+  await shot('Draft changed');
+  if (await back.isVisible()) await back.click();
+  await expect(nav.getByText('Shopping')).toBeVisible();
+  await setting.getByRole('button', { name: 'Give the group the changes' }).click();
+  await expect(nav.getByText('Errands')).toBeVisible({ timeout: 20_000 });
+  await expect(setting.getByText('has changes the group')).toHaveCount(0);
+  expect(JSON.stringify(relay.events())).not.toContain(PLANS.id);
+
   // Taken away: the chat is among the others again
   await setting.getByRole('button', { name: 'Remove the manifest' }).click();
   await expect(setting.getByText('The group has no manifest.')).toBeVisible();
   if (await back.isVisible()) await back.click();
-  await expect(nav.getByText('Gigs')).toHaveCount(0, { timeout: 20_000 });
+  await expect(nav.getByText('Errands')).toHaveCount(0, { timeout: 20_000 });
   await expect(nav.getByText('Prague zine', { exact: true })).toHaveCount(1);
-  await expect(nav.getByText('Zine page')).toHaveCount(0);
+  await expect(nav.getByText('Our own plans')).toHaveCount(0);
   await shot('Without it', pageB);
 });

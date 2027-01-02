@@ -4,8 +4,10 @@ import { AI_DRAFT_TAGS } from '@stufftr/core/nostr/aiDraft';
 import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { memoryStore } from '@stufftr/local';
 import { addSpace } from '@stufftr/local/private';
+import { markPrivateManifest } from '@stufftr/manifest/privateManifests';
+import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import { afterEach, describe, expect, it } from 'vitest';
-import { postPublishing, postSettings } from './postSettings';
+import { postPublishing, postSettings, publishedType } from './postSettings';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -59,5 +61,19 @@ describe("a post's manifest reference (#705)", () => {
     expect(
       postSettings({ postType: `1:${'a'.repeat(64)}:x` } as never).manifestRef
     ).toBeUndefined();
+  });
+
+  it('is left out of a public post when only a group has the manifest (#868)', () => {
+    const unmark = markPrivateManifest(address);
+    const type = STANDARD_KIND1_POST_MANIFEST;
+    const linked = (post: object) => [
+      postSettings(post as never).manifestRef,
+      publishedType(post as never, type).linkManifest,
+    ];
+    expect(linked({ postType: address })).toEqual([undefined, false]);
+    expect(linked({ postType: `${address}#addGig` })).toEqual([undefined, false]);
+    expect(linked({ postType: address, space: 'g1' })).toEqual([address, type.linkManifest]);
+    unmark();
+    expect(linked({ postType: address })).toEqual([address, type.linkManifest]);
   });
 });

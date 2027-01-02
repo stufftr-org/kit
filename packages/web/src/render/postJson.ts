@@ -12,7 +12,7 @@ import { buildPostEvents, postValues, valuesFromEvents } from '@stufftr/posts';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
 import { isEvent, mayBeOther, openOther } from './postOther';
-import { postPublishing, postSettings } from './postSettings';
+import { postPublishing, postSettings, publishedType } from './postSettings';
 import { drawingRender, postsAround, postValuesOf } from './postsAround';
 
 /** What the switch needs of its `StrPost` */
@@ -253,9 +253,11 @@ export function unsignedEvents(
   const render = drawingRender(post);
   if (!render?.post) return { events: [] };
   // A post the app publishes itself (e.g. a manifest): its publisher's events
-  const own = postPublishing(post)?.publisher?.unsigned;
+  const publishing = postPublishing(post);
+  const own = publishing?.publisher?.unsigned;
   if (own) return own({ values: postValuesOf(render) });
-  const built = buildPostEvents(render.post, postValuesOf(render), buildOptions(post));
+  const type = publishedType(publishing, render.post);
+  const built = buildPostEvents(type, postValuesOf(render), buildOptions(post));
   if ('bundle' in built) {
     return {
       events: built.bundle.events.map(({ kind, tags, content }) => ({ kind, tags, content })),

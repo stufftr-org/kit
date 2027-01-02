@@ -1,5 +1,7 @@
 import { memorySettings } from '@stufftr/local';
 import { memoryRows } from '@stufftr/local/private';
+import { fetchManifestAt, isRegisteredRef, registerManifestAt } from '@stufftr/manifest/lookup';
+import { isPrivateManifest } from '@stufftr/manifest/privateManifests';
 import type { SignedEvent } from '@stufftr/signer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Chat, createChat } from './chat';
@@ -72,7 +74,8 @@ describe("a group's manifest", () => {
     relays.current = memoryRelays();
   });
 
-  it('shows to every member, until one takes it away', async () => {
+  /** A group of two who follow its manifests */
+  const members = async () => {
     const [ann, ben, eve] = [testAccount(), testAccount(), testAccount()];
     const start = (account: typeof ann) =>
       createChat({ signer: account.signer, transports: [nip17Transport()] });
@@ -89,8 +92,53 @@ describe("a group's manifest", () => {
     const [pa, pb] = [follow(a), follow(b)];
     const made = await a.create('nip17', { members: [ben.pubkey, eve.pubkey], title: 'Zine' });
     if (!made.success) throw made.error;
-    const { id } = made.data;
+    const stop = () => {
+      for (const { stop: end } of [pa, pb, a, b]) end();
+    };
+    return { pa, pb, id: made.data.id, ann, ben, stop };
+  };
 
+  it('can be one only the group has: known to its members at its author’s address', async () => {
+    const { pa, pb, id, ann, ben, stop } = await members();
+    const own = (name: string) => ({
+      $schema: 'stufftr:manifest@0.1.0',
+      id: 'zine',
+      version: '1.0.0',
+      metadata: { name },
+      body: [],
+    });
+    const address = `30078:${ann.pubkey}:stufftr:zine`;
+    const nameAt = async () => (await fetchManifestAt(address))?.metadata?.name;
+
+    expect(await pa.set(id, own('x'.repeat(60_000)))).toMatchObject({ success: false });
+    expect(await pa.set(id, own('Plans'))).toMatchObject({ success: true });
+    await expect.poll(() => pb.manifest(id)).toBe(address);
+    expect(pb.own(id)?.metadata?.name).toBe('Plans');
+    expect(await nameAt()).toBe('Plans');
+    expect(isPrivateManifest(address)).toBe(true);
+
+    // Its author's draft wins on their device, until it is gone
+    const forget = registerManifestAt(address, own('Draft'));
+    expect(await nameAt()).toBe('Draft');
+    forget();
+    expect(await nameAt()).toBe('Plans');
+
+    // Set again by another member, it is theirs
+    expect(await pb.set(id, own('Changed'))).toMatchObject({ success: true });
+    const theirs = `30078:${ben.pubkey}:stufftr:zine`;
+    await expect.poll(() => pa.manifest(id)).toBe(theirs);
+    expect(pa.own(id)?.metadata?.name).toBe('Changed');
+    expect(isRegisteredRef(address)).toBe(false);
+    expect(isPrivateManifest(address)).toBe(false);
+
+    expect(await pa.set(id, undefined)).toMatchObject({ success: true });
+    await expect.poll(() => pb.manifest(id)).toBeUndefined();
+    expect(isRegisteredRef(theirs)).toBe(false);
+    stop();
+  });
+
+  it('shows to every member, until one takes it away', async () => {
+    const { pa, pb, id, stop } = await members();
     expect(await pa.set(id, 'https://example.com')).toMatchObject({ success: false });
     expect(await pa.set(id, manifest('zine'))).toMatchObject({ success: true });
     expect(pa.manifest(id)).toBe(manifest('zine'));
@@ -101,6 +149,6 @@ describe("a group's manifest", () => {
     await expect.poll(() => pa.manifest(id)).toBe(manifest('other'));
     expect(await pa.set(id, undefined)).toMatchObject({ success: true });
     await expect.poll(() => pb.manifest(id)).toBeUndefined();
-    for (const { stop } of [pa, pb, a, b]) stop();
+    stop();
   });
 });

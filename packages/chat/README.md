@@ -235,8 +235,8 @@ Generation numbers others posted may move the next one's up, by at most 100.
 A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr-org/kit/issues/720)): any member makes a random secret (not one derived from the members' npubs, which are public) and may change it.
 If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
 
-**The group's manifest** ([guide](../../docs/guide/app-menu.md#a-group-s-own-manifest)) is an address in the same storage, so only members know it.
-In code: `chatManifests(chat, { open, settings, onChange })` has `manifest(id)` and `set(id, address)`; `maySetManifest(conversation, pubkey)` says who may.
+**The group's manifest** ([guide](../../docs/guide/app-menu.md#a-group-s-own-manifest)) is in the same storage, so only members know it: a published one's address, or the manifest itself when only the group has it.
+In code: `chatManifests(chat, { open, settings, onChange })` has `manifest(id)` (its address), `own(id)` (the manifest itself, when only the group has it) and `set(id, address or manifest)`; one only the group has is known on each member's device at the address it would have under who set it (`registerManifestAt`), and a public post made with it doesn't name it (`isPrivateManifest` of `@stufftr/manifest/privateManifests`); `maySetManifest(conversation, pubkey)` says who may.
 It stays when who set it is no admin anymore, until an admin sets another; a device that joins after that doesn't see it.
 The member who shared the keys last answers requests from members who joined later.
 A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
