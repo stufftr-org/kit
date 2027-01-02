@@ -792,7 +792,7 @@
     }
   },
   "cafe-review-v1": {
-    "note": "Recorded again in #1004: the review beside the note is kind 34259 instead of 30078, and the cafe is a venue looked up instead of a name",
+    "note": "Recorded again in #1004: the review beside the note is kind 34259 instead of 30078, and the cafe is a venue looked up instead of a name; in #1120 its overall rating, which was lost beside categories with the same score",
     "values": {
       "review": "review value",
       "rating": 4,
@@ -850,6 +850,7 @@
             ["m", "place"],
             ["d", "test-d"],
             ["s", "4"],
+            ["rating", "0.800"],
             ["g", "u2fkbcpj"],
             ["g", "u2fkbcp"],
             ["g", "u2fkbc"],
@@ -903,6 +904,7 @@
             ["m", "place"],
             ["d", "test-d"],
             ["s", "4"],
+            ["rating", "0.800"],
             ["g", "u2fkbcpj"],
             ["g", "u2fkbcp"],
             ["g", "u2fkbc"],
@@ -1498,6 +1500,46 @@
             ["l", "gigs-gig-v1", "stufftr"]
           ],
           "content": "description value\nPerformers: nostr:naddr1qq8hqmrfdeuj6argv5kk2mryv4eqyg924242424242424242424242424242424242424242424242424gpsgqqq0p3q2uj9nx"
+        }
+      ]
+    }
+  },
+  "absinthe-tasting-v1": {
+    "note": "Added in #1045, without the points of its chapters: their field's plugin writes those (reviews.test.ts)",
+    "values": {
+      "absinthe": [
+        {
+          "dTag": "talewanderer",
+          "resolvedPubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "externalIds": []
+        }
+      ],
+      "rating": 4,
+      "text": "## Barva\n9/10\n\n## Aroma\n15/20"
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 34259,
+          "tags": [
+            ["m", "absinthe"],
+            ["L", "ISO-639-1"],
+            ["l", "cs", "ISO-639-1"],
+            ["d", "test-d"],
+            [
+              "a",
+              "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:talewanderer"
+            ],
+            ["s", "4"],
+            ["rating", "0.800"],
+            [
+              "alt",
+              "Hodnocení absintu: ## Barva 9/10 ## Aroma 15/20; Absint: talewanderer; Moje hodnocení: 4/5"
+            ],
+            ["L", "stufftr"],
+            ["l", "absinthe-tasting-v1", "stufftr"]
+          ],
+          "content": "## Barva\n9/10\n\n## Aroma\n15/20"
         }
       ]
     }

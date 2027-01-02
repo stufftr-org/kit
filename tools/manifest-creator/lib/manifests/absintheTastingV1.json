@@ -1,0 +1,160 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "absinthe-tasting-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Hodnocení absintu",
+    "description": "A tasting review with points for each chapter, written as one text, in Czech."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "preview": ["absinthe", "rating", "ratings", "text"],
+              "dTagTemplate": {
+                "pattern": "absinthe:${absinthe}",
+                "mode": "id"
+              },
+              "fixedTags": [
+                {
+                  "kind": 34259,
+                  "tag": ["m", "absinthe"]
+                },
+                {
+                  "kind": 34259,
+                  "tag": ["L", "ISO-639-1"]
+                },
+                {
+                  "kind": 34259,
+                  "tag": ["l", "cs", "ISO-639-1"]
+                }
+              ]
+            },
+            "children": ["absinthe", "rating", "ratings", "text"]
+          },
+          "absinthe": {
+            "type": "StrEntity",
+            "props": {
+              "label": "Absint",
+              "description": "Stránka absintu na wiki. Šarže, která má vlastní stránku, má i vlastní hodnocení",
+              "type": "ref[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "a"
+                }
+              ]
+            },
+            "children": []
+          },
+          "rating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Moje hodnocení",
+              "description": "Jak ti chutnal celkem. Průměr kapitol se spočítá sám",
+              "type": "number",
+              "required": true,
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "s",
+                  "scale": "stars"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "scale": "fraction"
+                }
+              ],
+              "showNumber": true
+            },
+            "children": []
+          },
+          "text": {
+            "type": "StrMarkdown",
+            "props": {
+              "label": "Recenze",
+              "description": "Body piš na vlastní řádek pod nadpis, třeba 9/10",
+              "type": "string",
+              "required": true,
+              "schema": {
+                "default": "## Barva\n/10\n\n## Louche\n/10\n\n## Aroma\n/20\n\n## Tělo\n/10\n\n## Chuť\n/20\n\n## Celkový dojem\n/10\n"
+              },
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "content"
+                }
+              ],
+              "minHeight": 300
+            },
+            "children": []
+          },
+          "ratings": {
+            "type": "StrChapterRatings",
+            "props": {
+              "label": "Body kapitol",
+              "type": "object",
+              "attachTo": "text",
+              "chapters": [
+                {
+                  "value": "color",
+                  "label": "Barva",
+                  "max": 10
+                },
+                {
+                  "value": "louche",
+                  "label": "Louche",
+                  "max": 10
+                },
+                {
+                  "value": "aroma",
+                  "label": "Aroma",
+                  "max": 20
+                },
+                {
+                  "value": "body",
+                  "label": "Tělo",
+                  "max": 10
+                },
+                {
+                  "value": "taste",
+                  "label": "Chuť",
+                  "max": 20
+                },
+                {
+                  "value": "overall",
+                  "label": "Celkový dojem",
+                  "max": 10
+                }
+              ],
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating"
+                }
+              ]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}
