@@ -5,6 +5,8 @@ import type { NostrCalendarAgenda } from './web/agenda';
 import type { NostrCalendarEvent } from './web/calendarEvent';
 import type { StrCalendarImport as StrCalendarImportElement } from './web/calendarImport';
 import type { StrCalendarSave as StrCalendarSaveElement } from './web/calendarSave';
+import type { StrCalendarSuggest as StrCalendarSuggestElement } from './web/calendarSuggest';
+import type { StrCalendarSuggestions as StrCalendarSuggestionsElement } from './web/calendarSuggestions';
 import type { StrEventDuplicates as StrEventDuplicatesElement } from './web/eventDuplicates';
 import type { StrIcsDownload as StrIcsDownloadElement } from './web/icsDownload';
 import type { StrRsvp as StrRsvpElement } from './web/rsvpButtons';
@@ -53,3 +55,17 @@ export const StrIcsDownload = /* @__PURE__ */ strComponent<StrIcsDownloadElement
   'str-ics-download',
   () => import('./web/icsDownload')
 );
+
+/** Suggests an event for somebody’s calendar */
+export const StrCalendarSuggest = /* @__PURE__ */ strComponent<StrCalendarSuggestElement>(
+  'str-calendar-suggest',
+  () => import('./web/calendarSuggest')
+);
+
+const SUGGESTIONS_EVENTS = { onChange: 'str-list-change' } as const;
+
+/** What others suggest for a calendar; its owner adds or declines */
+export const StrCalendarSuggestions = /* @__PURE__ */ strComponent<
+  StrCalendarSuggestionsElement,
+  typeof SUGGESTIONS_EVENTS
+>('str-calendar-suggestions', () => import('./web/calendarSuggestions'), SUGGESTIONS_EVENTS);

@@ -28,6 +28,7 @@ describe('components for dashboards', () => {
         "str-ask-to-join",
         "str-button",
         "str-calendar-import",
+        "str-calendar-suggestions",
         "str-chat",
         "str-chat-panel",
         "str-combo",

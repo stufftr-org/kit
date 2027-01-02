@@ -145,6 +145,20 @@ Other clients show it as an ordinary comment, and the event itself never changes
 - Values are read by the field's type: numbers, booleans (`yes`/`no`, `true`/`false`, …), enum option labels or values, JSON for object fields.
 - Different viewers can see different versions of an event (which suggestions they accepted).
 
+## Suggested items
+
+A comment on a list (NIP-22, kind 1111) with a line `add:<field>:<item>` suggests one item for it ([ADR-0035](adr/0035-suggested-items.md)); used for calendars (NIP-52, 31924), where the field is `events`:
+
+```
+add:events:nostr:naddr1…
+They played here in May, it was great.
+```
+
+A `q` tag names the event too.
+Only the list's owner adds it, by publishing the list again.
+Their 👎 (or `-`) or their comment on the suggestion says no; the event of an author who asks with NIP-52's `a` tag gets the 👎 itself.
+What the owner declines without telling anybody is kept privately as `stufftr-suggestions-declined`.
+
 ## Comments
 
 Standard (`@stufftr/core/nostr/comments`):
