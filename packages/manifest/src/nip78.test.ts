@@ -12,6 +12,7 @@ import {
   manifestLabelOf,
   manifestLabelTags,
   NIP78_KIND,
+  PART_LABEL_NAMESPACE,
   parseManifestATag,
   parseManifestDTag,
 } from './nip78';
@@ -119,6 +120,17 @@ describe('manifest label helpers', () => {
     ];
     expect(manifestLabelOf(tags)).toBe('beer-review-v1');
     expect(manifestATagOf(tags)).toBe(address);
+  });
+
+  it('tells the post type from a manifest the post is about (#1113)', () => {
+    const own = `30078:${'b'.repeat(64)}:stufftr:manifest-review-v1`;
+    const label = manifestLabelTags('manifest-review-v1');
+    expect(manifestATagOf([['a', address], ['a', own], ...label])).toBe(own);
+    expect(manifestATagOf([['a', address], ...label])).toBeUndefined();
+    expect(eventUsesManifest([['a', address], ...label], 'beer-review-v1')).toBe(false);
+    // A post type placed in a page: the `a` tag is the page's
+    const part = [['l', 'addGig', PART_LABEL_NAMESPACE]];
+    expect(manifestATagOf([['a', address], ...label, ...part])).toBe(address);
   });
 
   it('knows an event uses a manifest by label or by address', () => {

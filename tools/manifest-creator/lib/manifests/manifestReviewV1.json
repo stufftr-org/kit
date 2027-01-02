@@ -1,0 +1,152 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "manifest-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Review of a manifest",
+    "description": "Stars and a text about a published manifest. One per person: a second one replaces the first. It says which version it was written for."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "preview": ["rating", "review", "version"],
+              "dTagTemplate": {
+                "pattern": "manifest:${about}",
+                "mode": "id"
+              },
+              "fixedTags": [
+                {
+                  "kind": 34259,
+                  "tag": ["m", "manifest"]
+                }
+              ],
+              "alt": {
+                "pattern": "Review: ${rating} stars",
+                "mode": "text"
+              }
+            },
+            "children": ["about", "reviewed", "rating", "review", "version", "unknown"]
+          },
+          "about": {
+            "type": "StrText",
+            "props": {
+              "label": "Manifest",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "a"
+                }
+              ]
+            },
+            "visible": false,
+            "children": []
+          },
+          "reviewed": {
+            "type": "StrText",
+            "props": {
+              "label": "The version, by its hash",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "e"
+                }
+              ]
+            },
+            "visible": false,
+            "children": []
+          },
+          "rating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Rating",
+              "description": "Your overall impression",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "s",
+                  "scale": "stars"
+                },
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "rating",
+                  "scale": "fraction"
+                }
+              ],
+              "showNumber": true
+            },
+            "children": []
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "What is it good for? What is missing?",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "version": {
+            "type": "StrText",
+            "props": {
+              "label": "Version",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 34259,
+                  "target": "tag",
+                  "tagName": "version"
+                }
+              ]
+            },
+            "visible": {
+              "$state": "/host/mode",
+              "eq": "view"
+            },
+            "children": []
+          },
+          "unknown": {
+            "type": "StrNotice",
+            "props": {
+              "text": "Version not known"
+            },
+            "visible": [
+              {
+                "$state": "/host/mode",
+                "eq": "view"
+              },
+              {
+                "$state": "/post/reviewed",
+                "not": true
+              }
+            ],
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

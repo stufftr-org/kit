@@ -19,6 +19,7 @@ export const GUIDE_GROUPS = [
       { title: 'Reviews', path: 'guide/reviews' },
       { title: 'Example: places and venue pages', path: 'guide/example-venues' },
       { title: 'Example: beers and breweries', path: 'guide/example-beers' },
+      { title: 'Example: a store of pages', path: 'guide/example-store' },
     ],
   },
   {

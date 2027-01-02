@@ -215,7 +215,7 @@ Its props:
 | `actions`        | What runs besides publishing the post, e.g. creating a venue's wiki page, see [actions](#actions) |
 | `alt`            | The [alt text](#alt-text) template of every kind it publishes |
 | `titleTemplate`  | The `title` tag of its events, filled with the post's values, e.g. `{ "pattern": "${name} (Beer)", "mode": "raw" }`; no field maps to `title` then ([wiki entities](#title-and-d-tag-templates)) |
-| `dTagTemplate`   | The `d` tag of its addressable events, filled and made a NIP-54 d-tag (`bitcoin-beer`); without it, the title's when `titleTemplate` is set. With the mode `id` it names the thing the post is about by its id, kept as it is: `{ "pattern": "place:${venue}", "mode": "id" }` gives `place:osm:node:123` (a place's OpenStreetMap id, else its point; another thing's page address). A second post about the same thing then replaces the author's first |
+| `dTagTemplate`   | The `d` tag of its addressable events, filled and made a NIP-54 d-tag (`bitcoin-beer`); without it, the title's when `titleTemplate` is set. With the mode `id` it names the thing the post is about by its id, kept as it is: `{ "pattern": "place:${venue}", "mode": "id" }` gives `place:osm:node:123` (a place's OpenStreetMap id, else its point; another thing's page address, or the address in a field mapped to an `a` tag). A second post about the same thing then replaces the author's first |
 | `fixedTags`      | Tags each of its events of a kind has, whatever the values: `[{ "kind": 34259, "tag": ["m", "place"] }]`. Not `d` |
 | `lists`, `listType` | Lists people save its events to, see [saving to lists](#saving-to-lists) (`@stufftr/list`'s part) |
 | `wikiConfig`     | Wiki entity types only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part) |
@@ -746,6 +746,10 @@ Its label says what it adds ("Add a review"); it shows on the page, not while th
 | `from`    | `"page"`: the viewed page (its address, else its id); or a field of the viewed page's post type, whose linked pages are offered (a gig's venue and performers) |
 | `to`      | The new post's field the page fills (a field taking several gets a list); without it, the page is an extra `a` tag |
 | `checked` | Ticked to start with (default `false`) |
+
+`copy` fills fields of the new post with what the viewed one says, e.g. which version a review is about: `"copy": [{ "from": "page.id", "to": "reviewed" }, { "from": "version", "to": "version" }]`.
+`page.id` is the id of the version viewed, its hash; any other `from` is a field of the viewed page's post type with a text or a number.
+Nothing is copied from a private post.
 
 Each page is offered once, the viewed page first.
 A page with `to` fills its field when ticked, and the author changes it in the form; pages without `to` are checkboxes ("Also show on"), each ticked one an `a` tag on the new post, so it shows on that page's lists too.
