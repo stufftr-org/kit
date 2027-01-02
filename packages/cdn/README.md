@@ -627,7 +627,7 @@ PRs from forks get no preview.
 The run's summary lists the URLs; without its secret it's skipped.
 
 Keys: previews use a throwaway key whose nsec is the `NSITE_PREVIEW_SEC` secret (every PR's run has it).
-The sites on `main` use your sites' key, kept in a bunker: the `NSITE_SEC` secret is an nbunksec (run `nsyte ci`, connect it to the bunker, allow signing kinds 24242 and 35128), one per repository so each can be revoked alone, and `NSITE_PUBKEY` is the key's public key (npub or hex).
+The sites on `main` use your sites' key, kept in a bunker: the `NSITE_SEC` secret is an nbunksec (run `nsyte ci`, connect it to the bunker, allow signing kinds 24242 and 35128, and 30078 for the manifests, below), one per repository so each can be revoked alone, and `NSITE_PUBKEY` is the key's public key (npub or hex).
 The bunker must be online when the workflow runs.
 
 ## Deploying an nsite from another repository
@@ -647,6 +647,27 @@ Outputs: `url`, `published` (`false` when no relay took the site, with `refused-
 
 A site is one event that lists every file, about 120 bytes each, and relays refuse large ones: relay.nsite.lol takes 100,000 bytes, about 800 files (measured 2026-12-25); relay.primal.net takes more, but not always.
 The workflow publishes again up to three times, and uploads files again that reached no server; against a refused size only fewer files help.
+
+## Publishing manifests and other events from a repository
+
+`.github/workflows/manifests.yml` publishes our manifests (the list is `tools/manifest-creator/publish/manifests.ts`) on each push to `main` that may change one, with the nsites' `NSITE_SEC` and `NSITE_PUBKEY`.
+Where one names another of the list, by its id or by an older account's address, the published one names it by the address under `NSITE_PUBKEY`.
+
+It signs and publishes through the reusable `.github/workflows/publish-events.yml`, which other public repositories can call with events of any kind: write one JSON file per event (`{ "kind": 30078, "tags": [["d", "…"]], "content": "…" }`), upload the folder as an artifact, then
+
+```yaml
+publish:
+  needs: events
+  if: github.ref == 'refs/heads/main'
+  uses: stufftr-org/kit/.github/workflows/publish-events.yml@<commit sha>  # it runs with your secret
+  with: { artifact: events, pubkey: npub1… }  # relays: comma separated, default the kit's
+  secrets: { sec: ${{ secrets.NSITE_SEC }} }
+```
+
+An event that the relays have as it is isn't published again, so its id stays.
+When half of the relays or fewer answer, the job fails and nothing is published.
+The bunker must be online and allow signing the events' kinds.
+An event you take out of the list stays published; nothing is deleted.
 
 ## Development
 
