@@ -1,4 +1,4 @@
-import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
+import type { EventBundle, NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
 import { templateDTag, templateTitle, withTemplateTitle } from './postTemplates';
 
@@ -17,6 +17,22 @@ describe('a post’s title and d-tag templates (Q20 on #698)', () => {
     );
     expect(templateDTag(post({}), values)).toBeUndefined();
     expect(templateTitle(post({ titleTemplate: title }), {})).toBe('(Beer)');
+  });
+
+  it('name the event a post links by its address, whatever its kind (#851)', () => {
+    const about = {
+      id: 'about',
+      type: 'string',
+      uiPlugin: 'str-text',
+      mapTo: [{ kind: 34259, target: 'tag', tagName: 'a' }],
+    } as unknown as PostField;
+    const review = post({
+      fields: [about],
+      dTagTemplate: { pattern: 'manifest:{about}', mode: 'id' },
+    });
+    const address = `30078:${'a'.repeat(64)}:stufftr:zine`;
+    expect(templateDTag(review, { about: address })).toBe(`manifest:${address}`);
+    expect(templateDTag(review, { about: 'the zine' })).toBeUndefined();
   });
 
   it('set the title tag of every event, replacing one a field mapped', () => {

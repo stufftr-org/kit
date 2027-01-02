@@ -1,13 +1,14 @@
 /**
  * <str-person>: a person's card (#42): picture, name, address (not checked), website, what they say
  * of themselves, Follow (<str-follow>) and their QR code, which tells the app that scans it where
- * their posts are (#502). `person`: npub, nprofile or hex key; without it, the reader.
+ * their posts are (#502), and plugins' buttons (actions at `person:card`, e.g. Zap, #124). `person`: npub, nprofile or hex key; without it, the reader.
  * `chat-link`: the address that opens a chat with them, `{npub}` for the person, for "Start chat".
  * Parts: `avatar`, `title`, `text`, `link`, `button`, `error`.
  */
 
 import { pictureUrl, shortUrl, webUrl } from '@stufftr/core/helpers/url';
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import { type Action, onActionsChange } from '@stufftr/plugins/actions';
 import {
   fetchProfiles,
   getCachedProfile,
@@ -23,6 +24,7 @@ import { personFromText } from '../core';
 import { profileQrText } from '../profileQr';
 import { profileName } from '../search';
 import './follow';
+import { loadPersonAction, personActions } from './personActions';
 import { DEFAULT_PERSON_MESSAGES, type PersonMessages } from './personMessages';
 import { personStyles } from './personStyles';
 
@@ -43,7 +45,11 @@ export class StrPerson extends StrElement {
   /** What the QR code says, once it was opened */
   @state() _qr = '';
 
+  /** The plugins' buttons opened so far (`personActions`), by id */
+  @state() _opened: ReadonlySet<string> = new Set();
+
   _stop?: () => void;
+  _stopActions?: () => void;
 
   get _who(): { pubkey: string; relay?: string } | undefined {
     const self = knownPublicKey();
@@ -53,12 +59,14 @@ export class StrPerson extends StrElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this._stop = onKnownPublicKeyChange(() => void this._read());
+    this._stopActions = onActionsChange(() => this.requestUpdate());
     void this._read();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._stop?.();
+    this._stopActions?.();
   }
 
   override willUpdate(changed: PropertyValues): void {
@@ -79,6 +87,10 @@ export class StrPerson extends StrElement {
     if (text && this._who?.pubkey === pubkey) this._qr = text;
   }
 
+  async _openAction(action: Action): Promise<void> {
+    if (await loadPersonAction(action)) this._opened = new Set([...this._opened, action.id]);
+  }
+
   override render() {
     const m = { ...DEFAULT_PERSON_MESSAGES, ...this.messages };
     const pubkey = this._who?.pubkey;
@@ -87,7 +99,8 @@ export class StrPerson extends StrElement {
     const name = profileName(pubkey, profile);
     const website = webUrl(profile?.website);
     const npub = encodeNpub(pubkey) ?? pubkey;
-    const chat = pubkey !== knownPublicKey() && chatAddress(this.chatLink, npub);
+    const isOwn = pubkey === knownPublicKey();
+    const chat = !isOwn && chatAddress(this.chatLink, npub);
     return html`<div class="who">
         ${avatar(name, pictureUrl(profile?.picture))}
         <div>
@@ -114,6 +127,7 @@ export class StrPerson extends StrElement {
             ? html`<a class="str-button str-tonal" part="link" href=${chat}>${m.startChat}</a>`
             : nothing
         }
+        ${isOwn ? nothing : personActions({ npub, name }, this._opened, (action) => void this._openAction(action))}
         <str-dialog-button
           label=${m.qrCode}
           heading=${name}

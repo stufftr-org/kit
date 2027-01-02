@@ -209,6 +209,7 @@ Modifiers are extra classes.
 |---|---|
 | Button | `str-button` (outlined) + `str-filled`, `str-tonal`, `str-outlined`, `str-text`, `str-danger`, `str-small`; `str-icon-button` (+ `str-filled`) with an `str-icon` |
 | Text field | `str-field` (wrapper), `str-label` (+ `str-required`), `str-input` (input, textarea, select with its own arrow; `aria-invalid` or `str-invalid`; `str-secret` on a `type="text"` one hides a key without the browser offering to save a password), `str-hint`, `str-field-error`, `str-checkbox` (a `<label>` with the box and its text on one line; on a bare `<input type="checkbox">` with only an `aria-label`, the same box) |
+| Custom emoji | `str-custom-emoji` on an `<img>` in a text |
 | Chip, badge | `str-chip` (+ `str-selected` or `aria-pressed`), `str-badge` + `str-primary`, `str-success`, `str-warning`, `str-error`, `str-info`, `str-tertiary` |
 | Containers | `str-card` (+ `str-outlined`, `str-elevated`; a header row: `str-card-header` with `str-card-icon`, `str-card-title`, `str-card-subtitle`), `str-list`, `str-list-item`, `str-divider`, `str-code` (a code or JSON block: `surface-container` with `on-surface` text, mono, scrolls past 24rem) |
 | Dialog, menu | `str-dialog` (on `<dialog>`), `str-dialog-header`, `str-dialog-title`, `str-dialog-body`, `str-dialog-actions`; `str-menu`, `str-menu-item` |
@@ -610,9 +611,11 @@ await findEmoji('beer'); // [{ emoji: '🍺', shortcode: 'beer' }, { emoji: '�
 ```
 
 - `<str-emoji-button>` opens the picker beside it and closes with a choice. `label` names it (default `messages.emoji`), its children are what it shows (default 🙂). Parts: `button`, `menu`.
-- `<str-emoji-picker>` is the picker alone, e.g. for a dialog. Both fire `str-emoji` (`{ emoji }`).
+- `<str-emoji-picker>` is the picker alone, e.g. for a dialog. Both fire `str-emoji` (`{ emoji, image? }`).
+- `custom` on both, and the third argument of `findEmoji(query, limit, custom)`: emoji with pictures of their own (`[{ shortcode, image }]`).
+  One is picked as `{ emoji: ':soapbox:', image: 'https://…' }`. The pictures load from where they are; the class `str-custom-emoji` gives one the text's height.
 - `typedShortcode('Thanks :thu')` gives `thu`: what to search for while someone types.
-- The picker is [emoji-picker-element](https://github.com/nolanlawson/emoji-picker-element). It and the emoji (75 KB compressed, English names) load with the first use, from the package and not from another host. It keeps them and the ones used most in the browser (IndexedDB).
+- The picker is [emoji-picker-element](https://github.com/nolanlawson/emoji-picker-element). It and the emoji (75 KB compressed, English names) load with the first use, from the package and not from another host (`custom` pictures aside). It keeps them and the ones used most in the browser (IndexedDB).
 
 ### `<str-segmented>` (`@stufftr/ui/web/segmented`)
 

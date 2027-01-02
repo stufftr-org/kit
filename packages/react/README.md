@@ -33,7 +33,7 @@ In Next.js, put them in a file with `'use client'`.
 | `StrPost` | A post, or with `mode="compose"` the form to write one; `postType` names its type |
 | `NostrPostFeed` | Posts from relays, by `kinds`, `authors`, `tagFilters`, … |
 | `NostrPostOutbox` | Posts waiting to be sent, and drafts |
-| `StrDashboard`, `StrAggregate`, `StrRender` | Pages and summaries made of post types |
+| `StrDashboard`, `StrAggregate`, `StrRender` | Manifests drawn, and summaries of posts |
 | `StrButton`, `StrDialog`, `StrTabs`, `StrGrid`, `StrMenu`, `StrDatePicker`, … | Pieces of [`@stufftr/ui`](https://github.com/stufftr-org/kit/blob/main/packages/ui/README.md) |
 
 Each component's code loads when it is first shown, so a page downloads only what it uses.
@@ -66,13 +66,13 @@ Where an element's event has data, it is in `event.detail`.
 | `StrAccountSwitcher` | `<str-account-switcher>` | The active account, and a list to switch between them | `onSelect`, `onAdd`, `onRemove` |
 | `StrActivity` | `<str-activity>` | What is being signed, uploaded and published |  |
 | `StrAggregate` | `<str-aggregate>` | Numbers over posts, e.g. an average rating | `onChange` |
-| `StrAppNav` | `<str-app-nav>` | An app’s menu, made from its pages | `onOpen`, `onSelect`, `onFold`, `onAction`, `onPin`, `onFound` |
+| `StrAppNav` | `<str-app-nav>` | An app’s menu, made from its manifests | `onOpen`, `onSelect`, `onFold`, `onAction`, `onPin`, `onFound` |
 | `StrButton` | `<str-button>` | A button (`label`, `icon`, `variant`) | `onPress` |
 | `StrChoiceList` | `<str-choice-list>` | One of a few options, each with a description | `onChange` |
 | `StrCombo` | `<str-combo>` | A choice from a list, one or several | `onChange` |
 | `StrConfirmDialog` | `<str-confirm-dialog>` | Asks before an action | `onConfirm`, `onCancel` |
 | `StrCopy` | `<str-copy>` | A button that copies text and says so | `onCopied` |
-| `StrDashboard` | `<str-dashboard>` | A page made from a manifest | `onStateChange` |
+| `StrDashboard` | `<str-dashboard>` | Draws a manifest | `onStateChange` |
 | `StrDatePicker` | `<str-date-picker>` | A date field with a calendar | `onChange` |
 | `StrDialog` | `<str-dialog>` | A dialog with a title, Close and its children | `onClose` |
 | `StrDialogButton` | `<str-dialog-button>` | A button that opens its children in a dialog | `onOpen`, `onClose` |
@@ -179,7 +179,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(<Hello />);
 | Hook | Gives |
 | --- | --- |
 | `useNostrAuth()` | `pubkey`, `isLoggedIn`, `isLoading`, `error`, `login()`, `logout()`, `checkAuth()`. Signs in with the page's signer (`window.nostr`) |
-| `useNostrEvents(options)` | `events`, `isLoading`, `error`, `refetch()`, `addEvent()`. Always give `kinds`, and give all lists (`kinds`, `authors`, `relays`) as constants or from `useMemo`: a new list on each render loads again, without end |
+| `useNostrEvents(options)` | `events`, `isLoading`, `error`, `refetch()`, `addEvent()`. Loads again when an option changes; lists (`kinds`, default `[1]`, `authors`, `relays`) count as changed when what is in them does, so they can be written inline |
 | `useNostrPublish(options)` | `publish(values)` for a post type, `publishContent(text)` for a note, `isPublishing`, `error` |
 
 The main entry also exports the functions of [`@stufftr/signer`](https://github.com/stufftr-org/kit/blob/main/packages/signer/README.md) that apps need most, such as `fetchEvents`, `signAndPublish` and `fetchProfile`.

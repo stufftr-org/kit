@@ -15,16 +15,22 @@ const ev = (id: string, created_at: number): SignedEvent => ({
   tags: [],
 });
 
+type Filters = Parameters<typeof matchesFilter>[1][];
+
+/** What a relay holding `events` answers: the newest, up to the filter's limit */
+const held = (events: SignedEvent[], filters: Filters) =>
+  events
+    .filter((e) => filters.some((f) => matchesFilter(e, f)))
+    .sort((a, b) => b.created_at - a.created_at)
+    .slice(0, filters[0]?.limit);
+
 /** Relays holding `events`; `down` makes every read fail to reach enough relays */
 const relays = (events: SignedEvent[], down = false) => ({
   relays: ['wss://a'],
-  query: async (filters: Parameters<typeof matchesFilter>[1][]) =>
-    down
-      ? null
-      : events
-          .filter((e) => filters.some((f) => matchesFilter(e, f)))
-          .sort((a, b) => b.created_at - a.created_at)
-          .slice(0, filters[0]?.limit),
+  answerOf: async (_relay: string, filters: Filters) => {
+    if (down) throw new Error('down');
+    return held(events, filters);
+  },
 });
 
 const store = () =>
@@ -84,7 +90,8 @@ describe('precacheOwnEvents', () => {
       pages: 2,
       now: 9 * DAY,
     });
-    expect(limited.loaded).toBe(4);
+    // The second page starts at the second the first one ended at
+    expect(limited.loaded).toBe(3);
     expect(limited.coverage).toEqual(known);
     // A first run that hits the limit covers what it reached
     const first = await precacheOwnEvents(store(), 'me', {
@@ -94,5 +101,33 @@ describe('precacheOwnEvents', () => {
       now: 9 * DAY,
     });
     expect(first.coverage).toEqual({ from: 8 * DAY + 3, to: 9 * DAY });
+  });
+
+  it('misses nothing when one relay holds more than another (#792)', async () => {
+    const s = store();
+    const some = [ev('a1', 1 * DAY), ev('a2', 9 * DAY)];
+    const many = Array.from({ length: 5 }, (_, i) => ev(`b${i}`, (4 + i) * DAY));
+    const byRelay: Record<string, SignedEvent[]> = { 'wss://a': some, 'wss://b': many };
+    const result = await precacheOwnEvents(s, 'me', {
+      relays: Object.keys(byRelay),
+      answerOf: async (relay, filters) => held(byRelay[relay] ?? [], filters as Filters),
+      pageSize: 2,
+      pages: 10,
+      now: 10 * DAY,
+    });
+    expect(await cachedIds(s)).toEqual(['a1', 'a2', 'b0', 'b1', 'b2', 'b3', 'b4']);
+    expect(result).toEqual({ loaded: 7, coverage: { from: 0, to: 10 * DAY } });
+  });
+
+  it("loads events of one second that didn't fit in a page", async () => {
+    const s = store();
+    const same = [
+      ev('x', 5 * DAY),
+      ev('y', 5 * DAY + 1),
+      ev('z', 5 * DAY + 1),
+      ev('w', 5 * DAY + 2),
+    ];
+    await precacheOwnEvents(s, 'me', { ...relays(same), pageSize: 2, pages: 5, now: 9 * DAY });
+    expect(await cachedIds(s)).toEqual(['w', 'x', 'y', 'z']);
   });
 });

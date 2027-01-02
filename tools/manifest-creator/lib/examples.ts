@@ -10,6 +10,7 @@ import { CALENDAR_EVENT_ENVELOPE } from '@stufftr/calendar';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { registeredEnvelope } from '@stufftr/manifest/envelopeRegistry';
 import { MEDIA_POST_ENVELOPE } from '@stufftr/plugin-media';
+import absintheTasting from './manifests/absintheTastingV1.json';
 import beerEntity from './manifests/beerEntityV1.json';
 import beerReview from './manifests/beerReviewV1.json';
 import beerStyle from './manifests/beerStyleBjcp2021.json';
@@ -44,6 +45,8 @@ export const EXAMPLES: Record<string, Envelope> = {
   'wiki-brewery-entity': envelope(breweryEntity),
   'wiki-beer-entity': envelope(beerEntity),
   'wiki-beer-review': envelope(beerReview),
+  // A tasting whose chapters have points of their own, read from its text (`StrChapterRatings`)
+  'absinthe-tasting': envelope(absintheTasting),
   // The venue hub, filled from OpenStreetMap (a field's `sources.osm`)
   'wiki-venue-entity': envelope(venueEntity),
   'wiki-beer-venue-entity': envelope(beerVenueEntity),

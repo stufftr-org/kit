@@ -1056,6 +1056,9 @@ importers:
 
   packages/plugin-markdown:
     dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
@@ -1133,10 +1136,16 @@ importers:
       '@stufftr/ui':
         specifier: workspace:*
         version: link:../ui
+      applesauce-common:
+        specifier: 7.1.2
+        version: 7.1.2(nostr-wasm@0.1.0)(typescript@7.1.2)
       lit:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
+      '@scure/base':
+        specifier: 2.5.1
+        version: 2.5.1
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -1252,6 +1261,9 @@ importers:
 
   packages/plugin-stars:
     dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
@@ -1820,6 +1832,9 @@ importers:
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0(@noble/hashes@2.5.1)
+      vite:
+        specifier: ^8.4.6
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))

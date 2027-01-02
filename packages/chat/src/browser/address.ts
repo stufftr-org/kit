@@ -37,7 +37,8 @@ let chatAddress: string | undefined;
 
 /**
  * Where a link to a chat opens: the address of an app that opens `#chat=…`. `keepChatInAddress`
- * sets it to its own page; an app that reads the address itself says it here
+ * sets it to its own page; an app that reads the address itself, or has `<str-chat-new invites>`,
+ * says it here
  */
 export function setChatAddress(address: string | undefined): void {
   chatAddress = address;
@@ -60,6 +61,9 @@ export interface KeepInAddressOptions {
    */
   keeps?: (conversation: string) => boolean;
 }
+
+const clearHash = (): void =>
+  history.replaceState(history.state, '', `${location.pathname}${location.search}`);
 
 const isNoLink = (conversation: string): boolean => !conversation.includes('#');
 
@@ -93,6 +97,18 @@ export function keepChatInAddress(
   };
 }
 
+/**
+ * The person a link the page was opened with leads to (`#chat=npub1…`), taken out of the address;
+ * undefined for any other chat, which stays there. For a page that doesn't `keepChatInAddress`.
+ */
+export function takePerson(): string | undefined {
+  const { conversation = '', thread } = fromAddress();
+  const [person, ...others] = pubkeysFromText(conversation) ?? [];
+  if (!person || others.length > 0 || thread) return undefined;
+  clearHash();
+  return person;
+}
+
 const INVITE = '#invite=';
 
 /**
@@ -105,6 +121,6 @@ export function takeInvite(): string | undefined {
     ? new URLSearchParams(location.hash.slice(1)).get('invite')
     : undefined;
   if (!invite) return undefined;
-  history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+  clearHash();
   return new URL(invite, location.origin).href;
 }

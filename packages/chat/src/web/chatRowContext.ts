@@ -52,6 +52,7 @@ export function buildRowContext(
     canWrite,
     ...(canWrite ? { fillIn: (draft: MessageDraft) => void element._send(draft) } : {}),
     canReact,
+    customEmoji: element._customEmoji,
     ...(canReact
       ? {
           answer: (drafts: readonly MessageDraft[]) => {

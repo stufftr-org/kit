@@ -181,7 +181,7 @@ export async function uploadMedia(
   };
   const once = async (target: UploadTarget): Promise<MediaFileInfo> => {
     if (target.type === 'nip96') {
-      const stored = await uploadNip96(prepared, { ...options, uploadUrl: target.url });
+      const stored = await uploadNip96(prepared, { ...options, sha256, uploadUrl: target.url });
       return { ...(dim ? { dim } : {}), size: prepared.size, ...stored };
     }
     const signed = isDryRun() ? {} : await blossomAuth();

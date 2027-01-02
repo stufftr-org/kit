@@ -54,6 +54,8 @@ export function fetchEventsFromRelay(
     relayTimeoutMs?: number;
     /** Reject on timeout instead of resolving with the events received so far */
     rejectOnTimeout?: boolean;
+    /** The relay sent all it has (EOSE); not called when it failed, refused or timed out */
+    onAnswered?: () => void;
   }
 ): Promise<SignedEvent[]> {
   return new Promise((resolve, reject) => {
@@ -101,7 +103,10 @@ export function fetchEventsFromRelay(
 
     unsubscribe = subscribe(relayUrl, filters, {
       onEvent: (ev) => acceptEvent(ev, true),
-      onEose: () => finish(),
+      onEose: () => {
+        if (!settled) options?.onAnswered?.();
+        finish();
+      },
       // The relay refused or ended the subscription (e.g. an unsupported filter)
       onClosed: () => finish(),
       onError: () => finish(new Error(`Failed to connect to ${relayUrl}`)),
@@ -145,6 +150,8 @@ const SETTLE_MS = 2500;
  *   `settleMs` (default 2.5 s) after the first relay finished, so one slow relay doesn't hold it.
  *   With `complete`, every relay's answer, each up to its timeout: for callers that write on top
  *   of what they read (a list, a page's newest version) or create what isn't found.
+ * - `onAnswered`: called for each relay that sent all it has, so "nothing found" can be told from
+ *   "nobody answered" (offline).
  * - `relayTimeoutMs`: per-relay timeout (default 10 000 ms).
  */
 export const fetchEvents = (
@@ -153,6 +160,8 @@ export const fetchEvents = (
   options?: {
     onUpdate?: (events: SignedEvent[]) => void;
     relayTimeoutMs?: number;
+    /** A relay sent all it has; not called for one that failed, refused or timed out */
+    onAnswered?: (relay: string) => void;
     waitForAll?: boolean;
     /** With `waitForAll`: how long the others get after the first relay finished (ms) */
     settleMs?: number;
@@ -193,6 +202,7 @@ export const fetchEvents = (
     fetchEventsFromRelay(relay, filters, {
       onEvent,
       relayTimeoutMs: options?.relayTimeoutMs,
+      onAnswered: () => options?.onAnswered?.(relay),
     })
   );
   // The read sources, beside the relays: their events show as they come

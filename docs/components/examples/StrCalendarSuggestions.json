@@ -1,0 +1,12 @@
+{
+  "root": "suggestions",
+  "elements": {
+    "suggestions": {
+      "type": "StrCalendarSuggestions",
+      "props": {
+        "address": "31924:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:music-nights"
+      },
+      "children": []
+    }
+  }
+}

@@ -30,7 +30,7 @@ import { profilePlugin } from '@stufftr/plugin-profile';
 import { qrPlugin } from '@stufftr/plugin-qr';
 import { referencePlugin } from '@stufftr/plugin-reference';
 import { specPlugin } from '@stufftr/plugin-spec';
-import { starsPlugin } from '@stufftr/plugin-stars';
+import { chapterRatingsPlugin, starsPlugin } from '@stufftr/plugin-stars';
 import { venuePlugin } from '@stufftr/plugin-venue';
 import { wikiEntityPickerPlugin } from '@stufftr/plugin-wiki-entity';
 import { registerField } from '@stufftr/plugins/fields';
@@ -41,6 +41,7 @@ import { WIKI_ARTICLE_FIELD, wikiArticleInput } from '@stufftr/wiki';
 
 const FIELDS = [
   ...BUILT_IN_FIELDS,
+  chapterRatingsPlugin,
   datePlugin,
   geoPlugin,
   groupPlugin,

@@ -11,7 +11,7 @@ const EVENTS = {
   onFound: 'str-menu-found',
 } as const;
 
-/** An app’s menu, made from its pages */
+/** An app’s menu, made from its manifests */
 export const StrAppNav = /* @__PURE__ */ strComponent<StrAppNavElement, typeof EVENTS>(
   'str-app-nav',
   withRegistry(() => import('@stufftr/web/app-nav')),

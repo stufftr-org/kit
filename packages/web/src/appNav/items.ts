@@ -1,12 +1,12 @@
-/** The entries of <str-app-nav> as plain data: pages, their sections, pins and what a search leaves */
+/** The items of <str-app-nav> as plain data, their sections, pins and what a search leaves */
 
 import type { PageMenu, PageMenuSection } from '@stufftr/render/pageMenu';
 import type { MenuItem } from '@stufftr/ui/web/menu-button';
 import type { TreeItem } from '@stufftr/ui/web/tree';
 import { livePins, type NavPin, PIN_ACTION, postItem, postKey, postOfKey } from './pins';
 
-/** A page of the app, as its menu gets it */
-export interface NavPage {
+/** What the menu holds: a manifest, or components' own entries (the chats) */
+export interface NavItem {
   /** The app's own name for it, given back when it is opened */
   id: string;
   /** Its manifest (parsed JSON), or `src`: a published one's address */
@@ -33,13 +33,13 @@ export interface NavPage {
 }
 
 /**
- * What the menu opens, and marks as open: a page, a section of it, an entry in it (a chat); or a
- * pinned post, where `page` is `''`
+ * What the menu opens, and marks as open: an item by its `id`, a section of it, an entry in it (a chat); or
+ * a pinned post, where `id` is `''`
  */
 export interface NavTarget {
-  page: string;
+  id: string;
   section?: string;
-  item?: string;
+  entry?: string;
   /** Of a group's page, which the app didn't give: its address, and the space it runs in */
   src?: string;
   space?: string;
@@ -47,35 +47,35 @@ export interface NavTarget {
   post?: string;
 }
 
-/** A page with what its manifest says */
+/** An item with what its manifest says */
 export interface NavEntry {
-  page: NavPage;
+  item: NavItem;
   menu: PageMenu;
 }
 
-/** An entry's id in the tree; a page's and a section's id may have any character */
-export const navKey = (page: string, section?: string): string =>
-  JSON.stringify(section === undefined ? [page] : [page, section]);
+/** An entry's id in the tree; an item's and a section's id may have any character */
+export const navKey = (item: string, section?: string): string =>
+  JSON.stringify(section === undefined ? [item] : [item, section]);
 
 /** The entry that is open */
-export const targetKey = ({ page, section, post }: NavTarget): string =>
-  post ? postKey(post) : navKey(page, section);
+export const targetKey = ({ id, section, post }: NavTarget): string =>
+  post ? postKey(post) : navKey(id, section);
 
 /** What `navKey` or `postKey` made, else undefined */
 export function navTarget(key: string): NavTarget | undefined {
   const post = postOfKey(key);
-  if (post) return { page: '', post };
+  if (post) return { id: '', post };
   try {
-    const [page, section] = JSON.parse(key) as unknown[];
-    if (typeof page !== 'string') return undefined;
-    return typeof section === 'string' ? { page, section } : { page };
+    const [item, section] = JSON.parse(key) as unknown[];
+    if (typeof item !== 'string') return undefined;
+    return typeof section === 'string' ? { id: item, section } : { id: item };
   } catch {
     return undefined;
   }
 }
 
 /** The page's real sections in place of those read from its manifest; components' entries stay */
-export function withOpenSections(menu: PageMenu, open: NavPage['sections']): PageMenu {
+export function withOpenSections(menu: PageMenu, open: NavItem['sections']): PageMenu {
   if (!open) return menu;
   const entries = new Map<string, readonly string[]>();
   const note = (section: PageMenuSection): void => {
@@ -107,7 +107,7 @@ export function flattened(menu: PageMenu): PageMenu {
   };
 }
 
-export const pageLabel = ({ page, menu }: NavEntry): string => page.label || menu.name || page.id;
+export const pageLabel = ({ item, menu }: NavEntry): string => item.label || menu.name || item.id;
 
 /** Whether components' own entries are anywhere in it: it can't be drawn as one tree */
 export const hasEntries = (at: Pick<PageMenu, 'entries' | 'sections'>): boolean =>
@@ -128,31 +128,31 @@ const pinAction = (key: string, context: NavItemsContext): MenuItem => ({
 });
 
 export const sectionItem = (
-  page: string,
+  item: string,
   section: PageMenuSection,
   context: NavItemsContext
 ): TreeItem => {
-  const key = navKey(page, section.id);
+  const key = navKey(item, section.id);
   return {
     id: key,
     label: section.label,
     ...(section.icon ? { icon: section.icon } : {}),
     folded: context.isFolded(key, false),
     actions: [pinAction(key, context)],
-    children: section.children.map((child) => sectionItem(page, child, context)),
+    children: section.children.map((child) => sectionItem(item, child, context)),
   };
 };
 
 export const pageItem = (entry: NavEntry, context: NavItemsContext): TreeItem => {
-  const { page, menu } = entry;
-  const key = navKey(page.id);
+  const { item, menu } = entry;
+  const key = navKey(item.id);
   return {
     id: key,
     label: pageLabel(entry),
-    ...(page.icon ? { icon: page.icon } : {}),
+    ...(item.icon ? { icon: item.icon } : {}),
     folded: context.isFolded(key, true),
-    actions: [pinAction(key, context), ...(page.actions ?? [])],
-    children: menu.sections.map((section) => sectionItem(page.id, section, context)),
+    actions: [pinAction(key, context), ...(item.actions ?? [])],
+    children: menu.sections.map((section) => sectionItem(item.id, section, context)),
   };
 };
 
@@ -167,7 +167,7 @@ const findSection = (
   return undefined;
 };
 
-/** The pins in their order, each with what is in it; one whose page or section is gone is left out, not forgotten */
+/** The pins in their order, each with what is in it; one whose item or section is gone is left out, not forgotten */
 export function pinnedItems(
   pinned: readonly NavPin[],
   entries: readonly NavEntry[],
@@ -176,12 +176,12 @@ export function pinnedItems(
   return livePins(pinned).flatMap((key) => {
     if (typeof key !== 'string') return [postItem(key, context.unpinLabel, context.until)];
     const target = navTarget(key);
-    const entry = entries.find((e) => e.page.id === target?.page);
+    const entry = entries.find((e) => e.item.id === target?.id);
     if (!target || !entry) return [];
     if (target.section === undefined) return [pageItem(entry, context)];
     const section = findSection(entry.menu.sections, target.section);
     if (!section) return [];
-    return [{ ...sectionItem(target.page, section, context), note: pageLabel(entry) }];
+    return [{ ...sectionItem(target.id, section, context), note: pageLabel(entry) }];
   });
 }
 
@@ -196,11 +196,11 @@ export function matchingItems(items: readonly TreeItem[], query: string): TreeIt
   });
 }
 
-/** What a page's menu was read from; `key`: with which entries and relays */
-export interface PageRead extends Pick<NavPage, 'manifest' | 'src'> {
+/** What an item's menu was read from; `key`: with which entries and relays */
+export interface PageRead extends Pick<NavItem, 'manifest' | 'src'> {
   key: string;
 }
 
-/** Whether a page given again (e.g. with the open one's `sections`) is as it was read */
-export const isSameRead = (page: NavPage, last: PageRead | undefined, key: string): boolean =>
-  !!last && last.manifest === page.manifest && last.src === page.src && last.key === key;
+/** Whether an item given again (e.g. with the open one's `sections`) is as it was read */
+export const isSameRead = (item: NavItem, last: PageRead | undefined, key: string): boolean =>
+  !!last && last.manifest === item.manifest && last.src === item.src && last.key === key;

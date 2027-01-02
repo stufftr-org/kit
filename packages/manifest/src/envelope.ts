@@ -32,6 +32,9 @@ import type { Rule } from './rules';
 export const MAX_SPEC_TEXT = 200_000;
 export const MAX_SPEC_ELEMENTS = 300;
 export const MAX_SPEC_DEPTH = 30;
+/** How many levels of parents `extends` may have, and how many parents in all (#787) */
+export const MAX_EXTENDS_DEPTH = 10;
+export const MAX_EXTENDS_PARENTS = 32;
 /**
  * How deep a manifest's JSON may nest (objects and arrays): its rules, schemas and templates are
  * read by recursive walkers, which a deeper one from anyone could overflow (#705)

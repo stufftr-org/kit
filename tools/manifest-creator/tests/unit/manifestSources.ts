@@ -1,5 +1,5 @@
 /**
- * The repo's 23 manifests (#698) as apps publish with them: the creator's examples, the gig app's,
+ * The repo's 24 manifests (#698) as apps publish with them: the creator's examples, the gig app's,
  * and the packages' built-in ones, each loaded with its parents (another of them, by id or address).
  */
 import { CALENDAR_EVENT_ENVELOPE } from '@stufftr/calendar';

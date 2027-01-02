@@ -17,7 +17,11 @@ export const personDetailsStyles = css`
     font-size: var(--str-text-lg);
   }
   .identity {
+    flex: 1;
     min-width: 0;
+  }
+  str-follow {
+    flex: none;
   }
   .title {
     font-weight: 600;

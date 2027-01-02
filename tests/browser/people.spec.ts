@@ -44,6 +44,13 @@ test('A QR code is scanned from an image and with the camera, and the person fol
   await expect(card.getByText('I write about beer')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
   await shot('card');
+  // Zap comes from the payment plugin; they have no Lightning address, which it says
+  await card.getByRole('button', { name: '⚡ Zap' }).click();
+  const zap = card.locator('str-zap str-lightning');
+  await expect(zap).toContainText('This profile has no Lightning address');
+  await expect(zap).not.toContainText('Loading');
+  await shot('zap');
+  await tab.keyboard.press('Escape');
   await card.getByRole('button', { name: 'QR code', exact: true }).click();
   const code = card.locator('str-qr [part=image]');
   await expect(code).toBeVisible();

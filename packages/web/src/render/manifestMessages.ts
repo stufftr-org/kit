@@ -59,6 +59,8 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
   'too-deep': (i) => `It nests too deep (more than ${i.limit ?? i.detail} levels)`,
   'parent-missing': (i) => `The manifest it extends (“${i.detail}”) wasn’t found`,
   'extends-cycle': () => 'It extends itself',
+  'extends-too-deep': (i) => `It extends more than ${i.detail} levels of manifests`,
+  'extends-too-many': (i) => `It extends more than ${i.detail} manifests in all`,
   'schema-ref': () => 'A $ref leads nowhere or in a circle',
   'relay-not-used': (i) => `This relay isn’t asked (only public wss:// relays are): ${i.detail}`,
   'schema-pattern': (i) => `This pattern can’t be used${i.detail ? `: ${i.detail}` : ''}`,

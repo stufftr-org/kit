@@ -8,10 +8,7 @@
 
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import type { NostrTag } from '@stufftr/core/nostr/event';
-import { NIP78_KIND } from './nip78';
-
-/** NIP-32 namespace of the label naming the part of a dashboard a post's type is */
-export const PART_LABEL_NAMESPACE = 'stufftr.part';
+import { NIP78_KIND, PART_LABEL_NAMESPACE, partLabelOf } from './nip78';
 
 /** A post type's reference split: the manifest's address, and the element when it is a part */
 export function splitPostTypeRef(ref: string): { address: string; part?: string } {
@@ -46,10 +43,6 @@ export function postTypeRefTags(ref: string): NostrTag[] {
       : []),
   ];
 }
-
-/** The part a post's labels name, if any */
-export const partLabelOf = (tags: readonly (readonly string[])[]): string | undefined =>
-  tags.find((tag) => tag[0] === 'l' && tag[2] === PART_LABEL_NAMESPACE && tag[1])?.[1];
 
 /** `address` with the part a post's labels name: `<address>#<part>`, else the address */
 export function withPartOf(address: string, tags: readonly (readonly string[])[]): string {

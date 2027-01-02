@@ -149,3 +149,21 @@ registerComponent({
     }
   ),
 });
+
+// What others suggest for a calendar, "Suggested, not checked" (#1029)
+registerComponent({
+  id: 'str-calendar-suggestions',
+  tagName: 'str-calendar-suggestions',
+  load: () => import('./web/calendarSuggestions'),
+  input: strictInput(
+    {
+      address: { type: 'string', description: "The calendar's address, 31924:<pubkey>:<d-tag>" },
+      relays: { ...texts, description: "Relay URLs besides the calendar owner's own" },
+    },
+    {
+      required: ['address'],
+      description:
+        'Events others suggest for a calendar (NIP-52) and that are not in it yet; its owner adds or declines them here',
+    }
+  ),
+});

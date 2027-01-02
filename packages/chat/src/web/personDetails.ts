@@ -4,6 +4,7 @@
  */
 
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import '@stufftr/plugin-profile/web/follow';
 import { fetchProfiles, getCachedProfile } from '@stufftr/signer';
 import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/copy';
@@ -48,7 +49,10 @@ export class StrChatPerson extends StrElement {
   override async firstUpdated(): Promise<void> {
     if (!this.pubkey) return;
     this._nickname = this.chat?.nicknames()[this.pubkey] ?? '';
-    await Promise.all([fetchProfiles([this.pubkey]).catch(() => undefined), this._loadChats()]);
+    await Promise.all([
+      fetchProfiles([this.pubkey], { again: true }).catch(() => undefined),
+      this._loadChats(),
+    ]);
     this.requestUpdate();
   }
 
@@ -139,6 +143,7 @@ export class StrChatPerson extends StrElement {
           ${hasNickname ? html`<div class="sub">${real}</div>` : nothing}
           ${profile?.nip05 ? html`<div class="sub">${profile.nip05}</div>` : nothing}
         </div>
+        ${pubkey === chat?.pubkey ? nothing : html`<str-follow person=${pubkey}></str-follow>`}
       </div>
       ${profile?.about ? html`<p class="about">${profile.about}</p>` : nothing}
       ${this.signedOut ? html`<p class="str-message" role="status">${m.signInToWrite(display)}</p>` : nothing}

@@ -11,6 +11,8 @@ import { isPubkey } from '@stufftr/core/helpers/hex';
 import { decodeLnurl, decodeProfile, encodeLnurl } from '@stufftr/core/nostr/nip19';
 import { isPublicHttpsUrl, publicRelayUrls } from '@stufftr/core/nostr/relays';
 import type { Result } from '@stufftr/plugins/types';
+import { checkInvoice } from './invoice';
+import { type LightningError, lightningFail } from './lightningError';
 
 /** Who a payment goes to, as written in a field or profile */
 export type LightningTarget =
@@ -18,21 +20,7 @@ export type LightningTarget =
   | { type: 'lnurl'; url: string }
   | { type: 'pubkey'; pubkey: string; relays: string[] };
 
-export interface LightningError {
-  code: 'invalid-target' | 'no-lightning' | 'network' | 'service' | 'amount' | 'bad-response';
-  message: string;
-}
-
 export type FetchJson = (url: string) => Promise<unknown>;
-
-/** A Lightning failure (`pay` builds on it too) */
-export const lightningFail = (
-  code: LightningError['code'],
-  message: string
-): Result<never, LightningError> => ({
-  success: false,
-  error: { code, message },
-});
 
 /** A Lightning address's parts: user names are `a-z0-9-_.+` (LUD-16), the host a domain */
 const ADDRESS = /^([a-z0-9\-_.+]+)@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/i;
@@ -213,7 +201,7 @@ export const invoiceUrl = (
   return url.toString();
 };
 
-/** An invoice for an amount (millisatoshis) from the service */
+/** An invoice for an amount (millisatoshis) from the service, checked to be over it (`checkInvoice`) */
 export const requestInvoice = async (
   params: PayParams,
   amountMsat: number,
@@ -237,14 +225,16 @@ export const requestInvoice = async (
       typeof data.reason === 'string' ? data.reason : 'The service refused'
     );
   }
-  if (typeof data?.pr !== 'string' || !/^ln(bc|tb|bcrt)/i.test(data.pr)) {
+  if (typeof data?.pr !== 'string' || !/^ln/i.test(data.pr)) {
     return lightningFail('bad-response', 'The service sent no invoice');
   }
+  const checked = checkInvoice(data.pr, amountMsat);
+  if (!checked.success) return checked;
   return {
     success: true,
     data: {
       pr: data.pr,
-      ...(typeof data.verify === 'string' && /^https:\/\//i.test(data.verify)
+      ...(typeof data.verify === 'string' && isPublicHttpsUrl(data.verify, { onion: true })
         ? { verify: data.verify }
         : {}),
     },

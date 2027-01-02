@@ -255,8 +255,8 @@ To keep the kit's fields but publish yourself, or not at all, use [`StrPostField
 
 ## More
 
-- One post type in full, with a hidden field and a default: [Post types and pages](/guide/post-types#a-post-type)
+- One post type in full, with a hidden field and a default: [Post types and other manifests](/guide/post-types#a-post-type)
 - Values filled in by the page, fields locked: [Filling in and locking fields](/guide/posts#filling-in-and-locking-fields)
 - Drafts and posts sent later: [Drafts, offline and sync](/guide/offline#posts-that-wait-the-outbox)
 - A post type everyone can use: [Publishing it](/guide/post-types#publishing-it)
-- A page of components without code: [Pages](/guide/post-types#pages)
+- Components put together without code: [Other manifests](/guide/post-types#other-manifests)

@@ -1,0 +1,84 @@
+name: manifests (main)
+
+# Publishes our manifests (tools/manifest-creator/publish/manifests.ts, #1134) from the account of
+# stufftr, on each push to `main` that may change one, and by hand. Only changed ones are
+# published (publish-events.yml).
+#
+# Setup: the nsites' secret NSITE_SEC and variable NSITE_PUBKEY (nsite.yml); in the bunker, allow
+# that connection to sign kind 30078 too. Optional variable MANIFEST_RELAYS, comma separated.
+# Without the secret the jobs are skipped.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/**'
+      - '!packages/**/*.md'
+      - '!packages/**/*.test.ts'
+      - 'examples/gigs/src/lib/*Manifest.ts'
+      - 'examples/support/*.json'
+      - 'tools/manifest-creator/publish/**'
+      - 'tools/manifest-creator/lib/manifests/**'
+      - 'scripts/publishEvents.mjs'
+      - '.github/workflows/manifests.yml'
+      - '.github/workflows/publish-events.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One after another: a run that is stopped halfway would leave half of them published
+concurrency:
+  group: manifests-main
+
+jobs:
+  config:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.config.outputs.enabled }}
+    steps:
+      - id: config
+        env:
+          NSITE_SEC: ${{ secrets.NSITE_SEC }}
+          NSITE_PUBKEY: ${{ vars.NSITE_PUBKEY }}
+        run: |
+          if [ -z "$NSITE_SEC" ] || [ -z "$NSITE_PUBKEY" ]; then
+            echo "NSITE_SEC or NSITE_PUBKEY not set; publishing no manifests."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  events:
+    needs: config
+    if: needs.config.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - env:
+          PUBKEY: ${{ vars.NSITE_PUBKEY }}
+        run: pnpm --filter @stufftr/manifest-creator events "$RUNNER_TEMP/events" "$PUBKEY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: events
+          path: ${{ runner.temp }}/events
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: events
+    uses: ./.github/workflows/publish-events.yml
+    with:
+      artifact: events
+      pubkey: ${{ vars.NSITE_PUBKEY }}
+      relays: ${{ vars.MANIFEST_RELAYS }}
+    secrets:
+      sec: ${{ secrets.NSITE_SEC }}

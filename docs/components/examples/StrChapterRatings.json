@@ -1,0 +1,60 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["text", "field"]
+    },
+    "text": {
+      "type": "StrTextarea",
+      "props": {
+        "label": "Review",
+        "type": "string",
+        "schema": {
+          "default": "## Colour\n9/10\nOlive green.\n\n## Aroma\n15/20\n\n## Taste\n/20\n"
+        },
+        "mapTo": [
+          {
+            "kind": 34259,
+            "target": "content"
+          }
+        ]
+      },
+      "children": []
+    },
+    "field": {
+      "type": "StrChapterRatings",
+      "props": {
+        "label": "Points",
+        "type": "object",
+        "attachTo": "text",
+        "chapters": [
+          {
+            "value": "color",
+            "label": "Colour",
+            "max": 10
+          },
+          {
+            "value": "aroma",
+            "label": "Aroma",
+            "max": 20
+          },
+          {
+            "value": "taste",
+            "label": "Taste",
+            "max": 20
+          }
+        ],
+        "mapTo": [
+          {
+            "kind": 34259,
+            "target": "tag",
+            "tagName": "rating"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

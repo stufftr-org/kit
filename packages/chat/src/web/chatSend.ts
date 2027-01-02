@@ -19,6 +19,7 @@ import { movedTo } from '../removeFromGroup';
 import { isOneToOne, transportName } from '../security';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
+import { withEmojiTags } from './customEmoji';
 import { requestNote } from './requestNote';
 import { tabNotice } from './tabNotice';
 import './formElement';
@@ -69,7 +70,7 @@ async function sendFromInput(
   text: string,
   files: readonly File[] = []
 ): Promise<void> {
-  const draft = text ? draftOf(element, text) : undefined;
+  const draft = text ? withEmojiTags(draftOf(element, text), element._customEmoji) : undefined;
   element._cancel();
   element._setDraft('', true);
   if (files.length === 0) {
@@ -203,6 +204,7 @@ function inputPart(
       ?files-button=${element.filesButton}
       ?questions=${!element.input && !!element._transport?.capabilities.reactions}
       ?forms=${!element.input}
+      .customEmoji=${element._customEmoji}
       .messages=${m}
       @chat-text=${(e: CustomEvent<string>) => element._setDraft(e.detail)}
       @chat-nav=${(e: CustomEvent<NavCommand>) => element._onNav(e.detail)}

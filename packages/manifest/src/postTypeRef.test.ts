@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { listManifests } from './listFilters';
-import { PART_LABEL_NAMESPACE, postTypeRefTags, splitPostTypeRef, withPartOf } from './postTypeRef';
+import { PART_LABEL_NAMESPACE } from './nip78';
+import { postTypeRefTags, splitPostTypeRef, withPartOf } from './postTypeRef';
 
 const DASHBOARD = `30078:${'a'.repeat(64)}:stufftr:prague-gigs`;
 

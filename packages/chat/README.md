@@ -132,7 +132,7 @@ Both are ids, as names can change. Others read that they need an invite link.
 `community` also takes an invite link. Who isn't in the community sees what it leads to, and Join; only their click joins.
 **Everyone who sees the page can join**, so this is for open communities ([ADR-0014](../../adr/0014-no-secrets-in-manifests.md)). Withdraw the link to end that: the page then says that the invite wasn't found or was withdrawn.
 
-- **From a manifest, the link's relays are asked about first**, as a page's other relays are ("On this device"). Until one is allowed, the page says that there is an invite, without the community's name. With `manifestRelays: false` they aren't read at all.
+- **From a manifest, the link's relays are asked about first**, as a manifest's other relays are ("On this device"). Until one is allowed, the page says that there is an invite, without the community's name. With `manifestRelays: false` they aren't read at all.
   Joining uses all of the community's relays.
   In HTML of your own, the link's relays are read at once.
 - A member sees the community at once: the public part of the link (before `#`) is kept with the community's settings.
@@ -225,7 +225,7 @@ await space.start(); // an admin (any member in a NIP-17 group) makes the first 
 ```
 
 `<str-chat>` does this from its menu (see below); call it yourself for your own UI.
-Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: space.id(), name: 'Our group' } }`) keep their `community` values there, for its members ([keepers](../local/README.md#private-spaces)).
+Composers then offer the space as a destination, and manifests run in it (`<str-dashboard>`'s `host: { space: { id: space.id(), name: 'Our group' } }`) keep their `community` values there, for its members ([keepers](../local/README.md#private-spaces)).
 Keys travel in the group's own messages (`groupKeys`).
 When someone leaves, an admin's app makes new ones and moves the posts.
 Only keys an admin shared (any member, in a group without admins) are written with and handed out again: what someone else posts as keys can't become an admin's.
@@ -297,7 +297,10 @@ Turning it off takes this browser's mark back. Other chats have none, and no pro
   Give an invite link as `target`, never as `conversation`: behind its `#` is a secret, and the address stays in the browser's history. A `conversation` with a `#` isn't kept there; `{ keeps: (conversation) => boolean }` says otherwise which are.
 - **A link to a person** (`<app>#chat=npub1…`, also `nprofile1…` or hex) opens the chat with them, or starts one; nothing is sent.
   Signed out, `<str-chat>` shows who it is and opens the chat after signing in.
-  `personChatLink(pubkey)` makes one. "Copy chat link" in a person's details, and the user's own link with a QR code in "New chat", show once a page is known that opens it: the one with `keepChatInAddress`, or `setChatAddress('https://app.example/')` in an app that reads the address itself.
+  `personChatLink(pubkey)` makes one. "Copy chat link" in a person's details, and the user's own link with a QR code in "New chat", show once a page is known that opens it: the one with `keepChatInAddress`, or `setChatAddress('https://app.example/')` in an app that reads the address itself or has `<str-chat-new invites>`.
+- <a id="a-link-in-the-address"></a>**An app that doesn't keep the open chat in its address**, such as one made of a manifest, has `<str-chat-new no-button invites>` on its page instead.
+  It opens an invite link (`#invite=/invite/…`), or a link to a person: the chat with them if there is one, else "New chat" with them picked, so the user starts it.
+  Signed out it shows who the person is. Open the chat it says in `chat-select`.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
   `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
@@ -366,11 +369,11 @@ Without sync they stay on the device, for the next sign-in.
   `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
 - `<str-chat-people>`: picking people for a chat (`.chat`, `.picked` to start with), part of "New chat" and of a group's "Add people". With a group as `.conversation` its members aren't offered, and who can't be added yet is marked. Fires `chat-people` with the pubkeys of those picked who can be in the chat.
 - `<str-ask-to-join>`: ["Ask to join"](#asking-to-join-a-group) a group, for a public page.
-- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them, mute and block.
+- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them, Follow (`<str-follow>`, the user's public follow list), mute and block.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
-  - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show(person?)` opens it, with a person picked, `openLink(link)` shows where an invite link leads, and with `invites` it does so for one the page was opened with, `#invite=/invite/…`, which leaves the address at once; `no-button`: only the dialogs, for a menu with its own "New"). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
+  - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show(person?)` opens it, with a person picked, `openLink(link)` shows where an invite link leads, and with `invites` it opens [the link the page was opened with](#a-link-in-the-address), which leaves the address at once; `no-button`: only the dialogs, for a menu with its own "New"). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
   - `<str-chat-notices>`: messages to unlock, sync, another device to add, chats in use in another tab; nothing when there is nothing to do. `starting` says that a chat is being started.
   - `<str-chat-list-details>`: "Details" of the chat or community whose entry's id is in `.action` (`{ id, action }`).
 - `@stufftr/chat/menu` (import it for its effect) shows the chats in an app's menu, `<str-app-nav>` of `@stufftr/web`, in the section that places the chat list.
@@ -418,6 +421,8 @@ Typing `@` and a name in the text box lists the chat's people who match (`<str-s
 While the list shows, ↑/↓ move through it, Enter (or a click) puts the mention in and Esc closes it until the text changes.
 A `:` and the start of a name (`:beer`) lists emoji the same way; 🙂 beside the text box has all of them (not on touch screens, whose keyboards do).
 A message's menu has six reactions, and + for any other emoji.
+In public channels and relay groups, the user's own emoji (NIP-30, from their emoji list and the sets on it) are in both, and show as pictures in messages and reactions.
+A private chat shows such an emoji as its `:shortcode:`, and doesn't offer them: the picture's server would see who reads the chat.
 
 "Ask a question" in the + menu asks one with choices, answered by emoji: Yes 👍 and No 👎 to start with, up to ten, each with its own emoji.
 Under the question each choice is a button with how many chose it.

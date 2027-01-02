@@ -4,9 +4,10 @@
  * The Blossom upload itself is `@stufftr/signer`'s, shared with other packages.
  */
 
-import { isWebUrl, siteOf } from '@stufftr/core/helpers/url';
+import { siteOf } from '@stufftr/core/helpers/url';
 import { type EventTemplate, normalizeServer } from '@stufftr/core/nostr/blossom';
 import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
+import { isPublicHttpsUrl } from '@stufftr/core/nostr/relays';
 import {
   parseAnswer,
   statusFailure,
@@ -45,7 +46,7 @@ export type UploadTarget = { type: 'blossom'; server: string } | { type: 'nip96'
 /**
  * The servers to try, in order: the user's Blossom servers (their kind 10063 list, unless the
  * field sets `userServers: false`), the field's `blossomServers`, then `uploadUrl` (default
- * nostr.build)
+ * nostr.build). Public `https://` ones only: the file and the signed authorization go there (#779)
  */
 export const uploadTargets = (
   config: MediaPluginConfig,
@@ -55,12 +56,13 @@ export const uploadTargets = (
     ...new Set(
       [...(config.userServers === false ? [] : userServers), ...(config.blossomServers ?? [])]
         .map(normalizeServer)
-        .filter((server) => isWebUrl(server))
+        .filter((server) => isPublicHttpsUrl(server))
     ),
   ];
+  const { uploadUrl = '' } = config;
   return [
     ...blossom.map((server): UploadTarget => ({ type: 'blossom', server })),
-    { type: 'nip96', url: config.uploadUrl ?? NOSTR_BUILD_UPLOAD },
+    { type: 'nip96', url: isPublicHttpsUrl(uploadUrl) ? uploadUrl : NOSTR_BUILD_UPLOAD },
   ];
 };
 
@@ -68,18 +70,19 @@ export const uploadTargets = (
 export const targetHost = (target: UploadTarget): string =>
   siteOf(target.type === 'blossom' ? target.server : target.url);
 
-/** A NIP-98 authorization of one request (kind 27235), for a signer to sign */
+/**
+ * A NIP-98 authorization of one request (kind 27235), for a signer to sign. `payload`: the SHA-256
+ * (hex) of the file it is for, as an upload's body is a form around it (NIP-96)
+ */
 export const nip98AuthEvent = (
   url: string,
   method: string,
-  now = Math.floor(Date.now() / 1000)
+  now = Math.floor(Date.now() / 1000),
+  payload?: string
 ): EventTemplate => ({
   kind: 27235,
   created_at: now,
-  tags: [
-    ['u', url],
-    ['method', method],
-  ],
+  tags: [['u', url], ['method', method], ...(payload ? [['payload', payload]] : [])],
   content: '',
 });
 
@@ -97,7 +100,9 @@ type Nip96Item = {
   dimensions?: { width?: number; height?: number };
 };
 
-/** What a NIP-96 / nostr.build answer says about the file: its URL, and type, hash, size if given */
+const isFileUrl = (url: unknown): url is string => typeof url === 'string' && isPublicHttpsUrl(url);
+
+/** What a NIP-96 / nostr.build answer says about the file: its URL (public `https://`), and type, hash, size if given */
 export const readNip96Response = (json: unknown): MediaFileInfo | undefined => {
   const resp = json as Nip96Response | undefined;
   const item = Array.isArray(resp?.data) ? resp?.data[0] : resp?.data;
@@ -105,7 +110,7 @@ export const readNip96Response = (json: unknown): MediaFileInfo | undefined => {
     (resp?.nip94_event?.tags ?? []).map((t) => [t[0] ?? '', t[1] ?? ''] as [string, string])
   );
   const url = item?.url ?? resp?.url ?? nip94.get('url');
-  if (!url) return undefined;
+  if (!isFileUrl(url)) return undefined;
   const width = item?.dimensions?.width;
   const height = item?.dimensions?.height;
   const info: MediaFileInfo = { url };

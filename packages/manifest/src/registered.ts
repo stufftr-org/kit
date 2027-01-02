@@ -8,7 +8,7 @@
  */
 
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
-import { type Envelope, isEnvelope } from './envelope';
+import { type Envelope, isEnvelope, MAX_EXTENDS_DEPTH } from './envelope';
 import { loadEnvelope, parentRefs } from './envelopeLoader';
 import { onEnvelopesChange, registerEnvelope, registeredEnvelope } from './envelopeRegistry';
 import { onManifestPartsChange } from './loader';
@@ -21,8 +21,6 @@ const posts = new Map<string, NostrPostManifest>();
 
 /** Parents fetched from relays for `extends`, by reference; `null`: not found */
 const fetchedParents = new Map<string, Envelope | null>();
-
-const MAX_DEPTH = 10;
 
 /** Posts of envelopes, valid while the registry doesn't change (same object for re-renders) */
 let registryVersion = 0;
@@ -41,18 +39,27 @@ const knownParent = (ref: string): Envelope | null | undefined =>
 
 /**
  * An envelope's parents, each merged over its own, from what's known (in `extends` order);
- * undefined while one hasn't been looked up yet. Parents that weren't found are skipped.
+ * undefined while one hasn't been looked up yet. Parents that weren't found are skipped. `done`:
+ * the merged parents of this walk, as several may share one (#787)
  */
-function knownParents(envelope: Envelope, seen: ReadonlySet<string>): Envelope[] | undefined {
+function knownParents(
+  envelope: Envelope,
+  seen: ReadonlySet<string>,
+  done: Map<string, Envelope | undefined> = new Map()
+): Envelope[] | undefined {
   const parents: Envelope[] = [];
   for (const ref of parentRefs(envelope)) {
+    // A cycle, or too deep: left out (the loader of a published one reports it)
+    if (seen.has(ref) || seen.size >= MAX_EXTENDS_DEPTH) continue;
     const parent = knownParent(ref);
     if (parent === undefined) return undefined;
-    // A cycle, or too deep: left out (the loader of a published one reports it)
-    if (parent === null || seen.has(ref) || seen.size >= MAX_DEPTH) continue;
-    const own = knownParents(parent, new Set([...seen, ref]));
-    if (own === undefined) return undefined;
-    const merged = loadEnvelope(parent, { parents: own }).merged;
+    if (parent === null) continue;
+    if (!done.has(ref)) {
+      const own = knownParents(parent, new Set([...seen, ref]), done);
+      if (own === undefined) return undefined;
+      done.set(ref, loadEnvelope(parent, { parents: own }).merged);
+    }
+    const merged = done.get(ref);
     if (merged) parents.push(merged);
   }
   return parents;
@@ -72,10 +79,13 @@ function postOf(envelope: Envelope): NostrPostManifest | undefined {
 async function fetchMissingParents(
   envelope: Envelope,
   relays: string[] | undefined,
-  depth = 0
+  depth = 0,
+  walked: Set<string> = new Set()
 ): Promise<void> {
-  if (depth >= MAX_DEPTH) return;
+  if (depth >= MAX_EXTENDS_DEPTH) return;
   for (const ref of parentRefs(envelope)) {
+    if (walked.has(ref)) continue;
+    walked.add(ref);
     if (knownParent(ref) === undefined) {
       fetchedParents.set(
         ref,
@@ -84,7 +94,7 @@ async function fetchMissingParents(
       registryVersion++;
     }
     const parent = knownParent(ref);
-    if (parent) await fetchMissingParents(parent, relays, depth + 1);
+    if (parent) await fetchMissingParents(parent, relays, depth + 1, walked);
   }
 }
 

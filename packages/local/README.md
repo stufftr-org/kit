@@ -233,7 +233,7 @@ await readKeptValue('my-server', 'genres#/genre');
   Each value is written as it stands when its write runs (after the user's answer), one write at a time per value, so the newest is written last; when the page goes, `write` gets `{ quiet: true }` and nothing is asked (a value the user hasn't placed yet stays on this device).
   A write that resolves to `{ success: false, error }` or rejects wasn't kept: `onUnsaved(entry, error)` is told once, until a write of that value works again (`onUnsaved(entry)`), since the value is gone when the page closes (#705).
   Community values follow their place (ADR-0025): when `/host/space` changes, each value whose place changed is read again from the new group (a group that keeps none shows the page's own value), nothing is written for it, and a change still waiting goes to the group it was made in; values kept elsewhere stay. `watch(target, key, onChange)`, when given, tells of another member's change: it is read and shown, unless the reader's own change is still waiting, asked about (`agree`) or being written (then it is read once that settles), and isn't written back; the stop ends every watch.
-  Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
+  Each value is kept under `<manifest>#<pointer>` (`persistKey`): the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
   A private value (`isPrivate`) is kept under a key of its own (`privatePersistKey`), read only while its path is private, never for a group.
   It never goes to `nostr` (the settings all the user's apps share, Q30 on #713): `keepState` skips such an entry too.
   `community` is kept in the group space the state names (`/host/space`): `pageKeepTarget(target, space)` makes it `community:<id>`, read when the page starts and at each write.
@@ -297,10 +297,11 @@ They load only while sync is on.
     `false`: no keeper is registered (the app may register its own, `registerSettingsKeeper`).
   - The signer is the user's NIP-07 one by default; `signer`, `relays`, `cache` and `evolu` (Evolu's config, e.g. `transports`) are for other signers (NIP-46) and tests.
 
-  Returns `{ state(), subscribe(listener), details(), onDetails(listener), turnOn(), settled(), choices(), joinChoices(joins), removeSynced(ref), unlock(recoveryPhrase?), resolveVaultChange(choice, recoveryPhrase?), turnOff(deleteLocalData?), forget(pubkey), items, settings, client(), evolu() }`.
+  Returns `{ state(), subscribe(listener), details(), onDetails(listener), setRelays(relays), turnOn(), settled(), choices(), joinChoices(joins), removeSynced(ref), unlock(recoveryPhrase?), resolveVaultChange(choice, recoveryPhrase?), turnOff(deleteLocalData?), forget(pubkey), items, settings, client(), evolu() }`.
   `state()` is `off`, `signedOut` (on, waiting for a sign-in), `connecting` (`step`: what it waits on, a request to the signer (`publicKey`, `signerInfo`, `signerKey`, `signature`, `encryption`, `passkey`: each may wait for the user to approve it there) or evolustr's step (`lookingUpVault`, `creatingVault`, `publishingVault`, `openingDatabase`), type `ConnectStep`, shown by `<str-post-sync>`; `slow`: still connecting after 20 s, the signer may be waiting for the user; `otherTab`: waiting while sync runs in another tab of the app that doesn't share its worker (a browser without `SharedWorker`, or another build); it takes over when that closes), `ready` (with evolustr's `status`), `needsUserAction` (`signerUnlock`, `passkey`, `recoveryPhrase`, `setupStrong`), `vaultChanged` (its `reason`, the user's `options`, `advice`, and `relays`: how many relays answered the lookup, of how many; type `VaultChange`. evolustr reports "not found" and "not every relay answered" alike as `missing`: sync tells them apart from the relays' answers (#677). `unreachable`: a relay didn't answer and none that did had the vault, so it may be safe there: no choices, try again (`turnOn()`); never start over or republish then. `missing`: every relay answered without it; the recovery phrase isn't offered (it opens a vault the relays have: once the vault is found, evolustr asks for it if needed), and with no copy on this device `advice` is `useAnotherDevice`) or `error` (its `message`; also when the database can't start here, e.g. its SQLite file didn't load, instead of waiting at Unlock, and when sync couldn't start at all, e.g. its code didn't load, instead of waiting at Connecting; Retry turns it on again).
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer or passkey answers, and `error` when they fail or throw.
-  `details()` is, once ready, what sync uses: `code` (the same on every device that shares the storage; a hash of the database's public id, it opens nothing), Evolu's `relays` (each `url`, `status`, with `Error` its `error`, `upToDateSince`), `bytes` (the size a relay counts) and `keyRelays`, the Nostr relays with the encrypted key; `onDetails` tells when a relay's status changes. `<str-post-sync>` shows them under "Details".
+  `details()` is, once ready, what sync uses: `code` (the same on every device that shares the storage; a hash of the database's public id, it opens nothing), Evolu's `relays` (each `url`, `status`, with `Error` its `error`, `upToDateSince`, and `hasAll`: it has everything, of earlier epochs too), `bytes` (the size a relay counts) and `keyRelays`, the Nostr relays with the encrypted key; `onDetails` tells when a relay's status changes. `<str-post-sync>` shows them under "Details".
+  `setRelays(relays)` is the user's choice of Evolu relays for this storage, on all their devices: see [their own relay](#the-users-own-evolu-relay).
   `items` is the outbox's item store (set as the browser outbox's, unless `outbox: false`); `settings` the app's settings, synced and local.
   `settings` is also the `private` [keeper](#keepers) (registered when sync starts, unless `keepSettings: false`), so components keep values there.
   What was kept here while sync was off moves over when it's ready: the signed-in account's items only (the database is that account's; another account's on a shared device stay here), and the synced settings that waited here, which then leave the device, so the next account to sign in doesn't get them too; turning it off, at any moment, keeps the synced items and settings on the device, local only.
@@ -311,6 +312,26 @@ They load only while sync is on.
   A synced item is written on this device first and leaves it once the database has it. When the browser ends Evolu's worker (Android does in the background), sync opens again by itself.
 - `evoluItemStore(evolu, owner?)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`; with `owner` (the database's account) the item store refuses another account's items.
   Settings follow the shard signer's model: a row per setting, its name and JSON value.
+
+### The user's own Evolu relay
+
+The app's relays (`evolu: { transports }`) are the default, and without them it is Evolu's public test relay, which may delete data.
+A user can choose others for their storage under "Details" in `<str-post-sync>`, or by `setRelays(relays)` (`wss://…`; `ws:` only on the same device):
+
+1. They add a relay. It gets the whole history from the device, and the other devices use it too.
+2. Once it has everything (`hasAll`), the old one can be removed.
+
+The choice is kept in two places, and the newer one counts:
+
+- Beside the storage's key: a kind 30078 event on the same Nostr relays, `d` `stufftr:storage-relays:<code>`, encrypted to the user.
+  A new device finds the storage by it, and every device when the old relay is gone.
+- In the storage itself, a synced setting: for a device that only reaches the old relay, and for other open tabs.
+
+`setRelays` changes nothing when no Nostr relay takes the event or the signer refuses.
+An app that keeps the database on the device (`transports: []`) offers no choice.
+
+Evolu's relay is a small server, `@evolu/relay` on npm: [how to host one](https://www.evolu.dev/docs/relay#hosting-evolu-relay).
+It has to take storages by any id: each epoch has its own.
 
 ### `/build`: SQLite's wasm with a fallback
 
@@ -354,6 +375,8 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
   `keys` is a `SpaceKeyProvider`, `open` keeps the rows (`memoryRows`, or `evoluRows` below).
   When the key changes, what older generations hold moves to the current one, except what someone removed wrote with the old key after the change ([#719](https://github.com/stufftr-org/kit/issues/719); `countsInGeneration`, `replacedAt`): an older generation's event counts only if its author is a current member (the provider's `members()`, which chat's `groupKeys` gives), and a kept value, or any event when the members aren't known, only if dated before that generation was replaced.
   Events that don't count aren't read either.
+  Only the app of the member who made the new key (the provider's `isMine(secret)`) copies at once, because a relay counts each member's copy ([#1091](https://github.com/stufftr-org/kit/issues/1091)).
+  The others look again after 30 to 60 seconds, once a relay has answered, and copy what is missing when nothing more came; without `isMine` every app copies at once.
   `size()` and `remove()` are for storage managers.
   Rows may have `synced()`: whether a relay has everything.
   `readonly` is a setting of this device: whoever has the keys could write.
@@ -553,7 +576,7 @@ Loading it connects the theme editor's keeping (`setThemeKeeping`: `<str-theme-e
 - `<str-kept-settings>`: `<str-kept-data>` with the user's choices (`keepChoices`, as `keptDataItem(choice)`), following their changes; a switch moves the value (`setKeepChoice`) and shows why it failed.
 - `<str-kept-place>` (`@stufftr/local/web/kept-place`): where a page's community values go, like a post's "Publish to" ([#713](https://github.com/stufftr-org/kit/issues/713)): "Shared with: <group>", a picker of the group spaces open here with a keeper (`keptPlaces()`), else where they stay ("Your private space" while a `private` keeper is registered, else "Only on this device"; `keptFallback()`).
   `value` is the chosen space's id (`''`: no group); fires `str-kept-place-change` with `{ space?: { id, name } }`; text in `messages` (`KeptPlaceMessages`); parts `container`, `label`, `input`.
-  `<str-dashboard>` shows it when its page keeps `community` values.
+  `<str-dashboard>` shows it when its manifest keeps `community` values.
   Property: `messages` (`KeptDataMessages`); parts as `<str-kept-data>`'s.
 
 ## `/web/relay-health` and `/web/storage`

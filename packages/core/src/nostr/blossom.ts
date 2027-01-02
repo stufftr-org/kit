@@ -158,13 +158,18 @@ export interface BlobDescriptor {
   type?: string;
 }
 
-/** A blob descriptor from a server's JSON answer; undefined if it isn't one */
+/**
+ * A blob descriptor from a server's JSON answer; undefined if it isn't one, or its URL isn't a
+ * public `https://` one that names the file by its hash (BUD-02): it goes into what the user signs
+ */
 export const readBlobDescriptor = (json: unknown): BlobDescriptor | undefined => {
   const d = json as Partial<Record<keyof BlobDescriptor, unknown>> | null | undefined;
   if (typeof d?.url !== 'string' || typeof d.sha256 !== 'string') return undefined;
+  const sha256 = d.sha256.toLowerCase();
+  if (!isPublicHttpsUrl(d.url) || blossomHash(d.url) !== sha256) return undefined;
   return {
     url: d.url,
-    sha256: d.sha256.toLowerCase(),
+    sha256,
     ...(typeof d.size === 'number' ? { size: d.size } : {}),
     ...(typeof d.type === 'string' && d.type ? { type: d.type } : {}),
   };
