@@ -1,6 +1,6 @@
 /** Key packages (kind 30443): how people say they can be added to Marmot chats, one per device */
 
-import { createInviteIntent } from '@internet-privacy/marmot-ts';
+import { createInviteIntent, getKeyPackage } from '@internet-privacy/marmot-ts';
 import { newestFirst } from '@stufftr/core/helpers/compare';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents, fetchUserRelays, type SignedEvent } from '@stufftr/signer';
@@ -9,6 +9,22 @@ export const KEY_PACKAGE_KIND = 30443;
 
 /** How many devices of a person are added to a chat: the ones set up last */
 const MAX_DEVICES = 5;
+
+/** The encryption marmot-ts makes groups and key packages with: X25519, AES-128-GCM, SHA-256, Ed25519 */
+const CIPHERSUITE = 1;
+
+/**
+ * Whether it is made for the encryption our groups use. Each group has one, and only key packages
+ * made for it can be added; apps with another one (a newer, post-quantum one) publish others (#1171)
+ */
+function isForOurGroups(event: SignedEvent): boolean {
+  type KeyPackageEvent = Parameters<typeof getKeyPackage>[0];
+  try {
+    return getKeyPackage(event as unknown as KeyPackageEvent).cipherSuite === CIPHERSUITE;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Whether marmot-ts takes it to add its author to a chat: an expired one, or one another app made
@@ -34,7 +50,7 @@ function devicePackages(events: readonly SignedEvent[]): Map<string, SignedEvent
     const devices = people.get(event.pubkey) ?? [];
     if (seen.has(slot) || devices.length >= MAX_DEVICES) continue;
     seen.add(slot);
-    if (!isUsable(event)) continue;
+    if (!isForOurGroups(event) || !isUsable(event)) continue;
     people.set(event.pubkey, [...devices, event]);
   }
   return people;
@@ -55,12 +71,17 @@ export const fetchKeyPackages = async (
   relays: readonly string[]
 ): Promise<Map<string, SignedEvent[]>> => devicePackages(await publishedPackages(pubkeys, relays));
 
-/** Who of them published key packages of which none can be used any more */
+/**
+ * Who of them published key packages of which none can be used any more. Those with only ones for
+ * another encryption aren't among them: opening their app again changes nothing
+ */
 export async function withOldKeyPackages(
   pubkeys: readonly string[],
   relays: readonly string[]
 ): Promise<string[]> {
   const events = await publishedPackages(pubkeys, relays);
   const usable = devicePackages(events);
-  return pubkeys.filter((p) => !usable.has(p) && events.some((e) => e.pubkey === p));
+  return pubkeys.filter(
+    (p) => !usable.has(p) && events.some((e) => e.pubkey === p && isForOurGroups(e))
+  );
 }

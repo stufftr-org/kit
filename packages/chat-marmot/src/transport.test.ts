@@ -1,3 +1,4 @@
+import { MarmotClient, type MarmotClientOptions } from '@internet-privacy/marmot-ts';
 import {
   type Chat,
   createChat,
@@ -12,6 +13,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { unwrap } from '@stufftr/test-fixtures/account';
 import { installTestRelay } from '@stufftr/test-fixtures/relay';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { marmotNetwork } from './network';
 import { type MarmotStorage, memoryStorage } from './storage';
 import { type TestAccount, testAccount } from './testAccount';
 import { marmotTransport } from './transport';
@@ -89,6 +91,26 @@ describe('Marmot chats', () => {
     now.mockRestore();
     a.stop();
     b.stop();
+  }, 30_000);
+
+  it('aren’t offered to somebody whose app uses another encryption (#1171)', async () => {
+    const [alice, max] = [testAccount(), testAccount()];
+    const a = await start(alice);
+    const m = new MarmotClient({
+      signer: max.signer as unknown as MarmotClientOptions['signer'],
+      network: marmotNetwork({ relaysOf: async () => [] }, ['wss://relay.example']),
+      database: memoryStorage().database,
+      clientId: '1'.repeat(64),
+    });
+    await m.keyPackages.create({
+      relays: ['wss://relay.example'],
+      ciphersuite: 'MLS_128_DHKEMP256_AES128GCM_SHA256_P256',
+    });
+    expect(relay.some((e) => e.pubkey === max.pubkey && e.kind === 30443)).toBe(true);
+    const choice = await a.choose([max.pubkey]);
+    expect(choice).toMatchObject({ type: 'needsChoice', missing: [max.pubkey] });
+    expect(choice).not.toHaveProperty('outdated'); // opening it again wouldn't help
+    a.stop();
   }, 30_000);
 
   it('are made once when a chat with somebody is switched to them twice (#1040)', async () => {
