@@ -41,12 +41,21 @@ async function addFiles(element: NostrChat, files: readonly File[]): Promise<voi
   const { _chat: chat, _open: open, _threadRoot: root } = element;
   const field = formParts(element._form).files;
   if (!chat || !open || !field) return;
-  const tooLarge = await addDraftFiles(chat, open.id, files, {
-    thread: root?.id,
-    config: field.input as MediaPluginConfig | undefined,
-    max: maxFiles(field),
-  });
-  element._fileProblem = tooLarge.length > 0 ? element._m.tooLarge(tooLarge) : '';
+  element._fileProblem = '';
+  element._filesState = 'adding';
+  try {
+    const tooLarge = await addDraftFiles(chat, open.id, files, {
+      thread: root?.id,
+      config: field.input as MediaPluginConfig | undefined,
+      max: maxFiles(field),
+    });
+    if (tooLarge.length > 0) element._fileProblem = element._m.tooLarge(tooLarge);
+  } catch (e) {
+    // E.g. no room left on the device
+    element._fileProblem = element._m.failed(e instanceof Error ? e.message : String(e));
+  } finally {
+    element._filesState = undefined;
+  }
 }
 
 /** Shows the files of the draft that is open now, once they are loaded from this device */
@@ -89,13 +98,13 @@ async function sendFromInput(
     if (draft) await element._send(draft);
     return;
   }
-  element._uploading = true;
+  element._filesState = 'uploading';
   const result = await sendWithFiles(chat, id, files, draft);
   element._report(result);
   // Not sent: the photos stay in the draft, and the text comes back to them
   if (result.success) await setDraftFiles(chat, id, [], thread);
   else if (element._open?.id === id && !element._text) element._setDraft(text, true);
-  element._uploading = false;
+  element._filesState = undefined;
 }
 
 /** The input's form: `input` as JSON or a manifest's `30078:` address, else from the plugins */
@@ -199,7 +208,8 @@ function inputPart(
       .mentions=${showsPlugin(element._viewPlugins, 'profile')}
       .security=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
       .securityHint=${m.levelHints[level]}
-      ?uploading=${element._uploading}
+      ?uploading=${element._filesState === 'uploading'}
+      ?adding=${element._filesState === 'adding'}
       ?navigating=${!!element._navId}
       ?files-button=${element.filesButton}
       ?questions=${!element.input && !!element._transport?.capabilities.reactions}

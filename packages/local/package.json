@@ -74,6 +74,10 @@
       "types": "./dist/web/storeSettings.d.ts",
       "import": "./dist/web/storeSettings.js"
     },
+    "./themes": {
+      "types": "./dist/themes.d.ts",
+      "import": "./dist/themes.js"
+    },
     "./web/keep": {
       "types": "./dist/web/keep.d.ts",
       "import": "./dist/web/keep.js"

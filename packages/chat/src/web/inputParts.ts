@@ -203,7 +203,14 @@ function pickFiles(input: StrChatInput, accept?: readonly string[]): void {
   picker.type = 'file';
   picker.multiple = true;
   if (accept?.length) picker.accept = accept.join(',');
-  picker.onchange = () => input._keep([...(picker.files ?? [])]);
+  // In the page until the user has picked: a browser may drop one that isn't, with what was picked
+  picker.hidden = true;
+  picker.onchange = () => {
+    picker.remove();
+    input._keep([...(picker.files ?? [])]);
+  };
+  picker.oncancel = () => picker.remove();
+  document.body.append(picker);
   picker.click();
 }
 

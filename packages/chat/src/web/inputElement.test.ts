@@ -126,3 +126,36 @@ describe('<str-chat-input> mentions', () => {
     expect(events).toEqual([]);
   });
 });
+
+describe('<str-chat-input> photos', () => {
+  it('keeps the file picker in the page until something is picked', async () => {
+    const { el } = await input('');
+    el.form = chatFormOf(['media']);
+    await el.updateComplete;
+    const added = vi.fn();
+    el.addEventListener('chat-files-add', (e) => added((e as CustomEvent).detail));
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    await expect.poll(() => el._mediaReady).toBe(true);
+    el._filesOpen = true;
+    await el.updateComplete;
+    const zone = el.shadowRoot?.querySelector('str-drop-zone');
+    zone?.dispatchEvent(new CustomEvent('choose'));
+    const picker = document.body.querySelector<HTMLInputElement>('input[type=file]');
+    expect(click).toHaveBeenCalledOnce();
+    const photo = new File(['x'], 'a.png', { type: 'image/png' });
+    Object.defineProperty(picker, 'files', { value: [photo] });
+    picker?.dispatchEvent(new Event('change'));
+    expect(added).toHaveBeenCalledWith([photo]);
+    expect(document.body.querySelector('input[type=file]')).toBeNull();
+    click.mockRestore();
+  });
+
+  it('says that files are being added, and is not sent meanwhile', async () => {
+    const { el, root, key, events } = await input('hello');
+    el.adding = true;
+    await el.updateComplete;
+    expect(root.textContent).toContain('Adding…');
+    await key('Enter');
+    expect(events).toEqual([]);
+  });
+});

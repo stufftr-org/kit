@@ -1,6 +1,7 @@
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { describe, expect, it } from 'vitest';
-import { communityPicture, previewText, withNames } from './people';
+import { chatPeople, communityPicture, previewText, withNames } from './people';
+import type { Conversation } from './types';
 
 describe('a text with names', () => {
   it('shows mentions as names, and leaves the rest', () => {
@@ -29,4 +30,16 @@ it("a community's picture is loaded over https, or was decrypted by the transpor
   for (const picture of ['http://192.168.1.1/x', 'data:text/html,x', '/logout', ' https://a']) {
     expect(of(picture)).toBeUndefined();
   }
+});
+
+it("the people of the user's chats are not those of communities, which anyone joins", () => {
+  const chat = (members: string[], community?: { id: string }): Conversation => ({
+    id: members.join(),
+    transport: 'nip17',
+    target: '',
+    members,
+    ...(community ? { community } : {}),
+  });
+  const chats = [chat(['me', 'stranger', 'ann'], { id: 'town' }), chat(['me', 'ann', 'max'])];
+  expect(chatPeople(chats, 'me')).toEqual(['ann', 'max']);
 });

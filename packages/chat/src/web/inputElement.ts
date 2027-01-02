@@ -87,6 +87,8 @@ export class StrChatInput extends StrElement {
   @property() security = '';
   @property({ attribute: 'security-hint' }) securityHint = '';
   @property({ type: Boolean }) uploading = false;
+  /** Picked files are being shrunk and saved with the draft */
+  @property({ type: Boolean }) adding = false;
   /** True while keyboard navigation highlights a message above the input */
   @property({ type: Boolean }) navigating = false;
   /** Photos and files get a button of their own next to the + menu, not an item in it */
@@ -154,7 +156,7 @@ export class StrChatInput extends StrElement {
   }
 
   get _canSend(): boolean {
-    if (this.uploading || this._elsewhere.length > 0) return false;
+    if (this.uploading || this.adding || this._elsewhere.length > 0) return false;
     return this.text.trim() !== '' || this.files.length > 0;
   }
 
@@ -167,6 +169,12 @@ export class StrChatInput extends StrElement {
   _problem(): string {
     const [missing] = this._elsewhere;
     return missing ? this.messages.fileElsewhere(missing.name) : this.problem;
+  }
+
+  /** What goes on with the files, else how private the chat is */
+  _progress(): string {
+    if (this.adding) return this.messages.addingFiles;
+    return this.uploading ? this.messages.uploading : this.security;
   }
 
   _navKey(e: KeyboardEvent): boolean {
@@ -401,7 +409,7 @@ export class StrChatInput extends StrElement {
         </button>
       </div>
       <div class="security" part="hint" title=${this.securityHint}>
-        ${this._problem() || (this.uploading ? m.uploading : this.security)}
+        ${this._problem() || this._progress()}
       </div>
       ${fieldDialog(this)} ${filesDialog(this)} ${askDialog(this)}`;
   }

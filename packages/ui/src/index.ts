@@ -81,12 +81,14 @@ export {
   themeIndex,
   themeJson,
 } from './themeEdit';
+export { THEME_KIND, THEME_TAG, themeEventTags, themeFromTags } from './themeEvent';
 export {
   addLook,
   hasLook,
   isHardToRead,
   parseLooks,
   type ThemePreset,
+  type ThemePresetAt,
 } from './themeLooks';
 export {
   type AccentRole,
