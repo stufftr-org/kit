@@ -10,7 +10,7 @@ import { strStyles } from '@stufftr/ui/web';
 import '@stufftr/web/app-nav';
 import type { NavItem, NavTarget } from '@stufftr/web/app-nav';
 import { html } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property } from 'lit/decorators.js';
 import type { ChatFilter } from '../listFilter';
 import type { SecurityLevel } from '../types';
 import '../menu';
@@ -42,8 +42,6 @@ export class NostrChatList extends ChatElement {
   /** Whether a chat may be continued over a less secure transport in its details */
   @property({ attribute: 'allow-downgrade', converter: (value) => value !== 'false' })
   allowDowngrade = true;
-
-  @state() _starting = false;
 
   /** The open chat or thread as an entry of the menu */
   get _entry(): string {
@@ -82,11 +80,7 @@ export class NostrChatList extends ChatElement {
           create: this.create,
           minSecurity: this.minSecurity,
           allowDowngrade: this.allowDowngrade,
-          starting: this._starting,
         },
-      }}
-      @chat-starting=${(e: CustomEvent<boolean>) => {
-        this._starting = e.detail;
       }}
       @chat-select=${(e: Event) => e.stopPropagation()}
       @str-menu-open=${(e: CustomEvent<NavTarget>) => {
