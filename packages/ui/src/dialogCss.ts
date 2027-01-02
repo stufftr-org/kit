@@ -46,6 +46,13 @@ export const dialogRules = (): string => `
   gap: var(--str-space-2);
   padding: var(--str-space-4) var(--str-space-6) var(--str-space-5);
 }
+/* A long text, e.g. in a typewriter font on a phone, takes two lines instead of leaving the dialog */
+.${c.dialogActions} > .${c.button} {
+  max-width: 100%;
+  padding-block: var(--str-space-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* Their content isn't part of the page, also before the component has loaded */
 :is(str-dialog, str-dialog-button):not(:defined) {
   display: none;
