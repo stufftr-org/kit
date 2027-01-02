@@ -102,7 +102,7 @@ The composer and view load it for manifests with a `StrPayment` field (`uiPlugin
 - `<str-zap>`: a button that opens `<str-lightning>` for a post, a person or a page, with who zapped it and how much under it.
   - `.event` is the post; else `to` names a person (`npub1…`, `nprofile1…`) or a page (`naddr1…`). `panel` shows the content without the button.
   - Nothing is loaded before it's opened, as reading zaps asks the payee's Lightning service.
-  - It is `StrZap` in a manifest (`@stufftr/plugin-payment/components`), and "Zap" in the "⋯" menu of public posts (`/web` or `/stub`; the attribute `no-zap` on an element around them hides it).
+  - It is `StrZap` in a manifest (`@stufftr/plugin-payment/components`), "Zap" in the "⋯" menu of public posts (the attribute `no-zap` on an element around them hides it) and on a person's card (`<str-person>`), both with `/web` or `/stub`.
   - Parts: `button`, `card`, `input`, `list`, `avatar`.
 - `<str-payment-qr>`: a static method's card: its QR (the address under it, Copy, Open in wallet), and "Set an amount" for methods whose QR takes one.
   `.value`: a stored value.

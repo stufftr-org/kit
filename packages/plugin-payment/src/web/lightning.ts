@@ -248,7 +248,8 @@ export class StrLightning extends StrElement {
     const payee = this._payee?.success ? this._payee.data : undefined;
     const parsed = parseLightningTarget(target);
     const url = payee?.url ?? (parsed ? payUrl(parsed) : undefined);
-    if (!url) return html`<p class="str-hint">${this._m.loading}</p>`;
+    // Once the lookup failed, what went wrong is said below
+    if (!url) return this._payee ? nothing : html`<p class="str-hint">${this._m.loading}</p>`;
     const address = payee?.address ?? (parsed?.type === 'address' ? parsed.address : undefined);
     return html`<str-qr .text=${payUri(url)} .caption=${address ?? targetLabel(target)}></str-qr>`;
   }

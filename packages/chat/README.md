@@ -369,7 +369,7 @@ Without sync they stay on the device, for the next sign-in.
   `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
 - `<str-chat-people>`: picking people for a chat (`.chat`, `.picked` to start with), part of "New chat" and of a group's "Add people". With a group as `.conversation` its members aren't offered, and who can't be added yet is marked. Fires `chat-people` with the pubkeys of those picked who can be in the chat.
 - `<str-ask-to-join>`: ["Ask to join"](#asking-to-join-a-group) a group, for a public page.
-- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them, mute and block.
+- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them, Follow (`<str-follow>`, the user's public follow list), mute and block.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
