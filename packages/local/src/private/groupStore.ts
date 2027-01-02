@@ -57,6 +57,11 @@ export interface GroupStore extends EventStore {
   stop: () => void;
 }
 
+/** What another member's app gets to copy to new keys before this one looks again (ms) */
+const LET_COPY_MS = 30_000;
+/** Spread, so the apps that wait don't all go on at once (ms) */
+const SPREAD_MS = 30_000;
+
 interface Opened {
   keys: GenerationKeys;
   rows: GroupRows;
@@ -139,20 +144,61 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
   /**
    * Copies what older generations hold to the current one, also what a member who was offline
    * wrote to them before the change (`countsInGeneration`, #719). Members copying the same event
-   * write the same row.
+   * write the same row. The app of the member who made the keys copies at once; the others wait,
+   * and copy when nothing more comes from it.
    */
   const moveToCurrent = async (): Promise<void> => {
     const secret = currentSecret(provider.ring());
     if (options.readonly || !secret.success) return;
     const current = await open(secret.data);
-    const there = newestVersions(await eventsIn(current));
-    for (const [key, event] of await events()) {
-      if (there.get(key)?.id !== event.id) await write(current, event);
+    const missing = async () => {
+      const there = newestVersions(await eventsIn(current));
+      return [...(await events())].flatMap(([key, event]) =>
+        there.get(key)?.id === event.id ? [] : [event]
+      );
+    };
+    // A relay counts each member's copy (#1091): only one copies while the others wait
+    const isMine = provider.isMine?.(secret.data) ?? true;
+    const left = isMine ? await missing() : await leftByOthers(missing, current.rows);
+    for (const event of left) await write(current, event);
+  };
+  let wake = () => {};
+  let isStopped = false;
+  /** Waits; true when the keys changed or the store stopped meanwhile */
+  const isWoken = (ms: number) =>
+    new Promise<boolean>((resolve) => {
+      if (isStopped) return resolve(true);
+      const timer = setTimeout(() => resolve(false), ms);
+      wake = () => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+    });
+  /** What the others didn't copy: waits as long as it gets less; nothing when the keys changed */
+  const leftByOthers = async (
+    missing: () => Promise<SignedEvent[]>,
+    rows: GroupRows
+  ): Promise<SignedEvent[]> => {
+    const asked = moves;
+    let left = await missing();
+    while (left.length > 0) {
+      if (await isWoken(LET_COPY_MS + Math.random() * SPREAD_MS)) return [];
+      // Offline: nobody can tell what the others copied
+      if ((await rows.synced?.()) === false && moves === asked) continue;
+      const before = left.length;
+      left = await missing();
+      // The keys changed while it looked
+      if (moves !== asked) return [];
+      if (left.length >= before) return left;
     }
+    return left;
   };
   // One move at a time; a failed one is tried again with the next change
   let moving: Promise<void> = Promise.resolve();
+  let moves = 0;
   const move = () => {
+    moves += 1;
+    wake();
     moving = moving.then(moveToCurrent).catch(() => undefined);
   };
   stops.push(
@@ -220,6 +266,8 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
       for (const { rows } of await openAll()) await rows.remove();
     },
     stop: () => {
+      isStopped = true;
+      wake();
       for (const stop of stops) stop();
       listeners.clear();
     },

@@ -75,6 +75,10 @@ describe('group spaces of NIP-17 groups (#720)', () => {
     expect(theirs.spaceId()).toBe(group.id);
     const current = currentSecret(theirs.ring());
     expect(current.success && current.data.secret).toBe(next.secret);
+    // Who removed Carol copies the space to the new keys, the others wait (#1091)
+    const moved = groupKeys(a, smaller.id);
+    expect([moved.isMine?.(next), theirs.isMine?.(next)]).toEqual([true, false]);
+    moved.stop();
     // Sebastian was in the old group too and sees the move; naming the group proves nothing
     await arrived(s, group.id);
     expect(movedFrom(s, group.id, theirs.ring())).toBe(true);

@@ -218,6 +218,7 @@ Version 1:
 - **After the key changes** (a member removed: a new generation), an older generation's events count only if their authors are current members; a kept value (whose author doesn't show), or any event when an app doesn't know the members, only if its `created_at` is before the first secret of a newer generation (#719).
   Once the current generation holds a kept value, older generations' copies of it don't count, whatever their date: `created_at` is the writer's to choose.
   So a kept value nobody has moved to the current generation yet can still be forged, by someone removed who keeps the old secret, until a member's app moves it.
+  The app of the member who made the generation moves everything at once; the others wait 30 to 60 seconds and move only what is still missing (#1091).
   Someone removed still has the old secret, so what they write with it later is ignored, while an offline member's write from before the change is kept.
 
 - **An encrypted photo or file** of a private post (#790) is linked as `https://<server>/<sha256 of the encrypted bytes>#aes-gcm.<key>.<nonce>.<extension>`, wherever the post has its URL (a tag, the text, the JSON): AES-GCM with a 32-byte key and a 12-byte nonce of its own, both in hex, the extension of the file inside.
