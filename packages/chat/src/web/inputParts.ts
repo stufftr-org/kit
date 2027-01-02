@@ -23,6 +23,7 @@ import { type ChatField, formParts, writesMarkdown } from '../chatForm';
 import { fieldForm } from '../fieldMessages';
 import type { MessageDraft } from '../types';
 import './askElement';
+import './askFormElement';
 import type { StrChatInput } from './inputElement';
 
 /** The field's name in the + menu: its label, the plugin's name, its id */
@@ -65,7 +66,8 @@ export function attachMenu(input: StrChatInput) {
   const { attach } = formParts(form);
   const markdown = writesMarkdown(form);
   const files = input.filesButton ? undefined : mediaAction(input);
-  if (!markdown && attach.length === 0 && !files && !input.questions) return nothing;
+  if (!markdown && attach.length === 0 && !files && !input.questions && !input.forms)
+    return nothing;
   // With a choice (photo quality) the panel opens, else the file picker
   const openFiles = () => {
     if (files?.media.setting) input._filesOpen = true;
@@ -98,7 +100,18 @@ export function attachMenu(input: StrChatInput) {
         ? menuItem(
             m.ask,
             () => {
-              input._asking = true;
+              input._asking = 'choices';
+            },
+            'list'
+          )
+        : nothing
+    }
+    ${
+      input.forms
+        ? menuItem(
+            m.askForm,
+            () => {
+              input._asking = 'form';
             },
             'list'
           )
@@ -156,21 +169,31 @@ export function fieldDialog(input: StrChatInput) {
   </str-dialog>`;
 }
 
-/** A question answered by emoji, in a dialog */
+/** A question answered by emoji, or by a form, in a dialog */
 export function askDialog(input: StrChatInput) {
-  if (!input._asking) return nothing;
+  const { _asking: asking, messages: m } = input;
+  if (!asking) return nothing;
   const close = () => {
-    input._asking = false;
+    input._asking = undefined;
   };
-  return html`<str-dialog open heading=${input.messages.ask} @close=${close}>
-    <str-chat-ask
-      exportparts="input, button, primary"
-      .messages=${input.messages}
-      @chat-ask=${(e: CustomEvent<MessageDraft>) => {
-        close();
-        input._fire('chat-send', { draft: e.detail });
-      }}
-    ></str-chat-ask>
+  const send = (e: CustomEvent<MessageDraft>) => {
+    close();
+    input._fire('chat-send', { draft: e.detail });
+  };
+  return html`<str-dialog open heading=${asking === 'form' ? m.askForm : m.ask} @close=${close}>
+    ${
+      asking === 'form'
+        ? html`<str-chat-ask-form
+            exportparts="input, button, primary, menu, error"
+            .messages=${m}
+            @chat-ask=${send}
+          ></str-chat-ask-form>`
+        : html`<str-chat-ask
+            exportparts="input, button, primary"
+            .messages=${m}
+            @chat-ask=${send}
+          ></str-chat-ask>`
+    }
   </str-dialog>`;
 }
 

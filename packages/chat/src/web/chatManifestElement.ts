@@ -8,17 +8,16 @@
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { canonicalAddress, fetchManifestAt } from '@stufftr/manifest/lookup';
 import { isPrivateManifest } from '@stufftr/manifest/privateManifests';
-import { listMenuSearches, MANIFEST_SEARCH } from '@stufftr/plugins/menu';
 import { followManifestDrafts, type ManifestDraft, manifestDrafts } from '@stufftr/posts/browser';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/search-box';
-import type { BoxSearch, SearchPick } from '@stufftr/ui/web/search-box';
+import type { SearchPick } from '@stufftr/ui/web/search-box';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { chatManifestsOf } from '../browser/history';
 import type { Chat } from '../chat';
-import { isManifestAddress } from '../chatManifest';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
+import { manifestSearch } from './manifestSearch';
 
 const nameOf = (manifest: Envelope): string => manifest.metadata?.name ?? manifest.id;
 
@@ -134,19 +133,6 @@ export class StrChatGroupManifest extends StrElement {
     await this._load();
   }
 
-  get _search(): BoxSearch {
-    const manifests = listMenuSearches().find(({ id }) => id === MANIFEST_SEARCH);
-    return {
-      id: MANIFEST_SEARCH,
-      label: this.messages.chatManifestSearch,
-      search: async (query) => (await manifests?.search(query)) ?? [],
-      exact: (query) => {
-        const id = query.trim();
-        return isManifestAddress(id) ? { id, label: id } : undefined;
-      },
-    };
-  }
-
   _giveButton(draft: ManifestDraft, text: string, label: string) {
     return html`<p>${text}</p>
       <button
@@ -193,7 +179,7 @@ export class StrChatGroupManifest extends StrElement {
       }
       ${changed && !draft ? this._giveButton(changed, m.chatManifestChanged, m.chatManifestUpdate) : nothing}
       <str-search-box
-        .searches=${[this._search]}
+        .searches=${[manifestSearch(m.chatManifestSearch)]}
         placeholder=${m.chatManifestHint}
         exportparts="input, menu, avatar"
         @str-search-pick=${(e: CustomEvent<SearchPick>) => {
