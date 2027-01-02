@@ -251,7 +251,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 
 - `qrSvg(text, options?)`: a QR code as SVG, made locally; `isQrPayload(text)`, `QR_SCHEMES`
 - Methods: `detectPayment(text)`, `paymentMethods()`, `registerPaymentMethod(method)`, `PaymentMethod`, `DetectedPayment`; `bitcoinAddress(text)`
-- Lightning: `parseLightningTarget(text)`, `lightningAddressUrl(address)`, `resolvePayee(text, owner, deps)`, `requestPayment(payee, request, deps)`, `findZapReceipt(payee, payment, deps)`, `canZap(payee)`, `fetchPayParams(url)`, `requestInvoice(params, amountMsat, options)`, `buildZapRequest(options)`, `isZapReceiptFor(receipt, check)`, `bolt11AmountMsat(invoice)`, `hasWebln()`, `payWithWebln(invoice)`, `LightningTarget`, `Payee`, `Payment`
+- Lightning: `parseLightningTarget(text)`, `lightningAddressUrl(address)`, `resolvePayee(text, owner, deps)`, `requestPayment(payee, request, deps)`, `findZapReceipt(payee, payment, deps)`, `canZap(payee)`, `fetchPayParams(url)`, `requestInvoice(params, amountMsat, options)`, `checkInvoice(invoice, amountMsat)`, `buildZapRequest(options)`, `isZapReceiptFor(receipt, check)`, `bolt11AmountMsat(invoice)`, `hasWebln()`, `payWithWebln(invoice)`, `LightningTarget`, `Payee`, `Payment`
 - Who zapped something: `fetchZaps(target, defaultPayDeps())`, `zapTotal(zaps)`, `Zap`, `ZapTarget`
 
 **Date field** (see [plugin-date](../plugin-date/README.md))

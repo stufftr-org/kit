@@ -20,7 +20,7 @@ import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog-button';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { LightningError } from '../lnurl';
+import type { LightningError } from '../lightningError';
 import { defaultPayDeps, type PayDeps } from '../pay';
 import { fetchZaps, type Zap, type ZapTarget, zapTargetFrom, zapTargetOf, zapTotal } from '../zaps';
 import './lightning';

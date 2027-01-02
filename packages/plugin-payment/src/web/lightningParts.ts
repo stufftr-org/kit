@@ -68,7 +68,8 @@ export const renderInvoice = (
       <div>${again}</div>`;
   }
   const watching = payment.zapRequest !== undefined || payment.verify !== undefined;
-  return html`<str-qr .text=${`lightning:${payment.pr}`}></str-qr>
+  return html`<p class="str-card-title">${m.sats(payment.amountMsat / 1000)}</p>
+    <str-qr .text=${`lightning:${payment.pr}`}></str-qr>
     <div class="ln-actions">
       ${
         actions.onWallet
