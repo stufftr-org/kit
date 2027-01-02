@@ -12,6 +12,8 @@ import { dTagOf } from '@stufftr/core/nostr/tags';
 import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
 import { publishToSpace, spaceById, spaces } from '@stufftr/local/private';
 import { publishedManifest } from '@stufftr/manifest/postTypeRef';
+import { isPrivateManifest } from '@stufftr/manifest/privateManifests';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PublishOutcome, PublishRequest, ReplyTarget } from '@stufftr/posts';
 import { signedInPubkey } from '@stufftr/posts';
 import { advancedMode } from '@stufftr/posts/browser';
@@ -145,8 +147,23 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
 }
 
 /** The published manifest a post names: its `postType`, or the one its `.manifest` stands for */
-const manifestRefOf = (post: PostPublishing): string | undefined =>
+const namedManifest = (post: PostPublishing): string | undefined =>
   publishedManifest(post.postType) ?? manifestAddressOf(post);
+
+/** A public post made with a manifest only a group has (#868): nobody else could read that one */
+const isUnlinked = (post: PostPublishing | undefined): boolean => {
+  const ref = post && !post.space ? namedManifest(post) : undefined;
+  return ref !== undefined && isPrivateManifest(ref);
+};
+
+const manifestRefOf = (post: PostPublishing): string | undefined =>
+  isUnlinked(post) ? undefined : namedManifest(post);
+
+/** The post type as it is published: a post of `isUnlinked` doesn't name it, by its id neither */
+export const publishedType = (
+  post: PostPublishing | undefined,
+  type: NostrPostManifest
+): NostrPostManifest => (isUnlinked(post) ? { ...type, linkManifest: false } : type);
 
 /** An AI filled in parts of it, now or in the version edited: the new one still has what it wrote */
 const hasAiParts = (post: PostPublishing, edited: SignedEvent | undefined): boolean =>
@@ -241,7 +258,8 @@ export function postPublisher(post: PostPublishing | undefined, fallback: Publis
     replyToEventId: post?.replyTo?.replyToEventId,
   });
   return async (given) => {
-    const asked = space ? notSearched(given) : given;
+    const typed = { ...given, post: publishedType(post, given.post) };
+    const asked = space ? notSearched(typed) : typed;
     // Refused before anything is uploaded: a space that isn't open, a set time, or test mode
     const open = space ? spaceById(space) : undefined;
     if (open && isDryRun()) return publishToSpace(open, () => publisher(asked));

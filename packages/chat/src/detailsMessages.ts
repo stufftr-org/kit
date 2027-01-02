@@ -30,7 +30,12 @@ export interface DetailsMessages {
   chatManifestAbout: string;
   chatManifestHint: string;
   chatManifestNone: string;
-  chatManifestDraft: string;
+  chatManifestDraft: (name: string) => string;
+  chatManifestGive: string;
+  chatManifestOnlyGroup: string;
+  chatManifestChanged: string;
+  chatManifestUpdate: string;
+  chatManifestNames: (names: string) => string;
   chatManifestRemove: string;
   /** What the search for it finds */
   chatManifestSearch: string;
@@ -78,10 +83,17 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
     `Remove ${name} from the group? They can't read new messages. What they already have, they keep.`,
   chatManifest: 'Manifest of the group',
   chatManifestAbout:
-    'Everyone in the group gets this manifest in their menu, with the chat in it. The manifest itself is public.',
+    'Everyone in the group gets this manifest in their menu, with the chat in it. A published manifest is public; a draft of yours can be given to this group only.',
   chatManifestHint: 'Find a manifest by its name, or paste its address',
   chatManifestNone: 'The group has no manifest.',
-  chatManifestDraft: 'This is a draft, which only you can open. Publish it first.',
+  chatManifestDraft: (name) =>
+    `“${name}” is a draft, which only you have. To use it in public too, publish it first.`,
+  chatManifestGive: 'Give it to this group only',
+  chatManifestOnlyGroup: 'Only this group has it',
+  chatManifestChanged: 'Your draft of it has changes the group doesn’t have.',
+  chatManifestUpdate: 'Give the group the changes',
+  chatManifestNames: (names) =>
+    `It names other drafts of yours, which the group can’t open: ${names}. Publish them first.`,
   chatManifestRemove: 'Remove the manifest',
   chatManifestSearch: 'Manifests',
   groupMoveConfirm: (name) =>

@@ -15,6 +15,23 @@ export interface ThemePreset {
   theme: StrTheme;
 }
 
+/** A theme others published, by its address (kind 36767, #714); `label` instead of its own name */
+export interface ThemePresetAt {
+  src: string;
+  label?: string;
+}
+
+/** The presets with those published replaced by what was found at their address, or left out */
+export const presetsFound = (
+  presets: readonly (ThemePreset | ThemePresetAt)[],
+  found: ReadonlyMap<string, ThemePreset | undefined>
+): ThemePreset[] =>
+  presets.flatMap((preset) => {
+    if (!('src' in preset)) return [preset];
+    const look = found.get(preset.src);
+    return look ? [{ ...look, label: preset.label ?? look.label }] : [];
+  });
+
 /** A name longer than this is cut: it may come from anyone and stands in a row of choices */
 const MAX_LABEL = 40;
 

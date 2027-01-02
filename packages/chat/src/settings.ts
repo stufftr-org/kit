@@ -39,6 +39,8 @@ export interface ThreadSettings {
 export interface KeptManifest {
   /** Its address; null: none anymore */
   manifest: string | null;
+  /** Only the group has it: the manifest is in the group's storage */
+  onlyGroup?: boolean;
   /** The pubkey of who set it */
   by: string;
   /** When (ms) */

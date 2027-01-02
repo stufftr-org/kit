@@ -397,9 +397,23 @@ registerComponent({
       theme: { ...theme, description: 'The theme it edits' },
       presets: {
         type: 'array',
-        items: object({ label: text, theme }, ['label', 'theme']),
+        items: {
+          anyOf: [
+            object({ label: text, theme }, ['label', 'theme']),
+            object(
+              {
+                src: {
+                  ...text,
+                  description: 'A published theme: `36767:<pubkey>:<d>` or its `naddr`',
+                },
+                label: { ...text, description: 'Instead of its own name' },
+              },
+              ['src']
+            ),
+          ],
+        },
         description:
-          'Themes offered to start from, each with its label. Inside an app, those to add to its themes',
+          'Themes offered to start from, each with its label, or by the address of a published one. Inside an app, those to add to its themes',
       },
       looks: {
         type: 'array',

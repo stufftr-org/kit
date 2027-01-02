@@ -64,6 +64,8 @@ export interface ChatMessages
   file: string;
   /** Files left out for their size (each up to the media field's `maxSize`) */
   uploading: string;
+  /** Picked photos are being made ready */
+  addingFiles: string;
   waiting: (count: number) => string;
   sendNow: string;
   replyingTo: (name: string) => string;
@@ -311,6 +313,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   formats: {},
   file: 'Photo or file',
   uploading: 'Uploading…',
+  addingFiles: 'Adding…',
   waiting: (count) =>
     count === 1 ? '1 file waits for a connection' : `${count} files wait for a connection`,
   sendNow: 'Send now',

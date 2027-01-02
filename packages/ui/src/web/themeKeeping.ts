@@ -6,6 +6,7 @@
  */
 
 import type { StrTheme } from '../theme';
+import type { ThemePreset } from '../themeLooks';
 
 /** How a theme is read back, kept and shared ("Use for all apps") */
 export interface ThemeKeeping {
@@ -31,6 +32,8 @@ export interface ThemeKeeping {
     theme: StrTheme,
     label: string
   ) => Promise<{ where: 'all' | 'here' } | { error: Error }>;
+  /** The theme others published at an address (a preset's `src`); none: nothing readable there */
+  published?: (src: string) => Promise<ThemePreset | undefined>;
 }
 
 let keeping: ThemeKeeping | undefined;

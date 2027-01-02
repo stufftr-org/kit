@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { StrTheme } from '../theme';
-import type { ThemePreset } from '../themeLooks';
+import type { ThemePreset, ThemePresetAt } from '../themeLooks';
 import './themeEditor';
 import type { StrThemeEditor } from './themeEditor';
+import { setThemeKeeping } from './themeKeeping';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -26,7 +27,7 @@ async function add(set: Partial<StrThemeEditor>) {
 }
 
 const app = () => add({ mode: 'compact', apply: 'page', looks: [], theme: { fontSize: 18 } });
-const page = (presets: ThemePreset[]) =>
+const page = (presets: (ThemePreset | ThemePresetAt)[]) =>
   add({ embedded: true, apply: 'page', theme: { font: 'Arial' }, presets });
 const pick = (el: StrThemeEditor, value: string) =>
   el.shadowRoot
@@ -94,4 +95,24 @@ it("keeps the added look when the page's own changes, and numbers a name in use"
   await offered.el.updateComplete;
   await offered.press('Add to my themes');
   expect(settings.el.looks?.map((look) => look.label)).toEqual(['Zine', 'Zine 2', 'Dark 2']);
+});
+
+it('offers a published theme by its address, once it was read; one not found is left out (#714)', async () => {
+  const published = vi.fn(async (src: string) => (src.endsWith(':zine') ? zine : undefined));
+  const settings = await app();
+  const at = (d: string) => `36767:${'a'.repeat(64)}:${d}`;
+  const offered = await page([{ src: at('zine') }, { src: at('gone') }]);
+  expect(offered.buttons()).toHaveLength(0);
+  const driver = { read: vi.fn(), write: vi.fn(), explicit: () => false, share: vi.fn() };
+  setThemeKeeping({ ...driver, published });
+  await vi.waitFor(() => expect(offered.buttons()).toHaveLength(1));
+  await offered.press('Add to my themes');
+  expect(settings.el.looks).toEqual([zine]);
+
+  // Under a name of the page's; what was read isn't read again
+  offered.el.presets = [{ src: at('zine'), label: 'Ours' }];
+  await offered.el.updateComplete;
+  expect(offered.text()).toContain('Ours');
+  expect(published).toHaveBeenCalledTimes(2);
+  setThemeKeeping(undefined);
 });
